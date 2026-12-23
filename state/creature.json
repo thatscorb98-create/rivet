@@ -7,13 +7,13 @@
   "energy": 1,
   "needs": {
     "rest": 0,
-    "curiosity": 0,
+    "curiosity": 0.01,
     "company": 0,
-    "making": 0.015,
+    "making": 0.03,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "sitting on the porch chair, pondering",
+  "activity": "looking out from the porch",
   "place": "porch",
   "spot": {
     "x": -8.02,
@@ -153,12 +153,12 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 18.32,
+  "hour": 18.33,
   "localDate": "2026-12-23",
   "lastAction": "house",
-  "lastResult": "You sat at the porch of the house and looked out over the yard in the dusk.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-23T23:19:23.550Z",
+  "lastResult": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
+  "thought": "looking at the porch",
+  "thoughtAt": "2026-12-23T23:20:06.692Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-23T23:16:04.795Z",
@@ -169,7 +169,8 @@
       "clear the old yard clutter",
       "walking to the house",
       "mending what is worn",
-      "sit down"
+      "sit down",
+      "looking at the porch"
     ],
     "step": 0,
     "move": "jetty",
@@ -218,9 +219,19 @@
         "look": "the water",
         "startedAt": "2026-12-23T23:19:23.550Z",
         "endedAt": "2026-12-23T23:20:05.550Z"
+      },
+      {
+        "at": "porch",
+        "do": "looking at the porch",
+        "secs": 20,
+        "anim": "look",
+        "tool": "",
+        "look": "the picture",
+        "startedAt": "2026-12-23T23:20:06.692Z",
+        "endedAt": "2026-12-23T23:20:26.692Z"
       }
     ],
-    "decided": 4,
+    "decided": 5,
     "day": "2026-12-23",
     "parts": [
       {
@@ -396,7 +407,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I sit down at the porch this time",
+    "partNote": "I look closely at the porch this time",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -673,11 +684,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T23:06:45.995Z",
-      "kind": "act",
-      "text": "You walked to the loose stones. A worn patch of gravel at the edge of the open park."
-    },
-    {
       "at": "2026-12-23T23:07:06.252Z",
       "kind": "act",
       "text": "You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot."
@@ -751,6 +757,11 @@
       "at": "2026-12-23T23:19:23.550Z",
       "kind": "act",
       "text": "You sat at the porch of the house and looked out over the yard in the dusk."
+    },
+    {
+      "at": "2026-12-23T23:20:06.692Z",
+      "kind": "act",
+      "text": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
     }
   ],
   "letters": [
@@ -1021,12 +1032,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-23T22:59:02.356Z",
-      "day": 17,
-      "kind": "thought",
-      "text": "I walk to the greenhouse"
-    },
-    {
       "at": "2026-12-23T23:03:03.474Z",
       "day": 17,
       "kind": "thought",
@@ -1091,6 +1096,12 @@
       "day": 17,
       "kind": "thought",
       "text": "Sitting on the porch chair, I watch the light on the house."
+    },
+    {
+      "at": "2026-12-23T23:20:06.692Z",
+      "day": 17,
+      "kind": "thought",
+      "text": "looking at the porch"
     }
   ],
   "places": {
@@ -1141,11 +1152,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.987,
+    "fullness": 0.997,
     "energy": 1,
-    "wonder": 0.87,
+    "wonder": 0.9,
     "joy": 0.962,
-    "calm": 0.576
+    "calm": 0.566
   },
   "frustration": 0,
   "project": {
@@ -1189,7 +1200,7 @@
         "place": "middle"
       }
     ],
-    "last": "You sat at the porch of the house and looked out over the yard in the dusk.",
+    "last": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1208,10 +1219,10 @@
         "seed": "beans",
         "plantedAt": "2026-12-23T05:11:01.425Z",
         "growth": 1,
-        "hoursGrown": 18.61271277777778,
+        "hoursGrown": 18.62469666666667,
         "waterings": 2,
         "lastWateredAt": "2026-12-23T12:36:38.989Z",
-        "at": "2026-12-23T23:19:23.550Z",
+        "at": "2026-12-23T23:20:06.692Z",
         "picked": 25,
         "pickedAt": "2026-12-23T05:10:29.205Z",
         "tends": 1,
@@ -1353,10 +1364,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-23T07:37:29.778Z",
         "growth": 1,
-        "hoursGrown": 15.698269999999996,
+        "hoursGrown": 15.710253888888884,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T07:37:29.778Z",
-        "at": "2026-12-23T23:19:23.550Z",
+        "at": "2026-12-23T23:20:06.692Z",
         "picked": 20,
         "pickedAt": "2026-12-23T07:29:17.012Z",
         "tends": 0,
@@ -1476,7 +1487,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T23:19:23.550Z",
+    "at": "2026-12-23T23:20:06.692Z",
     "work": [
       {
         "at": "2026-12-22T08:33:22.570Z",
@@ -9740,7 +9751,7 @@
     }
   ],
   "picture": "painting-1798066900292",
-  "signalsSeenId": 21378,
+  "signalsSeenId": 21379,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9931,58 +9942,9 @@
   ],
   "worker": {
     "run": "51461621161",
-    "at": "2026-12-23T23:19:23.557Z"
+    "at": "2026-12-23T23:20:06.697Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T23:17:21.817Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-23T23:17:21.821Z",
-      "kind": "decide",
-      "text": "picklegacy: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T23:17:21.821Z",
-      "kind": "validate",
-      "text": "picklegacy is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-23T23:17:21.834Z",
-      "kind": "act",
-      "text": "clear the old yard clutter (37 s)"
-    },
-    {
-      "at": "2026-12-23T23:17:21.834Z",
-      "kind": "result",
-      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old"
-    },
-    {
-      "at": "2026-12-23T23:17:21.834Z",
-      "kind": "observe",
-      "text": "The yard is clean, the path is swept, and nothing old stands out of place."
-    },
-    {
-      "at": "2026-12-23T23:17:21.834Z",
-      "kind": "memory",
-      "text": "kept: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was"
-    },
-    {
-      "at": "2026-12-23T23:18:01.891Z",
-      "kind": "observe",
-      "text": "It is day 17, 18:18. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
-    {
-      "at": "2026-12-23T23:18:10.102Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (8207 ms, 8892 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 8207,
-      "tokens": 8892
-    },
     {
       "at": "2026-12-23T23:18:10.103Z",
       "kind": "decide",
@@ -10140,6 +10102,52 @@
       "at": "2026-12-23T23:19:23.556Z",
       "kind": "memory",
       "text": "kept: You sat at the porch of the house and looked out over the yard in the dusk."
+    },
+    {
+      "at": "2026-12-23T23:20:06.689Z",
+      "kind": "observe",
+      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are"
+    },
+    {
+      "at": "2026-12-23T23:20:06.689Z",
+      "kind": "recall",
+      "text": "i stood still in the sun at the porch of the house until the cold went out of my hands.: liked it"
+    },
+    {
+      "at": "2026-12-23T23:20:06.689Z",
+      "kind": "decide",
+      "text": "examine: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-23T23:20:06.690Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T23:20:06.692Z",
+      "kind": "decide",
+      "text": "examine: Something out there wants a closer look and I have the time.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T23:20:06.692Z",
+      "kind": "validate",
+      "text": "examine is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-23T23:20:06.697Z",
+      "kind": "act",
+      "text": "looking at the porch (20 s)"
+    },
+    {
+      "at": "2026-12-23T23:20:06.697Z",
+      "kind": "result",
+      "text": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
+    },
+    {
+      "at": "2026-12-23T23:20:06.697Z",
+      "kind": "memory",
+      "text": "kept: You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
     }
   ],
   "lastCall": {
@@ -10152,75 +10160,17 @@
   },
   "last": {
     "success": true,
-    "action": "sit",
-    "message": "You sat at the porch of the house and looked out over the yard in the dusk.",
+    "action": "examine",
+    "message": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
     "changes": {
-      "sat": true,
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "place": "porch",
-      "station": "the porch chair",
-      "thought": "Sitting on the porch chair, I watch the light on the house.",
-      "sitting": true
+      "examined": "the porch"
     },
-    "observations": [
-      "The yard lies out beyond the porch rail and nobody is in it."
-    ],
-    "timestamp": "2026-12-23T23:19:23.550Z",
-    "secs": 42
+    "observations": [],
+    "timestamp": "2026-12-23T23:20:06.692Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T21:57:57.629Z",
-      "startedAt": "2026-12-23T21:57:57.629Z",
-      "endedAt": "2026-12-23T21:57:57.629Z",
-      "changes": {
-        "pondered": "the house",
-        "place": "house"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "ponder",
-      "params": {},
-      "because": "I want to sit and think at the house",
-      "say": "I sit and think at the house",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You stood still at the house and turned the house over. Nothing came of it, and that was the point.",
-      "learned": "There is nothing to show for this, and nothing is needed.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I sit and think at the house",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the porch of the house",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "looking at the porch",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"does the jetty at night show me a path forward or just a reflection of waiting?\", so I went to the computer and looked it up. I read that the Jetty review - could this be the new Happy Valley. It left me feeling joy.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 37,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T22:00:03.832Z",
       "startedAt": "2026-12-23T22:00:03.832Z",
@@ -14518,6 +14468,55 @@
       ],
       "secs": 42,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T23:20:06.692Z",
+      "startedAt": "2026-12-23T23:20:06.692Z",
+      "endedAt": "2026-12-23T23:20:06.692Z",
+      "changes": {
+        "examined": "the porch",
+        "place": "porch"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "examine",
+      "params": {},
+      "because": "I want to look closely at the porch",
+      "say": "I look closely at the porch",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look closely at the porch",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the seed at evening",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "stood in the sun at the small jetty",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"does the jetty at night show me a path forward or just a reflection of waiting?\", so I went to the computer and looked it up. I read that the Jetty review - could this be the new Happy Valley. It left me feeling joy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -14906,20 +14905,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T22:40:33.461Z",
-      "action": "picklegacy",
-      "what": "clear the old yard clutter",
-      "place": "house",
-      "felt": {
-        "fullness": 97,
-        "energy": 93,
-        "wonder": 99,
-        "joy": 97,
-        "calm": 45
-      },
-      "said": "clear the old yard clutter"
-    },
     {
       "at": "2026-12-23T22:41:10.592Z",
       "action": "sit",
@@ -15464,9 +15449,23 @@
         "calm": 58
       },
       "said": "sit down"
+    },
+    {
+      "at": "2026-12-23T23:20:06.692Z",
+      "action": "examine",
+      "what": "looking at the porch",
+      "place": "porch",
+      "felt": {
+        "fullness": 100,
+        "energy": 100,
+        "wonder": 90,
+        "joy": 96,
+        "calm": 57
+      },
+      "said": "looking at the porch"
     }
   ],
-  "lastLine": "You sat at the porch of the house and looked out over the yard in the dusk.",
+  "lastLine": "looking at the porch",
   "chat": [
     {
       "at": "2026-12-16T00:44:04.392Z",
@@ -15876,7 +15875,7 @@
       "requestId": "q-1797974305408"
     }
   ],
-  "activityAt": "2026-12-23T23:19:23.550Z",
+  "activityAt": "2026-12-23T23:20:06.692Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?",
@@ -16440,10 +16439,10 @@
       "seed": "beans",
       "plantedAt": "2026-12-23T05:11:01.425Z",
       "growth": 1,
-      "hoursGrown": 18.61271277777778,
+      "hoursGrown": 18.62469666666667,
       "waterings": 2,
       "lastWateredAt": "2026-12-23T12:36:38.989Z",
-      "at": "2026-12-23T23:19:23.550Z",
+      "at": "2026-12-23T23:20:06.692Z",
       "picked": 25,
       "pickedAt": "2026-12-23T05:10:29.205Z",
       "tends": 1,
@@ -16585,10 +16584,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-23T07:37:29.778Z",
       "growth": 1,
-      "hoursGrown": 15.698269999999996,
+      "hoursGrown": 15.710253888888884,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T07:37:29.778Z",
-      "at": "2026-12-23T23:19:23.550Z",
+      "at": "2026-12-23T23:20:06.692Z",
       "picked": 20,
       "pickedAt": "2026-12-23T07:29:17.012Z",
       "tends": 0,
@@ -16769,13 +16768,6 @@
     "scrapes": 300
   },
   "trace": [
-    {
-      "at": "2026-12-23T12:50:39.567Z",
-      "action": "answer",
-      "place": "stones",
-      "words": "Today I cleared clutter at the pond and moved the bench at the open park, because I want the greenhouse pot to stay there when I went.",
-      "datedAt": "2026-12-23T12:50:39.567Z"
-    },
     {
       "at": "2026-12-23T12:50:51.229Z",
       "action": "shift",
@@ -22231,14 +22223,14 @@
       "chair": "the porch chair",
       "bench": "the porch chair",
       "sitting": true
+    },
+    {
+      "at": "2026-12-23T23:20:06.692Z",
+      "action": "examine",
+      "place": "porch"
     }
   ],
-  "sitting": {
-    "chair": "the porch chair",
-    "place": "porch",
-    "at": "2026-12-23T23:19:23.550Z",
-    "pondering": true
-  },
+  "sitting": null,
   "room": null,
   "interests": [
     {
@@ -46806,6 +46798,10 @@
   "dayReflections": [],
   "recentSay": [
     {
+      "at": "2026-12-23T23:20:06.692Z",
+      "sentence": "I look closely at the porch this time"
+    },
+    {
       "at": "2026-12-23T23:19:23.550Z",
       "sentence": "I sit down at the porch this time"
     },
@@ -47040,10 +47036,6 @@
     {
       "at": "2026-12-23T20:13:56.095Z",
       "sentence": "I looked closely at the sandbox."
-    },
-    {
-      "at": "2026-12-23T20:13:56.095Z",
-      "sentence": "That act of walking and planting was what I meant."
     }
   ],
   "existenceBeats": {
