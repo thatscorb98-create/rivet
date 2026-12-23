@@ -153,16 +153,16 @@
     }
   ],
   "facing": 1.24,
-  "hour": 22.4,
+  "hour": 22.42,
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
-  "thought": "looking at the porch",
-  "thoughtAt": "2026-12-23T03:24:47.193Z",
+  "thought": "I looked at the porch and it has no pot",
+  "thoughtAt": "2026-12-23T03:22:39.516Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-23T03:22:38.983Z",
-  "ticks": 11135,
+  "lastTick": "2026-12-23T03:25:51.355Z",
+  "ticks": 11136,
   "plan": {
     "goal": "open time",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-23T03:22:42.703Z",
-    "endsAt": "2026-12-23T03:27:42.703Z",
-    "outcome": "running",
+    "endsAt": "2026-12-23T03:25:07.193Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: boards swept and bare, no pot on the porch the porch still does not read as a porch",
     "acts": [
       {
         "at": "house",
@@ -592,7 +592,8 @@
       ]
     },
     "carry": null,
-    "sideIntention": "try examine"
+    "sideIntention": "try examine",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -8478,7 +8479,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19996,
+  "signalsSeenId": 19997,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8667,22 +8668,8 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
-  "worker": {
-    "run": "51236548092-b2",
-    "at": "2026-12-23T03:24:47.200Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-23T03:21:20.862Z",
-      "kind": "decide",
-      "text": "sky: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-23T03:21:20.866Z",
-      "kind": "decide",
-      "text": "sky: I am still with what I chose: add a stone to the cairn",
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-23T03:21:20.866Z",
       "kind": "validate",
@@ -8880,6 +8867,16 @@
       "at": "2026-12-23T03:24:47.200Z",
       "kind": "memory",
       "text": "kept: You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2026-12-23T03:25:07.612Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (268/400 quiet, share 0.67, 84 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-23T03:25:09.536Z",
+      "kind": "observe",
+      "text": "It is day 16, 22:25. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
     }
   ],
   "lastCall": {
@@ -38685,18 +38682,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-23T03:24:47.193Z",
-      "sentence": "I look closely at the house"
-    },
-    {
-      "at": "2026-12-23T03:23:54.679Z",
-      "sentence": "I mend what is worn in the house this time"
-    },
-    {
-      "at": "2026-12-23T03:23:34.225Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
       "at": "2026-12-23T03:20:06.280Z",
       "sentence": "Cleared old clutter at the sandbox and the bench in the park."
     },
@@ -38923,6 +38908,18 @@
     {
       "at": "2026-12-22T22:26:34.224Z",
       "sentence": "I stood at the porch of the house and looked out over the yard."
+    },
+    {
+      "at": "2026-12-22T22:18:46.021Z",
+      "sentence": "I stood still in the sun"
+    },
+    {
+      "at": "2026-12-22T22:18:46.021Z",
+      "sentence": "I picked the greens from the bare row and planted new greens in the dark soil, and the row was set for the next seed."
+    },
+    {
+      "at": "2026-12-22T22:13:37.031Z",
+      "sentence": "The days pass without a final answer."
     }
   ],
   "existenceBeats": {
@@ -39507,6 +39504,18 @@
       "at": "2026-12-23T03:22:42.757Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T03:25:09.536Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T03:25:09.537Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 92 of 300 seconds: walking to the house; mending what is worn; looking at the porch",
       "internal": true
     }
   ]
