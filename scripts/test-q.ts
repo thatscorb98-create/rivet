@@ -24388,4 +24388,43 @@ await checkAsync(658, 'q93 visible feed has no block closed or empty time row af
   return null
 })
 
+// Check 659: after the pot move to the garden bed (q94), no visible event row
+// has empty or whitespace-only text, and the close-by pot observe row stays.
+await checkAsync(659, 'q94 pot move writes no blank observe row and the visible feed keeps the close-by pot row', async () => {
+  const before = JSON.parse(readFileSync('scripts/fixtures/q94-before-shift.json', 'utf8')) as any
+  const moved = perform({
+    state: before,
+    soul: defaultSoul(),
+    action: 'shift',
+    params: { what: 'the garden pots', why: 'I want to make something real with my hands' },
+    now: new Date('2026-12-23T02:16:37.000Z'),
+    madeDir: mkdtempSync(join(tmpdir(), 'q94-')),
+    secs: 42,
+  })
+  if (!moved.success) return `the q94 pot move did not succeed: ${moved.message}`
+  if (moved.observations.some((line) => !String(line ?? '').trim()))
+    return `the pot move still returns a blank observation: ${JSON.stringify(moved.observations)}`
+  if (!moved.observations.some((line) => /^the pot, carried to a new place at the garden bed\.$/.test(String(line ?? '').trim())))
+    return `the pot move lost its close-by pot observation: ${JSON.stringify(moved.observations)}`
+  const live = JSON.parse(readFileSync('scripts/fixtures/q94-blank-observe.json', 'utf8')) as any
+  const potRow = (live.events ?? []).find(
+    (e: any) => e.kind === 'observe' && /^the pot, carried to a new place at the garden bed\.$/.test(String(e.text ?? '').trim()),
+  )
+  if (!potRow) return 'the live q94 snapshot lost its close-by pot observe row'
+  const blankRows = (live.events ?? []).filter((e: any) => !String(e.text ?? '').trim())
+  if (!blankRows.length) return 'the live q94 snapshot did not hold the blank observe row'
+  const eventsMod: any = await import('../shared/events')
+  const dropBlank = eventsMod.dropBlankEventRows
+  if (typeof dropBlank !== 'function') return 'old code has no cleanup for the blank visible row'
+  const dropped = dropBlank(live) as number
+  if (dropped < blankRows.length) return `the blank cleanup removed ${dropped} rows, not ${blankRows.length}`
+  if ((live.events ?? []).some((e: any) => !String(e.text ?? '').trim()))
+    return 'the visible feed still holds a row whose trimmed text is empty'
+  const keptPot = (live.events ?? []).find(
+    (e: any) => e.kind === 'observe' && /^the pot, carried to a new place at the garden bed\.$/.test(String(e.text ?? '').trim()),
+  )
+  if (!keptPot) return 'the blank cleanup dropped the close-by pot observe row'
+  return null
+})
+
 runQ75Checks()

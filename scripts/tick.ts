@@ -42,7 +42,7 @@ import { flushPaintQueue, judgePendingPaintings, repairPaintRecords, settlePendi
 import { repairAnswerReadClaims, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { claimWorker, paintRunning, runBlock } from './mind/loop'
-import { moveInternalEventRows } from '../shared/events'
+import { dropBlankEventRows, moveInternalEventRows } from '../shared/events'
 import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllowed, journalSentenceGood, repairMissingJournal, retainJournal, tidyJournal } from './mind/journal'
 import { tidyAnswerLength, tidyMeter, tidyOwnBody, tidySpeech } from './mind/tidy'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
@@ -276,7 +276,9 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const runId = block > 1 ? `${RUN_ID}-b${block}` : RUN_ID
   const state = read()
   live = state
-  if (moveInternalEventRows(state)) write(state)
+  const movedInternal = moveInternalEventRows(state)
+  const droppedBlank = dropBlankEventRows(state)
+  if (movedInternal || droppedBlank) write(state)
   // a new block: the calls are free to run again
   clearStopForLine()
   const { soul, fresh } = loadSoul()

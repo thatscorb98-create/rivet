@@ -2629,10 +2629,12 @@ export function perform(args: ActArgs): ActionResult {
             : changeKind === 'repair'
               ? `You mended ${thingName} at ${where}, because ${why}`
               : `You worked the ground at ${where} (${what}), because ${why}`
+    const observations = [changeLine(change, now)]
+    if (changeKind === 'plant') observations.push(`So far: ${growthWords(change, now)}.`)
     return ok(
       `${done}. It stays there when you go.`,
       { changed: thingName, kind: changeKind, x: change.x, z: change.z },
-      [changeLine(change, now), changeKind === 'plant' ? `So far: ${growthWords(change, now)}.` : ''],
+      observations.filter((line) => line.trim()),
     )
   }
 

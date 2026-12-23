@@ -24,7 +24,7 @@ import { reasonForAct as ownReasonForAct, reasonRecord, wantMatchesAct } from '.
 import { pullRecordOf, pullWithInterest, pullWithQuestion, questionPullRecordOf } from './pull'
 import { carryQuestion, lookupCapReached, lookupIdeaOf, nextQuestion } from '../../shared/questions'
 import { redact } from '../../shared/redact'
-import { moveInternalEventRows } from '../../shared/events'
+import { dropBlankEventRows, moveInternalEventRows } from '../../shared/events'
 import {
   becauseUsedForSameAct,
   changeReasonOf,
@@ -230,19 +230,21 @@ const KEEP_CALLS = 4
 const MAX_THOUGHTS = 400
 
 function event(state: CreatureState, kind: EventKind, text: string, extra: Partial<CognitiveEvent> = {}): void {
+  const line = text.replace(/\s+/g, ' ').trim().slice(0, 240)
+  if (!line) return
   const at = new Date().toISOString()
-  state.events = [...(state.events ?? []), { at, kind, text: text.replace(/\s+/g, ' ').slice(0, 240), ...extra }].slice(
-    -MAX_EVENTS,
-  )
+  state.events = [...(state.events ?? []), { at, kind, text: line, ...extra }].slice(-MAX_EVENTS)
 }
 
 /** Scheduler or worker bookkeeping: kept for debugging, never in the visible feed. */
 function internalEvent(state: CreatureState, kind: EventKind, text: string, extra: Partial<CognitiveEvent> = {}): void {
+  const line = text.replace(/\s+/g, ' ').trim().slice(0, 240)
+  if (!line) return
   const at = new Date().toISOString()
   const row: CognitiveEvent = {
     at,
     kind,
-    text: text.replace(/\s+/g, ' ').slice(0, 240),
+    text: line,
     internal: true,
     ...extra,
   }
@@ -990,8 +992,10 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   // The record is always oldest to newest before a block reads or adds to it.
   normalizeActLog(state)
   // Old scheduler and worker rows stay in his file for debugging, but move
-  // beside the visible feed so they never show there again.
+  // beside the visible feed so they never show there again. Old blank rows say
+  // nothing and leave the visible feed for good.
   moveInternalEventRows(state)
+  dropBlankEventRows(state)
   // A repeated "already tried" refusal in this open part stays blocked across
   // blocks, so the same act is never picked again for the rest of the part.
   collectBlockedActs(state)

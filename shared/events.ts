@@ -21,9 +21,42 @@ export function isInternalEvent(e: CognitiveEvent | null | undefined): boolean {
   return false
 }
 
-/** The rows the page or feed may show: every real event, never the internal ones. */
+/** True when a row carries no text at all: whitespace only counts as empty. */
+export function isBlankEvent(e: CognitiveEvent | null | undefined): boolean {
+  return !String(e?.text ?? '').trim()
+}
+
+/** The rows the page or feed may show: every real event, never the internal ones or blank ones. */
 export function visibleEvents(state: Pick<CreatureState, 'events'> | null | undefined): CognitiveEvent[] {
-  return (state?.events ?? []).filter((e) => e && !isInternalEvent(e))
+  return (state?.events ?? []).filter((e) => e && !isInternalEvent(e) && !isBlankEvent(e))
+}
+
+/**
+ * Remove old blank rows from the visible feed and the internal list. Blank rows
+ * say nothing and must not stay in the feed; every row with real text stays.
+ * Returns how many rows were removed.
+ */
+export function dropBlankEventRows(state: Pick<CreatureState, 'events' | 'internalEvents'>): number {
+  let dropped = 0
+  const events = state.events ?? []
+  const keptEvents = events.filter((e) => {
+    if (e && isBlankEvent(e)) {
+      dropped += 1
+      return false
+    }
+    return Boolean(e)
+  })
+  if (state.events && keptEvents.length !== events.length) state.events = keptEvents
+  const internal = state.internalEvents ?? []
+  const keptInternal = internal.filter((e) => {
+    if (e && isBlankEvent(e)) {
+      dropped += 1
+      return false
+    }
+    return Boolean(e)
+  })
+  if (state.internalEvents && keptInternal.length !== internal.length) state.internalEvents = keptInternal
+  return dropped
 }
 
 /**
