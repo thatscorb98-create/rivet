@@ -4,20 +4,20 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 16,
   "mood": 1,
-  "energy": 0.871,
+  "energy": 0.868,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.015,
+    "making": 0.03,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "looking at the big tree",
-  "place": "park",
+  "activity": "walking to the loose stones",
+  "place": "stones",
   "spot": {
-    "x": -10.2,
-    "z": 3
+    "x": -4,
+    "z": 7
   },
   "indoors": false,
   "house": {
@@ -155,8 +155,8 @@
   "facing": 0,
   "hour": 21.33,
   "localDate": "2026-12-22",
-  "lastAction": "park",
-  "lastResult": "You looked closely at the big tree. Wide crown, a low branch to stand under.",
+  "lastAction": "stones",
+  "lastResult": "You walked to the loose stones. A worn patch of gravel at the edge of the open park.",
   "thought": "I look at the big tree.",
   "thoughtAt": "2026-12-23T02:20:06.375Z",
   "resting": false,
@@ -164,11 +164,12 @@
   "lastTick": "2026-12-23T02:19:11.267Z",
   "ticks": 11114,
   "plan": {
-    "goal": "stand and look around where I am",
+    "goal": "look at the big tree",
     "sideIntention": "look at path",
     "steps": [
       "clear the old yard clutter",
-      "eyes scanning the wide crown and low branch"
+      "eyes scanning the wide crown and low branch",
+      "walk to the loose stones to add a stone to the cairn"
     ],
     "step": 0,
     "move": "park",
@@ -197,6 +198,16 @@
         "look": "the thing in front of you",
         "startedAt": "2026-12-23T02:20:06.375Z",
         "endedAt": "2026-12-23T02:20:26.375Z"
+      },
+      {
+        "at": "stones",
+        "do": "walk to the loose stones to add a stone to the cairn",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the loose stones",
+        "startedAt": "2026-12-23T02:20:29.088Z",
+        "endedAt": "2026-12-23T02:20:49.088Z"
       }
     ],
     "task": {
@@ -205,7 +216,7 @@
       "step": 1,
       "of": 1
     },
-    "decided": 2,
+    "decided": 3,
     "day": "2026-12-22",
     "parts": [
       {
@@ -392,7 +403,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I want to see the continuing the making with hands",
+    "partNote": "I walk to the stones this time",
     "daySource": "own",
     "planWrites": [],
     "replan": null,
@@ -596,11 +607,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T02:07:09.728Z",
-      "kind": "act",
-      "text": "You moved the stone, carried to a new place at the flat stone path, because I want to make something real with my hands. It stays there when you go."
-    },
-    {
       "at": "2026-12-23T02:08:03.894Z",
       "kind": "act",
       "text": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door."
@@ -674,6 +680,11 @@
       "at": "2026-12-23T02:20:06.375Z",
       "kind": "act",
       "text": "You looked closely at the big tree. Wide crown, a low branch to stand under."
+    },
+    {
+      "at": "2026-12-23T02:20:29.088Z",
+      "kind": "act",
+      "text": "You walked to the loose stones. A worn patch of gravel at the edge of the open park."
     }
   ],
   "letters": [
@@ -984,14 +995,19 @@
       "lastAt": "2026-12-23T00:52:22.128Z",
       "lastText": "walked to the street bench",
       "count": 360
+    },
+    "stones": {
+      "lastAt": "2026-12-23T02:20:29.088Z",
+      "lastText": "walked to the loose stones",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.928,
-    "energy": 0.871,
-    "wonder": 0.933,
-    "joy": 0.96,
-    "calm": 0.816
+    "fullness": 0.938,
+    "energy": 0.868,
+    "wonder": 0.928,
+    "joy": 0.95,
+    "calm": 0.806
   },
   "frustration": 0,
   "project": {
@@ -1036,7 +1052,7 @@
         "place": "middle"
       }
     ],
-    "last": "You looked closely at the big tree. Wide crown, a low branch to stand under.",
+    "last": "You walked to the loose stones. A worn patch of gravel at the edge of the open park.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1054,11 +1070,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-22T22:01:48.379Z",
-        "growth": 0.7207179166666663,
-        "hoursGrown": 4.8049988888888935,
+        "growth": 0.7216642916666663,
+        "hoursGrown": 4.8113080555555605,
         "waterings": 1,
         "lastWateredAt": "2026-12-22T22:01:48.379Z",
-        "at": "2026-12-23T02:20:06.375Z",
+        "at": "2026-12-23T02:20:29.088Z",
         "picked": 24,
         "pickedAt": "2026-12-22T21:48:34.957Z",
         "tends": 1,
@@ -1193,11 +1209,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-22T22:19:16.278Z",
-        "growth": 0.6020873749999995,
-        "hoursGrown": 4.013915833333331,
+        "growth": 0.6030337499999996,
+        "hoursGrown": 4.020224999999998,
         "waterings": 1,
         "lastWateredAt": "2026-12-22T22:19:16.278Z",
-        "at": "2026-12-23T02:20:06.375Z",
+        "at": "2026-12-23T02:20:29.088Z",
         "picked": 19,
         "pickedAt": "2026-12-22T22:16:22.087Z",
         "tends": 0,
@@ -1311,7 +1327,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T02:20:06.375Z",
+    "at": "2026-12-23T02:20:29.088Z",
     "work": [
       {
         "at": "2026-12-21T12:37:12.291Z",
@@ -8266,7 +8282,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19925,
+  "signalsSeenId": 19926,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8457,55 +8473,9 @@
   ],
   "worker": {
     "run": "51226162328-b2",
-    "at": "2026-12-23T02:20:06.392Z"
+    "at": "2026-12-23T02:20:29.097Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T02:17:42.933Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing, so the next step is the walk to real work at stones"
-    },
-    {
-      "at": "2026-12-23T02:17:42.934Z",
-      "kind": "decide",
-      "text": "mostly pacing: walk to stones for real work"
-    },
-    {
-      "at": "2026-12-23T02:17:42.935Z",
-      "kind": "decide",
-      "text": "dream pull: I stood on the porch at dusk, the chair facing the open grass. A cat sat low on the lawn, four legs still. Below, the path wound away. The sky was a thin blue. -> walk"
-    },
-    {
-      "at": "2026-12-23T02:17:42.936Z",
-      "kind": "decide",
-      "text": "reason dream: I stood on the porch at dusk, the chair facing the open grass. A cat sat low on the lawn, four legs still. Below, the path wound away. The sky was a thin blue."
-    },
-    {
-      "at": "2026-12-23T02:17:42.938Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T02:17:42.938Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-23T02:17:42.947Z",
-      "kind": "act",
-      "text": "walking to the open park (20 s)"
-    },
-    {
-      "at": "2026-12-23T02:17:42.947Z",
-      "kind": "result",
-      "text": "You walked to the open park. Open grass with the pond, the garden and the trees in view."
-    },
-    {
-      "at": "2026-12-23T02:17:42.947Z",
-      "kind": "observe",
-      "text": "Close by: the park lamp post, a tall post with a glass lantern beside the park bench; the park notice board, a roofed board with four pinned notices."
-    },
     {
       "at": "2026-12-23T02:17:42.947Z",
       "kind": "memory",
@@ -8666,6 +8636,52 @@
       "at": "2026-12-23T02:20:06.392Z",
       "kind": "memory",
       "text": "kept: You looked closely at the big tree. Wide crown, a low branch to stand under."
+    },
+    {
+      "at": "2026-12-23T02:20:27.420Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (293/400 quiet, share 0.73, 60 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-23T02:20:29.060Z",
+      "kind": "observe",
+      "text": "It is day 16, 21:19. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the open park. Open grass with the pond, the garden and the trees in view."
+    },
+    {
+      "at": "2026-12-23T02:20:29.061Z",
+      "kind": "decide",
+      "text": "walk: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-23T02:20:29.088Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-23T02:20:29.088Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-23T02:20:29.097Z",
+      "kind": "act",
+      "text": "walk to the loose stones to add a stone to the cairn (20 s)"
+    },
+    {
+      "at": "2026-12-23T02:20:29.097Z",
+      "kind": "result",
+      "text": "You walked to the loose stones. A worn patch of gravel at the edge of the open park."
+    },
+    {
+      "at": "2026-12-23T02:20:29.097Z",
+      "kind": "observe",
+      "text": "Close by: the lantern on the post, glass and a warm filament, off in the day; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
+    },
+    {
+      "at": "2026-12-23T02:20:29.097Z",
+      "kind": "memory",
+      "text": "kept: You walked to the loose stones. A worn patch of gravel at the edge of the open park."
     }
   ],
   "lastCall": {
@@ -8678,15 +8694,15 @@
   },
   "last": {
     "success": true,
-    "action": "look",
-    "message": "You looked closely at the big tree. Wide crown, a low branch to stand under.",
+    "action": "walk",
+    "message": "You walked to the loose stones. A worn patch of gravel at the edge of the open park.",
     "changes": {
-      "looked": "the big tree"
+      "place": "stones"
     },
     "observations": [
-      "the big tree: wide crown, a low branch to stand under. You stood in front of it in the night."
+      "Close by: the lantern on the post, glass and a warm filament, off in the day; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
     ],
-    "timestamp": "2026-12-23T02:20:06.375Z",
+    "timestamp": "2026-12-23T02:20:29.088Z",
     "secs": 20
   },
   "intention": {
@@ -8700,64 +8716,6 @@
     "target": "the flat stone path"
   },
   "decisions": [
-    {
-      "at": "2026-12-23T01:06:56.707Z",
-      "startedAt": "2026-12-23T01:06:56.707Z",
-      "endedAt": "2026-12-23T01:06:56.707Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "interest": "the house",
-        "pull": "walk"
-      },
-      "consider": "I want to make something real with my hands while there is time",
-      "notice": "the loose stones at the park edge, worn gravel by the open yard",
-      "interest": "walk to the small jetty over the pond",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "I want to walk to the house",
-      "say": "I walk to the house",
-      "think": "what lives at the pond edge in this dimming light",
-      "next": "float a leaf boat from the jetty",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the house",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "You stood at the loose stones and did nothing at all for a while.",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "how do I get brushes that don't leave streaks on flat water colors?",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "ask"
-        },
-        {
-          "kind": "memory",
-          "text": "the clay pot",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T01:07:16.844Z",
       "startedAt": "2026-12-23T01:07:16.844Z",
@@ -13096,6 +13054,57 @@
       ],
       "secs": 20,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-23T02:20:29.088Z",
+      "startedAt": "2026-12-23T02:20:29.088Z",
+      "endedAt": "2026-12-23T02:20:29.088Z",
+      "changes": {
+        "place": "stones"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "stones"
+      },
+      "because": "I want to walk to the stones",
+      "say": "I walk to the stones",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the loose stones. A worn patch of gravel at the edge of the open park.",
+      "learned": "Close by: the lantern on the post, glass and a warm filament, off in the day; the bucket, a metal bucket sitting on the wooden edge of the sandbox.",
+      "intention": "look at path",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the stones",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I moved the stone, carried to a new place at the flat stone path, because I want to make something real with my hands. It stays there when you go.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "stood at the open park and did nothing",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "the footbridge",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -13497,20 +13506,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T01:49:00.649Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "path",
-      "felt": {
-        "fullness": 97,
-        "energy": 89,
-        "wonder": 94,
-        "joy": 99,
-        "calm": 90
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-23T01:49:20.899Z",
       "action": "shift",
@@ -14053,9 +14048,23 @@
         "calm": 82
       },
       "said": "I look at the big tree."
+    },
+    {
+      "at": "2026-12-23T02:20:29.088Z",
+      "action": "walk",
+      "what": "walk to the loose stones to add a stone to the cairn",
+      "place": "stones",
+      "felt": {
+        "fullness": 94,
+        "energy": 87,
+        "wonder": 93,
+        "joy": 95,
+        "calm": 81
+      },
+      "said": "walk to the loose stones to add a stone to the cairn"
     }
   ],
-  "lastLine": "I look at the big tree.",
+  "lastLine": "You walked to the loose stones. A worn patch of gravel at the edge of the open park.",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -14460,7 +14469,7 @@
       "requestId": "q-1797831454198"
     }
   ],
-  "activityAt": "2026-12-23T02:20:06.375Z",
+  "activityAt": "2026-12-23T02:20:29.088Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?"
@@ -14994,11 +15003,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-22T22:01:48.379Z",
-      "growth": 0.7207179166666663,
-      "hoursGrown": 4.8049988888888935,
+      "growth": 0.7216642916666663,
+      "hoursGrown": 4.8113080555555605,
       "waterings": 1,
       "lastWateredAt": "2026-12-22T22:01:48.379Z",
-      "at": "2026-12-23T02:20:06.375Z",
+      "at": "2026-12-23T02:20:29.088Z",
       "picked": 24,
       "pickedAt": "2026-12-22T21:48:34.957Z",
       "tends": 1,
@@ -15133,11 +15142,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-22T22:19:16.278Z",
-      "growth": 0.6020873749999995,
-      "hoursGrown": 4.013915833333331,
+      "growth": 0.6030337499999996,
+      "hoursGrown": 4.020224999999998,
       "waterings": 1,
       "lastWateredAt": "2026-12-22T22:19:16.278Z",
-      "at": "2026-12-23T02:20:06.375Z",
+      "at": "2026-12-23T02:20:29.088Z",
       "picked": 19,
       "pickedAt": "2026-12-22T22:16:22.087Z",
       "tends": 0,
@@ -15312,18 +15321,6 @@
     "scrapes": 285
   },
   "trace": [
-    {
-      "at": "2026-12-22T21:45:52.904Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-22T21:46:26.414Z",
       "action": "stand",
@@ -18220,6 +18217,12 @@
       "at": "2026-12-23T02:20:06.375Z",
       "action": "look",
       "place": "park",
+      "intention": "look at path"
+    },
+    {
+      "at": "2026-12-23T02:20:29.088Z",
+      "action": "walk",
+      "place": "stones",
       "intention": "look at path"
     }
   ],
@@ -38089,6 +38092,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T02:20:29.088Z",
+      "sentence": "I walk to the stones this time"
+    },
+    {
       "at": "2026-12-23T02:20:06.375Z",
       "sentence": "I want to see the continuing the making with hands"
     },
@@ -38323,10 +38330,6 @@
     {
       "at": "2026-12-22T21:54:35.311Z",
       "sentence": "I picked beans from the garden bed."
-    },
-    {
-      "at": "2026-12-22T21:47:25.633Z",
-      "sentence": "The rail held."
     }
   ],
   "existenceBeats": {
