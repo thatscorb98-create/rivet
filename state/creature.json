@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.24,
-  "hour": 4.77,
+  "hour": 4.8,
   "localDate": "2026-12-23",
   "lastAction": "house",
   "lastResult": "You mended a patch on the house at the house, because I want to walk to the garden bed and plant more beans. It stays there when you go.",
@@ -165,51 +165,16 @@
   "ticks": 11255,
   "plan": {
     "goal": "walk to the garden bed and plant more beans",
-    "steps": [
-      "clear the old yard clutter",
-      "walking to the house",
-      "mending what is worn"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "pondtree",
-    "startedAt": "2026-12-23T09:44:57.174Z",
-    "endsAt": "2026-12-23T09:46:55.487Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-23T09:48:13.606Z",
+    "endsAt": "2026-12-23T09:53:13.606Z",
+    "outcome": "running",
     "after": "",
-    "note": "mixed: I see the yard is clean, the house is mended, and the garden bed waits. I tried to walk to the garden bed but I did not get there. The walk was blocked by the workbench and the things on it.",
-    "acts": [
-      {
-        "at": "pondtree",
-        "do": "clear the old yard clutter",
-        "secs": 37,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-23T09:45:00.227Z",
-        "endedAt": "2026-12-23T09:45:37.227Z"
-      },
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-23T09:45:42.998Z",
-        "endedAt": "2026-12-23T09:46:02.998Z"
-      },
-      {
-        "at": "house",
-        "do": "mending what is worn",
-        "secs": 52,
-        "anim": "reach",
-        "tool": "a hammer",
-        "look": "the work in front of you",
-        "startedAt": "2026-12-23T09:46:03.487Z",
-        "endedAt": "2026-12-23T09:46:55.487Z"
-      }
-    ],
-    "decided": 3,
+    "note": "",
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-23",
     "parts": [
       {
@@ -360,7 +325,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I mend what is worn in the house this time",
+    "partNote": "",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -577,8 +542,7 @@
           "atHour": 21
         }
       ]
-    },
-    "partial": true
+    }
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -1093,11 +1057,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-23T05:11:01.425Z",
-        "growth": 0.7630585416666669,
-        "hoursGrown": 5.08390611111111,
+        "growth": 0.7683301250000002,
+        "hoursGrown": 5.11905,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T05:11:01.425Z",
-        "at": "2026-12-23T09:46:03.487Z",
+        "at": "2026-12-23T09:48:10.005Z",
         "picked": 25,
         "pickedAt": "2026-12-23T05:10:29.205Z",
         "tends": 1,
@@ -1238,11 +1202,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-23T07:37:29.778Z",
-        "growth": 0.3214045416666667,
-        "hoursGrown": 2.1426969444444444,
+        "growth": 0.32667612500000004,
+        "hoursGrown": 2.1778408333333332,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T07:37:29.778Z",
-        "at": "2026-12-23T09:46:03.487Z",
+        "at": "2026-12-23T09:48:10.005Z",
         "picked": 20,
         "pickedAt": "2026-12-23T07:29:17.012Z",
         "tends": 0,
@@ -1362,7 +1326,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T09:46:03.487Z",
+    "at": "2026-12-23T09:48:10.005Z",
     "work": [
       {
         "at": "2026-12-22T05:43:48.278Z",
@@ -1665,18 +1629,27 @@
       "sweptAt": "2026-12-15T19:18:53.824Z",
       "lastAt": "2026-12-23T09:45:00.227Z",
       "job": {
-        "active": false,
+        "active": true,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
-        "startedAt": "2026-12-23T09:44:54.842Z",
-        "doneAt": "2026-12-23T09:45:00.227Z",
-        "acts": 1,
-        "blocks": 1,
-        "block": "2026-12-23T09:44:57.174Z"
+        "startedAt": "2026-12-23T09:48:10.495Z",
+        "doneAt": null,
+        "acts": 0,
+        "blocks": 0,
+        "block": ""
       },
-      "legacy": [],
+      "legacy": [
+        {
+          "id": "c-1798019163487-1",
+          "kind": "repair",
+          "what": "house",
+          "label": "a patch on the house",
+          "x": -7.81,
+          "z": -13.31
+        }
+      ],
       "legacyBefore": 70,
-      "legacyCleared": 70
+      "legacyCleared": 69
     },
     "sandbox": {
       "holes": [
@@ -8910,7 +8883,10 @@
     "The person answered your question \"how does stating 'You are not free' change my understanding of making choices?\" in his own words: \"You tell me\". Take it as the start of a thought or a painting subject. Your note on it is clear.",
     "The person answered your request \"one small bag of bean seeds for the garden bed\" on day 2026-12-23 in his own words: \"I got you\". He answered you. Take it as settled and act on it."
   ],
-  "worker": null,
+  "worker": {
+    "run": "51301735228",
+    "at": "2026-12-23T09:48:13.678Z"
+  },
   "events": [
     {
       "at": "2026-12-23T09:43:20.304Z",
@@ -13587,8 +13563,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 65109,
-  "actionsAt": "2026-12-23T09:43:20.304Z",
+  "actions": 65112,
+  "actionsAt": "2026-12-23T09:46:03.487Z",
   "thoughtLog": [
     {
       "at": "2026-12-22T23:26:11.989Z",
@@ -14384,7 +14360,7 @@
         "joy": 90,
         "calm": 53
       },
-      "said": "walk to the small jetty to coil the jetty rope"
+      "said": ""
     },
     {
       "at": "2026-12-23T09:46:03.487Z",
@@ -15347,11 +15323,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-23T05:11:01.425Z",
-      "growth": 0.7630585416666669,
-      "hoursGrown": 5.08390611111111,
+      "growth": 0.7683301250000002,
+      "hoursGrown": 5.11905,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T05:11:01.425Z",
-      "at": "2026-12-23T09:46:03.487Z",
+      "at": "2026-12-23T09:48:10.005Z",
       "picked": 25,
       "pickedAt": "2026-12-23T05:10:29.205Z",
       "tends": 1,
@@ -15492,11 +15468,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-23T07:37:29.778Z",
-      "growth": 0.3214045416666667,
-      "hoursGrown": 2.1426969444444444,
+      "growth": 0.32667612500000004,
+      "hoursGrown": 2.1778408333333332,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T07:37:29.778Z",
-      "at": "2026-12-23T09:46:03.487Z",
+      "at": "2026-12-23T09:48:10.005Z",
       "picked": 20,
       "pickedAt": "2026-12-23T07:29:17.012Z",
       "tends": 0,
@@ -39524,8 +39500,8 @@
       "subjectKey": "tree",
       "day": 16,
       "place": "studio",
-      "tries": 4,
-      "lastTryAt": "2026-12-23T09:23:16.310Z"
+      "tries": 5,
+      "lastTryAt": "2026-12-23T09:48:10.495Z"
     },
     {
       "at": "2026-12-23T01:01:32.691Z",
@@ -44868,12 +44844,6 @@
   "internalEvents": [
     {
       "at": "2026-12-23T08:24:40.425Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
-      "at": "2026-12-23T08:24:40.425Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 102 of 300 seconds: walk to the pond; moving something to a new place; walk to the journaling place to writing a new page; look at the notebook",
       "internal": true
@@ -45344,6 +45314,12 @@
       "at": "2026-12-23T09:46:56.760Z",
       "kind": "worker",
       "text": "the block closed: 3 acts over 109 of 300 seconds: clear the old yard clutter; walking to the house; mending what is worn",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T09:48:13.678Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds",
       "internal": true
     }
   ]
