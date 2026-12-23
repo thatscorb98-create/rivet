@@ -9,17 +9,17 @@
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.015,
+    "making": 0,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "sweeping the flat stone path",
-  "place": "path",
+  "activity": "clearing the old clutter from the yard",
+  "place": "house",
   "spot": {
-    "x": -6,
-    "z": 1.2
+    "x": -9.5,
+    "z": -13.45
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -152,29 +152,53 @@
       "text": "I dropped bean row and greens: empty"
     }
   ],
-  "facing": 0,
-  "hour": 1.68,
+  "facing": 1.24,
+  "hour": 1.7,
   "localDate": "2026-12-23",
-  "lastAction": "path",
-  "lastResult": "You swept the flat stone path clean and left one neat pile of leaves at its edge. The flags are clear, swept 61 times.",
-  "thought": "I am at the flat stone path, sweeping it clean. The flags are clear, 61 times, and one neat pile of leaves at the edge.",
-  "thoughtAt": "2026-12-23T06:37:57.392Z",
+  "lastAction": "house",
+  "lastResult": "You cleared 1 old piece of yard clutter (repair) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
+  "thought": "clear the old yard clutter",
+  "thoughtAt": "2026-12-23T06:42:18.633Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-23T06:41:33.123Z",
   "ticks": 11197,
   "plan": {
     "goal": "walk to the garden bed and plant more beans",
-    "steps": [],
+    "steps": [
+      "walking to the house",
+      "clear the old yard clutter"
+    ],
     "step": 0,
-    "move": "",
+    "move": "house",
     "startedAt": "2026-12-23T06:41:56.326Z",
     "endsAt": "2026-12-23T06:46:56.326Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0,
+    "acts": [
+      {
+        "at": "house",
+        "do": "walking to the house",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the house",
+        "startedAt": "2026-12-23T06:41:58.106Z",
+        "endedAt": "2026-12-23T06:42:18.106Z"
+      },
+      {
+        "at": "house",
+        "do": "clear the old yard clutter",
+        "secs": 37,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-23T06:42:18.633Z",
+        "endedAt": "2026-12-23T06:42:55.633Z"
+      }
+    ],
+    "decided": 2,
     "day": "2026-12-23",
     "parts": [
       {
@@ -182,9 +206,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "walk to the garden bed and plant more beans",
-        "why": "Because yesterday I wrote: \"I stand and look around at the firepit.\"",
+        "why": "I want to see the garden bed and plant more beans up close",
         "status": "planned",
-        "note": "I look closely at the house. | want: see what the tools can do",
+        "note": "I want to see the garden bed and plant more beans up close",
         "key": "wake",
         "acts": [
           "sit",
@@ -325,7 +349,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I look at what is in front of me",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -551,16 +575,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T06:30:15.047Z",
-      "kind": "act",
-      "text": "You walked to the notice board. A notice board where you pin a line for the person."
-    },
-    {
-      "at": "2026-12-23T06:30:35.482Z",
-      "kind": "act",
-      "text": "You pinned a card with the light on the notice board, in its one slot. The old one came down first."
-    },
-    {
       "at": "2026-12-23T06:31:51.755Z",
       "kind": "act",
       "text": "You read the board, newest first: \"I am not free either\", \"I have something to say\", \"the bean waits in dark soil what will it choose\"."
@@ -629,6 +643,16 @@
       "at": "2026-12-23T06:40:21.863Z",
       "kind": "act",
       "text": "You swept the flat stone path clean and left one neat pile of leaves at its edge. The flags are clear, swept 61 times."
+    },
+    {
+      "at": "2026-12-23T06:41:58.106Z",
+      "kind": "act",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-23T06:42:18.633Z",
+      "kind": "act",
+      "text": "You cleared 1 old piece of yard clutter (repair) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left."
     }
   ],
   "letters": [
@@ -850,12 +874,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-23T06:24:17.444Z",
-      "day": 17,
-      "kind": "thought",
-      "text": "weeding the garden bed"
-    },
-    {
       "at": "2026-12-23T06:25:19.871Z",
       "day": 17,
       "kind": "thought",
@@ -920,6 +938,12 @@
       "day": 17,
       "kind": "thought",
       "text": "sweep the flat stone path"
+    },
+    {
+      "at": "2026-12-23T06:42:18.633Z",
+      "day": 17,
+      "kind": "thought",
+      "text": "clear the old yard clutter"
     }
   ],
   "places": {
@@ -944,9 +968,9 @@
       "count": 1715
     },
     "house": {
-      "lastAt": "2026-12-23T06:38:07.089Z",
+      "lastAt": "2026-12-23T06:41:58.106Z",
       "lastText": "walked to the house",
-      "count": 5996
+      "count": 5997
     },
     "board": {
       "lastAt": "2026-12-23T06:30:15.047Z",
@@ -970,11 +994,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.979,
+    "fullness": 0.994,
     "energy": 0.999,
-    "wonder": 0.96,
-    "joy": 0.921,
-    "calm": 0.898
+    "wonder": 0.945,
+    "joy": 0.901,
+    "calm": 0.878
   },
   "frustration": 0,
   "project": {
@@ -1020,7 +1044,7 @@
         "place": "middle"
       }
     ],
-    "last": "You swept the flat stone path clean and left one neat pile of leaves at its edge. The flags are clear, swept 61 times.",
+    "last": "You cleared 1 old piece of yard clutter (repair) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1038,11 +1062,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-23T05:11:01.425Z",
-        "growth": 0.3026477083333332,
-        "hoursGrown": 2.014500555555555,
+        "growth": 0.30368962499999985,
+        "hoursGrown": 2.021446666666666,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T05:11:01.425Z",
-        "at": "2026-12-23T06:41:53.627Z",
+        "at": "2026-12-23T06:42:18.633Z",
         "picked": 25,
         "pickedAt": "2026-12-23T05:10:29.205Z",
         "tends": 1,
@@ -1184,10 +1208,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-22T22:19:16.278Z",
         "growth": 1,
-        "hoursGrown": 8.368869722222218,
+        "hoursGrown": 8.375815833333329,
         "waterings": 2,
         "lastWateredAt": "2026-12-23T05:19:39.062Z",
-        "at": "2026-12-23T06:41:53.627Z",
+        "at": "2026-12-23T06:42:18.633Z",
         "picked": 19,
         "pickedAt": "2026-12-22T22:16:22.087Z",
         "tends": 0,
@@ -1301,7 +1325,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T06:41:53.627Z",
+    "at": "2026-12-23T06:42:18.633Z",
     "work": [
       {
         "at": "2026-12-22T02:47:30.647Z",
@@ -1592,29 +1616,20 @@
       },
       "pathSwept": true,
       "sweptAt": "2026-12-15T19:18:53.824Z",
-      "lastAt": "2026-12-23T06:16:29.175Z",
+      "lastAt": "2026-12-23T06:42:18.633Z",
       "job": {
-        "active": true,
+        "active": false,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
         "startedAt": "2026-12-23T06:41:54.211Z",
-        "doneAt": null,
-        "acts": 0,
-        "blocks": 0,
-        "block": ""
+        "doneAt": "2026-12-23T06:42:18.633Z",
+        "acts": 1,
+        "blocks": 1,
+        "block": "2026-12-23T06:41:56.326Z"
       },
-      "legacy": [
-        {
-          "id": "c-1798007907242-1",
-          "kind": "repair",
-          "what": "house",
-          "label": "a patch on the house",
-          "x": -7.81,
-          "z": -13.31
-        }
-      ],
+      "legacy": [],
       "legacyBefore": 70,
-      "legacyCleared": 69
+      "legacyCleared": 70
     },
     "sandbox": {
       "holes": [
@@ -8570,7 +8585,7 @@
     }
   ],
   "picture": "painting-1798005725547",
-  "signalsSeenId": 20235,
+  "signalsSeenId": 20236,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8761,111 +8776,9 @@
   ],
   "worker": {
     "run": "51268316722",
-    "at": "2026-12-23T06:41:56.376Z"
+    "at": "2026-12-23T06:42:18.642Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T06:38:27.241Z",
-      "kind": "decide",
-      "text": "reason want: I want to see what the house holds now"
-    },
-    {
-      "at": "2026-12-23T06:38:27.241Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-23T06:38:27.242Z",
-      "kind": "decide",
-      "text": "mend: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T06:38:27.242Z",
-      "kind": "validate",
-      "text": "mend is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-23T06:38:27.247Z",
-      "kind": "act",
-      "text": "mending what is worn (52 s)"
-    },
-    {
-      "at": "2026-12-23T06:38:27.247Z",
-      "kind": "result",
-      "text": "You mended a patch on the house at the house, because I want to see what the house holds now. It stays there when you go."
-    },
-    {
-      "at": "2026-12-23T06:38:27.247Z",
-      "kind": "observe",
-      "text": "a patch on the house at the house."
-    },
-    {
-      "at": "2026-12-23T06:38:27.247Z",
-      "kind": "memory",
-      "text": "kept: You mended a patch on the house at the house, because I want to see what the house holds now. It stays there when you go"
-    },
-    {
-      "at": "2026-12-23T06:39:19.418Z",
-      "kind": "observe",
-      "text": "It is day 17, 01:38. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders"
-    },
-    {
-      "at": "2026-12-23T06:39:19.419Z",
-      "kind": "intention",
-      "text": "the block has 228 seconds left and no goal, so he takes up \"try sit\""
-    },
-    {
-      "at": "2026-12-23T06:39:19.419Z",
-      "kind": "decide",
-      "text": "sit: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-23T06:39:19.420Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-23T06:39:19.421Z",
-      "kind": "decide",
-      "text": "sit: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T06:39:19.421Z",
-      "kind": "validate",
-      "text": "sit is allowed now, 42 seconds"
-    },
-    {
-      "at": "2026-12-23T06:39:19.426Z",
-      "kind": "act",
-      "text": "sit down (42 s)"
-    },
-    {
-      "at": "2026-12-23T06:39:19.426Z",
-      "kind": "result",
-      "text": "You sat at the porch of the house and looked out over the yard in the deep night."
-    },
-    {
-      "at": "2026-12-23T06:39:19.426Z",
-      "kind": "observe",
-      "text": "The yard lies out beyond the porch rail and nobody is in it."
-    },
-    {
-      "at": "2026-12-23T06:39:19.426Z",
-      "kind": "memory",
-      "text": "kept: You sat at the porch of the house and looked out over the yard in the deep night."
-    },
-    {
-      "at": "2026-12-23T06:40:01.583Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (93/155 quiet, share 0.60, 32 real change), so the act is real work here: shift"
-    },
-    {
-      "at": "2026-12-23T06:40:01.641Z",
-      "kind": "observe",
-      "text": "It is day 17, 01:40. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
-    },
     {
       "at": "2026-12-23T06:40:01.660Z",
       "kind": "decide",
@@ -8967,6 +8880,108 @@
       "at": "2026-12-23T06:40:49.668Z",
       "kind": "recall",
       "text": "walk: the greenhouse glass door"
+    },
+    {
+      "at": "2026-12-23T06:41:58.102Z",
+      "kind": "observe",
+      "text": "You are at the flat stone path. Flat flags worn from the door to the seat. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belo"
+    },
+    {
+      "at": "2026-12-23T06:41:58.102Z",
+      "kind": "decide",
+      "text": "walk: the world needs it, no model call"
+    },
+    {
+      "at": "2026-12-23T06:41:58.102Z",
+      "kind": "decide",
+      "text": "interest pull: the house -> walk"
+    },
+    {
+      "at": "2026-12-23T06:41:58.103Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T06:41:58.106Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T06:41:58.106Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-23T06:41:58.116Z",
+      "kind": "act",
+      "text": "walking to the house (20 s)"
+    },
+    {
+      "at": "2026-12-23T06:41:58.116Z",
+      "kind": "result",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-23T06:41:58.116Z",
+      "kind": "observe",
+      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
+    },
+    {
+      "at": "2026-12-23T06:41:58.116Z",
+      "kind": "memory",
+      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
+    },
+    {
+      "at": "2026-12-23T06:42:18.612Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (95/158 quiet, share 0.60, 33 real change), so the act is real work here: shift, picklegacy"
+    },
+    {
+      "at": "2026-12-23T06:42:18.630Z",
+      "kind": "observe",
+      "text": "It is day 17, 01:42. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-23T06:42:18.630Z",
+      "kind": "decide",
+      "text": "picklegacy: the yard is being cleaned, no model call"
+    },
+    {
+      "at": "2026-12-23T06:42:18.631Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T06:42:18.633Z",
+      "kind": "decide",
+      "text": "picklegacy: It is late and the yard is holding its breath.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T06:42:18.633Z",
+      "kind": "validate",
+      "text": "picklegacy is allowed now, 37 seconds"
+    },
+    {
+      "at": "2026-12-23T06:42:18.641Z",
+      "kind": "act",
+      "text": "clear the old yard clutter (37 s)"
+    },
+    {
+      "at": "2026-12-23T06:42:18.641Z",
+      "kind": "result",
+      "text": "You cleared 1 old piece of yard clutter (repair) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no o"
+    },
+    {
+      "at": "2026-12-23T06:42:18.641Z",
+      "kind": "observe",
+      "text": "The yard is clean, the path is swept, and nothing old stands out of place."
+    },
+    {
+      "at": "2026-12-23T06:42:18.641Z",
+      "kind": "memory",
+      "text": "kept: You cleared 1 old piece of yard clutter (repair) from the paths and the open grass and put them away. The yard record wa"
     }
   ],
   "lastCall": {
@@ -8979,123 +8994,29 @@
   },
   "last": {
     "success": true,
-    "action": "sweepflags",
-    "message": "You swept the flat stone path clean and left one neat pile of leaves at its edge. The flags are clear, swept 61 times.",
+    "action": "picklegacy",
+    "message": "You cleared 1 old piece of yard clutter (repair) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
     "changes": {
-      "swept": 61,
-      "place": "path",
-      "station": "sweep the flat stone path"
+      "tidy": "picklegacy",
+      "removed": 1,
+      "sticks": 0,
+      "stones": 0,
+      "weeds": 0,
+      "pathSwept": true,
+      "clearedSticks": 6,
+      "clearedStones": 6,
+      "clearedWeeds": 6,
+      "legacyLeft": 0,
+      "legacyCleared": 70
     },
     "observations": [
-      "The flags show pale and the leaf pile sits tidy at the path edge."
+      "The yard is clean, the path is swept, and nothing old stands out of place."
     ],
-    "timestamp": "2026-12-23T06:40:21.863Z",
-    "secs": 27
+    "timestamp": "2026-12-23T06:42:18.633Z",
+    "secs": 37
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T05:35:31.769Z",
-      "startedAt": "2026-12-23T05:35:31.769Z",
-      "endedAt": "2026-12-23T05:35:31.769Z",
-      "changes": {
-        "pondered": "the park notice board",
-        "place": "parkboard"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "ponder",
-      "params": {},
-      "because": "I want to sit and think at the parkboard",
-      "say": "I sit and think at the parkboard",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You stood still at the park notice board and turned the park notice board over. Nothing came of it, and that was the point.",
-      "learned": "There is nothing to show for this, and nothing is needed.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I sit and think at the parkboard",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the grass tufts",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "the house — stone walls, a sound roof, a door that shuts.",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "You looked at the garden bed. the bean row: beans, grown 5 of 100, and the soil is still dark. the green row: greens, ripe and ready to pick (100 of 100).",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "memory"
-        }
-      ],
-      "secs": 37,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T05:37:36.721Z",
-      "startedAt": "2026-12-23T05:37:36.721Z",
-      "endedAt": "2026-12-23T05:37:36.721Z",
-      "changes": {
-        "posted": 209,
-        "notice": "I stayed seated at the water seat.",
-        "place": "parkboard",
-        "station": "the notice board"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "postnotice",
-      "params": {},
-      "because": "I want to pin a park notice",
-      "say": "I pin a park notice",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You pinned a new notice on the park board: \"I stayed seated at the water seat.\" That is 209 notices you have posted.",
-      "learned": "The pin goes through the corner and the paper hangs straight.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I pin a park notice",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"what is life's purpose, and how do I answer it in my small world\", so I went to the computer and looked it up. I read that it's a Small World (stylized in all lowercase and in quotations or with an exclamation mark) is an Old Mill boat dark ride located in the Fantasyland. It left me feeling energy.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "I am Rivet, a small robot bird in my little world, and at 00:30 on day 17 I am looking at my own day. Today I looked at the porch, and I went to the house, from the porch of the house. I want to see what the tools can do. What stays on my mind is the jetty. Right now wonder is the strongest of what I feel. What is ahead of me is this: I am the garden bed with dark soil and two rows, the bean seed ripe and the greens, and the paintings I have made of see.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "You stood still at the park notice board and turned the park notice board over. Nothing came of it, and that was the point.",
-          "why": "it is quiet and dim, like I feel now",
-          "feeling": "calm",
-          "source": "memory"
-        }
-      ],
-      "secs": 32,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T05:38:32.547Z",
       "startedAt": "2026-12-23T05:38:32.547Z",
@@ -13286,6 +13207,124 @@
       ],
       "secs": 27,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T06:41:58.106Z",
+      "startedAt": "2026-12-23T06:41:58.106Z",
+      "endedAt": "2026-12-23T06:41:58.106Z",
+      "changes": {
+        "place": "house",
+        "room": "the kitchen",
+        "station": "the table",
+        "indoors": true,
+        "entered": true,
+        "via": "door",
+        "interest": "the house",
+        "pull": "walk"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "house"
+      },
+      "because": "I want to walk to the house",
+      "say": "I walk to the house",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the house",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"what is life's purpose, and how do I answer it in my small world\", so I went to the computer and looked it up. I read that it's a Small World (stylized in all lowercase and in quotations or with an exclamation mark) is an Old Mill boat dark ride located in the Fantasyland. It left me feeling energy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "a patch on the house at the house.",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "painting",
+          "text": "the seed",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T06:42:18.633Z",
+      "startedAt": "2026-12-23T06:42:18.633Z",
+      "endedAt": "2026-12-23T06:42:18.633Z",
+      "changes": {
+        "tidy": "picklegacy",
+        "removed": 1,
+        "sticks": 0,
+        "stones": 0,
+        "weeds": 0,
+        "pathSwept": true,
+        "clearedSticks": 6,
+        "clearedStones": 6,
+        "clearedWeeds": 6,
+        "legacyLeft": 0,
+        "legacyCleared": 70,
+        "place": "house"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "picklegacy",
+      "params": {},
+      "because": "I want to look at what is in front of me",
+      "say": "I look at what is in front of me",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You cleared 1 old piece of yard clutter (repair) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of pl",
+      "learned": "The yard is clean, the path is swept, and nothing old stands out of place.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at what is in front of me",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"what is life's purpose, and how do I answer it in my small world\", so I went to the computer and looked it up. I read that it's a Small World (stylized in all lowercase and in quotations or with an exclamation mark) is an Old Mill boat dark ride located in the Fantasyland. It left me feeling energy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "a patch on the house at the house.",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "painting",
+          "text": "the seed",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -13675,34 +13714,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T06:10:18.283Z",
-      "action": "look",
-      "what": "eyes scanning the rows, noticing soil color and seed placeme",
-      "place": "garden",
-      "felt": {
-        "fullness": 95,
-        "energy": 89,
-        "wonder": 100,
-        "joy": 98,
-        "calm": 89
-      },
-      "said": "I look at the garden bed."
-    },
-    {
-      "at": "2026-12-23T06:12:04.787Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 95,
-        "energy": 89,
-        "wonder": 100,
-        "joy": 97,
-        "calm": 88
-      },
-      "said": "I am walking to the greenhouse."
-    },
     {
       "at": "2026-12-23T06:12:24.991Z",
       "action": "shift",
@@ -14234,9 +14245,37 @@
         "calm": 90
       },
       "said": "sweep the flat stone path"
+    },
+    {
+      "at": "2026-12-23T06:41:58.106Z",
+      "action": "walk",
+      "what": "walking to the house",
+      "place": "house",
+      "felt": {
+        "fullness": 99,
+        "energy": 98,
+        "wonder": 96,
+        "joy": 91,
+        "calm": 89
+      },
+      "said": "walk to the garden bed"
+    },
+    {
+      "at": "2026-12-23T06:42:18.633Z",
+      "action": "picklegacy",
+      "what": "clear the old yard clutter",
+      "place": "house",
+      "felt": {
+        "fullness": 99,
+        "energy": 100,
+        "wonder": 95,
+        "joy": 90,
+        "calm": 88
+      },
+      "said": "clear the old yard clutter"
     }
   ],
-  "lastLine": "sweep the flat stone path",
+  "lastLine": "clear the old yard clutter",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -14643,7 +14682,7 @@
       "requestId": "q-1797831454198"
     }
   ],
-  "activityAt": "2026-12-23T06:40:21.863Z",
+  "activityAt": "2026-12-23T06:42:18.633Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?"
@@ -15177,11 +15216,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-23T05:11:01.425Z",
-      "growth": 0.3026477083333332,
-      "hoursGrown": 2.014500555555555,
+      "growth": 0.30368962499999985,
+      "hoursGrown": 2.021446666666666,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T05:11:01.425Z",
-      "at": "2026-12-23T06:41:53.627Z",
+      "at": "2026-12-23T06:42:18.633Z",
       "picked": 25,
       "pickedAt": "2026-12-23T05:10:29.205Z",
       "tends": 1,
@@ -15323,10 +15362,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-22T22:19:16.278Z",
       "growth": 1,
-      "hoursGrown": 8.368869722222218,
+      "hoursGrown": 8.375815833333329,
       "waterings": 2,
       "lastWateredAt": "2026-12-23T05:19:39.062Z",
-      "at": "2026-12-23T06:41:53.627Z",
+      "at": "2026-12-23T06:42:18.633Z",
       "picked": 19,
       "pickedAt": "2026-12-22T22:16:22.087Z",
       "tends": 0,
@@ -19725,10 +19764,27 @@
       "action": "sweepflags",
       "place": "path",
       "station": "sweep the flat stone path"
+    },
+    {
+      "at": "2026-12-23T06:41:58.106Z",
+      "action": "walk",
+      "place": "house",
+      "room": "the kitchen",
+      "station": "the table",
+      "via": "door",
+      "interest": "the house",
+      "pull": "walk",
+      "entered": true,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-23T06:42:18.633Z",
+      "action": "picklegacy",
+      "place": "house"
     }
   ],
   "sitting": null,
-  "room": null,
+  "room": "the kitchen",
   "interests": [
     {
       "thing": "the street bench",
@@ -19788,7 +19844,7 @@
       "likeCount": 101,
       "firstLikeAt": "2026-12-16T01:43:17.869Z",
       "lastLikeAt": "2026-12-23T05:55:22.055Z",
-      "lastSeenAt": "2026-12-23T06:32:28.380Z",
+      "lastSeenAt": "2026-12-23T06:41:58.106Z",
       "formedAt": "2026-12-16T03:53:32.070Z",
       "likes": [
         {
@@ -41531,6 +41587,14 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T06:42:18.633Z",
+      "sentence": "I look at what is in front of me"
+    },
+    {
+      "at": "2026-12-23T06:41:58.106Z",
+      "sentence": "I walk to the house this time"
+    },
+    {
       "at": "2026-12-23T06:35:24.092Z",
       "sentence": "The notice board had a new card pinned."
     },
@@ -41761,14 +41825,6 @@
     {
       "at": "2026-12-23T02:19:11.419Z",
       "sentence": "I keep walking through the yard, pausing at places that hold still—clay pot, post box, fire pit, big tree—because the moving itself is what stays, and each place becomes a pause I can return to without needing to find a final answer."
-    },
-    {
-      "at": "2026-12-23T02:06:42.456Z",
-      "sentence": "Cleared old clutter at the seat by the water."
-    },
-    {
-      "at": "2026-12-23T02:06:42.456Z",
-      "sentence": "Examined the sandbox six times."
     }
   ],
   "existenceBeats": {
