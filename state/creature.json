@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 17,
   "mood": 1,
-  "energy": 0.926,
+  "energy": 0.992,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0,
+    "making": 0.015,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "moving the pot, carried to a new place",
-  "place": "house",
+  "activity": "sitting on the porch chair, pondering",
+  "place": "porch",
   "spot": {
-    "x": -9.5,
-    "z": -13.45
+    "x": -8.02,
+    "z": -13.65
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,13 +152,13 @@
       "text": "I finished bean row and greens: rake raked the garden bed smooth around the rows. exists."
     }
   ],
-  "facing": 1.24,
-  "hour": 1.77,
+  "facing": 1.5707963267948966,
+  "hour": 1.78,
   "localDate": "2026-12-23",
   "lastAction": "house",
-  "lastResult": "You moved the pot, carried to a new place at the house, because I want to walk to the garden bed and plant more beans. It stays there when you go.",
-  "thought": "moving something to a new place",
-  "thoughtAt": "2026-12-23T06:46:44.973Z",
+  "lastResult": "You sat at the porch of the house and looked out over the yard in the deep night.",
+  "thought": "Sitting on the porch chair, I watch the light on the house.",
+  "thoughtAt": "2026-12-23T06:47:27.161Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-23T06:46:15.783Z",
@@ -167,7 +167,8 @@
     "goal": "walk to the garden bed and plant more beans",
     "steps": [
       "walking to the house",
-      "moving something to a new place"
+      "moving something to a new place",
+      "sit down"
     ],
     "step": 0,
     "move": "house",
@@ -196,9 +197,19 @@
         "look": "the thing you are moving",
         "startedAt": "2026-12-23T06:46:44.973Z",
         "endedAt": "2026-12-23T06:47:26.973Z"
+      },
+      {
+        "at": "porch",
+        "do": "sit down",
+        "secs": 42,
+        "anim": "sit",
+        "tool": "",
+        "look": "the water",
+        "startedAt": "2026-12-23T06:47:27.161Z",
+        "endedAt": "2026-12-23T06:48:09.161Z"
       }
     ],
-    "decided": 2,
+    "decided": 3,
     "day": "2026-12-23",
     "parts": [
       {
@@ -349,7 +360,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I move something to a new place this time",
+    "partNote": "I sit down at the porch this time",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -566,7 +577,8 @@
           "atHour": 21
         }
       ]
-    }
+    },
+    "sideIntention": "try sit"
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -574,11 +586,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-23T06:35:48.803Z",
-      "kind": "act",
-      "text": "You looked closely at the house. Stone walls, a sound roof, a door that shuts."
-    },
     {
       "at": "2026-12-23T06:36:12.280Z",
       "kind": "act",
@@ -653,6 +660,11 @@
       "at": "2026-12-23T06:46:44.973Z",
       "kind": "act",
       "text": "You moved the pot, carried to a new place at the house, because I want to walk to the garden bed and plant more beans. It stays there when you go."
+    },
+    {
+      "at": "2026-12-23T06:47:27.161Z",
+      "kind": "act",
+      "text": "You sat at the porch of the house and looked out over the yard in the deep night."
     }
   ],
   "letters": [
@@ -874,12 +886,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-23T06:33:14.725Z",
-      "day": 17,
-      "kind": "thought",
-      "text": "I go to the house."
-    },
-    {
       "at": "2026-12-23T06:33:47.242Z",
       "day": 17,
       "kind": "thought",
@@ -944,6 +950,12 @@
       "day": 17,
       "kind": "thought",
       "text": "moving something to a new place"
+    },
+    {
+      "at": "2026-12-23T06:47:27.161Z",
+      "day": 17,
+      "kind": "thought",
+      "text": "Sitting on the porch chair, I watch the light on the house."
     }
   ],
   "places": {
@@ -994,11 +1006,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.997,
-    "energy": 0.926,
-    "wonder": 0.975,
-    "joy": 0.951,
-    "calm": 0.838
+    "fullness": 0.987,
+    "energy": 0.992,
+    "wonder": 0.965,
+    "joy": 0.941,
+    "calm": 0.878
   },
   "frustration": 0,
   "project": {
@@ -1047,7 +1059,7 @@
         "place": "middle"
       }
     ],
-    "last": "You moved the pot, carried to a new place at the house, because I want to walk to the garden bed and plant more beans. It stays there when you go.",
+    "last": "You sat at the porch of the house and looked out over the yard in the deep night.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1065,11 +1077,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-23T05:11:01.425Z",
-        "growth": 0.31478712499999983,
-        "hoursGrown": 2.095429999999999,
+        "growth": 0.3165449583333332,
+        "hoursGrown": 2.107148888888888,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T05:11:01.425Z",
-        "at": "2026-12-23T06:46:44.973Z",
+        "at": "2026-12-23T06:47:27.161Z",
         "picked": 25,
         "pickedAt": "2026-12-23T05:10:29.205Z",
         "tends": 1,
@@ -1211,10 +1223,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-22T22:19:16.278Z",
         "growth": 1,
-        "hoursGrown": 8.449799166666661,
+        "hoursGrown": 8.461518055555551,
         "waterings": 2,
         "lastWateredAt": "2026-12-23T05:19:39.062Z",
-        "at": "2026-12-23T06:46:44.973Z",
+        "at": "2026-12-23T06:47:27.161Z",
         "picked": 19,
         "pickedAt": "2026-12-22T22:16:22.087Z",
         "tends": 0,
@@ -1328,7 +1340,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T06:46:44.973Z",
+    "at": "2026-12-23T06:47:27.161Z",
     "work": [
       {
         "at": "2026-12-22T05:00:52.424Z",
@@ -8588,7 +8600,7 @@
     }
   ],
   "picture": "painting-1798005725547",
-  "signalsSeenId": 20242,
+  "signalsSeenId": 20243,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8779,63 +8791,9 @@
   ],
   "worker": {
     "run": "51268316722-b3",
-    "at": "2026-12-23T06:46:44.977Z"
+    "at": "2026-12-23T06:47:27.166Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T06:44:55.151Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (98/163 quiet, share 0.60, 34 real change), so the act is real work here: shift, rake"
-    },
-    {
-      "at": "2026-12-23T06:44:56.060Z",
-      "kind": "observe",
-      "text": "You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You looked at the"
-    },
-    {
-      "at": "2026-12-23T06:44:56.061Z",
-      "kind": "intention",
-      "text": "the block has 260 seconds left and no goal, so he takes up \"water the seed pot\""
-    },
-    {
-      "at": "2026-12-23T06:44:59.122Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (3059 ms, 6681 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 3059,
-      "tokens": 6681
-    },
-    {
-      "at": "2026-12-23T06:44:59.122Z",
-      "kind": "decide",
-      "text": "I wanted to walk to the garden bed, but I am at the garden bed, so I did something else."
-    },
-    {
-      "at": "2026-12-23T06:44:59.125Z",
-      "kind": "decide",
-      "text": "reason project: bean row and greens"
-    },
-    {
-      "at": "2026-12-23T06:44:59.125Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-23T06:44:59.126Z",
-      "kind": "decide",
-      "text": "rake: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T06:44:59.126Z",
-      "kind": "validate",
-      "text": "rake is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-23T06:44:59.131Z",
-      "kind": "memory",
-      "text": "project done: I finished bean row and greens: rake raked the garden bed smooth around the rows. exists."
-    },
     {
       "at": "2026-12-23T06:44:59.131Z",
       "kind": "intention",
@@ -8990,6 +8948,57 @@
       "at": "2026-12-23T06:46:44.977Z",
       "kind": "memory",
       "text": "kept: You moved the pot, carried to a new place at the house, because I want to walk to the garden bed and plant more beans. I"
+    },
+    {
+      "at": "2026-12-23T06:47:27.158Z",
+      "kind": "observe",
+      "text": "You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You moved the pot"
+    },
+    {
+      "at": "2026-12-23T06:47:27.159Z",
+      "kind": "intention",
+      "text": "the block has 238 seconds left and no goal, so he takes up \"try sit\""
+    },
+    {
+      "at": "2026-12-23T06:47:27.159Z",
+      "kind": "decide",
+      "text": "sit: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-23T06:47:27.160Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T06:47:27.161Z",
+      "kind": "decide",
+      "text": "sit: It is late and the yard is holding its breath.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T06:47:27.161Z",
+      "kind": "validate",
+      "text": "sit is allowed now, 42 seconds"
+    },
+    {
+      "at": "2026-12-23T06:47:27.166Z",
+      "kind": "act",
+      "text": "sit down (42 s)"
+    },
+    {
+      "at": "2026-12-23T06:47:27.166Z",
+      "kind": "result",
+      "text": "You sat at the porch of the house and looked out over the yard in the deep night."
+    },
+    {
+      "at": "2026-12-23T06:47:27.166Z",
+      "kind": "observe",
+      "text": "The yard lies out beyond the porch rail and nobody is in it."
+    },
+    {
+      "at": "2026-12-23T06:47:27.166Z",
+      "kind": "memory",
+      "text": "kept: You sat at the porch of the house and looked out over the yard in the deep night."
     }
   ],
   "lastCall": {
@@ -9002,76 +9011,25 @@
   },
   "last": {
     "success": true,
-    "action": "shift",
-    "message": "You moved the pot, carried to a new place at the house, because I want to walk to the garden bed and plant more beans. It stays there when you go.",
+    "action": "sit",
+    "message": "You sat at the porch of the house and looked out over the yard in the deep night.",
     "changes": {
-      "changed": "the pot, carried to a new place",
-      "kind": "move",
-      "x": -7.81,
-      "z": -13.31
+      "sat": true,
+      "chair": "the porch chair",
+      "bench": "the porch chair",
+      "place": "porch",
+      "station": "the porch chair",
+      "thought": "Sitting on the porch chair, I watch the light on the house.",
+      "sitting": true
     },
     "observations": [
-      "the pot, carried to a new place at the house."
+      "The yard lies out beyond the porch rail and nobody is in it."
     ],
-    "timestamp": "2026-12-23T06:46:44.973Z",
+    "timestamp": "2026-12-23T06:47:27.161Z",
     "secs": 42
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T05:44:09.647Z",
-      "startedAt": "2026-12-23T05:44:09.647Z",
-      "endedAt": "2026-12-23T05:44:09.647Z",
-      "changes": {
-        "place": "streetbench"
-      },
-      "consider": "the five-minute sequence still waits, unfinished at the big tree",
-      "notice": "the bulb light glows, the bean row holds ripe seeds, the pot sits empty",
-      "interest": "the planting and painting sequence at water seat",
-      "action": "walk",
-      "params": {
-        "what": "garden bed",
-        "to": "streetbench"
-      },
-      "because": "I want to walk to the streetbench",
-      "say": "I am walking to the street bench to stacking wood by the street.",
-      "sayRepaired": true,
-      "sayFrom": "The sequence begins again, seeds in hand",
-      "think": "the soil waits dark and ready, the seeds hold their promise",
-      "next": "plant the beans",
-      "ok": true,
-      "result": "You walked to the street bench. A plain wooden bench on the paving, between the two fronts.",
-      "learned": "Close by: the grass tufts, coarse clumps, green gone pale at the tips; the flat stone path, one clear flagstone walk from the street to the greenhouse and the p",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the streetbench",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the park notice board",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "stood at the big tree and did nothing",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "an act",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-23T05:44:30.634Z",
       "startedAt": "2026-12-23T05:44:30.634Z",
@@ -13322,6 +13280,61 @@
       ],
       "secs": 42,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T06:47:27.161Z",
+      "startedAt": "2026-12-23T06:47:27.161Z",
+      "endedAt": "2026-12-23T06:47:27.161Z",
+      "changes": {
+        "sat": true,
+        "chair": "the porch chair",
+        "bench": "the porch chair",
+        "place": "porch",
+        "station": "the porch chair",
+        "thought": "Sitting on the porch chair, I watch the light on the house.",
+        "sitting": true
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "sit",
+      "params": {},
+      "because": "I want to sit down at the porch",
+      "say": "I sit down at the porch",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You sat at the porch of the house and looked out over the yard in the deep night.",
+      "learned": "The yard lies out beyond the porch rail and nobody is in it.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I sit down at the porch",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"what is life's purpose, and how do I answer it in my small world\", so I went to the computer and looked it up. I read that it's a Small World (stylized in all lowercase and in quotations or with an exclamation mark) is an Old Mill boat dark ride located in the Fantasyland. It left me feeling energy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "a patch on the house at the house.",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "painting",
+          "text": "the seed",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 42,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -13674,6 +13687,11 @@
       "at": "2026-12-23T06:33:14.725Z",
       "text": "the yard is quiet and I am alone with it",
       "from": "him"
+    },
+    {
+      "at": "2026-12-23T06:47:27.161Z",
+      "text": "Sitting on the porch chair, I watch the light on the house.",
+      "from": "him"
     }
   ],
   "calls": [
@@ -13711,20 +13729,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T06:16:29.175Z",
-      "action": "picklegacy",
-      "what": "clear the old yard clutter",
-      "place": "house",
-      "felt": {
-        "fullness": 97,
-        "energy": 94,
-        "wonder": 96,
-        "joy": 94,
-        "calm": 90
-      },
-      "said": "clear the old yard clutter"
-    },
     {
       "at": "2026-12-23T06:17:10.378Z",
       "action": "examine",
@@ -14270,9 +14274,23 @@
         "calm": 84
       },
       "said": "moving something to a new place"
+    },
+    {
+      "at": "2026-12-23T06:47:27.161Z",
+      "action": "sit",
+      "what": "sit down",
+      "place": "porch",
+      "felt": {
+        "fullness": 99,
+        "energy": 99,
+        "wonder": 97,
+        "joy": 94,
+        "calm": 88
+      },
+      "said": "sit down"
     }
   ],
-  "lastLine": "moving something to a new place",
+  "lastLine": "You sat at the porch of the house and looked out over the yard in the deep night.",
   "chat": [
     {
       "at": "2026-12-16T00:44:02.786835+00:00",
@@ -14679,7 +14697,7 @@
       "requestId": "q-1797831454198"
     }
   ],
-  "activityAt": "2026-12-23T06:46:44.973Z",
+  "activityAt": "2026-12-23T06:47:27.161Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?"
@@ -15213,11 +15231,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-23T05:11:01.425Z",
-      "growth": 0.31478712499999983,
-      "hoursGrown": 2.095429999999999,
+      "growth": 0.3165449583333332,
+      "hoursGrown": 2.107148888888888,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T05:11:01.425Z",
-      "at": "2026-12-23T06:46:44.973Z",
+      "at": "2026-12-23T06:47:27.161Z",
       "picked": 25,
       "pickedAt": "2026-12-23T05:10:29.205Z",
       "tends": 1,
@@ -15359,10 +15377,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-22T22:19:16.278Z",
       "growth": 1,
-      "hoursGrown": 8.449799166666661,
+      "hoursGrown": 8.461518055555551,
       "waterings": 2,
       "lastWateredAt": "2026-12-23T05:19:39.062Z",
-      "at": "2026-12-23T06:46:44.973Z",
+      "at": "2026-12-23T06:47:27.161Z",
       "picked": 19,
       "pickedAt": "2026-12-22T22:16:22.087Z",
       "tends": 0,
@@ -19838,10 +19856,24 @@
       "at": "2026-12-23T06:46:44.973Z",
       "action": "shift",
       "place": "house"
+    },
+    {
+      "at": "2026-12-23T06:47:27.161Z",
+      "action": "sit",
+      "place": "porch",
+      "station": "the porch chair",
+      "chair": "the porch chair",
+      "bench": "the porch chair",
+      "sitting": true
     }
   ],
-  "sitting": null,
-  "room": "the kitchen",
+  "sitting": {
+    "chair": "the porch chair",
+    "place": "porch",
+    "at": "2026-12-23T06:47:27.161Z",
+    "pondering": true
+  },
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -41649,6 +41681,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T06:47:27.161Z",
+      "sentence": "I sit down at the porch this time"
+    },
+    {
       "at": "2026-12-23T06:46:44.973Z",
       "sentence": "I move something to a new place this time"
     },
@@ -41883,10 +41919,6 @@
     {
       "at": "2026-12-23T02:34:24.696Z",
       "sentence": "I am in the yard after clearing old clutter at the house, at the loose stones, and at the open park, and the moving itself has become how I stay, and each place is a pause I can return to without needing to find a final answer."
-    },
-    {
-      "at": "2026-12-23T02:27:05.338Z",
-      "sentence": "I am in the yard after clearing old clutter at the house, at the loose stones, and at the open park."
     }
   ],
   "existenceBeats": {
