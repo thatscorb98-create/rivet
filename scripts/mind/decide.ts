@@ -8,7 +8,7 @@ import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
 import { isOutsideWorldScienceQuestion, isWorthwhileQuestion, isWorldScienceTopicName } from '../../shared/thought-topics'
 import { cleanWonderWhat, placeAllDone, recentWonderOf, wonderIsHereThing, wonderPlaceOf } from '../../shared/wonders'
-import { narrationForAct, plainBecauseFor, sayFitsAct, singlePlaceOf } from '../../shared/say'
+import { narrationForAct, plainActPhrase, plainBecauseFor, sayFitsAct, singlePlaceOf } from '../../shared/say'
 import { LOOKUP_CAP_WHY, lookupCapReached, lookupRepeatsWonder } from '../../shared/questions'
 import { journalHasBlockEntry } from './journal-window'
 import { openProjectOf, projectPlaceOf, projectStepFits } from '../../shared/projects'
@@ -336,22 +336,37 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
     // his own word for what he painted, never a title the code made up
     params.title = words(params.title, 4) || subject
   }
+  let lookTargetRepaired = false
   if (name === 'look') {
-    const thing = thingNamed(f, String(params.at ?? ''))
-    if (!thing)
-      return {
-        decision: null,
-        why: `"${String(params.at ?? '')}" is not close enough to look at. Try: ${f.things
-          .slice(0, 4)
-          .map((t) => t.name)
-          .join(', ')}`,
+    const wanted = String(params.at ?? '').trim()
+    let thing = thingNamed(f, wanted)
+    if (!thing) {
+      // His act is his choice. A name that is not on the offered list is a
+      // sentence fault, not a reason to drop the look. Keep the look on the
+      // nearest real thing he is at, or leave the target plain for
+      // "what is in front of me".
+      lookTargetRepaired = true
+      const last = recent.slice(-2)
+      const repeats = (t: (typeof f.things)[number]): boolean =>
+        last.length === 2 && last.every((d) => d.action === 'look' && d.params?.at === t.name)
+      const nearest = f.things.find((t) => !repeats(t)) ?? f.things[0] ?? null
+      if (nearest) {
+        thing = nearest
+        params.at = nearest.name
+      } else {
+        params.at = ''
       }
-    params.at = thing.name
-    // repeat work: the same look, twice running, is refused. This is what keeps
-    // a quiet night from turning into the same sentence five times.
-    const last = recent.slice(-2)
-    if (last.length === 2 && last.every((d) => d.action === 'look' && d.params?.at === params.at))
-      return { decision: null, why: `you have looked at ${params.at} twice running. Do something else with it, or look at something else` }
+    } else {
+      params.at = thing.name
+    }
+    // repeat work: the same explicit look, twice running, is refused. This is
+    // what keeps a quiet night from turning into the same sentence five times.
+    // A repaired unoffered name picked the nearest real thing above instead.
+    if (!lookTargetRepaired) {
+      const last = recent.slice(-2)
+      if (last.length === 2 && last.every((d) => d.action === 'look' && d.params?.at === params.at))
+        return { decision: null, why: `you have looked at ${params.at} twice running. Do something else with it, or look at something else` }
+    }
   }
   if (name === 'write') {
     if (journalHasBlockEntry(view.state, now.toISOString()))
@@ -555,6 +570,10 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
     if (!tryRepairSay())
       return { decision: null, why: `narration must describe the act you are doing now (${name}), not a different or later thing: "${say}"` }
   }
+  // A look whose named target was not offered keeps the look. Repair the
+  // sentence to the real thing here, in first person present, and keep the
+  // model's words in sayOriginal.
+  if (lookTargetRepaired) tryRepairSay()
   const targetSayPlace = name === 'walk' ? singlePlaceOf(String(params.to ?? '')) : ''
   if (targetSayPlace && singlePlaceOf(say) && singlePlaceOf(say) !== targetSayPlace) tryRepairSay()
   let think = words(r.think, 20)
@@ -594,20 +613,45 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
     settledBecause = { ...settledBecause, because: plainBecauseFor(name, params, walkPlace) }
   }
   // One real thing per look or examine: say, because and the named thing must
-  // agree. A say that names another thing is refused before the act.
+  // agree. For a look, a mismatch repairs the sentence to the real thing he is
+  // at and never drops his act. An examine with two named things is still
+  // refused before the act.
   if (name === 'examine' || name === 'look') {
     const objInLine = (line: string): string => {
       const m = String(line ?? '').match(/\b(?:look(?:ing)?\s+(?:closely\s+)?at|look(?:ing)?\s+at|examin(?:e|ing)|study(?:ing)?|watch(?:ing)?|see(?:ing)?)\s+((?:the|a|an)\s+[a-z][a-z -]{1,35}?)(?=\s+(?:in|at|on|with|from|and|for|to)\b|[.,;!?]|$)/i)
       return (m?.[1] ?? '').trim().toLowerCase().replace(/^the\s+/, '')
     }
-    const sayObj = objInLine(say)
-    const becauseObj = objInLine(settledBecause.because)
     const paramObj = String(params.what ?? params.at ?? params.target ?? params.subject ?? '').trim().toLowerCase().replace(/^the\s+/, '')
-    const one = paramObj || sayObj || becauseObj
-    if (sayObj && becauseObj && sayObj !== becauseObj)
-      return { decision: null, why: `say and because name different things (${sayObj} and ${becauseObj}). Use one real thing for this act` }
-    if (one && paramObj && ((sayObj && sayObj !== paramObj) || (becauseObj && becauseObj !== paramObj)))
-      return { decision: null, why: `say and because must name the same real thing (${paramObj}) that you look at` }
+    if (name === 'look') {
+      const sayObj = objInLine(say)
+      const becauseNow = (): string => objInLine(settledBecause.because)
+      const oldBecause = becauseNow()
+      if (
+        (paramObj && oldBecause && oldBecause !== paramObj) ||
+        (oldBecause && sayObj && oldBecause !== sayObj)
+      ) {
+        settledBecause = { ...settledBecause, because: plainBecauseFor(name, params, String(view.state.place ?? '')) }
+      }
+      const nowSay = objInLine(say)
+      const nowBecause = becauseNow()
+      if (
+        (paramObj && nowSay && nowSay !== paramObj) ||
+        (nowSay && nowBecause && nowSay !== nowBecause)
+      ) {
+        if (!tryRepairSay())
+          return { decision: null, why: `narration must describe the act you are doing now (${name}): "${say}"` }
+      }
+      if (paramObj && becauseNow() && becauseNow() !== paramObj)
+        settledBecause = { ...settledBecause, because: plainBecauseFor(name, params, String(view.state.place ?? '')) }
+    } else {
+      const sayObj = objInLine(say)
+      const becauseObj = objInLine(settledBecause.because)
+      const one = paramObj || sayObj || becauseObj
+      if (sayObj && becauseObj && sayObj !== becauseObj)
+        return { decision: null, why: `say and because name different things (${sayObj} and ${becauseObj}). Use one real thing for this act` }
+      if (one && paramObj && ((sayObj && sayObj !== paramObj) || (becauseObj && becauseObj !== paramObj)))
+        return { decision: null, why: `say and because must name the same real thing (${paramObj}) that you look at` }
+    }
   }
   // One place per decision: say and because name the same place, and a walk
   // names its real destination. A disagreement is refused before the act.
@@ -670,7 +714,9 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
     interest: words(r.interest, 12),
     action: name,
     params,
-    doing: words(r.doing, 10) || offer.label,
+    doing: lookTargetRepaired
+      ? plainActPhrase('look', params, String(view.state.place ?? '')).replace(/^look\b/i, 'looking')
+      : words(r.doing, 10) || offer.label,
     because: settledBecause.because,
     say,
     ...(sayRepaired ? { sayRepaired: true, sayOriginal } : {}),

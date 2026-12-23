@@ -8,6 +8,7 @@ import { KEEPSAKE_JOBS, runKeepsakeJob } from '../../shared/keepsakes'
 import { TIDY_JOBS, runTidyAct } from '../../shared/tidy'
 import type { Soul } from '../../shared/soul'
 import { moodOf } from '../../shared/mood'
+import { cleanObservationLines } from '../../shared/events'
 import { activeAspirations, openDreams } from '../../shared/inner-life'
 import { extractThing, tidySubject } from '../../shared/painting'
 import { addWonder, cleanWonderWhat, isWonderQuestionLine, ownWonderLine, placeAllDone, placeAllDoneToday, recentWonderOf, wonderHasTimePhrase, wonderIsHereThing, wonderIsPlaceThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf } from '../../shared/wonders'
@@ -799,7 +800,7 @@ export function runMore(name: string, args: MoreArgs): MoreOutcome {
   if (!handler) return { ok: false, why: `"${name}" is not something you can do.` }
   const out = handler(args)
   if (typeof out === 'string') return { ok: false, why: out }
-  return { ok: true, result: out }
+  return { ok: true, result: { ...out, observations: cleanObservationLines(out.observations) } }
 }
 
 /** Kept so a caller can build the action result without repeating the shape. */
@@ -808,7 +809,7 @@ export const moreResult = (name: string, out: MoreResult, at: string, secs: numb
   action: name,
   message: out.message,
   changes: out.changes,
-  observations: out.observations ?? [],
+  observations: cleanObservationLines(out.observations),
   timestamp: at,
   secs,
 })

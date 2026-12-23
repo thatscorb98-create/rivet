@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { ActionResult, BlockAct, CreatureState, DecisionRecord, Need } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
+import { cleanObservationLines } from '../../shared/events'
 import {
   compose,
   figureKey,
@@ -656,6 +657,9 @@ export function perform(args: ActArgs): ActionResult {
   if (name !== 'sit' && name !== 'ponder' && name !== 'lookup') state.sitting = null
   const makingAtStart = state.needs?.making ?? 0
   const ok = (message: string, changes: Record<string, string | number | boolean>, observations: string[] = []): ActionResult => {
+    // Every act result is assembled here. A future builder cannot put a blank
+    // or whitespace-only line into the visible observe feed.
+    const cleanObservations = cleanObservationLines(observations)
     // The making want moves with what he really did: a real making act settles
     // it at least by MAKING_SETTLE, and every other act lets it rise slowly.
     if (SETTLES_MAKING.has(name)) {
@@ -672,7 +676,7 @@ export function perform(args: ActArgs): ActionResult {
     // saved with his file by the checkpoint that follows every act
     syncWorld(state, now, message)
     recordChoreToday(state, name, now)
-    const result: ActionResult = { success: true, action: name, message, changes, observations, timestamp: at, secs }
+    const result: ActionResult = { success: true, action: name, message, changes, observations: cleanObservations, timestamp: at, secs }
     state.last = result
     state.lastResult = message
     remember(state, message, now)

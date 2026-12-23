@@ -26,6 +26,12 @@ export function isBlankEvent(e: CognitiveEvent | null | undefined): boolean {
   return !String(e?.text ?? '').trim()
 }
 
+/** Keep only real observation lines: no empty or whitespace-only text. */
+export function cleanObservationLines(lines: unknown): string[] {
+  if (!Array.isArray(lines)) return []
+  return lines.filter((line): line is string => typeof line === 'string' && line.trim().length > 0)
+}
+
 /** The rows the page or feed may show: every real event, never the internal ones or blank ones. */
 export function visibleEvents(state: Pick<CreatureState, 'events'> | null | undefined): CognitiveEvent[] {
   return (state?.events ?? []).filter((e) => e && !isInternalEvent(e) && !isBlankEvent(e))

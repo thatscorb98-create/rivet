@@ -3367,6 +3367,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       'bench',
       'thought',
       'pondered',
+      'looked',
       'interest',
       'pull',
       'question',

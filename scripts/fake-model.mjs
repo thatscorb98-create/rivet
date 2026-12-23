@@ -54,10 +54,11 @@ let count = 0
 function offeredActions(user) {
   const out = []
   const block = user.split('YOU CAN, right now:')[1]?.split('YOU CANNOT')[0] ?? ''
-  for (const line of block.split('\n')) {
-    const m = line.match(/^- ([a-z]+): (.+)$/)
-    if (m) out.push({ name: m[1], line: m[2] })
-  }
+  // The observation joins its lines with newlines, but a line that carries its
+  // own newlines (the offer list) is flattened to spaces. Read both shapes.
+  const re = /(?:^|\s)-\s+([a-z]+):\s+(.+?)(?=\s+-\s+[a-z]+:\s|$)/g
+  let m
+  while ((m = re.exec(block))) out.push({ name: m[1], line: m[2].trim() })
   return out
 }
 

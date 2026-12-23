@@ -198,6 +198,7 @@ import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from '
 import { MAKES_THINGS, REAL_WORK, blockIsFull, comparePlaceSpread, dayBalance, isHighMakingNeed, isRealChangeAct, longestRun, narrowedToWork, mostlyPacingToday, pacingToday, placeRowsToday, realActsTodayAtPlace, spreadPlaces, stillRunReason } from './mind/day'
 import { BED_THIRST_HOURS, GARDEN_STAGE_HOURS, GARDEN_TEND_BOOST, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, syncWorld } from '../shared/world'
 import { localChosen } from './mind/loop'
+import { moreResult } from './mind/more'
 import { noticeOf } from './mind/notice'
 import { reasonForAct as ownWorkReasonForAct } from '../shared/reasons'
 import { beginStatue, statueOf, STATUE_STAGES } from '../shared/statue'
@@ -24424,6 +24425,237 @@ await checkAsync(659, 'q94 pot move writes no blank observe row and the visible 
     (e: any) => e.kind === 'observe' && /^the pot, carried to a new place at the garden bed\.$/.test(String(e.text ?? '').trim()),
   )
   if (!keptPot) return 'the blank cleanup dropped the close-by pot observe row'
+  return null
+})
+
+// Check 660: a mend result must never carry a blank observation, and the act
+// result assembly drops blank lines a future builder might send.
+await checkAsync(660, 'q95 mend result and act assembly never keep a blank observation', async () => {
+  const base = JSON.parse(readFileSync('scripts/fixtures/q95-live.json', 'utf8')) as any
+  if (!(base.events ?? []).some((e: any) => !String(e.text ?? '').trim()))
+    return 'the live q95 snapshot did not hold its blank observe row'
+  const state = structuredClone(base)
+  const mend = perform({
+    state,
+    soul: defaultSoul(),
+    action: 'mend',
+    params: { what: 'house', why: 'I want to make something real with my hands' },
+    now: new Date('2026-12-23T02:34:00.000Z'),
+    madeDir: mkdtempSync(join(tmpdir(), 'q95-')),
+    secs: 52,
+  })
+  if (!mend.success) return `the q95 mend did not succeed: ${mend.message}`
+  if (!mend.observations.length) return 'the q95 mend returned no observation at all'
+  if (mend.observations.some((line) => !String(line ?? '').trim()))
+    return `the q95 mend still returns a blank observation: ${JSON.stringify(mend.observations)}`
+  if (!mend.observations.some((line) => /^a patch on the house at the house\.$/.test(String(line).trim())))
+    return `the q95 mend lost its patch observation: ${JSON.stringify(mend.observations)}`
+  const assembled = moreResult(
+    'mend',
+    {
+      message: mend.message,
+      changes: mend.changes,
+      observations: ['a patch on the house at the house.', '', '   '],
+    },
+    mend.timestamp,
+    52,
+  )
+  if (assembled.observations.some((line) => !String(line ?? '').trim()))
+    return `the act result assembly kept a blank line: ${JSON.stringify(assembled.observations)}`
+  if (assembled.observations.length !== 1)
+    return `the act result assembly did not keep exactly the real line: ${JSON.stringify(assembled.observations)}`
+  const eventsMod: any = await import('../shared/events')
+  if (typeof eventsMod.cleanObservationLines !== 'function')
+    return 'old code has no guard for empty observation lines'
+  const cleaned = eventsMod.cleanObservationLines(['real', '', '   ', 'second'])
+  if (JSON.stringify(cleaned) !== JSON.stringify(['real', 'second']))
+    return `the observation guard is wrong: ${JSON.stringify(cleaned)}`
+  return null
+})
+
+// Check 661: the q95 live refusal. A look at an unoffered name ("mound") keeps
+// the look, uses the nearest real thing he is at, repairs the sentence in his
+// first person present, writes no refusal row, and puts the real act in trace.
+await checkAsync(661, 'q95 look at unoffered mound keeps the look, repairs the sentence, and writes no refusal row', async () => {
+  const base = JSON.parse(readFileSync('scripts/fixtures/q95-live.json', 'utf8')) as any
+  const sandboxState = (): any => {
+    const s = structuredClone(base)
+    const spot = spotOf('sandbox')
+    s.place = 'sandbox'
+    s.spot = { x: spot.x, z: spot.z }
+    s.hour = 21
+    s.day = 16
+    s.decisions = []
+    s.trace = []
+    s.last = undefined
+    s.lastCall = undefined
+    s.calls = []
+    s.events = []
+    s.internalEvents = []
+    s.tries = []
+    s.sitting = null
+    delete s.intention
+    s.plan = null
+    s.dreams = []
+    s.aspirations = []
+    s.wonders = []
+    s.insights = []
+    s.answers = []
+    s.projects = []
+    s.interest = null
+    return s
+  }
+  const now = new Date('2026-12-23T02:34:00.000Z')
+  const answer = JSON.stringify({
+    consider: 'the mound in the sandbox',
+    notice: 'the sandbox',
+    interest: 'the mound',
+    action: { name: 'look', params: { at: 'mound' } },
+    doing: 'looking at the mound',
+    because: 'I want to look at the mound in the sandbox',
+    narration: 'I am looking at the mound in the sandbox.',
+    think: 'the sand is warm',
+    next_intention: 'look at the bucket',
+    intention: 'keep',
+    liked: null,
+    pace: 'short',
+  })
+  // Direct validation keeps the look and repairs the sentence and its target.
+  const direct = sandboxState()
+  const view: any = { state: direct, soul: defaultSoul() }
+  const offers = offersOf(view, now).can
+  const seen = validate(answer, offers, view, now)
+  if (!seen.decision) return `the q95 look answer was refused: ${seen.why}`
+  if (seen.decision.action !== 'look') return `the chosen act changed from look to ${seen.decision.action}`
+  const target = String(seen.decision.params.at ?? '')
+  const realThing = factsOf(view).things.find((t) => t.name === target)
+  if (!realThing || /mound/i.test(target))
+    return `the look did not use a real thing he is at: ${JSON.stringify(seen.decision.params)}`
+  if (!seen.decision.sayRepaired || !/mound/i.test(String(seen.decision.sayOriginal ?? '')))
+    return `the look repair lost the original words: ${JSON.stringify(seen.decision.sayOriginal)} / ${seen.decision.say}`
+  if (!/^I\b/.test(seen.decision.say) || /mound/i.test(seen.decision.say))
+    return `the repaired look line is not first person with the real target: ${seen.decision.say}`
+  if (!new RegExp(target.replace(/^the\s+/i, ''), 'i').test(seen.decision.say))
+    return `the repaired look line does not name the real target ${target}: ${seen.decision.say}`
+  if (/mound/i.test(String(seen.decision.because ?? '')))
+    return `the repaired because still names the unoffered mound: ${seen.decision.because}`
+  // Full block: no refusal row, a narration-repaired row, real act in decisions and trace.
+  const s = sandboxState()
+  const realFetch = globalThis.fetch
+  let answered = false
+  globalThis.fetch = (async (input: unknown, init?: unknown) => {
+    const url = String(input)
+    if (!/chat\/completions/.test(url)) return (realFetch as any)(input, init)
+    const body = JSON.parse(String((init as { body?: string } | undefined)?.body ?? '{}') || '{}')
+    const sys = String(body?.messages?.[0]?.content ?? '')
+    if (!/WHAT YOU CAN DO NOW/.test(sys)) return (realFetch as any)(input, init)
+    answered = true
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: answer }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 10 } }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    )
+  }) as typeof fetch
+  try {
+    writeFileSync(modeFile, 'normal')
+    await runBlock({
+      state: s,
+      soul: defaultSoul(),
+      now,
+      madeDir: mkdtempSync(join(tmpdir(), 'q95-')),
+      blockSecs: 30,
+      budgetMs: 10_000,
+      checkpoint: () => {},
+      log: () => {},
+    })
+  } finally {
+    globalThis.fetch = realFetch
+    writeFileSync(modeFile, 'normal')
+  }
+  if (!answered) return 'the q95 look block made no model call'
+  const namingRefusals = (s.events ?? []).filter(
+    (e: any) =>
+      /is not close enough to look at|the answer could not be used|narration must describe/i.test(String(e.text ?? '')),
+  )
+  if (namingRefusals.length) return `a naming refusal row was written: ${namingRefusals[0].text}`
+  const repairedRow = (s.events ?? []).find(
+    (e: any) => e.kind === 'decide' && /narration repaired from ".*mound.*" to "I look at .*"/i.test(String(e.text ?? '')),
+  )
+  if (!repairedRow) return `the narration repair row was not written: ${(s.events ?? []).map((e: any) => e.text).join(' | ')}`
+  const rec = (s.decisions ?? []).find((d: any) => d.action === 'look')
+  if (!rec) return `the real look act was not recorded: ${JSON.stringify((s.decisions ?? []).map((d: any) => d.action))}`
+  if (rec.params?.at !== target || rec.say !== seen.decision.say || rec.sayFrom !== seen.decision.sayOriginal)
+    return `the recorded look decision lost the repair: ${JSON.stringify({ params: rec.params, say: rec.say, sayFrom: rec.sayFrom })}`
+  const traceLook = (s.trace ?? []).find((t: any) => t.action === 'look' && t.looked === target)
+  if (!traceLook) return `the trace does not hold the real look act: ${JSON.stringify((s.trace ?? []).slice(-4))}`
+  if ((s.events ?? []).some((e: any) => !String(e.text ?? '').trim()))
+    return 'the q95 look block wrote a blank visible row'
+  return null
+})
+
+// Check 662: scan every act result builder for empty observation strings, and
+// prove the result assembly itself filters blank lines.
+check(662, 'every act result builder rejects empty observation strings', () => {
+  const files: string[] = []
+  const walk = (dir: string): void => {
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, ent.name)
+      if (ent.isDirectory()) walk(full)
+      else if (ent.isFile() && ent.name.endsWith('.ts')) files.push(full)
+    }
+  }
+  walk('scripts/mind')
+  walk('shared')
+  let arrays = 0
+  for (const file of files) {
+    const src = readFileSync(file, 'utf8')
+    const re = /observations\s*:\s*\[/g
+    let m: RegExpExecArray | null
+    while ((m = re.exec(src))) {
+      const start = m.index + m[0].length - 1
+      let depth = 0
+      let quote = ''
+      let esc = false
+      let i = start
+      for (; i < src.length; i += 1) {
+        const c = src[i]
+        if (quote) {
+          if (esc) esc = false
+          else if (c === '\\') esc = true
+          else if (c === quote) quote = ''
+          continue
+        }
+        if (c === "'" || c === '"' || c === '`') {
+          quote = c
+          continue
+        }
+        if (c === '[') depth += 1
+        else if (c === ']') {
+          depth -= 1
+          if (depth === 0) {
+            i += 1
+            break
+          }
+        }
+      }
+      const content = src.slice(start + 1, i - 1)
+      arrays += 1
+      if (/(?:''|""|``)/.test(content))
+        return `${file} has an empty string in an observations array`
+    }
+    if (/observations\.push\(\s*(?:''|""|``)\s*\)/.test(src))
+      return `${file} pushes an empty observation line`
+    if (/observations\s*:[^,\n;]*\?\s*[^:\n;]+:\s*(?:''|""|``)/.test(src))
+      return `${file} has a conditional empty observation fallback`
+  }
+  if (arrays < 30) return `the scanner found only ${arrays} observation arrays`
+  const act = readFileSync('scripts/mind/act.ts', 'utf8')
+  if (!/const cleanObservations = cleanObservationLines\(observations\)/.test(act))
+    return 'act.ts ok() does not clean its observation lines'
+  if (!/observations: cleanObservations/.test(act))
+    return 'act.ts ok() does not store the cleaned observation lines'
+  const more = readFileSync('scripts/mind/more.ts', 'utf8')
+  if (!/cleanObservationLines\(out\.observations\)/.test(more))
+    return 'more.ts does not clean its observation lines'
   return null
 })
 
