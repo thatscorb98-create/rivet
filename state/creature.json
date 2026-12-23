@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 17,
   "mood": 1,
-  "energy": 0.934,
+  "energy": 0.953,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.03,
+    "making": 0,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "walking to the small jetty",
+  "activity": "floating a leaf boat from the jetty",
   "place": "jetty",
   "spot": {
     "x": 8.5,
@@ -156,9 +156,9 @@
   "hour": 9.72,
   "localDate": "2026-12-23",
   "lastAction": "jetty",
-  "lastResult": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-23T14:42:44.638Z",
+  "lastResult": "You folded a leaf boat folded from the porch of the house and floated it on the pond from the small jetty. It sits on the water by the end of the planks.",
+  "thought": "float a leaf boat from the jetty",
+  "thoughtAt": "2026-12-23T14:43:50.332Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-23T14:39:51.172Z",
@@ -172,7 +172,8 @@
       "walking to the house",
       "mending what is worn",
       "sit down",
-      "walk to the small jetty to float a leaf boat from the jetty"
+      "walk to the small jetty to float a leaf boat from the jetty",
+      "float a leaf boat from the jetty"
     ],
     "step": 0,
     "move": "garden",
@@ -251,9 +252,19 @@
         "look": "the small jetty",
         "startedAt": "2026-12-23T14:43:30.000Z",
         "endedAt": "2026-12-23T14:43:50.000Z"
+      },
+      {
+        "at": "jetty",
+        "do": "float a leaf boat from the jetty",
+        "secs": 27,
+        "anim": "reach",
+        "tool": "",
+        "look": "the water by the jetty",
+        "startedAt": "2026-12-23T14:43:50.332Z",
+        "endedAt": "2026-12-23T14:44:17.332Z"
       }
     ],
-    "decided": 7,
+    "decided": 8,
     "day": "2026-12-23",
     "parts": [
       {
@@ -414,7 +425,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the jetty",
+    "partNote": "I float a leaf boat from the jetty",
     "daySource": "model",
     "dayMadeAt": "2026-12-23T05:01:02.066Z",
     "carry": {
@@ -661,11 +672,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-23T14:32:26.108Z",
-      "kind": "act",
-      "text": "You moved the pot, carried to a new place at the house, because I want to walk to the greenhouse and pick the empty pot. It stays there when you go."
-    },
-    {
       "at": "2026-12-23T14:33:09.306Z",
       "kind": "act",
       "text": "You sat at the porch of the house and looked out over the yard in the morning."
@@ -739,6 +745,11 @@
       "at": "2026-12-23T14:43:30.000Z",
       "kind": "act",
       "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
+    },
+    {
+      "at": "2026-12-23T14:43:50.332Z",
+      "kind": "act",
+      "text": "You folded a leaf boat folded from the porch of the house and floated it on the pond from the small jetty. It sits on the water by the end of the planks."
     }
   ],
   "letters": [
@@ -1016,12 +1027,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-23T14:27:15.769Z",
-      "day": 17,
-      "kind": "thought",
-      "text": "I am walking to the sandbox to scrape the stone."
-    },
-    {
       "at": "2026-12-23T14:28:19.105Z",
       "day": 17,
       "kind": "thought",
@@ -1086,6 +1091,12 @@
       "day": 17,
       "kind": "thought",
       "text": "Sitting on the porch chair, I watch the light on the house."
+    },
+    {
+      "at": "2026-12-23T14:43:50.332Z",
+      "day": 17,
+      "kind": "thought",
+      "text": "float a leaf boat from the jetty"
     }
   ],
   "places": {
@@ -1147,10 +1158,10 @@
   },
   "feelings": {
     "fullness": 0.97,
-    "energy": 0.934,
-    "wonder": 0.97,
-    "joy": 0.972,
-    "calm": 0.514
+    "energy": 0.953,
+    "wonder": 0.96,
+    "joy": 0.962,
+    "calm": 0.504
   },
   "frustration": 0,
   "project": {
@@ -1194,7 +1205,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
+    "last": "You folded a leaf boat folded from the porch of the house and floated it on the pond from the small jetty. It sits on the water by the end of the planks.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1213,10 +1224,10 @@
         "seed": "beans",
         "plantedAt": "2026-12-23T05:11:01.425Z",
         "growth": 1,
-        "hoursGrown": 10.014504444444444,
+        "hoursGrown": 10.020152222222222,
         "waterings": 2,
         "lastWateredAt": "2026-12-23T12:36:38.989Z",
-        "at": "2026-12-23T14:43:30.000Z",
+        "at": "2026-12-23T14:43:50.332Z",
         "picked": 25,
         "pickedAt": "2026-12-23T05:10:29.205Z",
         "tends": 1,
@@ -1358,10 +1369,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-23T07:37:29.778Z",
         "growth": 1,
-        "hoursGrown": 7.100061666666657,
+        "hoursGrown": 7.105709444444435,
         "waterings": 1,
         "lastWateredAt": "2026-12-23T07:37:29.778Z",
-        "at": "2026-12-23T14:43:30.000Z",
+        "at": "2026-12-23T14:43:50.332Z",
         "picked": 20,
         "pickedAt": "2026-12-23T07:29:17.012Z",
         "tends": 0,
@@ -1481,7 +1492,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-23T14:43:30.000Z",
+    "at": "2026-12-23T14:43:50.332Z",
     "work": [
       {
         "at": "2026-12-22T06:21:46.449Z",
@@ -1730,8 +1741,8 @@
       "jetty": {
         "boat": {
           "kind": "leafboat",
-          "name": "a leaf boat folded from the light",
-          "at": "2026-12-23T01:14:55.763Z"
+          "name": "a leaf boat folded from the porch of the house",
+          "at": "2026-12-23T14:43:50.332Z"
         },
         "skips": 99,
         "lastSkipAt": "2026-12-23T01:20:15.451Z"
@@ -9480,7 +9491,7 @@
     }
   ],
   "picture": "painting-1798034435026",
-  "signalsSeenId": 20828,
+  "signalsSeenId": 20829,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9671,65 +9682,9 @@
   ],
   "worker": {
     "run": "51357883275-b2",
-    "at": "2026-12-23T14:43:30.008Z"
+    "at": "2026-12-23T14:43:50.340Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T14:41:31.154Z",
-      "kind": "decide",
-      "text": "mostly pacing: walk to jetty for real work"
-    },
-    {
-      "at": "2026-12-23T14:41:31.154Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-23T14:41:31.156Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-23T14:41:31.157Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-23T14:41:31.157Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-23T14:41:31.168Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
-    {
-      "at": "2026-12-23T14:41:31.168Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-23T14:41:31.168Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2026-12-23T14:41:31.168Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-23T14:41:51.429Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (457/754 quiet, share 0.61, 199 real change), so the act is real work here: mend"
-    },
-    {
-      "at": "2026-12-23T14:41:51.459Z",
-      "kind": "observe",
-      "text": "You are at the house. The door of your house, and the step in front of it. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belo"
-    },
     {
       "at": "2026-12-23T14:41:51.459Z",
       "kind": "decide",
@@ -9877,6 +9832,62 @@
       "at": "2026-12-23T14:43:30.007Z",
       "kind": "memory",
       "text": "kept: You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
+    },
+    {
+      "at": "2026-12-23T14:43:50.303Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (457/754 quiet, share 0.61, 200 real change), so the act is real work here: floatboat, skipstone"
+    },
+    {
+      "at": "2026-12-23T14:43:50.329Z",
+      "kind": "observe",
+      "text": "You are at the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff. — You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Re"
+    },
+    {
+      "at": "2026-12-23T14:43:50.329Z",
+      "kind": "recall",
+      "text": "i am sitting at the water seat, looking at the grey water, waiting on the beans to be planted.: the rings on the water"
+    },
+    {
+      "at": "2026-12-23T14:43:50.329Z",
+      "kind": "decide",
+      "text": "arrival: floatboat at jetty"
+    },
+    {
+      "at": "2026-12-23T14:43:50.330Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-23T14:43:50.332Z",
+      "kind": "decide",
+      "text": "floatboat: Something out there wants a closer look and I have the time.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T14:43:50.332Z",
+      "kind": "validate",
+      "text": "floatboat is allowed now, 27 seconds"
+    },
+    {
+      "at": "2026-12-23T14:43:50.340Z",
+      "kind": "act",
+      "text": "float a leaf boat from the jetty (27 s)"
+    },
+    {
+      "at": "2026-12-23T14:43:50.340Z",
+      "kind": "result",
+      "text": "You folded a leaf boat folded from the porch of the house and floated it on the pond from the small jetty. It sits on the water by the end of the planks."
+    },
+    {
+      "at": "2026-12-23T14:43:50.340Z",
+      "kind": "observe",
+      "text": "The leaf boat turns slowly on the water and stays close to the jetty."
+    },
+    {
+      "at": "2026-12-23T14:43:50.340Z",
+      "kind": "memory",
+      "text": "kept: You folded a leaf boat folded from the porch of the house and floated it on the pond from the small jetty. It sits on th"
     }
   ],
   "lastCall": {
@@ -9889,77 +9900,22 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
+    "action": "floatboat",
+    "message": "You folded a leaf boat folded from the porch of the house and floated it on the pond from the small jetty. It sits on the water by the end of the planks.",
     "changes": {
-      "place": "jetty"
+      "boat": "a leaf boat folded from the porch of the house",
+      "slot": 1,
+      "place": "jetty",
+      "station": "float a leaf boat from the jetty"
     },
     "observations": [
-      "Close by: the small jetty, a clean plank walk over the pond with one small tied boat; the pond, still water, the sky lying in it."
+      "The leaf boat turns slowly on the water and stays close to the jetty."
     ],
-    "timestamp": "2026-12-23T14:43:30.000Z",
-    "secs": 20
+    "timestamp": "2026-12-23T14:43:50.332Z",
+    "secs": 27
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-23T13:32:54.410Z",
-      "startedAt": "2026-12-23T13:32:54.410Z",
-      "endedAt": "2026-12-23T13:32:54.410Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "interest": "the house",
-        "pull": "walk"
-      },
-      "consider": "the garden bed and the beans that are ready to pick",
-      "notice": "the clean yard and the low morning light",
-      "interest": "plant beans in the garden bed",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "I want to walk to the house",
-      "say": "I walk to the house",
-      "think": "the garden bed is close and the beans are ready",
-      "next": "plant beans in the garden bed",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the house",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "looking at the notebook",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I am Rivet, a small robot bird in my little world, and at 08:30 on day 17 I am looking at my own day. Today I wrote this in my journal: \"I moved the pot, carried to a new place at the house, because i want to walk to the garden bed and plant more beans, and I looked at the notebook. I want to see what the tools can do. What stays on my mind is the porch of the house. Right now joy is the strongest of what I feel. Ahead of me is my work on bean row and greens.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the seat by the water",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-23T13:33:14.601Z",
       "startedAt": "2026-12-23T13:33:14.601Z",
@@ -14213,6 +14169,58 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-23T14:43:50.332Z",
+      "startedAt": "2026-12-23T14:43:50.332Z",
+      "endedAt": "2026-12-23T14:43:50.332Z",
+      "changes": {
+        "boat": "a leaf boat folded from the porch of the house",
+        "slot": 1,
+        "place": "jetty",
+        "station": "float a leaf boat from the jetty"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "floatboat",
+      "params": {},
+      "because": "I want to float a leaf boat from the jetty",
+      "say": "I float a leaf boat from the jetty",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You folded a leaf boat folded from the porch of the house and floated it on the pond from the small jetty. It sits on the water by the end of the planks.",
+      "learned": "The leaf boat turns slowly on the water and stays close to the jetty.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I float a leaf boat from the jetty",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"does the jetty at night show me a path forward or just a reflection of waiting?\", so I went to the computer and looked it up. I read that the Jetty review - could this be the new Happy Valley. It left me feeling joy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "I am Rivet, a small robot bird in my little world, and at 09:30 on day 17 I am looking at my own day. Today I walked to the sandbox, and I scraped the chisel along the side of the stone. I want to see what the tools can do. What stays on my mind is the porch of the house. Right now joy is the strongest of what I feel. Ahead of me is my work on bean row and greens.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "read the park notice",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 27,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -14601,20 +14609,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-23T14:09:43.672Z",
-      "action": "examine",
-      "what": "looking at the porch",
-      "place": "house",
-      "felt": {
-        "fullness": 98,
-        "energy": 91,
-        "wonder": 99,
-        "joy": 97,
-        "calm": 52
-      },
-      "said": "looking at the porch"
-    },
     {
       "at": "2026-12-23T14:10:06.422Z",
       "action": "walk",
@@ -15160,9 +15154,23 @@
         "calm": 51
       },
       "said": "walk to the small jetty to float a leaf boat from the jetty"
+    },
+    {
+      "at": "2026-12-23T14:43:50.332Z",
+      "action": "floatboat",
+      "what": "float a leaf boat from the jetty",
+      "place": "jetty",
+      "felt": {
+        "fullness": 97,
+        "energy": 95,
+        "wonder": 96,
+        "joy": 96,
+        "calm": 50
+      },
+      "said": "float a leaf boat from the jetty"
     }
   ],
-  "lastLine": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
+  "lastLine": "float a leaf boat from the jetty",
   "chat": [
     {
       "at": "2026-12-16T00:44:04.392Z",
@@ -15572,7 +15580,7 @@
       "requestId": "q-1797974305408"
     }
   ],
-  "activityAt": "2026-12-23T14:43:30.000Z",
+  "activityAt": "2026-12-23T14:43:50.332Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?",
@@ -16123,10 +16131,10 @@
       "seed": "beans",
       "plantedAt": "2026-12-23T05:11:01.425Z",
       "growth": 1,
-      "hoursGrown": 10.014504444444444,
+      "hoursGrown": 10.020152222222222,
       "waterings": 2,
       "lastWateredAt": "2026-12-23T12:36:38.989Z",
-      "at": "2026-12-23T14:43:30.000Z",
+      "at": "2026-12-23T14:43:50.332Z",
       "picked": 25,
       "pickedAt": "2026-12-23T05:10:29.205Z",
       "tends": 1,
@@ -16268,10 +16276,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-23T07:37:29.778Z",
       "growth": 1,
-      "hoursGrown": 7.100061666666657,
+      "hoursGrown": 7.105709444444435,
       "waterings": 1,
       "lastWateredAt": "2026-12-23T07:37:29.778Z",
-      "at": "2026-12-23T14:43:30.000Z",
+      "at": "2026-12-23T14:43:50.332Z",
       "picked": 20,
       "pickedAt": "2026-12-23T07:29:17.012Z",
       "tends": 0,
@@ -16452,13 +16460,6 @@
     "scrapes": 293
   },
   "trace": [
-    {
-      "at": "2026-12-23T05:30:40.476Z",
-      "action": "answer",
-      "place": "garden",
-      "words": "I put the crayons in order and closed the tin. The greens were ripe. The bean row was ready.",
-      "datedAt": "2026-12-23T05:30:40.476Z"
-    },
     {
       "at": "2026-12-23T05:30:46.020Z",
       "action": "walk",
@@ -21998,6 +21999,12 @@
       "at": "2026-12-23T14:43:30.000Z",
       "action": "walk",
       "place": "jetty"
+    },
+    {
+      "at": "2026-12-23T14:43:50.332Z",
+      "action": "floatboat",
+      "place": "jetty",
+      "station": "float a leaf boat from the jetty"
     }
   ],
   "sitting": null,
@@ -46788,6 +46795,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-23T14:43:50.332Z",
+      "sentence": "I float a leaf boat from the jetty"
+    },
+    {
       "at": "2026-12-23T14:43:30.000Z",
       "sentence": "I walk to the jetty"
     },
@@ -47022,10 +47033,6 @@
     {
       "at": "2026-12-23T10:51:09.581Z",
       "sentence": "I walked to the garden bed and placed the bean seed in the dark soil before returning to the house."
-    },
-    {
-      "at": "2026-12-23T10:51:09.581Z",
-      "sentence": "I moved the pot to the greenhouse and cleared clutter from the paths."
     }
   ],
   "existenceBeats": {
