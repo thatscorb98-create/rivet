@@ -153,16 +153,16 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 23.72,
+  "hour": 23.73,
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You stood still at the porch of the house and turned the house over. Nothing came of it, and that was the point.",
-  "thought": "looking at the porch",
-  "thoughtAt": "2026-12-23T04:43:09.411Z",
+  "thought": "the picture did not read",
+  "thoughtAt": "2026-12-23T04:41:55.759Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-23T04:41:55.364Z",
-  "ticks": 11158,
+  "lastTick": "2026-12-23T04:45:01.826Z",
+  "ticks": 11159,
   "plan": {
     "goal": "open time",
     "steps": [
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-23T04:41:58.970Z",
-    "endsAt": "2026-12-23T04:46:58.970Z",
-    "outcome": "running",
+    "endsAt": "2026-12-23T04:44:06.562Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: the porch has no floor, railing, steps, columns, or roof edge; the house has a floating chimney and flat door/window blocks; a black post stands alone on the right; the sky is scribbled grey-white the painting did not read as a porc",
     "acts": [
       {
         "at": "house",
@@ -602,7 +602,8 @@
         }
       ]
     },
-    "carry": null
+    "carry": null,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -8550,7 +8551,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 20086,
+  "signalsSeenId": 20087,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8739,21 +8740,8 @@
     "The person pinned a new notice on the park notice board: \"What is life's purpose?\". Go and read it, or answer it your own way.",
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
-  "worker": {
-    "run": "51248585214-b2",
-    "at": "2026-12-23T04:43:29.569Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-23T04:41:04.668Z",
-      "kind": "decide",
-      "text": "wonder: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-23T04:41:04.669Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> wonder"
-    },
     {
       "at": "2026-12-23T04:41:04.671Z",
       "kind": "decide",
@@ -8951,6 +8939,16 @@
       "at": "2026-12-23T04:43:29.569Z",
       "kind": "memory",
       "text": "kept: You stood still at the porch of the house and turned the house over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-23T04:44:06.677Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (245/408 quiet, share 0.60, 108 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-23T04:44:08.282Z",
+      "kind": "observe",
+      "text": "It is day 16, 23:43. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
     }
   ],
   "lastCall": {
@@ -39309,22 +39307,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-23T04:43:29.562Z",
-      "sentence": "I sit and think at the porch"
-    },
-    {
-      "at": "2026-12-23T04:43:09.411Z",
-      "sentence": "I look closely at the porch this time"
-    },
-    {
-      "at": "2026-12-23T04:42:27.197Z",
-      "sentence": "I sit down at the porch this time"
-    },
-    {
-      "at": "2026-12-23T04:42:07.102Z",
-      "sentence": "I want to see the night light from the lamp"
-    },
-    {
       "at": "2026-12-23T04:37:36.208Z",
       "sentence": "I whittled a carving of the light and set it on the shelf at the workbench corner, and I made two paintings—one of the black sky, one of the carving's grain."
     },
@@ -39547,6 +39529,22 @@
     {
       "at": "2026-12-22T23:07:43.277Z",
       "sentence": "I sat at the porch and the cold left my hands."
+    },
+    {
+      "at": "2026-12-22T23:00:45.206Z",
+      "sentence": "The rings spread on the pond water and that was all there was."
+    },
+    {
+      "at": "2026-12-22T23:00:45.206Z",
+      "sentence": "I had stayed in the sitting."
+    },
+    {
+      "at": "2026-12-22T23:00:45.206Z",
+      "sentence": "The day had not given me a single answer."
+    },
+    {
+      "at": "2026-12-22T22:55:36.057Z",
+      "sentence": "I walked to the internet cafe and looked up that it was a Small World."
     }
   ],
   "existenceBeats": {
@@ -39744,18 +39742,6 @@
     "lastIndex": 998889
   },
   "internalEvents": [
-    {
-      "at": "2026-12-23T03:11:39.714Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
-      "at": "2026-12-23T03:11:39.715Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 94 of 300 seconds: clear the old yard clutter; walk across the yard to the workbench corner; whittle a small piece",
-      "internal": true
-    },
     {
       "at": "2026-12-23T03:13:12.088Z",
       "kind": "worker",
@@ -40222,6 +40208,18 @@
       "at": "2026-12-23T04:41:59.016Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T04:44:08.283Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T04:44:08.283Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 119 of 300 seconds: walking to the house; sit down; looking at the porch; stand and think",
       "internal": true
     }
   ]
