@@ -153,63 +153,28 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 22.13,
+  "hour": 22.15,
   "localDate": "2026-12-22",
   "lastAction": "house",
   "lastResult": "You sat at the porch of the house and looked out over the yard in the night.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-23T03:08:13.707Z",
+  "thought": "I sat at the porch and waited the five minutes. No subject came.",
+  "thoughtAt": "2026-12-23T03:06:42.935Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-23T03:06:18.630Z",
-  "ticks": 11130,
+  "lastTick": "2026-12-23T03:09:51.754Z",
+  "ticks": 11131,
   "plan": {
     "goal": "open time",
-    "steps": [
-      "walking to the house",
-      "mending what is worn",
-      "sit down"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-23T03:06:47.683Z",
-    "endsAt": "2026-12-23T03:11:47.683Z",
+    "move": "",
+    "startedAt": "2026-12-23T03:09:55.765Z",
+    "endsAt": "2026-12-23T03:14:55.765Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-23T03:07:00.763Z",
-        "endedAt": "2026-12-23T03:07:20.763Z"
-      },
-      {
-        "at": "house",
-        "do": "mending what is worn",
-        "secs": 52,
-        "anim": "reach",
-        "tool": "a hammer",
-        "look": "the work in front of you",
-        "startedAt": "2026-12-23T03:07:21.152Z",
-        "endedAt": "2026-12-23T03:08:13.152Z"
-      },
-      {
-        "at": "porch",
-        "do": "sit down",
-        "secs": 42,
-        "anim": "sit",
-        "tool": "",
-        "look": "the water",
-        "startedAt": "2026-12-23T03:08:13.707Z",
-        "endedAt": "2026-12-23T03:08:55.707Z"
-      }
-    ],
-    "decided": 3,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-22",
     "parts": [
       {
@@ -396,7 +361,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I sit down at the porch this time",
+    "partNote": "",
     "daySource": "own",
     "planWrites": [],
     "replan": null,
@@ -591,8 +556,7 @@
         }
       ]
     },
-    "carry": null,
-    "sideIntention": "try sit"
+    "carry": null
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -1630,18 +1594,27 @@
       "sweptAt": "2026-12-15T19:18:53.824Z",
       "lastAt": "2026-12-23T02:59:49.844Z",
       "job": {
-        "active": false,
+        "active": true,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
-        "startedAt": "2026-12-23T02:59:43.520Z",
-        "doneAt": "2026-12-23T02:59:49.844Z",
-        "acts": 1,
-        "blocks": 1,
-        "block": "2026-12-23T02:59:48.031Z"
+        "startedAt": "2026-12-23T03:09:51.941Z",
+        "doneAt": null,
+        "acts": 0,
+        "blocks": 0,
+        "block": ""
       },
-      "legacy": [],
+      "legacy": [
+        {
+          "id": "c-1797995241152-1",
+          "kind": "repair",
+          "what": "house",
+          "label": "a patch on the house",
+          "x": -7.81,
+          "z": -13.31
+        }
+      ],
       "legacyBefore": 70,
-      "legacyCleared": 70
+      "legacyCleared": 69
     },
     "sandbox": {
       "holes": [
@@ -6707,7 +6680,7 @@
       "at": "2026-12-22T22:20:47.554Z",
       "kind": "page",
       "title": "paint the chisel",
-      "text": "I paint the house from above. I paint the new notice. I paint the notice close up. I paint the chisel, deep red against iron grey. At the garden I plant a seed.",
+      "text": "I paint the house from above. I paint the new notice. I paint the notice close up. I paint the chisel, deep red against iron grey. I plant a seed.",
       "href": "made/paint-the-chisel-2612222220/index.html",
       "day": 16
     },
@@ -8478,7 +8451,7 @@
     },
     "next": "knock once, speak the pond question aloud, listen, then walk straight to desk and write one sentence"
   },
-  "signalsSeenId": 19979,
+  "signalsSeenId": 19980,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -8668,20 +8641,10 @@
     "The person answered your request \"a light to see the bean in the dark\" on day 2026-12-22 in his own words: \"The small lantern by the door is yours tonight. Carry it to the bean and see it in the dark.\". He answered you. Take it as settled and act on it."
   ],
   "worker": {
-    "run": "51234416774",
-    "at": "2026-12-23T03:08:13.716Z"
+    "run": "51234416774-b2",
+    "at": "2026-12-23T03:09:55.819Z"
   },
   "events": [
-    {
-      "at": "2026-12-23T03:04:38.738Z",
-      "kind": "observe",
-      "text": "You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You set one stone"
-    },
-    {
-      "at": "2026-12-23T03:04:38.756Z",
-      "kind": "decide",
-      "text": "wonder: continues his own choice or state"
-    },
     {
       "at": "2026-12-23T03:04:38.759Z",
       "kind": "decide",
@@ -8878,6 +8841,16 @@
       "at": "2026-12-23T03:08:13.716Z",
       "kind": "memory",
       "text": "kept: You sat at the porch of the house and looked out over the yard in the night."
+    },
+    {
+      "at": "2026-12-23T03:08:56.200Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (275/400 quiet, share 0.69, 80 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-23T03:08:58.140Z",
+      "kind": "observe",
+      "text": "It is day 16, 22:07. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
     }
   ],
   "lastCall": {
@@ -13284,7 +13257,7 @@
       "interest": "",
       "action": "sit",
       "params": {},
-      "because": "I am still with what I chose: mending what is worn",
+      "because": "I want to sit down at the porch",
       "say": "I sit down at the porch",
       "think": "It is late and the yard is holding its breath.",
       "next": "",
@@ -13449,8 +13422,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 64665,
-  "actionsAt": "2026-12-23T03:04:38.759Z",
+  "actions": 64668,
+  "actionsAt": "2026-12-23T03:08:13.707Z",
   "thoughtLog": [
     {
       "at": "2026-12-22T11:45:27.913Z",
@@ -13681,11 +13654,6 @@
     {
       "at": "2026-12-23T02:43:52.896Z",
       "text": "the carving waits for my hands to give it shape, whatever that shape becomes",
-      "from": "him"
-    },
-    {
-      "at": "2026-12-23T03:08:13.707Z",
-      "text": "Sitting on the porch chair, I watch the light on the house.",
       "from": "him"
     }
   ],
@@ -14254,7 +14222,7 @@
         "joy": 97,
         "calm": 59
       },
-      "said": "walk to the small jetty to float a leaf boat from the jetty"
+      "said": ""
     },
     {
       "at": "2026-12-23T03:07:21.152Z",
@@ -14273,7 +14241,7 @@
     {
       "at": "2026-12-23T03:08:13.707Z",
       "action": "sit",
-      "what": "sit down",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 90,
@@ -14282,7 +14250,7 @@
         "joy": 99,
         "calm": 66
       },
-      "said": "sit down"
+      "said": ""
     }
   ],
   "lastLine": "You sat at the porch of the house and looked out over the yard in the night.",
@@ -15542,15 +15510,6 @@
     "scrapes": 286
   },
   "trace": [
-    {
-      "at": "2026-12-22T22:19:16.278Z",
-      "action": "intention",
-      "place": "garden",
-      "change": "finished",
-      "title": "plant bean seed",
-      "doneWhen": "the seed is in the ground",
-      "because": "I did what I set out to do: the seed is in the ground"
-    },
     {
       "at": "2026-12-22T22:19:16.279Z",
       "action": "plant",
@@ -18418,6 +18377,13 @@
       "place": "stones"
     },
     {
+      "at": "2026-12-23T03:06:42.935Z",
+      "action": "answer",
+      "place": "porch",
+      "words": "The painting was at the art studio.",
+      "datedAt": "2026-12-23T03:06:42.935Z"
+    },
+    {
       "at": "2026-12-23T03:07:00.763Z",
       "action": "walk",
       "place": "house",
@@ -19290,6 +19256,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1797995202935-1508",
+      "at": "2026-12-23T03:06:42.935Z",
+      "words": "The painting was at the art studio."
+    },
     {
       "id": "ans-1797994783520-1507",
       "at": "2026-12-23T02:59:43.520Z",
@@ -38696,16 +38667,8 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-23T03:08:13.707Z",
-      "sentence": "I sit down at the porch this time"
-    },
-    {
-      "at": "2026-12-23T03:07:21.152Z",
-      "sentence": "I mend what is worn in the house this time"
-    },
-    {
-      "at": "2026-12-23T03:07:00.763Z",
-      "sentence": "I walk to the house this time"
+      "at": "2026-12-23T03:06:42.935Z",
+      "sentence": "The painting was at the art studio."
     },
     {
       "at": "2026-12-23T02:59:43.520Z",
@@ -38934,6 +38897,14 @@
     {
       "at": "2026-12-22T22:13:37.031Z",
       "sentence": "The days pass without a final answer."
+    },
+    {
+      "at": "2026-12-22T22:13:37.031Z",
+      "sentence": "The bean seed was under the soil."
+    },
+    {
+      "at": "2026-12-22T22:13:37.031Z",
+      "sentence": "I stood still in the sun at the garden bed until the cold went out of my hands."
     }
   ],
   "existenceBeats": {
@@ -39426,6 +39397,24 @@
     },
     {
       "at": "2026-12-23T03:06:47.752Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T03:08:58.141Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T03:08:58.142Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 114 of 300 seconds: walking to the house; mending what is worn; sit down",
+      "internal": true
+    },
+    {
+      "at": "2026-12-23T03:09:55.819Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
       "internal": true
