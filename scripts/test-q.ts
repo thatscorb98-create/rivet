@@ -194,7 +194,7 @@ import { applyJudgement, judgePrompt } from './mind/judge'
 import { applyReply, localDateKey, localHour } from './mind/apply'
 import { PLACE_JOBS, YARD_PLACES, placeNamed } from './mind/manifest'
 import { MAKING, isWorkPlace, pickOffer, refuseReason, workAt, type Act } from './mind/rhythm'
-import { MAKES_THINGS, REAL_WORK, blockIsFull, comparePlaceSpread, dayBalance, isHighMakingNeed, isRealChangeAct, longestRun, narrowedToWork, placeRowsToday, realActsTodayAtPlace, spreadPlaces, stillRunReason } from './mind/day'
+import { MAKES_THINGS, REAL_WORK, blockIsFull, comparePlaceSpread, dayBalance, isHighMakingNeed, isRealChangeAct, longestRun, narrowedToWork, pacingToday, placeRowsToday, realActsTodayAtPlace, spreadPlaces, stillRunReason } from './mind/day'
 import { BED_THIRST_HOURS, GARDEN_STAGE_HOURS, GARDEN_TEND_BOOST, bedRipe, bedStageKey, bedStageOf, bedsOf, dryBedHours, syncWorld } from '../shared/world'
 import { localChosen } from './mind/loop'
 import { noticeOf } from './mind/notice'
@@ -23858,6 +23858,48 @@ check(648, 'q88 fixture has zero own-body hits in memory rows and keeps the newe
   const quotesAfter = (s.journal ?? []).filter((j: any) => quotesBefore.some((q: any) => q.at === j.at)).map((j: any) => ({ at: j.at, text: j.text }))
   if (JSON.stringify(quotesAfter) !== JSON.stringify(quotesBefore)) return 'the quoted You are not free journal rows changed'
   if (tidyOwnBody(s) !== 0) return 'the q88 fixture memory repair is not idempotent'
+  return null
+})
+
+// Check 649: q89 live fixture has mostly pacing rows today and a making need
+// below 0.6; pacing pressure makes the next act real work at the real place.
+check(649, 'q89 mostly pacing day makes the next act real work at a real place even below the making need mark', () => {
+  const s = JSON.parse(readFileSync('scripts/fixtures/q89-real-work.json', 'utf8')) as any
+  if (s.lastTick !== '2026-12-23T00:14:44.792Z') return `the q89 fixture tick is ${s.lastTick}`
+  if ((s.trace ?? []).length !== 400) return `the q89 fixture has ${(s.trace ?? []).length} trace rows`
+  const making = Number(s.needs?.making ?? 0)
+  if (making >= 0.6) return `the q89 fixture making need is ${making}, not below the old mark`
+  const pacing = pacingToday(s)
+  if (pacing.rows !== 400) return `pacing reads ${pacing.rows} rows today, expected 400`
+  if (!(pacing.share >= 0.6)) return `pacing quiet share is ${pacing.share.toFixed(3)}, not mostly pacing`
+  if (!(pacing.minutesSinceWork >= 5)) return `last real change act was ${pacing.minutesSinceWork.toFixed(2)} minutes ago`
+  if (!isHighMakingNeed(s)) return `the mostly pacing day still reads low at making ${making}`
+  const off = offersOf({ state: s, soul: defaultSoul() }, new Date('2026-12-23T00:15:00.000Z'))
+  const first = off.can[0] as any
+  if (!first || !isRealChangeAct(first.name)) return `the next offer is ${first?.name}, not real work`
+  if (!isWorkPlace(String(s.place ?? ''))) return `the next real act is not at a work place: ${s.place}`
+  return null
+})
+
+// Check 650: a fresh day with recent real work and a quiet making need still
+// allows a quiet act; pacing pressure is not a machine.
+check(650, 'q89 fresh day with recent real work still allows a quiet act', () => {
+  const s = JSON.parse(readFileSync('scripts/fixtures/q89-real-work.json', 'utf8')) as any
+  s.needs = { ...(s.needs ?? {}), making: 0.2, rest: 0.1, quiet: 0.1 }
+  s.feelings = { ...(s.feelings ?? {}), energy: 0.8 }
+  s.trace = []
+  for (let i = 0; i < 30; i += 1) {
+    const at = new Date(Date.parse('2026-12-23T00:05:00.000Z') + i * 20_000).toISOString()
+    s.trace.push({ at, action: 'paint', place: 'studio' })
+  }
+  const pacing = pacingToday(s)
+  if (pacing.share !== 0) return `the fresh day quiet share is ${pacing.share}`
+  if (pacing.minutesSinceWork >= 5) return `the fresh day last work was ${pacing.minutesSinceWork.toFixed(2)} minutes ago`
+  if (isHighMakingNeed(s)) return 'the fresh day still reads as high making need'
+  const off = offersOf({ state: s, soul: defaultSoul() }, new Date('2026-12-23T00:15:00.000Z'))
+  const quietNames = new Set(['look', 'ponder', 'porch', 'sit', 'examine', 'sky', 'wonder'])
+  if (!off.can.some((o) => quietNames.has(String(o.name))))
+    return `the fresh day offered no quiet act: ${off.can.map((o) => o.name).join(', ')}`
   return null
 })
 

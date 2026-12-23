@@ -1625,7 +1625,8 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     const changeHere = highMaking ? allCan.filter((o) => o.name === 'request' || (isRealChangeAct(String(o.name)) && localReady(o))) : []
     if (changeHere.length) {
       can = changeHere
-      eventOnce(state, 'intention', `the making need is high, so the act is real work here: ${can.map((o) => o.name).join(', ')}`)
+      const pressure = Number(state.needs?.making ?? 0) >= 0.6 ? 'the making need is high' : 'the day has been mostly pacing'
+      eventOnce(state, 'intention', `${pressure}, so the act is real work here: ${can.map((o) => o.name).join(', ')}`)
     }
     // A rest where he stands is the honest fallback, used once in a block and
     // only when no real act anywhere is ready. It is never repeated in a row.
@@ -2363,11 +2364,29 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
         event(state, 'decide', `${chosenNow.action}: no model call, the yard offered it`)
       }
     }
-    if (highMaking && changeHere.length && chosenNow && chosenNow.action !== 'obey' && !isRealChangeAct(chosenNow.action)) {
-      const forced = chooseLocal(state, soul, changeHere)
-      chosenNow = localChosen(forced, state, soul, clockNow())
-      event(state, 'decide', `high making need: ${chosenNow.action} is a real change act at ${String(state.place ?? '')}`)
-      args.log(`high making need forced real work: ${chosenNow.action}`)
+    if (highMaking && chosenNow && chosenNow.action !== 'obey' && !isRealChangeAct(chosenNow.action)) {
+      const walkedTo = String((chosenNow.params as Record<string, string> | undefined)?.to ?? '')
+      const walkingToWork =
+        chosenNow.action === 'walk' &&
+        Boolean(walkedTo) &&
+        realOffersAt(walkedTo).some((o) => isRealChangeAct(o.name))
+      if (!walkingToWork) {
+        if (changeHere.length) {
+          const forced = chooseLocal(state, soul, changeHere)
+          chosenNow = localChosen(forced, state, soul, clockNow())
+          event(state, 'decide', `high making need: ${chosenNow.action} is a real change act at ${String(state.place ?? '')}`)
+          args.log(`high making need forced real work: ${chosenNow.action}`)
+        } else if (!justWalked) {
+          const go = bestWalkOffer()
+          const dest = String(go?.param ?? '')
+          if (go && dest && dest !== String(state.place ?? '')) {
+            chosenNow = localChosen(go, state, soul, clockNow())
+            eventOnce(state, 'intention', `the day has been mostly pacing, so the next step is the walk to real work at ${dest}`)
+            event(state, 'decide', `mostly pacing: walk to ${dest} for real work`)
+            args.log(`mostly pacing forced walk to real work: ${dest}`)
+          }
+        }
+      }
     }
     strikes = 0
 

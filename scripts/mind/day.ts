@@ -4,6 +4,7 @@ import { LANDMARK_JOB_NAMES } from '../../shared/landmarks'
 import { KEEPSAKE_JOB_NAMES } from '../../shared/keepsakes'
 import { TIDY_JOBS } from '../../shared/tidy'
 import { THOUGHT_ACTS, actsToday, dayKeyOf } from '../../shared/dayacts'
+import { localDateKey } from './apply'
 
 /**
  * The rules that keep a day full.
@@ -110,8 +111,87 @@ export const REAL_CHANGE_ACTS = new Set([...REAL_WORK].filter((name) => !['porch
 /** True when the act is a real change in the world. */
 export const isRealChangeAct = (name: unknown): boolean => REAL_CHANGE_ACTS.has(String(name ?? ''))
 
-/** True when his making need is at or past the high mark. */
-export const isHighMakingNeed = (state: CreatureState): boolean => Number(state.needs?.making ?? 0) >= 0.6
+/** The quiet filler rows that show a day spent pacing instead of working. */
+export const PACING_ACTS = new Set([
+  'walk',
+  'examine',
+  'stand',
+  'like',
+  'sit',
+  'sun',
+  'ponder',
+  'sky',
+  'look',
+  'lap',
+  'think',
+  'wonder',
+  'roost',
+  'rest',
+  'reflect',
+  'readback',
+  'readnotice',
+  'touchwater',
+  'carry',
+  'pickup',
+])
+
+/** A day counts as mostly pacing at 60% quiet rows, with at least 20 rows. */
+export const PACING_QUIET_SHARE = 0.6
+export const PACING_MIN_ROWS = 20
+/** After a real change act, the day is fresh for five minutes. */
+export const PACING_FRESH_MINS = 5
+
+/** Today's pacing numbers from the trace: quiet rows, all rows, and minutes since a real change act. */
+export function pacingToday(state: CreatureState): {
+  rows: number
+  quiet: number
+  share: number
+  minutesSinceWork: number
+} {
+  const key = dayKeyOf(state)
+  const trace = ((state as unknown as {
+    trace?: { at?: string; action?: string; refused?: boolean }[]
+  }).trace ?? []) as { at?: string; action?: string; refused?: boolean }[]
+  const today = trace.filter((r) => {
+    if (!r || r.refused) return false
+    const ms = Date.parse(String(r.at ?? ''))
+    return Number.isFinite(ms) && localDateKey(new Date(ms)) === key
+  })
+  const quiet = today.filter((r) => PACING_ACTS.has(String(r.action ?? ''))).length
+  let lastWork = 0
+  for (const r of today) {
+    if (!REAL_CHANGE_ACTS.has(String(r.action ?? ''))) continue
+    const ms = Date.parse(String(r.at ?? ''))
+    if (Number.isFinite(ms) && ms > lastWork) lastWork = ms
+  }
+  const nowMs = Date.parse(String(state.lastTick ?? '')) || Date.now()
+  return {
+    rows: today.length,
+    quiet,
+    share: today.length ? quiet / today.length : 0,
+    minutesSinceWork: lastWork ? (nowMs - lastWork) / 60_000 : Number.POSITIVE_INFINITY,
+  }
+}
+
+/** True when today's trace is mostly quiet pacing and no real change act ran in the last five minutes. */
+export function mostlyPacingToday(state: CreatureState): boolean {
+  const p = pacingToday(state)
+  return p.rows >= PACING_MIN_ROWS && p.share >= PACING_QUIET_SHARE && p.minutesSinceWork >= PACING_FRESH_MINS
+}
+
+/**
+ * True when his making need is at or past the high mark, or when his real day
+ * shows mostly pacing and no recent real change act. A high rest or quiet need,
+ * or low energy, still lets him stop and rest.
+ */
+export const isHighMakingNeed = (state: CreatureState): boolean => {
+  if (Number(state.needs?.making ?? 0) >= 0.6) return true
+  const rest = Number(state.needs?.rest ?? 0)
+  const quiet = Number(state.needs?.quiet ?? 0)
+  const energy = Number(state.feelings?.energy ?? 1)
+  if (rest >= 0.7 || quiet >= 0.7 || energy < 0.3) return false
+  return mostlyPacingToday(state)
+}
 
 type SpreadTrace = { at?: string; action?: string; place?: string; refused?: boolean }
 
