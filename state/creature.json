@@ -153,63 +153,28 @@
     }
   ],
   "facing": 1.24,
-  "hour": 14.4,
+  "hour": 14.42,
   "localDate": "2026-12-24",
   "lastAction": "house",
   "lastResult": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
-  "thought": "mending what is worn",
-  "thoughtAt": "2026-12-24T19:23:10.717Z",
+  "thought": "I am inside the house at the table.",
+  "thoughtAt": "2026-12-24T19:22:40.434Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-24T19:21:54.977Z",
-  "ticks": 11711,
+  "lastTick": "2026-12-24T19:25:22.194Z",
+  "ticks": 11712,
   "plan": {
     "goal": "walk to the greenhouse and pick the empty pot",
-    "steps": [
-      "walking to the house",
-      "mending what is worn",
-      "look at the porch"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-24T19:22:41.860Z",
-    "endsAt": "2026-12-24T19:27:41.860Z",
+    "move": "",
+    "startedAt": "2026-12-24T19:25:23.864Z",
+    "endsAt": "2026-12-24T19:30:23.864Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-24T19:22:50.198Z",
-        "endedAt": "2026-12-24T19:23:10.198Z"
-      },
-      {
-        "at": "house",
-        "do": "mending what is worn",
-        "secs": 52,
-        "anim": "reach",
-        "tool": "a hammer",
-        "look": "the work in front of you",
-        "startedAt": "2026-12-24T19:23:10.717Z",
-        "endedAt": "2026-12-24T19:24:02.717Z"
-      },
-      {
-        "at": "house",
-        "do": "look at the porch",
-        "secs": 20,
-        "anim": "look",
-        "tool": "",
-        "look": "the picture",
-        "startedAt": "2026-12-24T19:24:03.894Z",
-        "endedAt": "2026-12-24T19:24:23.894Z"
-      }
-    ],
-    "decided": 3,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-24",
     "parts": [
       {
@@ -338,9 +303,9 @@
         "startHour": 18,
         "endHour": 21,
         "what": "walk to the greenhouse and pick the empty pot",
-        "why": "I want to see the greenhouse and pick the empty pot up close",
+        "why": "Because yesterday I wrote: \"I paint the soil condition at night.\"",
         "status": "planned",
-        "note": "I want to see the greenhouse and pick the empty pot up close",
+        "note": "I stand and look around at the firepit. | want: paint what I see here now",
         "key": "evening",
         "acts": [
           "sit",
@@ -380,7 +345,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I look closely at the house",
+    "partNote": "",
     "daySource": "model",
     "dayMadeAt": "2026-12-24T05:01:13.736Z",
     "carry": {
@@ -699,8 +664,7 @@
           "atHour": 14.03
         }
       ]
-    },
-    "sideIntention": "try examine"
+    }
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -1038,6 +1002,13 @@
       "block": "reflection at 13:30",
       "text": "I am Rivet, a small robot in my little world, and at 13:30 on day 18 I am looking at my own day. Today I looked at the porch, and I looked up. I want to see what the reeds are doing right now. What stays on my mind is the cat. Right now wonder is the strongest of what I feel. Ahead of me is my work on the empty pot.",
       "source": "own"
+    },
+    {
+      "at": "2026-12-24T19:25:20.501Z",
+      "day": 18,
+      "block": "walk to the greenhouse and pick the empty pot",
+      "text": "On day eighteen I trekked toward the greenhouse, searching for the empty pot. Then I stepped inside my house through the open door, paused at the table, and mended a patch on the wall. After that I inspected the porch, noting the swept boards and the missing pot.",
+      "source": "glm"
     },
     {
       "at": "2026-12-24T18:52:03.090Z",
@@ -1836,18 +1807,27 @@
       "sweptAt": "2026-12-15T19:18:53.824Z",
       "lastAt": "2026-12-24T19:16:54.778Z",
       "job": {
-        "active": false,
+        "active": true,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
-        "startedAt": "2026-12-24T19:14:29.993Z",
-        "doneAt": "2026-12-24T19:16:54.778Z",
-        "acts": 1,
-        "blocks": 1,
-        "block": "2026-12-24T19:16:22.174Z"
+        "startedAt": "2026-12-24T19:25:22.621Z",
+        "doneAt": null,
+        "acts": 0,
+        "blocks": 0,
+        "block": ""
       },
-      "legacy": [],
+      "legacy": [
+        {
+          "id": "c-1798140190717-1",
+          "kind": "repair",
+          "what": "house",
+          "label": "a patch on the house",
+          "x": -7.81,
+          "z": -13.31
+        }
+      ],
       "legacyBefore": 70,
-      "legacyCleared": 70
+      "legacyCleared": 69
     },
     "sandbox": {
       "holes": [
@@ -12634,7 +12614,7 @@
     },
     {
       "id": "bag-row",
-      "at": "2026-12-24T19:22:40.434Z",
+      "at": "2026-12-24T19:25:22.621Z",
       "kind": "bag",
       "title": "my bag",
       "text": "my bag holds a seed pot you can plant in, a stone monument with your mark on it and a card with the cat",
@@ -12643,13 +12623,13 @@
         {
           "id": "bag-1-a-seed-pot-you-can-plant",
           "name": "a seed pot you can plant in",
-          "at": "2026-12-24T19:22:40.434Z",
+          "at": "2026-12-24T19:25:22.621Z",
           "kind": "made"
         },
         {
           "id": "bag-2-a-stone-monument-with-yo",
           "name": "a stone monument with your mark on it",
-          "at": "2026-12-24T19:22:40.434Z",
+          "at": "2026-12-24T19:25:22.621Z",
           "kind": "made"
         },
         {
@@ -17005,7 +16985,7 @@
     }
   ],
   "picture": "painting-1798138849117",
-  "signalsSeenId": 22648,
+  "signalsSeenId": 22649,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -17198,21 +17178,10 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
   "worker": {
-    "run": "51651996567",
-    "at": "2026-12-24T19:24:03.902Z"
+    "run": "51651996567-b2",
+    "at": "2026-12-24T19:25:23.925Z"
   },
   "events": [
-    {
-      "at": "2026-12-24T19:20:31.483Z",
-      "kind": "decide",
-      "text": "examine: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-24T19:20:31.483Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-24T19:20:31.488Z",
       "kind": "act",
@@ -17408,6 +17377,16 @@
       "at": "2026-12-24T19:24:03.902Z",
       "kind": "memory",
       "text": "kept: You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2026-12-24T19:24:24.394Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (437/728 quiet, share 0.60, 147 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-24T19:24:25.787Z",
+      "kind": "observe",
+      "text": "You are at the house. The door of your house, and the step in front of it. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong a"
     }
   ],
   "lastCall": {
@@ -21871,8 +21850,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 66973,
-  "actionsAt": "2026-12-24T19:20:31.483Z",
+  "actions": 66976,
+  "actionsAt": "2026-12-24T19:24:03.894Z",
   "thoughtLog": [
     {
       "at": "2026-12-24T02:01:21.063Z",
@@ -22680,7 +22659,7 @@
     {
       "at": "2026-12-24T19:24:03.894Z",
       "action": "examine",
-      "what": "look at the porch",
+      "what": "an act",
       "place": "house",
       "felt": {
         "fullness": 99,
@@ -22689,7 +22668,7 @@
         "joy": 99,
         "calm": 51
       },
-      "said": "look at the porch"
+      "said": ""
     }
   ],
   "lastLine": "mending what is worn",
@@ -46699,18 +46678,6 @@
   "dayReflections": [],
   "recentSay": [
     {
-      "at": "2026-12-24T19:24:03.894Z",
-      "sentence": "I look closely at the house"
-    },
-    {
-      "at": "2026-12-24T19:23:10.717Z",
-      "sentence": "I mend what is worn in the house this time"
-    },
-    {
-      "at": "2026-12-24T19:22:50.198Z",
-      "sentence": "the greenhouse door is near and the I will see what is inside"
-    },
-    {
       "at": "2026-12-24T19:19:31.916Z",
       "sentence": "Today I cleared clutter at the greenhouse and the house, stood in the sun until the cold left my hands, and picked greens from a tray that was thin in one corner."
     },
@@ -46937,6 +46904,18 @@
     {
       "at": "2026-12-24T13:59:47.724Z",
       "sentence": "I sat at the seat by the water and looked out over the yard in the morning."
+    },
+    {
+      "at": "2026-12-24T13:59:47.724Z",
+      "sentence": "I sat at the bench in the park and looked out over the yard in the morning."
+    },
+    {
+      "at": "2026-12-24T13:59:47.724Z",
+      "sentence": "I stood still in the sun at the loose stones until the cold went out of my hands."
+    },
+    {
+      "at": "2026-12-24T13:50:26.104Z",
+      "sentence": "I moved the pot to a new place at the house."
     }
   ],
   "existenceBeats": {
@@ -47764,24 +47743,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-24T17:39:19.402Z",
-      "kind": "worker",
-      "text": "the block closed: 7 acts over 154 of 300 seconds: walk to the notice board; read the board; walk to the open park; walking to the art studio; painting cat at the easel; look at his last picture; look at the sky",
-      "internal": true
-    },
-    {
-      "at": "2026-12-24T17:41:38.603Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
-      "at": "2026-12-24T17:44:11.774Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
       "at": "2026-12-24T17:44:11.774Z",
       "kind": "worker",
       "text": "the block closed: 6 acts over 141 of 300 seconds: walk to the notice board; rest quietly where he is; walk to the small jetty to stand and think; coil the jetty rope; walking to the art studio; painting cat at the easel",
@@ -48242,6 +48203,24 @@
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
       "internal": true
+    },
+    {
+      "at": "2026-12-24T19:24:25.788Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T19:24:25.788Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 92 of 300 seconds: walking to the house; mending what is worn; look at the porch",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T19:25:23.925Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -48250,13 +48229,13 @@
       {
         "id": "bag-1-a-seed-pot-you-can-plant",
         "name": "a seed pot you can plant in",
-        "at": "2026-12-24T19:22:40.434Z",
+        "at": "2026-12-24T19:25:22.621Z",
         "kind": "made"
       },
       {
         "id": "bag-2-a-stone-monument-with-yo",
         "name": "a stone monument with your mark on it",
-        "at": "2026-12-24T19:22:40.434Z",
+        "at": "2026-12-24T19:25:22.621Z",
         "kind": "made"
       },
       {
@@ -48266,7 +48245,7 @@
         "kind": "made"
       }
     ],
-    "at": "2026-12-24T19:22:40.434Z"
+    "at": "2026-12-24T19:25:22.621Z"
   },
   "paintStops": [
     {
