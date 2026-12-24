@@ -1184,18 +1184,30 @@ function candidatesFromDream(state: CreatureState): Raw[] {
     const lowWords = words.toLowerCase()
     const named = sceneThings.find((t) => lowWords.includes(t.toLowerCase().replace(/^(?:a|an|the)\s+/i, '')))
     const sceneThing = named || sceneThings.find((t) => !isYardMapSubject(t)) || sceneThings[0] || ''
-    const subject =
-      sceneThing ||
-      extractThing(words, state, { preferWorld: true, verbs: true }) ||
-      subjectPhrase(words, d?.source?.words ?? '', 5)
-    if (!subject || cleanLine(subject).length < 3) return
-    if (seen.has(flatWords(subject))) return
-    seen.add(flatWords(subject))
-    const raw = makeRaw(state, 'dream', subject, words, 'I saw it in a dream I kept', {
-      at: typeof d?.at === 'string' ? d.at : undefined,
-      rank: 26 - i,
-    })
-    if (raw) out.push(raw)
+    const subjects: string[] = []
+    const pushSubject = (raw: string | undefined | null) => {
+      let sub = tidySubject(raw ?? '', 5)
+      sub = sub.replace(/^a\s+my\b/i, 'the').replace(/^a\s+our\b/i, 'the')
+      if (!sub || cleanLine(sub).length < 3) return
+      if (seen.has(flatWords(sub))) return
+      if (!subjects.some((x) => flatWords(x) === flatWords(sub))) subjects.push(sub)
+    }
+    pushSubject(sceneThing)
+    pushSubject(extractThing(words, state, { preferWorld: true, verbs: true }))
+    pushSubject(subjectPhrase(words, d?.source?.words ?? '', 5))
+    for (const m of words.matchAll(/\b(?:my|the)\s+(fan|plates|joints|servo|charge|file|code|memory|edge of the map)\b/gi)) {
+      pushSubject(`the ${m[1]}`)
+      if (subjects.length >= 3) break
+    }
+    if (!subjects.length) return
+    for (const subject of subjects) {
+      seen.add(flatWords(subject))
+      const raw = makeRaw(state, 'dream', subject, words, 'I saw it in a dream I kept', {
+        at: typeof d?.at === 'string' ? d.at : undefined,
+        rank: 26 - i,
+      })
+      if (raw) out.push(raw)
+    }
   })
   return out
 }
