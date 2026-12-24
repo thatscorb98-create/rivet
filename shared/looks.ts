@@ -56,6 +56,73 @@ const waveMark = (cx: number, cy: number, width: number, amp: number, thick: num
   return out
 }
 
+/** Mirror a part across the middle when the face is on the left. */
+const faceX = (face: boolean, x: number): number => (face ? x : 1 - x)
+const faceRot = (face: boolean, rot: number): number => (face ? rot : -rot)
+
+/**
+ * The cat's tail as a tapered curved whip: overlapping dark crayon dabs along
+ * a cubic curve that leaves the rump, swings out and curls up at the tip.
+ * Shared with the tests so a straight bar cannot come back.
+ */
+export const catTail = (face: boolean): Shape[] => {
+  const p0 = { x: 0.335, y: 0.735 }
+  const p1 = { x: 0.195, y: 0.795 }
+  const p2 = { x: 0.055, y: 0.625 }
+  const p3 = { x: 0.115, y: 0.435 }
+  const out: Shape[] = []
+  const count = 20
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1)
+    const u = 1 - t
+    const x = u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x
+    const y = u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y
+    const size = 0.072 - t * 0.028
+    out.push(circ(faceX(face, x), y, size, size, 'dark'))
+  }
+  return out
+}
+
+/** One leg has a slanted upper part, a knee that bends back, and a small paw. */
+export const catLeg = (face: boolean, x: number, bend = 1): Shape[] => [
+  line(faceX(face, x), 0.83, 0.044, 0.074, 'wood', faceRot(face, 12 * bend)),
+  line(faceX(face, x + 0.006 * bend), 0.898, 0.040, 0.068, 'wood', faceRot(face, -24 * bend)),
+  circ(faceX(face, x + 0.02 * bend), 0.932, 0.072, 0.032, 'wood'),
+]
+
+/** Four bent legs under the body, the back pair and the front pair. */
+export const catLegs = (face: boolean): Shape[] => [
+  ...catLeg(face, 0.345, 1),
+  ...catLeg(face, 0.435, 1),
+  ...catLeg(face, 0.565, -1),
+  ...catLeg(face, 0.645, -1),
+]
+
+/** A round head with two tall pointed ears and a dark inner ear in each. */
+export const catEars = (face: boolean): Shape[] => [
+  tri(faceX(face, 0.648), 0.445, 0.100, 0.155, 'wood'),
+  tri(faceX(face, 0.782), 0.438, 0.100, 0.155, 'wood'),
+  tri(faceX(face, 0.655), 0.478, 0.052, 0.082, 'dark'),
+  tri(faceX(face, 0.776), 0.472, 0.052, 0.082, 'dark'),
+]
+
+/** All the parts of the cat, in drawing order from the legs up. */
+export const catShapes = (face: boolean): Shape[] => [
+  ...catLegs(face),
+  circ(0.50, 0.73, 0.38, 0.18, 'wood'),
+  circ(faceX(face, 0.705), 0.59, 0.23, 0.205, 'wood'),
+  ...catEars(face),
+  circ(faceX(face, 0.682), 0.588, 0.034, 0.034, 'dark'),
+  circ(faceX(face, 0.746), 0.588, 0.034, 0.034, 'dark'),
+  tri(faceX(face, 0.714), 0.632, 0.044, 0.032, 'dark'),
+  // whiskers on both cheeks, so the face reads as a cat from either side
+  line(faceX(face, 0.602), 0.607, 0.108, 0.009, 'dark', faceRot(face, 10)),
+  line(faceX(face, 0.602), 0.638, 0.108, 0.009, 'dark', faceRot(face, -10)),
+  line(faceX(face, 0.812), 0.607, 0.108, 0.009, 'dark', faceRot(face, -10)),
+  line(faceX(face, 0.812), 0.638, 0.108, 0.009, 'dark', faceRot(face, 10)),
+  ...catTail(face),
+]
+
 const MAIN: Record<string, PaletteKey> = {
   pond: 'sea',
   tree: 'plant',
@@ -261,30 +328,8 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         circ(flip(0.76), 0.44, 0.035, 0.035, 'dark'),
       ]
     }
-    case 'cat': {
-      const face = rand() < 0.5
-      const flip = (x: number): number => (face ? x : 1 - x)
-      return [
-        rect(flip(0.36), 0.82, 0.055, 0.16, 'wood'),
-        rect(flip(0.47), 0.83, 0.055, 0.15, 'wood'),
-        rect(flip(0.58), 0.83, 0.055, 0.15, 'wood'),
-        rect(flip(0.69), 0.82, 0.055, 0.16, 'wood'),
-        line(flip(0.25), 0.65, 0.045, 0.24, 'wood', face ? -35 : 35),
-        circ(0.50, 0.73, 0.40, 0.17, 'wood'),
-        circ(flip(0.69), 0.61, 0.21, 0.18, 'wood'),
-        tri(flip(0.62), 0.51, 0.09, 0.11, 'wood'),
-        tri(flip(0.77), 0.50, 0.09, 0.11, 'wood'),
-        circ(flip(0.74), 0.63, 0.035, 0.03, 'dark'),
-        circ(flip(0.78), 0.64, 0.025, 0.025, 'dark'),
-        // inner ears, nose, whiskers and a curved tail: a cat, not a low blob
-        tri(flip(0.635), 0.535, 0.045, 0.055, 'dark'),
-        tri(flip(0.755), 0.525, 0.045, 0.055, 'dark'),
-        tri(flip(0.72), 0.665, 0.04, 0.032, 'dark'),
-        line(flip(0.62), 0.64, 0.13, 0.016, 'dark', -8),
-        line(flip(0.62), 0.675, 0.13, 0.016, 'dark', 8),
-        line(flip(0.25), 0.79, 0.045, 0.17, 'wood', face ? 20 : -20),
-      ]
-    }
+    case 'cat':
+      return catShapes(rand() < 0.5)
     case 'duck': {
       const face = rand() < 0.5
       const flip = (x: number): number => (face ? x : 1 - x)

@@ -19,6 +19,7 @@ import { cleanBlindGuess } from './mind/art'
 import { repairMissingBlindGuesses, settlePendingPainting } from './mind/easel'
 import { BAG_MAX, bagOf, bagLine, syncBag } from '../shared/bag'
 import { measure } from '../shared/reads'
+import { catEars, catLeg, catLegs, catShapes, catTail } from '../shared/looks'
 import { noBirdIdentity } from '../shared/words'
 import { repairDuplicatePaintTitles, repairOldPaintings } from '../shared/paint-repair'
 import { addMade, perform } from './mind/act'
@@ -925,5 +926,82 @@ check(698, 'mergeSoul keeps purpose history and new event source kinds, and whol
   if (later.changed) return 'an event after the purpose change was used to repoint its source'
   if (long.length > 181) return `wholeSentence is longer than the limit: ${long.length}`
   if (/(?:the|a|an|and|or|of|to|in|on|at|with|what)$/.test(long.replace(/[.!?]$/, ''))) return `wholeSentence ends on a dangling word: ${long}`
+  return null
+})
+
+// Check 699: the cat's tail is a smooth curved dark whip, not straight bars:
+// overlapping dabs along a curve that swings away from the rump and curls up.
+check(699, 'the cat tail is a smooth curved whip away from the body, not a straight bar or a chain of dots', () => {
+  for (const face of [true, false]) {
+    const tail = catTail(face)
+    if (tail.length < 12) return `face ${face}: only ${tail.length} tail marks, so the curve has gaps`
+    if (tail.some((s) => s.k !== 'circ' || s.color !== 'dark')) return `face ${face}: a tail shape is not a dark curved dab`
+    const pts = tail.map((s) => ({ x: s.x, y: s.y, w: s.w }))
+    const a = pts[0]!
+    const b = pts[pts.length - 1]!
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const len = Math.hypot(dx, dy)
+    if (len < 0.25) return `face ${face}: the tail is too short (${len.toFixed(2)})`
+    let dev = 0
+    for (const p of pts) dev = Math.max(dev, Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / len)
+    if (dev < 0.06) return `face ${face}: the tail is almost a straight bar (bend ${dev.toFixed(3)})`
+    // every neighbouring dab overlaps the next, so the tail is one stroke and not dots
+    for (let i = 1; i < pts.length; i++) {
+      const q = pts[i - 1]!
+      const r = pts[i]!
+      const step = Math.hypot(r.x - q.x, r.y - q.y)
+      if (step > (q.w + r.w) * 0.42) return `face ${face}: the tail has a gap at dab ${i} (${step.toFixed(3)})`
+    }
+    if (a.y < 0.70 || b.y > 0.48) return `face ${face}: the tail does not leave the rump low and curl up (${a.y.toFixed(2)} -> ${b.y.toFixed(2)})`
+    const rumpX = face ? 0.26 : 0.74
+    const tipSide = face ? b.x < 0.2 : b.x > 0.8
+    if (!tipSide) return `face ${face}: the tail does not swing away from the body`
+    if (face ? a.x < rumpX : a.x > rumpX) return `face ${face}: the tail does not start at the rump`
+  }
+  const mirrored = catTail(false)
+  const right = catTail(true)
+  if (Math.abs(mirrored[0]!.x - (1 - right[0]!.x)) > 1e-9) return 'the mirrored tail is not symmetric'
+  return null
+})
+
+// Check 700: four legs with a real bend at each knee plus paws, and a round head
+// with two tall pointed ears and dark inner ears.
+check(700, 'cat legs bend at the knee with paws, and the head has two tall pointed ears with dark inner ears', () => {
+  for (const face of [true, false]) {
+    const legs = catLegs(face)
+    if (legs.length !== 12) return `face ${face}: expected 4 legs of 3 parts, got ${legs.length}`
+    for (let i = 0; i < 4; i++) {
+      const upper = legs[i * 3]!
+      const lower = legs[i * 3 + 1]!
+      const paw = legs[i * 3 + 2]!
+      if (upper.k !== 'line' || lower.k !== 'line' || paw.k !== 'circ') return `face ${face} leg ${i + 1}: not a two-part bent leg with a paw`
+      const ru = upper.rot ?? 0
+      const rl = lower.rot ?? 0
+      if (Math.abs(ru) < 8 || Math.abs(rl) < 15) return `face ${face} leg ${i + 1}: a leg part is still an upright post (${ru}, ${rl})`
+      if (Math.sign(ru) === Math.sign(rl)) return `face ${face} leg ${i + 1}: the knee does not bend, both parts lean the same way (${ru}, ${rl})`
+      if (Math.abs(ru - rl) < 24) return `face ${face} leg ${i + 1}: the knee bend is too small (${ru}, ${rl})`
+    }
+    const one = catLeg(face, 0.345, 1)
+    if (face && !((one[0]!.rot ?? 0) > 0 && (one[1]!.rot ?? 0) < 0)) return 'the right-facing rear leg does not bend back at the knee'
+    if (!face && !((one[0]!.rot ?? 0) < 0 && (one[1]!.rot ?? 0) > 0)) return 'the left-facing rear leg does not bend back at the knee'
+    const ears = catEars(face)
+    const outer = ears.filter((s) => s.k === 'tri' && s.color === 'wood')
+    const inner = ears.filter((s) => s.k === 'tri' && s.color === 'dark')
+    if (outer.length !== 2) return `face ${face}: expected 2 pointed outer ears, got ${outer.length}`
+    if (inner.length !== 2) return `face ${face}: expected 2 dark inner ears, got ${inner.length}`
+    for (const ear of outer) {
+      if (ear.h < ear.w * 1.3) return `face ${face}: an ear is not pointed and tall (${ear.w} x ${ear.h})`
+      if (ear.y > 0.48) return `face ${face}: an ear sits too low on the head (${ear.y})`
+    }
+    if (Math.abs(outer[0]!.x - outer[1]!.x) < 0.08) return `face ${face}: the two ears sit on top of each other`
+  }
+  const shapes = catShapes(true)
+  if (shapes.filter((s) => s.k === 'tri' && s.color === 'wood').length !== 2) return 'the full cat drawing lost its two pointed ears'
+  if (shapes.filter((s) => s.k === 'circ' && s.color === 'dark').length < 20) return 'the full cat drawing has no continuous curved tail'
+  if (shapes.filter((s) => s.k === 'line' && s.color === 'wood').length !== 8) return 'the full cat drawing lost its bent two-part legs'
+  const d = compose('the cat', 'the cat at morning', { hour: 8, day: 18, count: 0 }, undefined, null, { look: 'cat' })
+  const m = measure(d)
+  if (m.heroWidth < 0.6 || m.heroHeight < 0.6) return `the cat no longer fills the frame (${m.heroWidth.toFixed(2)} x ${m.heroHeight.toFixed(2)})`
   return null
 })

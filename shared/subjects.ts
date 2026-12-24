@@ -922,7 +922,7 @@ const PLAN_NOTES: Record<string, Array<[string, string]>> = {
   cat: [
     ['a low round body', 'standing on the ground'],
     ['a round head with two pointed ears', 'at the front, above the body'],
-    ['four short legs', 'under the body'],
+    ['four bent legs', 'under the body'],
     ['a curved tail and whiskers', 'at the back and beside the nose'],
   ],
   dog: [
