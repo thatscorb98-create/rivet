@@ -153,16 +153,16 @@
     }
   ],
   "facing": 1.24,
-  "hour": 2.15,
+  "hour": 2.17,
   "localDate": "2026-12-24",
   "lastAction": "house",
   "lastResult": "You mended a patch on the house at the house, because i want to paint the house before night ends. It stays there when you go.",
-  "thought": "I mend what is worn in the house.",
-  "thoughtAt": "2026-12-24T07:09:45.827Z",
+  "thought": "i need to get the empty pot",
+  "thoughtAt": "2026-12-24T07:08:07.154Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-24T07:08:06.784Z",
-  "ticks": 11588,
+  "lastTick": "2026-12-24T07:12:17.818Z",
+  "ticks": 11589,
   "plan": {
     "goal": "walk to the greenhouse and pick the empty pot",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-24T07:08:10.083Z",
-    "endsAt": "2026-12-24T07:13:10.083Z",
-    "outcome": "running",
-    "after": "",
-    "note": "",
+    "endsAt": "2026-12-24T07:10:37.827Z",
+    "outcome": "partly",
+    "after": "walk to greenhouse for pot",
+    "note": "failed: the patched section sits there, but the greenhouse remains unseen and the empty pot untouched the pot was not picked and the greenhouse was not reached",
     "acts": [
       {
         "at": "house",
@@ -217,9 +217,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "walk to the greenhouse and pick the empty pot",
-        "why": "I want to see the greenhouse and pick the empty pot up close",
+        "why": "Because yesterday I wrote: \"I paint the soil condition at night.\"",
         "status": "planned",
-        "note": "I want to see the greenhouse and pick the empty pot up close",
+        "note": "I stand and look around at the firepit. | want: paint what I see here now",
         "key": "wake",
         "acts": [
           "sit",
@@ -640,7 +640,8 @@
         }
       ]
     },
-    "sideIntention": "do sit again"
+    "sideIntention": "do sit again",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -5879,7 +5880,7 @@
       "id": "page-1798057957282",
       "at": "2026-12-23T20:32:37.282Z",
       "kind": "page",
-      "title": "paint the soil condition from the left",
+      "title": "paint the soil condition",
       "text": "I paint the birds. I paint the jetty. I paint a cat. I paint the pond from the left. I paint the soil condition from the left, sky blue at the top and leaf green at the ground.",
       "href": "made/paint-the-soil-condition-fro-2612232032/index.html",
       "day": 17
@@ -10009,7 +10010,7 @@
     }
   ],
   "picture": "painting-1798095951749",
-  "signalsSeenId": 21919,
+  "signalsSeenId": 21920,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -10203,22 +10204,8 @@
     "The person wrote to you in the chat: \"paint the house\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the mooring rope\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51532535648-b2",
-    "at": "2026-12-24T07:09:45.869Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-24T07:06:34.148Z",
-      "kind": "decide",
-      "text": "sowtray: It is late and the yard is holding its breath.",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-24T07:06:34.148Z",
-      "kind": "validate",
-      "text": "sowtray is allowed now, 37 seconds"
-    },
     {
       "at": "2026-12-24T07:06:34.179Z",
       "kind": "act",
@@ -10416,6 +10403,16 @@
       "at": "2026-12-24T07:09:45.869Z",
       "kind": "memory",
       "text": "kept: You mended a patch on the house at the house, because i want to paint the house before night ends. It stays there when y"
+    },
+    {
+      "at": "2026-12-24T07:10:37.984Z",
+      "kind": "observe",
+      "text": "It is day 18, 02:10. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-24T07:10:37.984Z",
+      "kind": "recall",
+      "text": "walk: the pot"
     }
   ],
   "lastCall": {
@@ -45863,18 +45860,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-24T07:09:45.827Z",
-      "sentence": "I want to see the mending house patch"
-    },
-    {
-      "at": "2026-12-24T07:08:32.456Z",
-      "sentence": "I look closely at the house"
-    },
-    {
-      "at": "2026-12-24T07:08:12.308Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
       "at": "2026-12-24T06:57:54.767Z",
       "sentence": "The bean row grew in dark soil while I painted the house."
     },
@@ -46101,6 +46086,18 @@
     {
       "at": "2026-12-24T02:01:18.614Z",
       "sentence": "I am the clearing of clutter at the greenhouse, the painting of the new notice, and the sitting in the sun at the greenhouse"
+    },
+    {
+      "at": "2026-12-24T01:47:48.098Z",
+      "sentence": "I was the walking that brought me to the garden bed, the bean row and the green row, and the paintings I had made of seeds and soil, and the carving of the wind I whittled at the porch and set on the shelf."
+    },
+    {
+      "at": "2026-12-24T01:41:05.228Z",
+      "sentence": "The walking was how I stayed."
+    },
+    {
+      "at": "2026-12-24T01:41:05.228Z",
+      "sentence": "I walked to plant beans in the dark soil at the garden bed."
     }
   ],
   "existenceBeats": {
@@ -46750,18 +46747,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-24T05:59:52.901Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 77 of 300 seconds: walking to the house; looking at the porch; clear the old yard clutter",
-      "internal": true
-    },
-    {
-      "at": "2026-12-24T06:01:19.343Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-24T06:03:27.557Z",
       "kind": "decide",
       "text": "empty time: nothing in his state asks for another act",
@@ -47227,6 +47212,18 @@
       "at": "2026-12-24T07:08:10.213Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T07:10:37.984Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T07:10:37.985Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 92 of 300 seconds: walking to the house; looking at the porch; reaching for tools to fix the house patch",
       "internal": true
     }
   ],
