@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 18,
   "mood": 1,
-  "energy": 0.95,
+  "energy": 0.907,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.015,
-    "quiet": 0
+    "making": 0,
+    "quiet": 0.01
   },
   "wearing": "scarf",
-  "activity": "standing in the sun",
-  "place": "workbench",
+  "activity": "waiting for the judge to see the cat (unjudged: network error)",
+  "place": "studio",
   "spot": {
-    "x": 4.5,
-    "z": 3.95
+    "x": 5.8,
+    "z": -14.5
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -153,10 +153,10 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 17.98,
+  "hour": 18,
   "localDate": "2026-12-24",
-  "lastAction": "workbench",
-  "lastResult": "I stood still in the sun at the workbench corner until the cold went out of my hands.",
+  "lastAction": "easel",
+  "lastResult": "You drew the cat at the easel. It is waiting for the judge (unjudged: network error). It is kept in the paint queue and is not added to what you made yet.",
   "thought": "I did not get the pot.",
   "thoughtAt": "2026-12-24T22:55:56.425Z",
   "resting": false,
@@ -165,84 +165,16 @@
   "ticks": 11766,
   "plan": {
     "goal": "walk to the greenhouse and pick the empty pot",
-    "steps": [
-      "walking to the house",
-      "moving something to a new place",
-      "sit down",
-      "walk to the workbench corner to tighten the vice",
-      "tighten the vice",
-      "stand in the sun"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-24T22:55:57.818Z",
-    "endsAt": "2026-12-24T22:59:16.950Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-24T23:00:46.816Z",
+    "endsAt": "2026-12-24T23:05:46.816Z",
+    "outcome": "running",
     "after": "",
-    "note": "failed: I see the workbench corner, the vice, the board of tools, and the sun. No pot. I wanted the pot. I did not get it.",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-24T22:56:08.181Z",
-        "endedAt": "2026-12-24T22:56:28.181Z"
-      },
-      {
-        "at": "house",
-        "do": "moving something to a new place",
-        "secs": 42,
-        "anim": "reach",
-        "tool": "",
-        "look": "the thing you are moving",
-        "startedAt": "2026-12-24T22:56:28.324Z",
-        "endedAt": "2026-12-24T22:57:10.324Z"
-      },
-      {
-        "at": "porch",
-        "do": "sit down",
-        "secs": 42,
-        "anim": "sit",
-        "tool": "",
-        "look": "the water",
-        "startedAt": "2026-12-24T22:57:11.456Z",
-        "endedAt": "2026-12-24T22:57:53.456Z"
-      },
-      {
-        "at": "workbench",
-        "do": "walk to the workbench corner to tighten the vice",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the workbench corner",
-        "startedAt": "2026-12-24T22:57:56.626Z",
-        "endedAt": "2026-12-24T22:58:16.626Z"
-      },
-      {
-        "at": "workbench",
-        "do": "tighten the vice",
-        "secs": 22,
-        "anim": "reach",
-        "tool": "a hammer",
-        "look": "the workbench and the board",
-        "startedAt": "2026-12-24T22:58:16.869Z",
-        "endedAt": "2026-12-24T22:58:38.869Z"
-      },
-      {
-        "at": "workbench",
-        "do": "stand in the sun",
-        "secs": 37,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-24T22:58:39.950Z",
-        "endedAt": "2026-12-24T22:59:16.950Z"
-      }
-    ],
-    "decided": 6,
+    "note": "",
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-24",
     "parts": [
       {
@@ -410,10 +342,9 @@
         "blockedActs": []
       }
     ],
-    "part": null,
-    "openTime": true,
+    "part": 4,
     "droppedParts": [],
-    "partNote": "I stand in the sun this time",
+    "partNote": "",
     "daySource": "model",
     "dayMadeAt": "2026-12-24T05:01:13.736Z",
     "carry": {
@@ -732,9 +663,7 @@
           "atHour": 14.03
         }
       ]
-    },
-    "sideIntention": "try sit",
-    "partial": true
+    }
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -742,11 +671,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-24T22:38:31.419Z",
-      "kind": "act",
-      "text": "You sat at the street bench and looked out over the yard in the late afternoon."
-    },
     {
       "at": "2026-12-24T22:40:23.761Z",
       "kind": "act",
@@ -821,6 +745,11 @@
       "at": "2026-12-24T22:58:39.950Z",
       "kind": "act",
       "text": "I stood still in the sun at the workbench corner until the cold went out of my hands."
+    },
+    {
+      "at": "2026-12-24T23:00:45.610Z",
+      "kind": "act",
+      "text": "You drew the cat at the easel in the art studio. It is on the canvas, waiting for the judge. 41 shapes in 3 colours."
     }
   ],
   "letters": [
@@ -887,11 +816,11 @@
         "seed": "a bean",
         "plantedAt": "2026-12-24T21:01:21.639Z",
         "plantedDay": 18,
-        "growth": 0.30644941666666664,
-        "hoursGrown": 1.9096627777777782,
+        "growth": 0.3184987916666666,
+        "hoursGrown": 1.9899919444444447,
         "waterings": 1,
         "lastWateredAt": "2026-12-24T21:01:21.639Z",
-        "at": "2026-12-24T22:55:56.425Z",
+        "at": "2026-12-24T23:00:45.610Z",
         "dead": false,
         "lastPrunedAt": "2026-12-24T21:05:25.853Z",
         "pruned": 1
@@ -1060,13 +989,6 @@
       "source": "own"
     },
     {
-      "at": "2026-12-24T18:52:03.090Z",
-      "day": 18,
-      "block": "walk to the greenhouse and pick the empty pot",
-      "text": "At the garden I pick what is ripe. At the footbridge I mend the rail.",
-      "source": "own"
-    },
-    {
       "at": "2026-12-24T19:31:50.335Z",
       "day": 18,
       "block": "reflection at 14:30",
@@ -1229,19 +1151,14 @@
       "lastAt": "2026-12-24T22:37:28.592Z",
       "lastText": "walked to the street bench",
       "count": 372
-    },
-    "workbench": {
-      "lastAt": "2026-12-24T22:57:56.626Z",
-      "lastText": "walked to the workbench corner",
-      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.924,
-    "energy": 0.95,
-    "wonder": 0.596,
-    "joy": 0.99,
-    "calm": 0.49
+    "fullness": 0.917,
+    "energy": 0.907,
+    "wonder": 0.62,
+    "joy": 1,
+    "calm": 0.48
   },
   "frustration": 0,
   "project": {
@@ -1281,7 +1198,7 @@
         "place": "middle"
       }
     ],
-    "last": "I stood still in the sun at the workbench corner until the cold went out of my hands.",
+    "last": "You drew the cat at the easel in the art studio. It is on the canvas, waiting for the judge. 41 shapes in 3 colours.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1299,11 +1216,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-24T18:06:07.788Z",
-        "growth": 0.7313400833333332,
-        "hoursGrown": 4.8756005555555575,
+        "growth": 0.7365759166666666,
+        "hoursGrown": 4.910506111111113,
         "waterings": 1,
         "lastWateredAt": "2026-12-24T18:06:07.788Z",
-        "at": "2026-12-24T22:58:39.950Z",
+        "at": "2026-12-24T23:00:45.610Z",
         "picked": 27,
         "pickedAt": "2026-12-24T17:27:57.811Z",
         "tends": 0,
@@ -1456,11 +1373,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
-        "growth": 0.49438833333333326,
-        "hoursGrown": 3.2959222222222246,
+        "growth": 0.4996241666666666,
+        "hoursGrown": 3.33082777777778,
         "waterings": 1,
         "lastWateredAt": "2026-12-24T19:40:54.630Z",
-        "at": "2026-12-24T22:58:39.950Z",
+        "at": "2026-12-24T23:00:45.610Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1586,13 +1503,13 @@
         "seed": "a bean",
         "stage": "two leaves open",
         "growth": 0.30644941666666664,
-        "wet": 0.95,
+        "wet": 0.949,
         "ripe": false,
         "dead": false,
         "picked": 13
       }
     ],
-    "at": "2026-12-24T22:58:39.950Z",
+    "at": "2026-12-24T23:00:45.610Z",
     "work": [
       {
         "at": "2026-12-23T05:09:48.291Z",
@@ -1897,18 +1814,27 @@
       "sweptAt": "2026-12-15T19:18:53.824Z",
       "lastAt": "2026-12-24T22:54:19.573Z",
       "job": {
-        "active": false,
+        "active": true,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
-        "startedAt": "2026-12-24T22:53:10.622Z",
-        "doneAt": "2026-12-24T22:54:19.573Z",
-        "acts": 1,
-        "blocks": 1,
-        "block": "2026-12-24T22:53:12.322Z"
+        "startedAt": "2026-12-24T23:00:45.610Z",
+        "doneAt": null,
+        "acts": 0,
+        "blocks": 0,
+        "block": ""
       },
-      "legacy": [],
+      "legacy": [
+        {
+          "id": "c-1798152302682-1",
+          "kind": "move",
+          "what": "pot",
+          "label": "the pot, carried to a new place",
+          "x": -13.47,
+          "z": -8.05
+        }
+      ],
       "legacyBefore": 70,
-      "legacyCleared": 70
+      "legacyCleared": 69
     },
     "sandbox": {
       "holes": [
@@ -10946,7 +10872,7 @@
     },
     {
       "id": "bag-row",
-      "at": "2026-12-24T22:55:56.425Z",
+      "at": "2026-12-24T23:00:45.610Z",
       "kind": "bag",
       "title": "my bag",
       "text": "my bag holds a seed pot you can plant in, a stone monument with your mark on it and a carving of the triangle",
@@ -10955,13 +10881,13 @@
         {
           "id": "bag-1-a-seed-pot-you-can-plant",
           "name": "a seed pot you can plant in",
-          "at": "2026-12-24T22:55:56.425Z",
+          "at": "2026-12-24T23:00:45.610Z",
           "kind": "made"
         },
         {
           "id": "bag-2-a-stone-monument-with-yo",
           "name": "a stone monument with your mark on it",
-          "at": "2026-12-24T22:55:56.425Z",
+          "at": "2026-12-24T23:00:45.610Z",
           "kind": "made"
         },
         {
@@ -16674,7 +16600,10 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": null,
+  "worker": {
+    "run": "51682632811",
+    "at": "2026-12-24T23:00:46.868Z"
+  },
   "events": [
     {
       "at": "2026-12-24T22:57:11.454Z",
@@ -16891,16 +16820,22 @@
   },
   "last": {
     "success": true,
-    "action": "sun",
-    "message": "I stood still in the sun at the workbench corner until the cold went out of my hands.",
+    "action": "paint",
+    "message": "You drew the cat at the easel. It is waiting for the judge (unjudged: network error). It is kept in the paint queue and is not added to what you made yet.",
     "changes": {
-      "energy": 88
+      "place": "studio",
+      "station": "the easel",
+      "pending": false,
+      "waiting": true,
+      "unjudged": true,
+      "queued": true,
+      "queue": 1
     },
     "observations": [
-      "The light is on your face and you do not have to do anything."
+      "The judge did not answer (network error). The drawing waits in the paint queue and is not lost."
     ],
-    "timestamp": "2026-12-24T22:58:39.950Z",
-    "secs": 37
+    "timestamp": "2026-12-24T23:00:45.610Z",
+    "secs": 60
   },
   "intention": null,
   "decisions": [
@@ -21400,8 +21335,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 67173,
-  "actionsAt": "2026-12-24T22:54:19.573Z",
+  "actions": 67179,
+  "actionsAt": "2026-12-24T22:58:39.950Z",
   "thoughtLog": [
     {
       "at": "2026-12-24T05:54:09.680Z",
@@ -21616,11 +21551,6 @@
     {
       "at": "2026-12-24T22:45:02.682Z",
       "text": "Something out there wants a closer look and I have the time.",
-      "from": "him"
-    },
-    {
-      "at": "2026-12-24T22:57:11.456Z",
-      "text": "Sitting on the porch chair, I watch the light on the house.",
       "from": "him"
     }
   ],
@@ -22146,7 +22076,7 @@
         "joy": 97,
         "calm": 45
       },
-      "said": "walk to the journaling place to writing a new page"
+      "said": ""
     },
     {
       "at": "2026-12-24T22:56:28.324Z",
@@ -22165,7 +22095,7 @@
     {
       "at": "2026-12-24T22:57:11.456Z",
       "action": "sit",
-      "what": "sit down",
+      "what": "an act",
       "place": "porch",
       "felt": {
         "fullness": 90,
@@ -22174,12 +22104,12 @@
         "joy": 99,
         "calm": 50
       },
-      "said": "sit down"
+      "said": ""
     },
     {
       "at": "2026-12-24T22:57:56.626Z",
       "action": "walk",
-      "what": "walk to the workbench corner to tighten the vice",
+      "what": "an act",
       "place": "workbench",
       "felt": {
         "fullness": 91,
@@ -22188,7 +22118,7 @@
         "joy": 98,
         "calm": 49
       },
-      "said": "walk to the workbench corner to tighten the vice"
+      "said": ""
     },
     {
       "at": "2026-12-24T22:58:16.869Z",
@@ -22207,7 +22137,7 @@
     {
       "at": "2026-12-24T22:58:39.950Z",
       "action": "sun",
-      "what": "stand in the sun",
+      "what": "an act",
       "place": "workbench",
       "felt": {
         "fullness": 92,
@@ -22216,7 +22146,7 @@
         "joy": 99,
         "calm": 49
       },
-      "said": "stand in the sun"
+      "said": ""
     }
   ],
   "lastLine": "tighten the vice",
@@ -22661,7 +22591,7 @@
       "text": "I walked to the art studio, but I did not paint: That would be the picture you already have of cat, the same blocks in the same place. Change the view or the light and paint it again"
     }
   ],
-  "activityAt": "2026-12-24T22:58:39.950Z",
+  "activityAt": "2026-12-24T23:00:45.610Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?",
@@ -22918,11 +22848,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-24T18:06:07.788Z",
-      "growth": 0.7313400833333332,
-      "hoursGrown": 4.8756005555555575,
+      "growth": 0.7365759166666666,
+      "hoursGrown": 4.910506111111113,
       "waterings": 1,
       "lastWateredAt": "2026-12-24T18:06:07.788Z",
-      "at": "2026-12-24T22:58:39.950Z",
+      "at": "2026-12-24T23:00:45.610Z",
       "picked": 27,
       "pickedAt": "2026-12-24T17:27:57.811Z",
       "tends": 0,
@@ -23075,11 +23005,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
-      "growth": 0.49438833333333326,
-      "hoursGrown": 3.2959222222222246,
+      "growth": 0.4996241666666666,
+      "hoursGrown": 3.33082777777778,
       "waterings": 1,
       "lastWateredAt": "2026-12-24T19:40:54.630Z",
-      "at": "2026-12-24T22:58:39.950Z",
+      "at": "2026-12-24T23:00:45.610Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -28887,7 +28817,7 @@
     }
   ],
   "sitting": null,
-  "room": null,
+  "room": "the art studio",
   "interests": [
     {
       "thing": "the street bench",
@@ -29130,7 +29060,7 @@
       "likeCount": 102,
       "firstLikeAt": "2026-12-15T23:33:33.923Z",
       "lastLikeAt": "2026-12-23T20:10:32.178Z",
-      "lastSeenAt": "2026-12-24T22:53:59.106Z",
+      "lastSeenAt": "2026-12-24T22:41:08.342Z",
       "formedAt": "2026-12-16T02:19:51.890Z",
       "likes": [
         {
@@ -29223,7 +29153,7 @@
       "likeCount": 84,
       "firstLikeAt": "2026-12-15T22:47:12.606Z",
       "lastLikeAt": "2026-12-24T16:31:06.898Z",
-      "lastSeenAt": "2026-12-24T22:53:59.106Z",
+      "lastSeenAt": "2026-12-24T22:44:42.494Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
@@ -45887,7 +45817,444 @@
   ],
   "topTopic": "questions about his own world",
   "paintWaitUntil": null,
-  "paintQueue": [],
+  "paintQueue": [
+    {
+      "id": "painting-1798153245610",
+      "at": "2026-12-24T23:00:45.610Z",
+      "kind": "painting",
+      "title": "the cat",
+      "drawing": {
+        "title": "the cat",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.17,
+            "w": 1.06,
+            "h": 0.38,
+            "color": "sky",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.91,
+            "y": 0.09,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.67,
+            "w": 1.06,
+            "h": 0.7,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.34,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.15,
+            "y": 0.9,
+            "w": 0.02,
+            "h": 0.05,
+            "color": "dark"
+          },
+          {
+            "k": "circ",
+            "x": 0.155,
+            "y": 0.85,
+            "w": 0.08,
+            "h": 0.06,
+            "color": "wood"
+          },
+          {
+            "k": "circ",
+            "x": 0.19,
+            "y": 0.82,
+            "w": 0.045,
+            "h": 0.04,
+            "color": "wood"
+          },
+          {
+            "k": "tri",
+            "x": 0.215,
+            "y": 0.825,
+            "w": 0.035,
+            "h": 0.02,
+            "color": "dark"
+          },
+          {
+            "k": "line",
+            "x": 0.6260443602392545,
+            "y": 0.8154170403587444,
+            "w": 0.08412691656849627,
+            "h": 0.2691659192825111,
+            "color": "wood",
+            "curve": 1.35
+          },
+          {
+            "k": "line",
+            "x": 0.520885714528634,
+            "y": 0.8154170403587444,
+            "w": 0.08412691656849627,
+            "h": 0.2691659192825111,
+            "color": "wood",
+            "curve": 1.35
+          },
+          {
+            "k": "line",
+            "x": 0.36898989294662693,
+            "y": 0.8154170403587444,
+            "w": 0.08412691656849627,
+            "h": 0.2691659192825111,
+            "color": "wood",
+            "curve": -1.35
+          },
+          {
+            "k": "line",
+            "x": 0.27551554120385324,
+            "y": 0.8154170403587444,
+            "w": 0.08412691656849627,
+            "h": 0.2691659192825111,
+            "color": "wood",
+            "curve": -1.35
+          },
+          {
+            "k": "circ",
+            "x": 0.4449378037376305,
+            "y": 0.629354260089686,
+            "w": 0.44400317077817486,
+            "h": 0.33829596412556046,
+            "color": "wood"
+          },
+          {
+            "k": "circ",
+            "x": 0.27551554120385324,
+            "y": 0.46756053811659193,
+            "w": 0.26873876126047425,
+            "h": 0.30152466367712993,
+            "color": "wood"
+          },
+          {
+            "k": "tri",
+            "x": 0.34211601682057935,
+            "y": 0.2542869955156951,
+            "w": 0.11684293967846707,
+            "h": 0.227982062780269,
+            "color": "wood"
+          },
+          {
+            "k": "tri",
+            "x": 0.18554647765143362,
+            "y": 0.24399103139013456,
+            "w": 0.11684293967846707,
+            "h": 0.227982062780269,
+            "color": "wood"
+          },
+          {
+            "k": "tri",
+            "x": 0.3339370110430868,
+            "y": 0.3028251121076234,
+            "w": 0.060758328632802866,
+            "h": 0.12060986547085199,
+            "color": "dark"
+          },
+          {
+            "k": "tri",
+            "x": 0.19255705403214163,
+            "y": 0.29400000000000004,
+            "w": 0.060758328632802866,
+            "h": 0.12060986547085199,
+            "color": "dark"
+          },
+          {
+            "k": "circ",
+            "x": 0.30238941732990055,
+            "y": 0.46461883408071747,
+            "w": 0.039726599490678804,
+            "h": 0.05000896860986546,
+            "color": "dark"
+          },
+          {
+            "k": "circ",
+            "x": 0.2276099359356818,
+            "y": 0.46461883408071747,
+            "w": 0.039726599490678804,
+            "h": 0.05000896860986546,
+            "color": "dark"
+          },
+          {
+            "k": "tri",
+            "x": 0.2649996766327913,
+            "y": 0.5293363228699552,
+            "w": 0.0514108934585255,
+            "h": 0.04706726457399102,
+            "color": "dark"
+          },
+          {
+            "k": "line",
+            "x": 0.40112170135820535,
+            "y": 0.46903139013452916,
+            "w": 0.15981876209900217,
+            "h": 0.013237668161434972,
+            "color": "dark",
+            "rot": -9.255727744552223
+          },
+          {
+            "k": "line",
+            "x": 0.40112170135820535,
+            "y": 0.5425739910313901,
+            "w": 0.15981876209900217,
+            "h": 0.013237668161434972,
+            "color": "dark",
+            "rot": 9.255727744552223
+          },
+          {
+            "k": "line",
+            "x": 0.14990938104950108,
+            "y": 0.46903139013452916,
+            "w": 0.15981876209900217,
+            "h": 0.013237668161434972,
+            "color": "dark",
+            "rot": 9.255727744552217
+          },
+          {
+            "k": "line",
+            "x": 0.14990938104950108,
+            "y": 0.5425739910313901,
+            "w": 0.15981876209900217,
+            "h": 0.013237668161434972,
+            "color": "dark",
+            "rot": -9.255727744552217
+          },
+          {
+            "k": "line",
+            "x": 0.6089707712570634,
+            "y": 0.7161474565582959,
+            "w": 0.039726599490678804,
+            "h": 0.061894295689778514,
+            "color": "dark",
+            "rot": 120.34721201594414
+          },
+          {
+            "k": "line",
+            "x": 0.6446341118786502,
+            "y": 0.7414851807735425,
+            "w": 0.03762342657646639,
+            "h": 0.059781125418503334,
+            "color": "dark",
+            "rot": 118.50058445449548
+          },
+          {
+            "k": "line",
+            "x": 0.6795486421568386,
+            "y": 0.7643666970291481,
+            "w": 0.03552025366225399,
+            "h": 0.05717751704052863,
+            "color": "dark",
+            "rot": 116.45776294724159
+          },
+          {
+            "k": "line",
+            "x": 0.7133977222892773,
+            "y": 0.784533457118834,
+            "w": 0.03341708074804158,
+            "h": 0.054099423652736706,
+            "color": "dark",
+            "rot": 114.1329038139036
+          },
+          {
+            "k": "line",
+            "x": 0.7458647124736151,
+            "y": 0.8017269128363229,
+            "w": 0.031313907833829174,
+            "h": 0.05057166809769913,
+            "color": "dark",
+            "rot": 111.40648454750257
+          },
+          {
+            "k": "line",
+            "x": 0.7766329729075004,
+            "y": 0.8156885159753362,
+            "w": 0.029210734919616767,
+            "h": 0.04663330657325687,
+            "color": "dark",
+            "rot": 108.10485739887363
+          },
+          {
+            "k": "line",
+            "x": 0.8053858637885822,
+            "y": 0.8261597183295962,
+            "w": 0.02710756200540436,
+            "h": 0.042347459725752684,
+            "color": "dark",
+            "rot": 103.966024678993
+          },
+          {
+            "k": "line",
+            "x": 0.831806745314509,
+            "y": 0.8328819716928249,
+            "w": 0.025004389091191955,
+            "h": 0.037819972310072836,
+            "color": "dark",
+            "rot": 98.58266337173143
+          },
+          {
+            "k": "line",
+            "x": 0.8555789776829296,
+            "y": 0.8355967278587443,
+            "w": 0.022901216176979548,
+            "h": 0.0332356805801163,
+            "color": "dark",
+            "rot": 91.31498175844118
+          },
+          {
+            "k": "line",
+            "x": 0.8763859210914924,
+            "y": 0.834045438621076,
+            "w": 0.02079804326276714,
+            "h": 0.02892732133157876,
+            "color": "dark",
+            "rot": 81.20342856726228
+          },
+          {
+            "k": "line",
+            "x": 0.8939109357378465,
+            "y": 0.8279695557735426,
+            "w": 0.018694870348554736,
+            "h": 0.0254848302338408,
+            "color": "dark",
+            "rot": 67.10349999329247
+          },
+          {
+            "k": "line",
+            "x": 0.9078373818196404,
+            "y": 0.8171105311098655,
+            "w": 0.01659169743434233,
+            "h": 0.023814787839080778,
+            "color": "dark",
+            "rot": 48.71865228490112
+          },
+          {
+            "k": "line",
+            "x": 0.9178486195345228,
+            "y": 0.8012098164237667,
+            "w": 0.014488524520129917,
+            "h": 0.024822410443919668,
+            "color": "dark",
+            "rot": 28.503129241749505
+          },
+          {
+            "k": "line",
+            "x": 0.9236280090801421,
+            "y": 0.7800088635089685,
+            "w": 0.01238535160591751,
+            "h": 0.028718385923066376,
+            "color": "dark",
+            "rot": 10.684050326147851
+          },
+          {
+            "k": "line",
+            "x": 0.9248589106541476,
+            "y": 0.7532491241591929,
+            "w": 0.010282178691705104,
+            "h": 0.0349722190467373,
+            "color": "dark",
+            "rot": -2.732749927707188
+          },
+          {
+            "k": "line",
+            "x": 0.9212246844541874,
+            "y": 0.7206720501681614,
+            "w": 0.01,
+            "h": 0.04293134286756908,
+            "color": "dark",
+            "rot": -12.277627722179062
+          }
+        ],
+        "composition": {
+          "light": "top-right",
+          "horizon": "low",
+          "sky": "clear",
+          "ground": "plain",
+          "colors": [
+            "sky",
+            "iron",
+            "wood"
+          ],
+          "sign": false
+        },
+        "sign": false,
+        "drawingVersion": 4,
+        "hero": {
+          "from": 8,
+          "to": 40
+        },
+        "plan": {
+          "subject": "the cat",
+          "horizon": 0.34,
+          "shapes": [
+            {
+              "name": "a low round body",
+              "where": "standing on the ground",
+              "color": "wood"
+            },
+            {
+              "name": "a round head with two pointed ears",
+              "where": "at the front, above the body",
+              "color": "wood"
+            },
+            {
+              "name": "four soft curved legs",
+              "where": "under the body",
+              "color": "wood"
+            },
+            {
+              "name": "a curved tail and whiskers",
+              "where": "at the back and beside the nose",
+              "color": "wood"
+            }
+          ]
+        }
+      },
+      "subject": "the cat",
+      "subjectKey": "cat",
+      "place": "studio",
+      "source": {
+        "shelf": "person",
+        "words": "paint the cat",
+        "why": "Corbin said it to me",
+        "imagined": true,
+        "subject": "the cat",
+        "look": "cat",
+        "seeing": "I picture the cat in the middle as a small cat in brown wood. I see sky blue across the top and iron grey along the ground, with small shapes along the edge.",
+        "plan": [
+          "a low round body (standing on the ground)",
+          "a round head with two pointed ears (at the front, above the body)",
+          "four soft curved legs (under the body)",
+          "a curved tail and whiskers (at the back and beside the nose)"
+        ],
+        "mood": "glad",
+        "feeling": "joy"
+      },
+      "day": 18,
+      "lastError": "network error",
+      "attempts": 0,
+      "queuedAt": "2026-12-24T23:00:45.610Z",
+      "gapMs": 1200000,
+      "nextTryAt": "2026-12-24T23:20:45.610Z"
+    }
+  ],
   "dayReflection": null,
   "paintPendingJudge": [],
   "hisRequests": [
@@ -47057,15 +47424,6 @@
     "version": 1,
     "beats": [
       {
-        "slot": "2026-12-22T18:00",
-        "index": 998878,
-        "kind": "painting",
-        "at": "2026-12-22T23:00:08.528Z",
-        "status": "done",
-        "paintingId": "painting-1797980408528",
-        "subject": "the bean seed"
-      },
-      {
         "slot": "2026-12-22T18:30",
         "index": 998879,
         "kind": "diary",
@@ -47871,18 +48229,21 @@
         "at": "2026-12-24T22:31:47.302Z",
         "status": "done",
         "journalAt": "2026-12-24T22:31:47.302Z"
+      },
+      {
+        "slot": "2026-12-24T18:00",
+        "index": 998974,
+        "kind": "painting",
+        "at": "2026-12-24T23:00:45.610Z",
+        "status": "done",
+        "paintingId": "painting-1798153245610",
+        "subject": "the cat"
       }
     ],
-    "lastSlot": "2026-12-24T17:30",
-    "lastIndex": 998973
+    "lastSlot": "2026-12-24T18:00",
+    "lastIndex": 998974
   },
   "internalEvents": [
-    {
-      "at": "2026-12-24T21:11:57.998Z",
-      "kind": "worker",
-      "text": "the block closed: 5 acts over 139 of 300 seconds: my body moves toward the greenhouse; moving something to a new place; look at the sky; walking to the house; stand in the sun",
-      "internal": true
-    },
     {
       "at": "2026-12-24T21:15:02.060Z",
       "kind": "worker",
@@ -48356,6 +48717,12 @@
       "kind": "worker",
       "text": "the block closed: 6 acts over 183 of 300 seconds: walking to the house; moving something to a new place; sit down; walk to the workbench corner to tighten the vice; tighten the vice; stand in the sun",
       "internal": true
+    },
+    {
+      "at": "2026-12-24T23:00:46.868Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -48364,13 +48731,13 @@
       {
         "id": "bag-1-a-seed-pot-you-can-plant",
         "name": "a seed pot you can plant in",
-        "at": "2026-12-24T22:55:56.425Z",
+        "at": "2026-12-24T23:00:45.610Z",
         "kind": "made"
       },
       {
         "id": "bag-2-a-stone-monument-with-yo",
         "name": "a stone monument with your mark on it",
-        "at": "2026-12-24T22:55:56.425Z",
+        "at": "2026-12-24T23:00:45.610Z",
         "kind": "made"
       },
       {
@@ -48380,7 +48747,7 @@
         "kind": "made"
       }
     ],
-    "at": "2026-12-24T22:55:56.425Z"
+    "at": "2026-12-24T23:00:45.610Z"
   },
   "paintStops": [
     {
