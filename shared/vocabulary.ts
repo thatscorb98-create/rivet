@@ -179,14 +179,14 @@ const DEFS: Record<VocabName, VocabDef> = {
   beanrow: {
     name: 'beanrow',
     keys: ['bean row', 'bean rows', 'row of beans', 'bean patch', 'bean bed'],
-    missing: 'a white plate holding a pile of three green bean pods',
+    missing: 'a white plate holding a pile of three fat green bean pods',
     parts: [
       p('a white plate', circ(0.5, 0.74, 0.66, 0.18, 'paper')),
-      p('a first green bean pod', line(0.40, 0.60, 0.10, 0.28, 'plant', -18)),
-      p('a second green bean pod', line(0.50, 0.56, 0.10, 0.32, 'plant', 0)),
-      p('a third green bean pod', line(0.60, 0.60, 0.10, 0.28, 'plant', 18)),
+      p('a first fat green bean pod', line(0.40, 0.58, 0.17, 0.18, 'plant', -18)),
+      p('a second fat green bean pod', line(0.50, 0.56, 0.17, 0.20, 'plant', 0)),
+      p('a third fat green bean pod', line(0.60, 0.58, 0.17, 0.18, 'plant', 18)),
     ],
-    fixParts: [p('a small green bean', circ(0.36, 0.70, 0.13, 0.08, 'plant'))],
+    fixParts: [p('a small green bean', circ(0.34, 0.68, 0.11, 0.07, 'plant'))],
   },
   seedtray: {
     name: 'seedtray',
