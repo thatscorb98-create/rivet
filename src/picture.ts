@@ -93,30 +93,37 @@ function paintPicture(ctx: CanvasRenderingContext2D, drawing: Drawing): void {
   ctx.fillRect(0, 0, w, h)
 
   // one path for each colour and strength: a wax mark is a disc, and a run of
-  // discs that overlap is a stroke
-  const buckets = new Map<string, { color: PaletteKey; alpha: number; dabs: typeof art.dabs }>()
+  // discs that overlap is a stroke. Keep the order of the plan: outlines come
+  // after every fill, so a fill drawn later must never cover a dark outline.
+  // Grouping by colour over the whole plan let a dark fill's bucket swallow the
+  // outlines and put them under the shapes that came after it.
+  let runColor: PaletteKey | null = null
+  let runAlpha = -1
+  let run: typeof art.dabs = []
+  const flush = (): void => {
+    if (run.length && runAlpha > 0) {
+      ctx.globalAlpha = runAlpha
+      ctx.fillStyle = PALETTE[runColor as PaletteKey] ?? PALETTE.wall
+      ctx.beginPath()
+      for (const d of run) {
+        ctx.moveTo(d.x + d.r, d.y)
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
+      }
+      ctx.fill()
+    }
+    run = []
+  }
   for (const d of art.dabs) {
     const step = Math.round(Math.max(0, Math.min(1, d.a)) * 10)
-    const key = `${d.color}|${step}`
-    let bucket = buckets.get(key)
-    if (!bucket) {
-      bucket = { color: d.color, alpha: step / 10, dabs: [] }
-      buckets.set(key, bucket)
+    const alpha = step / 10
+    if (d.color !== runColor || alpha !== runAlpha) {
+      flush()
+      runColor = d.color
+      runAlpha = alpha
     }
-    bucket.dabs.push(d)
+    run.push(d)
   }
-
-  for (const bucket of buckets.values()) {
-    if (bucket.alpha <= 0) continue
-    ctx.globalAlpha = bucket.alpha
-    ctx.fillStyle = PALETTE[bucket.color] ?? PALETTE.wall
-    ctx.beginPath()
-    for (const d of bucket.dabs) {
-      ctx.moveTo(d.x + d.r, d.y)
-      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
-    }
-    ctx.fill()
-  }
+  flush()
 
   // the paper is a sheet, not a hole: a soft edge all round, and a light that
   // falls off the way a lamp over a table does
