@@ -669,11 +669,14 @@ export function compose(
   // A sky picture is sky colours: pale blue by day, dark iron at night, with
   // the ground line low. No yellow ball stands in for the word sky.
   if (vDef?.sky) {
+    // Night dark before dawn and after dusk, pale blue by day; stars and small
+    // high clouds sit in the big sky over a low ground line.
+    const nightSky = light.dark || Number(hour) < 6 || Number(hour) >= 18
     chosen = {
       ...chosen,
       horizon: 'high',
       sky: 'clear',
-      colors: [light.dark ? 'iron' : 'sky', light.dark ? 'wall' : 'plant', 'paper'],
+      colors: [nightSky ? 'iron' : 'sky', nightSky ? 'wall' : 'plant', 'paper'],
     }
   }
   const horizon = horizonOf(chosen.horizon)
