@@ -115,8 +115,8 @@ export function lookForSubject(raw: string): PaintLook {
   const has = (...words: string[]): boolean =>
     words.some((w) => text.includes(` ${w} `) || text.includes(` ${w}s `) || text.includes(` ${w}es `))
   if (has('giraffe')) return 'giraffe'
-  // A subject that only names the sky, sunrise, sunset, dawn or clouds fills the
-  // page with sky; a subject with another real thing in it keeps that thing.
+  // A subject that only names the sky, sunrise, sunset, dawn or clouds uses the
+  // sky look; a subject with another real thing in it keeps that thing.
   const words = text.trim().split(/\s+/).filter(Boolean)
   const skyNames = new Set(['sky', 'skies', 'sunrise', 'sunset', 'dawn', 'cloud', 'clouds'])
   const skyMods = new Set([
@@ -566,8 +566,8 @@ export function compose(
   const fitted = fitFrame(choice, madeShapes, key, { dark: light.dark })
   const chosen = fitted.comp
   const [skyC2, groundC2, thingC2] = chosen.colors
-  // sky and water fill the whole paper: no horizon frame, ground or corner detail
-  const wholePage = key === 'sky' || key === 'sea'
+  // water fills the whole paper: no horizon frame, ground or corner detail
+  const wholePage = key === 'sea'
   // a dark hour gets a pale paper moon; a day picture keeps the warm sun
   const frame0 = wholePage ? [] : paintFrame(chosen, rand, fitted.farC, light.dark ? 'paper' : 'glow')
   const frame = order?.three
@@ -610,7 +610,7 @@ export function compose(
   }
   const mapColour = (c: PaletteKey): PaletteKey => (c === 'dark' ? 'dark' : nearestPalette(c))
   const frameFlat = frame.map((s) => ({ ...s, color: mapColour(s.color) }))
-  // a cloud stays high in the sky; a whole-page sky or sea is never moved or scaled
+  // a cloud stays high in the sky; a whole-page sea is never moved or scaled
   const placedThing = key === 'cloud' || wholePage ? recoloured : placeSubject(recoloured, side, order)
   const thingAccent: PaletteKey = palette[3] ?? (order?.three ? thingC2 : (palette[2] ?? thingC2))
   const thing = placedThing.map((s) => {
@@ -667,7 +667,7 @@ export function compose(
     composition: chosen,
     sign: signBoard,
     ...(signBoard ? { signThing: true } : {}),
-    drawingVersion: 2,
+    drawingVersion: 3,
     hero: realHero,
     plan,
   }

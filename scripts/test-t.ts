@@ -319,7 +319,7 @@ check(683, 'self-as-bird rows are repaired to robot body, and real birds stay re
       title: 'the birds',
       subject: 'the birds',
       subjectKey: 'bird',
-      drawing: { title: 'the birds', drawingVersion: 2, shapes: [] },
+      drawing: { title: 'the birds', drawingVersion: 3, shapes: [] },
       source: { look: 'bird', words: 'the shape of my bird-body and how I see the world', seeing: 'I picture the birds as a small bird.' },
     },
   ]

@@ -548,10 +548,14 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         circ(0.47, 0.23, 0.22, 0.13, 'paper'),
       ]
     case 'sky':
-      // the whole page is sky, with a wide warm band at the top edge and no ground
+      // a big outlined sun sinking behind a bank of clouds, plus a small far cloud:
+      // big flat shapes with dark outlines so the sky reads at thumb size
       return [
-        { ...rect(0.50, 0.50, 1.06, 1.06, 'sky'), outline: false },
-        { ...rect(0.50, 0.10, 1.06, 0.22, 'glow'), outline: false },
+        circ(0.50, 0.48, 0.64, 0.62, 'glow'),
+        circ(0.34, 0.68, 0.34, 0.20, 'paper'),
+        circ(0.50, 0.64, 0.40, 0.22, 'paper'),
+        circ(0.68, 0.69, 0.32, 0.18, 'paper'),
+        circ(0.79, 0.28, 0.20, 0.11, 'cloth'),
       ]
     case 'rope': {
       // a thick coiled mooring rope: two big rope rings, a short wooden post

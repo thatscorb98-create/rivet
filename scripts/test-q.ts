@@ -8283,13 +8283,31 @@ check(305, 'questions give a clean object phrase, verb and -ing/-ed names are re
   return null
 })
 
-// Check 306: sky subjects get a whole-page sky look; water subjects with the
-// sea look paint readable water or are refused; a blank judge reply leaves the
-// picture pending and unjudged; real retries are spaced and stop after the same
-// weak point twice.
-await checkAsync(306, 'sky paints a whole page, water reads as water, blank judge replies wait unjudged, and real retries are spaced and stop on the same weak point twice', async () => {
+// Check 306: sky subjects get a big outlined sun and cloud bank on a ground line;
+// water subjects with the sea look paint readable water or are refused; a blank
+// judge reply leaves the picture pending and unjudged; real retries are spaced
+// and stop after the same weak point twice.
+await checkAsync(306, 'sky paints outlined sun and clouds on a ground line, water reads as water, blank judge replies wait unjudged, and real retries are spaced and stop on the same weak point twice', async () => {
+  // sky and weather subjects with no other thing in them use the sky look
+  for (const subject of ['the sky', 'a sky going orange', 'a sky going gold', 'the clouds', 'sunrise', 'sunset', 'dawn']) {
+    if (lookForSubject(subject) !== 'sky') return `"${subject}" picked ${lookForSubject(subject)}, not the sky look`
+  }
+  if (lookForSubject('the sky with a bird') === 'sky') return 'a sky with another thing in it was flattened to the sky look'
+  const sky = compose('a sky going orange', 'a sky going orange', { hour: 12, day: 4, count: 7 })
+  const skyHero = sky.hero ? sky.shapes.slice(sky.hero.from, sky.hero.to + 1) : sky.shapes
+  const sun = skyHero.find((s) => s.k === 'circ' && s.color === 'glow' && s.w >= 0.4)
+  if (!sun) return 'the sky look has no big sun disc'
+  if (sun.outline === false) return 'the sky sun disc has no dark outline'
+  if (!skyHero.some((s) => s.k === 'circ' && s.color === 'paper' && s.outline !== false)) return 'the sky look has no outlined cloud bank'
+  if (sky.shapes.some((s) => s.k === 'rect' && s.w >= 1 && s.h >= 1)) return 'the sky still fills the whole page with no ground'
+  if (!sky.shapes.some((s) => s.k === 'line' && s.y > 0.6)) return 'the sky look has no ground line'
+  const skyFills = [...new Set(sky.shapes.map((s) => s.color))].filter((c) => c !== 'dark')
+  if (skyFills.length < 3 || skyFills.length > 4) return `the sky look has ${skyFills.length} flat colours, not 3 or 4`
+  if (sky.sign !== false) return 'the sky look added a title sign'
+
   const W = 390
   const H = 292
+  const total = W * H
   const pageCounts = (shape: ReturnType<typeof compose>): Record<string, number> => {
     const r = rasterize(shape, W, H)
     const counts: Record<string, number> = {}
@@ -8302,27 +8320,6 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
     }
     return counts
   }
-
-  // sky and weather subjects with no other thing in them use the sky look
-  for (const subject of ['the sky', 'a sky going orange', 'a sky going gold', 'the clouds', 'sunrise', 'sunset', 'dawn']) {
-    if (lookForSubject(subject) !== 'sky') return `"${subject}" picked ${lookForSubject(subject)}, not the sky look`
-  }
-  if (lookForSubject('the sky with a bird') === 'sky') return 'a sky with another thing in it was flattened to the sky look'
-  const sky = compose('a sky going orange', 'a sky going orange', { hour: 12, day: 4, count: 7 })
-  const skyHero = sky.hero ? sky.shapes.slice(sky.hero.from, sky.hero.to + 1) : sky.shapes
-  const fill = skyHero.find((s) => s.k === 'rect' && s.color === 'sky' && s.w >= 1 && s.h >= 1)
-  if (!fill) return 'the sky look has no sky rectangle that fills the whole page'
-  if (fill.outline !== false) return 'the whole-page sky rectangle has a dark outline'
-  const band = skyHero.find((s) => s.k === 'rect' && s.color === 'glow' && s.w >= 1 && s.y < 0.25 && s.h >= 0.12)
-  if (!band) return 'the sky look has no wide orange-gold band at the top edge'
-  const skyPixels = pageCounts({ ...sky, sign: false })
-  const total = W * H
-  const skyFill = (skyPixels.sky ?? 0) + (skyPixels.glow ?? 0)
-  if (skyFill < total * 0.72) return `the sky look only fills ${Math.round((skyFill / total) * 100)}% of the page`
-  const greyGround = (skyPixels.wall ?? 0) + (skyPixels.cloth ?? 0) + (skyPixels.plant ?? 0) + (skyPixels.wood ?? 0) + (skyPixels.iron ?? 0)
-  if (greyGround > total * 0.06) return `the sky look has ${greyGround} grey ground pixels below the sky`
-  if ((skyPixels.glow ?? 0) < total * 0.08) return 'the orange-gold band is too small to read on the page'
-  if (skyHero.some((s) => s.color === 'wall' || s.color === 'plant')) return 'the sky look still draws a ground shape'
 
   // a water subject with the sea look paints water over the page (or is refused)
   if (lookForSubject('the water') !== 'sea' || lookForSubject('the sea') !== 'sea')
@@ -8731,52 +8728,24 @@ await checkAsync(308, 'recognizable mixed drawings pass, non-reading drawings fa
   if (!thirdResult.passed || thirdResult.attempts !== 2 || thirdCalls !== 2)
     return `the partly try did not get one retry: passed ${thirdResult.passed}, tries ${thirdResult.attempts}, calls ${thirdCalls}`
 
-  // 3. the sky look has no white streaks and an orange-to-blue edge
+  // 3. the sky look is a big outlined sun and cloud bank, not a flat two-band page
   const W = 480
   const H = 360
   const sky = compose('a sky going orange', 'a sky going orange', { hour: 12, day: 4, count: 7 })
+  const skyHero = sky.hero ? sky.shapes.slice(sky.hero.from, sky.hero.to + 1) : sky.shapes
+  if (skyHero.length < 4) return `the sky look has only ${skyHero.length} hero shapes`
+  if (skyHero.some((s) => s.outline === false && s.color !== 'dark')) return 'a sky hero shape has no dark outline'
   const skyBytes = rasterize({ ...sky, sign: false }, W, H)
-  let skyPaper = 0
-  let skyGlow = 0
-  let skyBlue = 0
-  let topGlow = 0
-  let midBlue = 0
-  let bottomBlue = 0
-  let edgeRow = -1
-  for (let y = 0; y < H; y++) {
-    let rowGlow = 0
-    let rowBlue = 0
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4
-      const c = nearestColour(skyBytes.data[i], skyBytes.data[i + 1], skyBytes.data[i + 2])
-      if (c === 'paper' || c === 'cloth') skyPaper += 1
-      if (c === 'glow') {
-        skyGlow += 1
-        rowGlow += 1
-      }
-      if (c === 'sky') {
-        skyBlue += 1
-        rowBlue += 1
-      }
-    }
-    if (edgeRow < 0 && y > H * 0.05 && y < H * 0.45 && rowBlue > rowGlow) edgeRow = y
+  let glowPix = 0
+  let paperPix = 0
+  for (let i = 0; i < W * H; i++) {
+    const c = nearestColour(skyBytes.data[i * 4], skyBytes.data[i * 4 + 1], skyBytes.data[i * 4 + 2])
+    if (c === 'glow') glowPix += 1
+    if (c === 'paper') paperPix += 1
   }
-  for (let x = 0; x < W; x++) {
-    const read = (y: number) => {
-      const i = (y * W + x) * 4
-      return nearestColour(skyBytes.data[i], skyBytes.data[i + 1], skyBytes.data[i + 2])
-    }
-    if (read(Math.floor(H * 0.06)) === 'glow') topGlow += 1
-    if (read(Math.floor(H * 0.5)) === 'sky') midBlue += 1
-    if (read(Math.floor(H * 0.92)) === 'sky') bottomBlue += 1
-  }
+  if (glowPix < W * H * 0.08) return `the sun is too small to read on the page: ${glowPix} glow pixels`
+  if (paperPix < W * H * 0.04) return `the cloud bank is too small to read on the page: ${paperPix} paper pixels`
   const total = W * H
-  if (skyPaper > total * 0.04) return `the sky still has white streaks: ${((skyPaper / total) * 100).toFixed(1)}% paper pixels`
-  if (skyGlow < total * 0.1) return 'the orange top edge of the sky is too small to read'
-  if (skyBlue < total * 0.5) return 'the blue part of the sky is too small to read'
-  if (topGlow < W * 0.75) return `the sky top edge is not orange across the page: ${topGlow}/${W}`
-  if (midBlue < W * 0.75 || bottomBlue < W * 0.75) return 'the sky below the edge is not blue across the page'
-  if (edgeRow < H * 0.08 || edgeRow > H * 0.42) return `the sky has no clean orange-to-blue edge: row ${edgeRow}`
 
   // 4. the sea marks are wavy white crests on blue water, not straight streaks
   const sea = compose('the water', 'the water', { hour: 12, day: 4, count: 7 }, undefined, undefined, { look: 'sea', imagined: false })
