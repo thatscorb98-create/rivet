@@ -668,11 +668,6 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       fixed = true
       console.log(`paintings: upgraded ${oldPaintRepair.changedMade} old drawing(s); repaired ${oldPaintRepair.birdRows} self-bird row(s)`)
     }
-    const dupTitles = repairDuplicatePaintTitles(st)
-    if (dupTitles.changed) {
-      fixed = true
-      for (const d of dupTitles.renamed) console.log(`paint titles: duplicate "${d.from}" renamed to "${d.to}"`)
-    }
     const paintRepair = repairStoredPaintTitles(st, soul)
     if (
       paintRepair.changedRows ||
@@ -687,6 +682,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       console.log(
         `paint titles: ${paintRepair.changedMade} made and ${paintRepair.changedTries} tries repaired, ${paintRepair.unfixable} unfixable left out, ${paintRepair.changedCreatureAnswers} creature and ${paintRepair.changedSoulAnswers} soul answers fixed`,
       )
+    }
+    const dupTitles = repairDuplicatePaintTitles(st)
+    if (dupTitles.changed) {
+      fixed = true
+      for (const d of dupTitles.renamed) console.log(`paint titles: duplicate "${d.from}" renamed to "${d.to}"`)
     }
     return fixed
   }

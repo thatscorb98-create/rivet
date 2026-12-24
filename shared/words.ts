@@ -280,6 +280,21 @@ export function wholeTitle(value: unknown, maxWords = 4): string {
 }
 
 /**
+ * Cut a title to a length cap on a whole word, never in the middle of a word.
+ */
+export function capWholeWords(value: unknown, max = 40): string {
+  const text = String(value ?? '')
+    .replace(/[*_#`"]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (text.length <= max) return text
+  const head = text.slice(0, max + 1)
+  const space = head.lastIndexOf(' ')
+  if (space <= 0) return ''
+  return head.slice(0, space).replace(/[\s,.;:·|-]+$/, '').trim()
+}
+
+/**
  * One whole clause.
  *
  * A line that stopped at a character count ended on "never" and read as if it

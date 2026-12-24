@@ -1,7 +1,7 @@
 import type { CreatureState } from '../../shared/types'
 import { repairMemoryRow, repairOwnBodyOwnership } from '../../shared/voice'
 import { localDateKey } from './apply'
-import { isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
+import { capWholeWords, isActLabel, plainWriting, realWords, wholeTitle } from '../../shared/words'
 import { decisionFrameBad, GENERIC_PULL_NOTE, pageTitleGood, plainActPhrase, titleMemoryPhrase, titleMidCapital, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainJournalBlock, plainPaintingName, plainPartWhat, plainPlanWhyFor, repairDecisionSay, plainSay, plainSaySubject, reasonHasFixedTail, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../../shared/say'
 import { dropMarginPaintTimeWord, dropWrongPaintTimeWord, paintKeyForSubject, paintLocalHour, paintTitleCutsSubject, realWorldPaintSubject, repairPaintSubject, tidySubject } from '../../shared/painting'
 import { askPartMatches, askPartText, askPartWhy } from '../../shared/asks'
@@ -1061,7 +1061,7 @@ export function tidySpeech(state: CreatureState): number {
       else if (dropped && dropped !== plainTitle) nextTitle = dropped
       if (nextTitle && nextSubject && paintTitleCutsSubject(nextTitle, nextSubject)) nextTitle = nextSubject
       if (nextTitle && !legacyPaintingTitleGood(nextTitle)) {
-        const fallback = plainPaintingName(nextSubject || tidySubject(m.title, 4)).slice(0, 40)
+        const fallback = capWholeWords(plainPaintingName(nextSubject || tidySubject(m.title, 4)), 40)
         nextTitle = legacyPaintingTitleGood(fallback) ? fallback : 'a picture'
       }
       if (nextTitle && nextTitle !== m.title) {
@@ -1141,10 +1141,10 @@ export function tidySpeech(state: CreatureState): number {
       }
       // Very old pages with no day rows are kept, but a broken title still
       // takes the plain thing its own words name, never an I-memory line.
-      const oldTitle = plainPaintingName(String(m.title ?? '')).slice(0, 40)
+      const oldTitle = capWholeWords(plainPaintingName(String(m.title ?? '')), 40)
       if (!oldTitle || !pageTitleGood(oldTitle) || /^i\b/i.test(oldTitle) || /^a page$/i.test(oldTitle)) {
         const thing = String(m.text ?? '').match(/\bthe\s+[a-z]+\b/i)?.[0] ?? ''
-        const fallback = plainPaintingName(thing || 'the page').slice(0, 40)
+        const fallback = capWholeWords(plainPaintingName(thing || 'the page'), 40)
         if (fallback && pageTitleGood(fallback) && fallback !== m.title) {
           m.title = fallback
           changed += 1

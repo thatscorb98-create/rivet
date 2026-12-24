@@ -24,9 +24,9 @@ import {
   rewritePaintSeeingSubject,
 } from './painting'
 import { placeLabelOf } from './places'
-import { compose, isPaintLook, lookForSubject } from './subjects'
+import { compose, freshTitle, isPaintLook, lookForSubject, titleSubjectBase, viewPhraseOf } from './subjects'
 import { measure } from './reads'
-import { noBirdIdentity } from './words'
+import { capWholeWords, noBirdIdentity } from './words'
 
 type AnyRow = Record<string, any>
 
@@ -101,6 +101,24 @@ function deriveSubjectForRow(state: CreatureState, row: AnyRow): string {
   return ''
 }
 
+const VIEW_HIT_RE = /\b(?:in a wide view|in a small view|from the left|from the right|from above|from low down|from low|close up)\b/gi
+const VIEW_END_RE = /\bfrom\s+(?:the\s+)?[a-z]{1,2}$|\bin a wide$|\bin a small$|\bclose$/i
+
+/** True when a stored title holds stacked view fragments, a repeated phrase or a cut view word. */
+function stackedTitle(raw: unknown): boolean {
+  const line = safeStr(raw).trim()
+  if (!line) return false
+  const hits = line.match(VIEW_HIT_RE) ?? []
+  if (hits.length > 1) return true
+  if (/\bfrom low$/i.test(line)) return true
+  if (VIEW_END_RE.test(line)) return true
+  const words = line.toLowerCase().split(/\s+/).filter(Boolean)
+  for (let i = 0; i + 1 < words.length; i += 2) {
+    if (words[i] === words[i + 1] && (words[i]?.length ?? 0) > 1) return true
+  }
+  return false
+}
+
 function canonicalTitleFor(
   subject: string,
   hour: number,
@@ -113,12 +131,20 @@ function canonicalTitleFor(
     if (!paintNameAccepted(raw, 6)) continue
     const dropped = dropWrongPaintTimeWord(raw, hour)
     if (!dropped) continue
+    if (stackedTitle(dropped)) {
+      // Rebuild one fresh title from the subject and at most one view phrase.
+      // Never keep the stacked chain and never cut a word in half.
+      const base = subject || titleSubjectBase(dropped) || cleanPaintName(dropped)
+      const rebuilt = capWholeWords(cleanPaintName(freshTitle(base, viewPhraseOf(dropped))), 40)
+      if (rebuilt && paintNameAccepted(rebuilt, 6) && !(subject && paintTitleCutsSubject(rebuilt, subject))) return rebuilt
+      continue
+    }
     const plain = cleanPaintName(dropped)
     if (!plain || !paintNameAccepted(plain, 6)) continue
     if (subject && paintTitleCutsSubject(plain, subject)) continue
-    return plain.slice(0, 40)
+    return capWholeWords(plain, 40)
   }
-  if (subject && paintNameAccepted(subject, 6)) return subject.slice(0, 40)
+  if (subject && paintNameAccepted(subject, 6)) return capWholeWords(subject, 40)
   return ''
 }
 
@@ -578,17 +604,19 @@ export function repairDuplicatePaintTitles(state: CreatureState): { changed: num
     let title = from
     let key = title.toLowerCase()
     if (seen.has(key)) {
-      const base = from
+      const plainBase = titleSubjectBase(from) || from
+      const rowSubject = row.subject && typeof row.subject === 'string' ? titleSubjectBase(row.subject) : ''
+      const base = rowSubject || plainBase
       let pick = ''
       for (const tail of tails) {
-        const cand = `${base} ${tail}`
-        if (!seen.has(cand.toLowerCase())) {
+        const cand = capWholeWords(cleanPaintName(freshTitle(base, tail)), 40)
+        if (cand && !seen.has(cand.toLowerCase())) {
           pick = cand
           break
         }
       }
       for (let n = 2; !pick && n < 30; n += 1) {
-        const cand = `${base} ${n}`
+        const cand = capWholeWords(`${plainBase} ${n}`, 40)
         if (!seen.has(cand.toLowerCase())) pick = cand
       }
       if (!pick) continue

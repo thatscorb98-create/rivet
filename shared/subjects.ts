@@ -1,5 +1,5 @@
 import type { Composition, Drawing, DrawingPlan, LightPlace, PaletteKey, Shape } from './types'
-import { wholeTitle } from './words'
+import { capWholeWords, wholeTitle } from './words'
 import { fitFrame, paintFrame, paintMatter } from './looks'
 import { PAL_RGB } from './raster'
 import { missingForSubject, vocabDef, vocabFor, vocabParts, vocabShapes, type VocabName } from './vocabulary'
@@ -883,16 +883,67 @@ const tidy = (text: string): string =>
  * stops on "the" or "on": the tail of link words is dropped, and the words after
  * it are taken in when the title would otherwise say nothing.
  */
-const short = (text: string): string => wholeTitle(tidy(text), 4)
+/** View phrases a title can carry after the thing itself, longest first. */
+const TITLE_VIEW_PHRASES = [
+  'in a wide view',
+  'in a small view',
+  'from low down',
+  'from the left',
+  'from the right',
+  'from above',
+  'from below',
+  'in a wide',
+  'in a small',
+  'from low',
+  'close up',
+]
+
+const titleViewTailRe = new RegExp(`\\s+(?:${TITLE_VIEW_PHRASES.map((p) => p.replace(/ /g, '\\s+')).join('|')})\\b.*$`, 'i')
 
 /**
- * A title that is not any of the last ones. The first choice is his own; when
- * that one is taken, the light, the view, the detail and then a count are added
- * until the title is one that has not been used.
+ * The plain thing a title names. Everything from a view phrase on is a view or
+ * detail tail, not the thing itself: "a cat from low from the left" names a cat.
+ * A cut view fragment ("from the le", "close") is dropped too.
+ */
+export function titleSubjectBase(raw: unknown): string {
+  let out = tidy(String(raw ?? ''))
+  const cut = out.search(titleViewTailRe)
+  if (cut > 0) out = out.slice(0, cut)
+  out = out.replace(/\s+(?:from|close|in a wide(?:\s+view)?|in a small(?:\s+view)?)\b.*$/i, '').trim()
+  return out.replace(/\s+/g, ' ').trim()
+}
+
+/** The first whole view phrase in a title, or '' when it has none. */
+export function viewPhraseOf(raw: unknown): string {
+  const m = tidy(String(raw ?? '')).match(/\b(?:in a wide view|in a small view|from the left|from the right|from above|from low down|from low|close up)\b/i)
+  if (!m) return ''
+  const v = m[0].toLowerCase()
+  if (v === 'from low') return 'from low down'
+  return v
+}
+
+/**
+ * One fresh title built from the subject and at most one view phrase. It never
+ * appends to an old title string; any view fragment inside the subject is cut
+ * first, and the length cap falls on a whole word.
+ */
+export function freshTitle(subject: unknown, view = ''): string {
+  const base = titleSubjectBase(subject) || 'a picture'
+  let tail = tidy(String(view ?? ''))
+  const hits = tail.match(/\b(?:in a wide view|in a small view|from the left|from the right|from above|from low down|from low|close up)\b/gi) ?? []
+  if (hits.length > 1 || /(\b[a-z]+\b)\s+\1\b/i.test(tail)) tail = viewPhraseOf(tail)
+  const text = tail ? `${base} ${tail}` : base
+  return capWholeWords(wholeTitle(text, 7), 40)
+}
+
+/**
+ * A title that is not any of the last ones. The base is the plain subject with
+ * any old view fragments stripped; every candidate is built fresh from that
+ * base, with one light, one view or one detail, never by appending a new phrase
+ * onto a stacked title.
  */
 export function uniqueTitle(suggested: string, last: string[] = [], when: ComposeWhen = {}): string {
-  const cleanSuggested = tidy(suggested).replace(/\s+in a wide(?:\s+view)?.*$/i, '').trim()
-  const base = short(cleanSuggested || suggested) || 'a picture'
+  const base = wholeTitle(titleSubjectBase(suggested) || tidy(suggested), 4) || 'a picture'
   const seen = new Set(last.map((t) => tidy(t).toLowerCase()).filter(Boolean))
   if (!seen.has(base.toLowerCase())) return base
   const hour = Number.isFinite(when.hour) ? (when.hour as number) : 12
@@ -906,10 +957,9 @@ export function uniqueTitle(suggested: string, last: string[] = [], when: Compos
   // the light, then the view, then the small thing at the edge: a title that
   // names the thing he drew, and says which picture of it this is
   const viewPhrase = view.word === 'wide' ? 'in a wide view' : view.word
-  const hasView = /\b(?:in a wide view|close up|from the left|from the right|from above|from low down)\b/i.test(bare)
   const tries = [
     ...(timeFits ? [`${bare} at ${light.word}`] : []),
-    ...(hasView ? [] : [`${bare} ${viewPhrase}`]),
+    `${bare} ${viewPhrase}`,
     ...(/\bwith\b/i.test(bare) ? [] : [`${bare} with ${detail.word}`]),
     `a new picture of ${bare}`,
     `another view of ${bare}`,

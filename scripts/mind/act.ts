@@ -18,6 +18,7 @@ import {
   LOOK_NOTES,
   planLines,
   uniqueTitle,
+  freshTitle,
   SUBJECT_NOTES,
   isMapSceneSubject,
   isPaintLook,
@@ -64,7 +65,7 @@ import {
 } from '../../shared/changes'
 import { addRequest, smallRequest } from '../../shared/requests'
 import { FAILED_LOOKUP_NOTE, FOUND_LOOKUP_NOTE, FOUND_PART_NOTE, askLookupNote, hasOpenAsk, noteOnAsk, openHisAsks, plainAsk, recordAsk, sameAskSubject } from '../../shared/asks'
-import { isActLabel, shortLine } from '../../shared/words'
+import { capWholeWords, isActLabel, shortLine } from '../../shared/words'
 import { cannotLineFor, questionAnswer, talkAnswer, varyOpening } from '../../shared/answers'
 import { placeLabelOf } from '../../shared/places'
 import { repairMemoryRow, repairOwnBodyOwnership } from '../../shared/voice'
@@ -1865,37 +1866,43 @@ export function perform(args: ActArgs): ActionResult {
     const lookCore = isCoreSubject(look) ? look : null
     const rawNamed = titleAsk || (coreFinal ? paintedWordsOf('', subject, labelOf(spotOf(state.place).key)) : subject)
     const paintHour = Number.isFinite(Number(state.hour)) ? Number(state.hour) : 12
-    const namedRaw = dropWrongPaintTimeWord(plainPaintingName(rawNamed).slice(0, 40), paintHour)
+    const namedRaw = dropWrongPaintTimeWord(capWholeWords(plainPaintingName(rawNamed), 40), paintHour)
     // A title is a plain name of the thing drawn: never I-start, mid capital
     // or a memory/act sentence. A bad candidate falls back to the subject.
     const named = paintingTitleGood(namedRaw) ? namedRaw : ''
     const subjectPlain = plainPaintingName(subject) || plainPaintingName(subjectTitle(subject, when))
     // a title has to name the thing that is really on the paper, real or imagined
     const fits = titleFitsPaint(named, subject, look, source.imagined)
-    const words = (fits && named ? named : subjectPlain).slice(0, 40)
+    const words = capWholeWords(fits && named ? named : subjectPlain, 40)
     const picked = dropWrongPaintTimeWord(plainPaintingName(uniqueTitle(words, lastTitles, when)) || words, paintHour)
     let title = paintTitleCutsSubject(picked, subjectPlain)
-      ? subjectPlain.slice(0, 40)
+      ? capWholeWords(subjectPlain, 40)
       : paintingTitleGood(picked)
         ? picked
-        : subjectPlain.slice(0, 40)
-    if (!paintingTitleGood(title)) title = subjectPlain.slice(0, 40)
-    if (!paintNameAccepted(title, 6)) title = subjectPlain.slice(0, 40)
+        : capWholeWords(subjectPlain, 40)
+    if (!paintingTitleGood(title)) title = capWholeWords(subjectPlain, 40)
+    if (!paintNameAccepted(title, 6)) title = capWholeWords(subjectPlain, 40)
     if (!paintingTitleGood(title)) title = paintSubjectAccepted(subject, 5)
     // A tail such as a time word can be dropped after the unique pick; never
-    // let that leave two recent pictures with the same title.
+    // let that leave two recent pictures with the same title. Each new title is
+    // built fresh from the plain subject and one view or detail, never appended
+    // onto the old title string, and the cap falls on a whole word.
     const usedTitles = new Set(lastTitles.map((t) => String(t ?? '').trim().toLowerCase()).filter(Boolean))
     if (usedTitles.has(title.trim().toLowerCase())) {
       const viewTail = ['from the left', 'from the right', 'from above', 'from low down', 'close up', 'in a wide view']
       const tails = [...viewTail, 'with a small detail', ...viewTail.map((v) => `with a small detail ${v}`)]
+      const base = subjectPlain || plainPaintingName(title)
       for (const tail of tails) {
-        const candidate = plainPaintingName(`${title} ${tail}`).slice(0, 40)
+        const candidate = capWholeWords(plainPaintingName(freshTitle(base, tail)), 40)
         if (paintingTitleGood(candidate) && !usedTitles.has(candidate.trim().toLowerCase())) {
           title = candidate
           break
         }
       }
-      if (usedTitles.has(title.trim().toLowerCase())) title = `${title} again`.slice(0, 40)
+      if (usedTitles.has(title.trim().toLowerCase())) {
+        const candidate = capWholeWords(plainPaintingName(freshTitle(base, 'again')), 40)
+        if (paintingTitleGood(candidate) && !usedTitles.has(candidate.trim().toLowerCase())) title = candidate
+      }
     }
     // his own note on the last picture asks for one concrete change, and this
     // picture makes it: three colours when he said the picture carried too many,

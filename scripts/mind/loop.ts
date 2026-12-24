@@ -84,7 +84,7 @@ import type { YardFile } from '../../shared/changes'
 import { appendTrace, latestActMs, normalizeActLog, storeDecision, TRACE_SIDE } from './trace'
 import { freshWonderChoice } from './more'
 import { journalEntryAllowed, journalHasBlockEntry } from './journal'
-import { plainWriting } from '../../shared/words'
+import { capWholeWords, plainWriting } from '../../shared/words'
 import { clueActFor, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainPlanWhyFor, plainSay, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { askMayRetry, openHisAsks } from '../../shared/asks'
 import {
@@ -775,7 +775,7 @@ export function localChosen(offer: Offer, state: CreatureState, soul?: Soul, now
       .trim()
     if (joined.split(' ').length >= 20) {
       params.words = joined.slice(0, 600)
-      params.title = joined.split(' ').slice(0, 4).join(' ').slice(0, 40)
+      params.title = capWholeWords(joined.split(' ').slice(0, 4).join(' '), 40)
     }
   }
   if (offer.name === 'lookup') {

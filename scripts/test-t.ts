@@ -13,7 +13,7 @@ import {
 import { addPurpose, PURPOSE_HISTORY_MAX, purposeFault, purposeQuoteFault, purposeSources, repairPurpose, repairPurposeSource, wholeSentence } from '../shared/purpose'
 import { mergeSoul } from '../shared/soul'
 import { dropDoubledArticle, plainActPhrase, plainBecauseFor, plainJournalText, repairDoubledArticleRows } from '../shared/say'
-import { blindMissStreak, blindOrder, compose, guessMatchesTitle, horizonOf, nextOrder } from '../shared/subjects'
+import { blindMissStreak, blindOrder, compose, freshTitle, guessMatchesTitle, horizonOf, nextOrder, uniqueTitle } from '../shared/subjects'
 import { VOCAB_DEFS, VOCABULARY, vocabFor, vocabParts, vocabShapes, type VocabName } from '../shared/vocabulary'
 import { cleanBlindGuess } from './mind/art'
 import { repairMissingBlindGuesses, settlePendingPainting } from './mind/easel'
@@ -21,7 +21,7 @@ import { BAG_MAX, bagOf, bagLine, syncBag } from '../shared/bag'
 import { measure } from '../shared/reads'
 import { catEars, catLeg, catLegs, catShapes, catTail, catWhiskers } from '../shared/looks'
 import { noBirdIdentity } from '../shared/words'
-import { repairDuplicatePaintTitles, repairOldPaintings } from '../shared/paint-repair'
+import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
 import { addMade, perform } from './mind/act'
 import { paintBlindMissesToday, paintStopToday, repairPaintStops } from '../shared/painting'
 import { defaultSoul } from '../shared/soul'
@@ -1283,6 +1283,80 @@ check(708, 'the whole cat tail stays below the horizon line and clear of the bod
     }
   }
   if (!sawLeft || !sawRight) return 'the tail horizon test did not cover both tail sides'
+  return null
+})
+
+// Check 710: one title is built fresh from the subject and at most one view.
+// A title that already holds stacked fragments is rebuilt with the view phrase
+// exactly once, no repeated fragment and no partial word, and the stored title
+// repair gives the two bad cat rows one clean phrase each.
+check(710, 'a rebuilt painting title holds its view phrase once, with no repeated fragment and no partial word', () => {
+  const words = (t: string) => t.toLowerCase().split(/\s+/).filter(Boolean)
+  const viewCount = (t: string) => {
+    const hits = t.toLowerCase().match(/\b(?:in a wide view|in a small view|from the left|from the right|from above|from low down|from low|close up)\b/g) ?? []
+    return hits.length
+  }
+  const partial = (t: string) => /\bfrom\s+(?:the\s+)?[a-z]{0,2}$/.test(t.toLowerCase()) || /\bclose$/.test(t.toLowerCase())
+  const once = (t: string, view: string, src: string): string | null => {
+    if (t.toLowerCase().split(view.toLowerCase()).length - 1 !== 1) return `${src}: view "${view}" not exactly once in "${t}"`
+    if (viewCount(t) !== 1) return `${src}: ${viewCount(t)} view phrases in "${t}"`
+    if (partial(t)) return `${src}: partial trailing word in "${t}"`
+    const ws = words(t)
+    for (let i = 0; i + 1 < ws.length; i++) if (ws[i] === ws[i + 1]) return `${src}: repeated fragment in "${t}"`
+    if (/\ble\b|\.\.\./.test(t)) return `${src}: cut word in "${t}"`
+    return null
+  }
+  // a fresh title takes the plain subject, never the old stacked chain
+  const a = freshTitle('a cat from low from the left', 'from the left')
+  if (a !== 'a cat from the left') return `freshTitle from a stacked title gave "${a}"`
+  const b = freshTitle('a cat from low down from low down', 'from the right')
+  if (b !== 'a cat from the right') return `freshTitle from a repeated title gave "${b}"`
+  // a view string that already repeats a phrase is cut to one view
+  const c = freshTitle('a cat', 'from the left from the left')
+  let bad = once(c, 'from the left', 'freshTitle repeated view')
+  if (bad) return bad
+  if (c !== 'a cat from the left') return `freshTitle repeated view gave "${c}"`
+  // uniqueTitle rebuilds from the plain subject, at an hour where the light does not fit
+  const d = uniqueTitle('a cat from low from the left', ['a cat', 'a cat from low', 'a cat from low from the left'], { hour: 14, day: 18, count: 2 })
+  bad = once(d, 'from the right', 'uniqueTitle stacked title')
+  if (bad) return bad
+  if (d !== 'a cat from the right') return `uniqueTitle stacked title gave "${d}"`
+  const e = uniqueTitle('a cat from the left from the left', ['a cat', 'a cat from the left'], { hour: 14, day: 18, count: 2 })
+  bad = once(e, 'from the right', 'uniqueTitle repeated view')
+  if (bad) return bad
+  // the stored title repair rebuilds both bad cat rows, drop duplicates, and is stable
+  const s = blank() as any
+  const mk = (id: string, at: string, title: string) => ({
+    id, at, kind: 'painting', title, subject: 'a cat', subjectKey: 'cat',
+    source: { subject: 'a cat', look: 'cat' },
+    drawing: { title, drawingVersion: 4, shapes: [{ k: 'rect', x: 0.5, y: 0.5, w: 0.2, h: 0.2, color: 'wood' }] },
+  })
+  s.made = [
+    mk('cat-low', '2026-12-24T17:16:59.571Z', 'a cat from low from low'),
+    mk('cat-bad', '2026-12-24T17:37:11.888Z', 'a cat from low from the left from the le'),
+  ]
+  s.paintTries = [
+    { id: 'cat-low', at: '2026-12-24T17:16:59.571Z', title: 'a cat from low from low', subject: 'a cat', drawing: s.made[0].drawing },
+    { id: 'cat-bad', at: '2026-12-24T17:37:11.888Z', title: 'a cat from low from the left from the le', subject: 'a cat', drawing: s.made[1].drawing },
+  ]
+  repairStoredPaintTitles(s, {})
+  repairDuplicatePaintTitles(s)
+  const titles = s.made.map((m: any) => String(m.title))
+  if (new Set(titles.map((t: string) => t.toLowerCase())).size !== titles.length) return `repaired titles still repeat: ${titles.join(' | ')}`
+  for (const t of titles) {
+    if (viewCount(t) !== 1) return `repaired row has ${viewCount(t)} view phrases: "${t}"`
+    if (partial(t)) return `repaired row has a partial view word: "${t}"`
+    if (!/^a cat\b/.test(t)) return `repaired row lost its subject: "${t}"`
+    if (/\ble\b/.test(t) || t.length === 40) return `repaired row was cut mid-word or at the cap: "${t}"`
+    const ws = words(t)
+    for (let i = 0; i + 1 < ws.length; i++) if (ws[i] === ws[i + 1]) return `repaired row repeats a fragment: "${t}"`
+  }
+  for (const m of s.made) {
+    if (m.drawing.title !== m.title) return `the drawing title did not follow the row: "${m.drawing.title}" vs "${m.title}"`
+  }
+  const again = repairStoredPaintTitles(s, {})
+  const againDup = repairDuplicatePaintTitles(s)
+  if (again.changedRows || againDup.changed) return 'the title repair is not stable on the repaired rows'
   return null
 })
 
