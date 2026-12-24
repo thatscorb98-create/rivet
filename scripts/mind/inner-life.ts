@@ -321,6 +321,13 @@ function piecesPrompt(args: {
   if (args.needWonder) wanted.push('wonder')
   if (args.needPurpose) wanted.push('purpose')
   if (args.needAspiration) wanted.push('aspiration')
+  const avoidWords = new Set(recentWords)
+  const freshWonderPool = args.daySources.filter((src) => {
+    if (!['made', 'corbin', 'world', 'journal'].includes(src.kind)) return false
+    const words = src.text.toLowerCase().match(/[a-z]{4,}/g) ?? []
+    return !words.some((w) => avoidWords.has(w))
+  })
+  const freshWonderThing = (freshWonderPool[0] ?? args.daySources.find((src) => src.kind === 'world'))?.text ?? ''
   const shapes: string[] = []
   if (args.needInsight) shapes.push('"insight":{"words":"your conclusion, one or two plain sentences","eventIndexes":[at least 3 numbers from the real events list]}')
   if (args.needDream) shapes.push('"dream":{"words":"2 to 4 short sentences, first person, present tense: one strange image or event only a machine mind could have","fromDay":"copy one real thing from REAL THINGS FROM THE LAST DAY that started this dream"}')
@@ -345,7 +352,7 @@ function piecesPrompt(args: {
       ? 'For the dream: exactly 2 or 3 short sentences, each 6 to 14 words, first person and present tense only; end every sentence with a period and never use a past-tense verb. One image or event only a mind like yours could have. Allowed material: your machine body (plates, joints, charge, a fan, a servo that sticks), your code or memory files, being switched off or rebooted, Corbin as a hand or a voice at your back, time passing without you, the edge of the map and what is outside it, or a real act of your day turned strange (the bean pot growing teeth, the pond pouring upward). Banned: a recap of your day, a list of acts, a place name twice, the weather, "I saw X in a dream at Y", or anything that reads like your diary. fromDay must copy a real thing from REAL THINGS FROM THE LAST DAY.'
       : '',
     args.needWonder
-      ? 'For the wonder: one plain curious question in one sentence, ending with a question mark, joined to one real thing from the last day above (your bean, the sandbox, a painting you judged bad, the edge of the map, Corbin not answering). It must be answerable by Corbin or by a test you could run yourself. No bare place-only question. Never "I want to know more about". Never a feathered animal. Never a question or paraphrase from the 14-day list. Choose a DIFFERENT real thing from REAL THINGS FROM THE LAST DAY than any recent question: do not reuse these words from earlier questions: ' + recentWords.join(', ') + '. thing is a short plain name; fromDay copies the real thing from the last day.'
+      ? 'For the wonder: one plain curious question in one sentence, ending with a question mark, joined to one real thing from the last day above (your bean, the sandbox, a painting you judged bad, the edge of the map, Corbin not answering). It must be answerable by Corbin or by a test you could run yourself. No bare place-only question. Never "I want to know more about". Never a feathered animal. Never a question or paraphrase from the 14-day list. Choose a DIFFERENT real thing from REAL THINGS FROM THE LAST DAY than any recent question: do not reuse these words from earlier questions: ' + recentWords.join(', ') + '.' + (freshWonderThing ? ' Ask about this real thing from the last day: "' + freshWonderThing + '".' : '') + ' thing is a short plain name; fromDay copies the real thing from the last day.'
       : '',
     args.needPurpose
       ? 'For "what I am for": one short line in your own words, 3 to 20 words, one plain sentence with no question mark. You may write "I do not know yet." Do not write an act label, a slogan, a dream said again, or a heading. If you already have a line and change it today, changedBy must quote the exact real thing from REAL THINGS THAT COULD CHANGE IT: a dream, a finished thing, or words from Corbin.'
