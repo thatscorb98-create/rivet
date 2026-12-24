@@ -920,6 +920,9 @@ check(698, 'mergeSoul keeps purpose history and new event source kinds, and whol
   if (cut !== 'I have been circling the same questions without finding answers, and in doing so I have kept my attention.') return `wholeSentence cut wrongly: ${cut}`
   const long = wholeSentence('I walked the rows and watched the light change. I kept the latch and the small shelf close in my mind until the evening came down over the yard and the porch turned cold and grey.')
   if (!/[.!?]$/.test(long)) return `long wholeSentence has no end mark: ${long}`
+  const fixed = { words: 'I keep the yard and its small works close.', at: '2026-12-24T06:08:34.042Z', day: 18, changedBy: 'paint the house', sourceKind: 'corbin' as const, sourceAt: '2026-12-24T04:28:16.173Z' }
+  const later = repairPurposeSource(fixed, [{ kind: 'trace', at: '2026-12-24T13:43:45.500Z', text: 'paint the house for someone' }])
+  if (later.changed) return 'an event after the purpose change was used to repoint its source'
   if (long.length > 181) return `wholeSentence is longer than the limit: ${long.length}`
   if (/(?:the|a|an|and|or|of|to|in|on|at|with|what)$/.test(long.replace(/[.!?]$/, ''))) return `wholeSentence ends on a dangling word: ${long}`
   return null

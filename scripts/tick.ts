@@ -384,7 +384,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const purposeDreams = ((soul.memory.innerLife as { dreams?: { at?: string; words?: string }[] } | undefined)?.dreams ??
     (state as unknown as { dreams?: { at?: string; words?: string }[] }).dreams ??
     []) as { at?: string; words?: string }[]
-  const purposeFix = repairPurposeSource(soul.memory.purpose, purposeSources(state, purposeDreams, now))
+  const purposeFix = repairPurposeSource(
+    soul.memory.purpose,
+    purposeSources(state, purposeDreams, now, { allDays: true, before: soul.memory.purpose?.at }),
+  )
   if (purposeFix.changed && purposeFix.purpose) {
     soul.memory.purpose = purposeFix.purpose
     saveSoul(soul)

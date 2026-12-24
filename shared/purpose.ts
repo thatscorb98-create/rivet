@@ -230,12 +230,19 @@ export function purposeSources(
   state: PurposeStateLike,
   dreams: { at?: string; words?: string }[] = [],
   now: Date = new Date(),
+  opts: { allDays?: boolean; before?: string } = {},
 ): PurposeSource[] {
   const out: PurposeSource[] = []
   const todayKey = carryLocalDateKey(now)
   const stateDay = Number.isFinite(Number(state.day)) ? Number(state.day) : null
   const stateDate = typeof state.localDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(state.localDate) ? state.localDate : todayKey
+  const beforeMs = opts.before ? Date.parse(opts.before) : Number.NaN
   const isToday = (at?: string, day?: number | string): boolean => {
+    if (Number.isFinite(beforeMs)) {
+      const ms = Date.parse(at ?? '')
+      if (!Number.isFinite(ms) || ms > beforeMs) return false
+    }
+    if (opts.allDays) return true
     if (day !== undefined && day !== null && day !== '') {
       if (stateDay !== null && Number(day) === stateDay) return true
       if (typeof day === 'string') {
@@ -323,7 +330,9 @@ export function repairPurposeSource(
 ): { changed: boolean; purpose?: Purpose } {
   if (!current?.words || !current.changedBy) return { changed: false }
   const quote = flat(current.changedBy)
-  const src = sourceForQuote(quote, sources)
+  let src = sourceForQuote(quote, sources)
+  // A change can only cite an event at or before the change itself.
+  if (src?.at && current.at && Date.parse(src.at) > Date.parse(current.at)) src = null
   const nextKind = src?.kind ?? current.sourceKind
   const nextAt = src?.at ?? current.sourceAt
   const changed = quote !== current.changedBy || nextKind !== current.sourceKind || nextAt !== current.sourceAt
