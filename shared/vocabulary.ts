@@ -309,15 +309,15 @@ const DEFS: Record<VocabName, VocabDef> = {
   bag: {
     name: 'bag',
     keys: ['bag', 'satchel', 'tote', 'bag he carries'],
-    missing: 'a rounded bag body, a top band, two loop handles and a front pocket',
+    missing: 'a rectangular bag body, a flap with a buckle, and two loop handles',
     parts: [
-      p('a bag body', circ(0.5, 0.66, 0.60, 0.46, 'cloth')),
-      p('a bag top band', rect(0.5, 0.45, 0.52, 0.10, 'wood')),
-      p('a left loop handle', line(0.445, 0.34, 0.055, 0.24, 'wood', 20)),
-      p('a right loop handle', line(0.555, 0.34, 0.055, 0.24, 'wood', -20)),
-      p('a front pocket', rect(0.5, 0.70, 0.24, 0.14, 'wood')),
+      p('a bag body', rect(0.5, 0.66, 0.58, 0.42, 'cloth')),
+      p('a bag flap', rect(0.5, 0.48, 0.62, 0.18, 'wood')),
+      p('a buckle on the flap', rect(0.5, 0.54, 0.09, 0.09, 'glow')),
+      p('a left loop handle', line(0.43, 0.32, 0.06, 0.22, 'wood', 22)),
+      p('a right loop handle', line(0.57, 0.32, 0.06, 0.22, 'wood', -22)),
     ],
-    fixParts: [p('a buckle on the top band', rect(0.50, 0.45, 0.07, 0.07, 'glow'))],
+    fixParts: [p('a shoulder strap down the side', line(0.80, 0.66, 0.06, 0.42, 'wood', 8))],
   },
   loaf: {
     name: 'loaf',
