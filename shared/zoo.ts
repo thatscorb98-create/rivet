@@ -72,6 +72,8 @@ export type PaintTry = {
   error?: string
   /** one clear outcome per try: judged with a verdict, or unjudged with a plain reason */
   outcome?: 'judged' | 'unjudged'
+  /** which judge gave the verdict: NVIDIA first, Google's Gemini when NVIDIA is down */
+  judge?: 'nvidia' | 'google-fallback'
   /** a plain reason when unjudged, never a raw service error */
   reason?: string
   /** how many judge attempts this try has had */

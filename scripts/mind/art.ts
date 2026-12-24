@@ -1,7 +1,7 @@
 import { deflateSync } from 'node:zlib'
 import type { Drawing } from '../../shared/types'
 import { rasterize } from '../../shared/raster'
-import { ENDPOINT, MODEL_VISION, MODEL_VISION_FALLBACK } from './model'
+import { ENDPOINT, GEMINI_ENDPOINT, MODEL_GEMINI_VISION, MODEL_VISION, MODEL_VISION_FALLBACK, lineStopped } from './model'
 import type { Verdict } from '../../shared/soul'
 
 /**
@@ -152,9 +152,13 @@ export function plainJudgeReason(raw: unknown): string {
   return 'network error'
 }
 
+export type JudgeName = 'nvidia' | 'google-fallback'
+
 /**
  * Send the picture to the eyes model and take its honest look back.
- * One call no fallback for the same look: only this model can read a picture.
+ * NVIDIA is asked first, exactly as before. When every NVIDIA model fails
+ * (503 safety screening, 410, timeout, any vision error), Google's Gemini
+ * judge is asked once with the same prompt and the same verdict shape.
  */
 export async function critique(
   png: Buffer,
@@ -170,10 +174,13 @@ export async function critique(
   ms: number
   model?: string | null
   status?: number | null
+  judge?: JudgeName | null
 }> {
   const key = process.env.NVIDIA_API_KEY?.trim()
+  const googleKey = process.env.GOOGLE_GEMINI_API_KEY?.trim()
   const started = Date.now()
-  if (!key) return { note: null, error: 'no key', tokens: { in: 0, out: 0 }, ms: 0, model: null, status: null }
+  if (!key && !googleKey)
+    return { note: null, error: 'no key', tokens: { in: 0, out: 0 }, ms: 0, model: null, status: null, judge: null }
 
   const system = [
     'You are a painter with forty years in a studio, looking at a childlike crayon picture made by a friend who is learning.',
@@ -207,6 +214,8 @@ export async function critique(
   let lastError = 'empty reply'
   let lastStatus: number | null = null
   let lastModel: string | null = null
+  if (!key) lastError = 'no key'
+  else {
   for (const model of models) {
     lastModel = model
     const body = {
@@ -283,7 +292,7 @@ export async function critique(
         lastError = 'bad reply'
         continue
       }
-      return { note, error: null, tokens, ms: Date.now() - started, model, status: res.status }
+      return { note, error: null, tokens, ms: Date.now() - started, model, status: res.status, judge: 'nvidia' }
     } catch (err) {
       const why = err instanceof Error ? err.message : String(err)
       console.log(`::warning::the picture call failed on ${model}: ${why}.`)
@@ -291,7 +300,96 @@ export async function critique(
       lastStatus = null
     }
   }
+  }
+
+  // NVIDIA gave no note: ask Google's Gemini judge once with the same prompt.
+  // One call only, no retry loop. A line of the person's stops every call.
+  if (googleKey && !lineStopped() && lastError !== 'dropped for a line') {
+    const model = MODEL_GEMINI_VISION
+    lastModel = model
+    lastError = 'empty reply'
+    const body = {
+      contents: [
+        {
+          parts: [
+            { text: `${system}\n\n${user}` },
+            { inline_data: { mime_type: 'image/png', data: png.toString('base64') } },
+          ],
+        },
+      ],
+      generationConfig: { temperature: 0.6, maxOutputTokens: 1200 },
+    }
+    try {
+      const res = await fetch(GEMINI_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'x-goog-api-key': googleKey,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(45_000),
+      })
+      lastStatus = res.status
+      if (!res.ok) {
+        const detail = (await res.text()).slice(0, 240)
+        console.log(`::warning::${model} answered ${res.status} on the picture (Google fallback). ${detail}`)
+        lastError = `http ${res.status}`
+      } else {
+        let data: {
+          candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[]
+          usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number }
+        }
+        try {
+          data = (await res.json()) as typeof data
+        } catch {
+          console.log(`::warning::${model} answered with no readable JSON (Google fallback). No note is written.`)
+          data = {}
+          lastError = 'bad reply'
+        }
+        if (!lastError || lastError === 'empty reply') {
+          const tokens = {
+            in: Number(data.usageMetadata?.promptTokenCount ?? 0),
+            out: Number(data.usageMetadata?.candidatesTokenCount ?? 0),
+          }
+          console.log(
+            `tokens: ${model} in ${tokens.in}, out ${tokens.out}, total ${Number(
+              data.usageMetadata?.totalTokenCount ?? tokens.in + tokens.out,
+            )}, room 1200, finish ${data.candidates?.[0]?.finishReason ?? '?'} (Google fallback)`,
+          )
+          const text = (data.candidates?.[0]?.content?.parts ?? [])
+            .map((p) => (typeof p?.text === 'string' ? p.text : ''))
+            .join('')
+            .trim()
+          if (!text) {
+            console.log('::warning::the Google eyes model gave an empty reply. No note is written.')
+            lastError = 'empty reply'
+          } else {
+            const json = takeJson(text)
+            if (!json) {
+              console.log(`::warning::the Google eyes model did not answer in JSON. No note is written. tail: ${text.slice(-200).replace(/\s+/g, ' ')}`)
+              lastError = 'bad reply'
+            } else {
+              const note = honestNote(json, subject)
+              if (!note) {
+                console.log('::warning::the Google eyes model left a field empty. No note is written.')
+                lastError = 'bad reply'
+              } else {
+                return { note, error: null, tokens, ms: Date.now() - started, model, status: res.status, judge: 'google-fallback' }
+              }
+            }
+          }
+        }
+      }
+    } catch (err) {
+      const why = err instanceof Error ? err.message : String(err)
+      console.log(`::warning::the picture call failed on ${model} (Google fallback): ${why}.`)
+      lastError = plainJudgeReason(err)
+      lastStatus = null
+    }
+  }
+
   const reason = plainJudgeReason(lastError)
   console.log(`::warning::no eyes model gave a note (${reason}). No note is written.`)
-  return { note: null, error: reason, tokens: { in: 0, out: 0 }, ms: Date.now() - started, model: lastModel, status: lastStatus }
+  return { note: null, error: reason, tokens: { in: 0, out: 0 }, ms: Date.now() - started, model: lastModel, status: lastStatus, judge: null }
 }

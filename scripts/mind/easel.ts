@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { CreatureState } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
-import type { Critique } from './art'
+import type { Critique, JudgeName } from './art'
 import { critique, plainJudgeReason, toPng } from './art'
 import { addMade, perform } from './act'
 import {
@@ -40,6 +40,7 @@ export type JudgeFn = (
   tokens?: { in: number; out: number }
   model?: string | null
   status?: number | null
+  judge?: JudgeName | null
   ms?: number
 }>
 
@@ -339,6 +340,7 @@ export async function settlePendingPainting(args: {
   let lastError: string | null = null
   let lastModel: string | null = null
   let lastStatus: number | null = null
+  let lastJudge: JudgeName | null = null
   let pending: PendingPainting | null = state.paintPending ?? null
   if (!pending?.drawing) {
     return {
@@ -389,6 +391,7 @@ export async function settlePendingPainting(args: {
       error = seen.error ? plainJudgeReason(seen.error) : null
       lastModel = seen.model ?? null
       lastStatus = seen.status ?? null
+      lastJudge = seen.judge ?? null
       if (seen.tokens) {
         tokens.in += seen.tokens.in
         tokens.out += seen.tokens.out
@@ -484,6 +487,7 @@ export async function settlePendingPainting(args: {
       tries: 1,
       lastTryAt: currentNow.toISOString(),
       ...(pending.source?.seeing ? { seeing: pending.source.seeing } : {}),
+      ...(lastJudge ? { judge: lastJudge } : {}),
       ...(error ? { error } : {}),
     }
     tries.push(tryRecord)
@@ -1036,6 +1040,7 @@ export async function processPaintQueue(args: {
   let error: string | null = null
   let model: string | null = null
   let status: number | null = null
+  let judgeName: JudgeName | null = null
   try {
     const seen = await judge(
       toPng(drawing),
@@ -1047,6 +1052,7 @@ export async function processPaintQueue(args: {
     error = seen.error ? plainJudgeReason(seen.error) : null
     model = seen.model ?? null
     status = seen.status ?? null
+    judgeName = seen.judge ?? null
     if (seen.tokens) {
       tokens.in += seen.tokens.in
       tokens.out += seen.tokens.out
@@ -1124,6 +1130,7 @@ export async function processPaintQueue(args: {
     outcome: 'judged',
     tries: 1,
     lastTryAt: now.toISOString(),
+    ...(judgeName ? { judge: judgeName } : {}),
     ...(error ? { error } : {}),
   }
   state.paintTries = [...(state.paintTries ?? []), tryRecord].slice(-60)
@@ -1323,10 +1330,12 @@ export async function judgePendingPaintings(args: {
     attempted += 1
     let note: Critique | null = null
     let error: string | null = null
+    let judgeName: JudgeName | null = null
     try {
       const seen = await judge(toPng(page.drawing), page.title, subjectForJudge(page), rules)
       note = plainNote(seen.note)
       error = seen.error
+      judgeName = seen.judge ?? null
     } catch (err) {
       error = err instanceof Error ? err.message : String(err)
     }
@@ -1369,6 +1378,7 @@ export async function judgePendingPaintings(args: {
         outcome: 'judged',
         reason: undefined,
         error: undefined,
+        ...(judgeName ? { judge: judgeName } : {}),
         ...(tries[i].seeing ? {} : page.source?.seeing ? { seeing: page.source.seeing } : {}),
       }
       break
@@ -1541,11 +1551,13 @@ export async function retryWaitingPaintTries(args: {
     let note: Critique | null = null
     let error: string | null = null
     let status: number | null = null
+    let judgeName: JudgeName | null = null
     try {
       const seen = await judge(toPng(drawing), t.title, subjectForJudge(work), rules)
       note = plainNote(seen.note)
       error = seen.error ? plainJudgeReason(seen.error) : null
       status = seen.status ?? null
+      judgeName = seen.judge ?? null
     } catch (err) {
       error = plainJudgeReason(err)
     }
@@ -1603,6 +1615,7 @@ export async function retryWaitingPaintTries(args: {
       outcome: 'judged',
       tries: nextTries,
       lastTryAt: nowIso,
+      ...(judgeName ? { judge: judgeName } : {}),
     }
     delete updated.reason
     delete updated.error

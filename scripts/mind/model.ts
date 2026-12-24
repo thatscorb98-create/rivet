@@ -10,6 +10,7 @@
  *   deep reflection only        : nemotron-3-ultra-550b-a55b
  *   words on the page           : glm-5.3-flash, then nano-omni
  *   pictures                    : nemotron-3.5-super-vl-120b-a12b, then nano-omni
+ *   pictures backup (if they fail): gemini-3.5-flash-lite on Google
  *
  * Lightning is a reasoning model and its thinking trace is on by default. The
  * trace ate the whole token budget and left an empty answer, so the switch is
@@ -30,6 +31,11 @@ export const MODEL_PROSE = process.env.NVIDIA_PROSE_MODEL ?? 'z-ai/glm-5.3-flash
 export const MODEL_VISION = process.env.NVIDIA_VISION_MODEL ?? 'nvidia/nemotron-3.5-super-vl-120b-a12b'
 /** The fallback for a picture, taken from the live /v1/models list. */
 export const MODEL_VISION_FALLBACK = process.env.NVIDIA_VISION_FALLBACK ?? 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning'
+/** Google's picture judge, used only when NVIDIA's eyes fail. */
+export const MODEL_GEMINI_VISION = process.env.GOOGLE_GEMINI_VISION_MODEL ?? 'gemini-3.5-flash-lite'
+export const GEMINI_ENDPOINT =
+  process.env.GOOGLE_GEMINI_URL ??
+  `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_GEMINI_VISION}:generateContent`
 /** Deep reflection and long-term decisions only. Not every cycle. */
 export const MODEL_DEEP = process.env.NVIDIA_DEEP_MODEL ?? 'nvidia/nemotron-3-ultra-550b-a55b'
 

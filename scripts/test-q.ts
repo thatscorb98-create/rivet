@@ -277,7 +277,7 @@ import { rasterize, nearestColour } from '../shared/raster'
 import { critique, plainJudgeReason, toPng, type Critique } from './mind/art'
 import { PAINT_PENDING_JUDGE_MAX, PAINT_RETRY_PAUSE_MS, PAINT_RETRY_WAIT_MS, critiquePasses, decideUnjudgedPainting, enqueuePendingPainting, flushPaintQueue, judgePendingPaintings, paintTryWaiting, processPaintQueue, repairPaintRecords, repairPaintRetryState, retryWaitingPaintTries, settlePendingPainting, unjudgedPlainReason } from './mind/easel'
 import { buildDiaryExcerpt, diaryExcerptFault, existenceDueSlot, existenceSlotOf, reflectionFacts, reflectionSubject, runExistenceBeat } from './mind/existence'
-import { MODEL_VISION, MODEL_VISION_FALLBACK } from './mind/model'
+import { ENDPOINT, GEMINI_ENDPOINT, MODEL_GEMINI_VISION, MODEL_VISION, MODEL_VISION_FALLBACK } from './mind/model'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
 import { PARK_BENCH, ROOMS, STREET_BENCH, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
 import { bodyFor } from './mind/manifest'
@@ -25228,3 +25228,109 @@ check(669, 'the old brush chat question stops waiting and stays in history while
 })
 
 runQ75Checks()
+
+// Check 670: when NVIDIA returns 503, critique falls back once to Gemini with
+// the same prompt and image, returns the same verdict shape, marks the judge as
+// google-fallback, and a judged paint try records which judge gave the verdict.
+await checkAsync(670, 'a 503 from NVIDIA falls back once to Gemini with the same prompt and verdict shape, and the try records the judge', async () => {
+  const oldNv = process.env.NVIDIA_API_KEY
+  const oldGoogle = process.env.GOOGLE_GEMINI_API_KEY
+  const oldFetch = globalThis.fetch
+  const calls: { url: string; headers: Record<string, string>; body: any }[] = []
+  const good = {
+    reads: 'yes',
+    works: 'A wide blue pond sits low with green reeds at the edge.',
+    weak: 'The reeds are short.',
+    wrong: ['The reeds are short.'],
+    next: 'Make the reeds taller at the left edge.',
+    verdict: 'mixed',
+    feeling: 'It is quiet.',
+  }
+  process.env.NVIDIA_API_KEY = 'test-key'
+  process.env.GOOGLE_GEMINI_API_KEY = 'test-google-key'
+  globalThis.fetch = (async (url: unknown, init?: { headers?: Record<string, string>; body?: unknown }) => {
+    const u = String(url)
+    calls.push({ url: u, headers: init?.headers ?? {}, body: JSON.parse(String(init?.body ?? '{}')) })
+    if (u === ENDPOINT) {
+      return new Response(JSON.stringify({ error: { message: 'content safety screening is temporarily unavailable' } }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    if (u === GEMINI_ENDPOINT) {
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: JSON.stringify(good) }] }, finishReason: 'STOP' }],
+          usageMetadata: { promptTokenCount: 30, candidatesTokenCount: 12, totalTokenCount: 42 },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )
+    }
+    return new Response('not found', { status: 404 })
+  }) as typeof fetch
+  try {
+    const png = toPng({ title: 'the pond', shapes: [{ k: 'rect', x: 0.5, y: 0.5, w: 0.5, h: 0.5, color: 'sky', outline: false }] } as any)
+    const out = await critique(png, 'the pond', 'the pond', [])
+    if (!out.note) return `the fallback gave no note: ${out.error}`
+    if (out.judge !== 'google-fallback') return `the fallback judge is ${out.judge}`
+    if (out.model !== MODEL_GEMINI_VISION) return `the fallback model is ${out.model}`
+    if (out.status !== 200) return `the fallback status is ${out.status}`
+    if (out.tokens.in !== 30 || out.tokens.out !== 12) return `the fallback tokens are ${JSON.stringify(out.tokens)}`
+    const nv = calls.filter((c) => c.url === ENDPOINT)
+    const gm = calls.filter((c) => c.url === GEMINI_ENDPOINT)
+    if (nv.length !== 2) return `NVIDIA was called ${nv.length} times before the fallback, not 2`
+    if (gm.length !== 1) return `Gemini was called ${gm.length} times, not once`
+    if (calls[0]?.url !== ENDPOINT || calls[1]?.url !== ENDPOINT) return 'NVIDIA was not asked first'
+    const g = gm[0]!
+    if ((g.headers['x-goog-api-key'] ?? g.headers['X-Goog-Api-Key']) !== 'test-google-key') return 'the Gemini key header is wrong'
+    const parts = g.body?.contents?.[0]?.parts ?? []
+    if (parts.length !== 2) return `the Gemini body has ${parts.length} parts, not 2`
+    if (!/forty years in a studio/.test(String(parts[0]?.text ?? '')) || !/the pond/.test(String(parts[0]?.text ?? '')))
+      return 'the Gemini prompt does not carry the same judge prompt'
+    if (parts[1]?.inline_data?.mime_type !== 'image/png' || parts[1]?.inline_data?.data !== png.toString('base64'))
+      return 'the Gemini image part is wrong'
+
+    // A judged paint try records which judge gave the verdict.
+    const s = easelAtStudio()
+    const soul = defaultSoul()
+    const staged = perform({
+      state: s,
+      soul,
+      action: 'paint',
+      params: { subject: 'the pond', title: 'the pond' },
+      now: at,
+      madeDir: made,
+      secs: 60,
+      stagePaint: true,
+    })
+    if (!staged.success) return `staging failed: ${staged.message}`
+    const pendingId = s.paintPending?.id
+    const settled = await settlePendingPainting({
+      state: s,
+      soul,
+      now: at,
+      madeDir: made,
+      judge: async () => ({
+        note: critiqueOf('yes', 'mixed', good.works, good.weak, good.next, good.wrong, 'the pond'),
+        error: null,
+        tokens: { in: 1, out: 1 },
+        model: MODEL_GEMINI_VISION,
+        status: 200,
+        judge: 'google-fallback',
+      }),
+      log: () => {},
+    })
+    if (!settled.passed) return 'the fallback pass did not pass'
+    const tryRow = (s.paintTries ?? []).find((t) => t.id === pendingId)
+    if (!tryRow || tryRow.judge !== 'google-fallback') return `the judged try does not record the judge: ${JSON.stringify(tryRow)}`
+    const page = ((s as any).made ?? []).find((m: any) => m.id === pendingId)
+    if (!page) return 'the fallback pass did not add the page to made'
+    return null
+  } finally {
+    globalThis.fetch = oldFetch
+    if (oldNv === undefined) delete process.env.NVIDIA_API_KEY
+    else process.env.NVIDIA_API_KEY = oldNv
+    if (oldGoogle === undefined) delete process.env.GOOGLE_GEMINI_API_KEY
+    else process.env.GOOGLE_GEMINI_API_KEY = oldGoogle
+  }
+})
