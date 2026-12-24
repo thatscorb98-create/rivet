@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 18,
   "mood": 1,
-  "energy": 0.967,
+  "energy": 0.881,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.03,
-    "quiet": 0
+    "making": 0,
+    "quiet": 0.02
   },
   "wearing": "scarf",
-  "activity": "I walked to the art studio, in through its open door, and stopped inside at the easel",
+  "activity": "painting myself in the art studio",
   "place": "studio",
   "spot": {
     "x": 5.8,
@@ -55,10 +55,6 @@
     ]
   },
   "finished": [
-    {
-      "at": "2026-12-24T16:46:04.466Z",
-      "text": "I finished I paint the cat: the painting \"a cat with a bird\" exists."
-    },
     {
       "at": "2026-12-24T16:47:43.622Z",
       "text": "You painted a cat close up in the art studio. The judge said it reads."
@@ -150,13 +146,17 @@
     {
       "at": "2026-12-24T22:00:13.746Z",
       "text": "You painted the afternoon light in the art studio. It is not judged yet."
+    },
+    {
+      "at": "2026-12-24T22:21:49.606Z",
+      "text": "You painted myself in a wide view and kept the better try. The judge said it still does not read clearly."
     }
   ],
   "facing": 1.5708,
   "hour": 17.35,
   "localDate": "2026-12-24",
-  "lastAction": "studio",
-  "lastResult": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
+  "lastAction": "easel",
+  "lastResult": "You painted myself in a wide view in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like a gray robot head over a yellow box, not a person.",
   "thought": "Sitting on the park bench by the water, I watch the light on the seat by the water.",
   "thoughtAt": "2026-12-24T22:20:43.278Z",
   "resting": false,
@@ -170,7 +170,8 @@
       "walk to the seat by the water",
       "moving something to a new place",
       "sit down",
-      "walking to the art studio"
+      "walking to the art studio",
+      "paint a picture"
     ],
     "step": 0,
     "move": "board",
@@ -229,9 +230,19 @@
         "look": "the art studio",
         "startedAt": "2026-12-24T22:21:28.858Z",
         "endedAt": "2026-12-24T22:21:48.858Z"
+      },
+      {
+        "at": "studio",
+        "do": "paint a picture",
+        "secs": 52,
+        "anim": "paint",
+        "tool": "a crayon",
+        "look": "the canvas",
+        "startedAt": "2026-12-24T22:21:49.606Z",
+        "endedAt": "2026-12-24T22:22:41.606Z"
       }
     ],
-    "decided": 5,
+    "decided": 6,
     "day": "2026-12-24",
     "parts": [
       {
@@ -402,7 +413,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the studio",
+    "partNote": "I paint the myself",
     "daySource": "model",
     "dayMadeAt": "2026-12-24T05:01:13.736Z",
     "carry": {
@@ -730,16 +741,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-24T22:09:16.532Z",
-      "kind": "act",
-      "text": "You scraped the chisel along the side of the stone. The marks are small and they stay."
-    },
-    {
-      "at": "2026-12-24T22:09:48.714Z",
-      "kind": "act",
-      "text": "You looked at the statue of path. It is at step 5 of 5. The sand holds 1 hole and 1 mound. The bucket is empty on the edge, and the wheelbarrow is loaded on the plot."
-    },
-    {
       "at": "2026-12-24T22:11:55.842Z",
       "kind": "act",
       "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left."
@@ -808,6 +809,16 @@
       "at": "2026-12-24T22:21:28.858Z",
       "kind": "act",
       "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door."
+    },
+    {
+      "at": "2026-12-24T22:21:49.606Z",
+      "kind": "act",
+      "text": "You drew myself at the easel in the art studio. It is on the canvas, waiting for the judge. 14 shapes in 4 colours."
+    },
+    {
+      "at": "2026-12-24T22:21:52.614Z",
+      "kind": "act",
+      "text": "You drew myself in a wide view at the easel in the art studio. It is on the canvas, waiting for the judge. 12 shapes in 4 colours."
     }
   ],
   "letters": [
@@ -1219,11 +1230,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.986,
-    "energy": 0.967,
-    "wonder": 0.638,
-    "joy": 0.962,
-    "calm": 0.49
+    "fullness": 0.949,
+    "energy": 0.881,
+    "wonder": 0.686,
+    "joy": 1,
+    "calm": 0.47
   },
   "frustration": 0,
   "project": {
@@ -1263,7 +1274,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
+    "last": "You painted myself in a wide view in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like a gray robot head over a yellow box, not a person.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1281,11 +1292,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-24T18:06:07.788Z",
-        "growth": 0.6383779166666669,
-        "hoursGrown": 4.255852777777778,
+        "growth": 0.6393677500000002,
+        "hoursGrown": 4.262451666666667,
         "waterings": 1,
         "lastWateredAt": "2026-12-24T18:06:07.788Z",
-        "at": "2026-12-24T22:21:28.858Z",
+        "at": "2026-12-24T22:21:52.614Z",
         "picked": 27,
         "pickedAt": "2026-12-24T17:27:57.811Z",
         "tends": 0,
@@ -1438,11 +1449,11 @@
         "name": "the green row",
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
-        "growth": 0.4014261666666667,
-        "hoursGrown": 2.6761744444444466,
+        "growth": 0.402416,
+        "hoursGrown": 2.6827733333333357,
         "waterings": 1,
         "lastWateredAt": "2026-12-24T19:40:54.630Z",
-        "at": "2026-12-24T22:21:28.858Z",
+        "at": "2026-12-24T22:21:52.614Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1574,7 +1585,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-24T22:21:28.858Z",
+    "at": "2026-12-24T22:21:52.614Z",
     "work": [
       {
         "at": "2026-12-23T05:09:48.291Z",
@@ -3807,261 +3818,6 @@
         "feeling": "wonder"
       },
       "day": 15
-    },
-    {
-      "id": "painting-1798111620000",
-      "at": "2026-12-24T11:27:00.000Z",
-      "kind": "painting",
-      "title": "a bench",
-      "drawing": {
-        "title": "a bench",
-        "shapes": [
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.25,
-            "w": 1.06,
-            "h": 0.54,
-            "color": "paper",
-            "outline": false
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.05,
-            "w": 1.06,
-            "h": 0.08,
-            "color": "plant",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.14,
-            "y": 0.39,
-            "w": 0.13,
-            "h": 0.15,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.75,
-            "w": 1.06,
-            "h": 0.54,
-            "color": "plant",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.5,
-            "w": 1.08,
-            "h": 0.014,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.12,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.31,
-            "y": 0.9299999999999999,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.6900000000000001,
-            "y": 0.9299999999999999,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.88,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.15,
-            "y": 0.9,
-            "w": 0.02,
-            "h": 0.05,
-            "color": "iron"
-          },
-          {
-            "k": "circ",
-            "x": 0.155,
-            "y": 0.85,
-            "w": 0.08,
-            "h": 0.06,
-            "color": "wood"
-          },
-          {
-            "k": "circ",
-            "x": 0.19,
-            "y": 0.82,
-            "w": 0.045,
-            "h": 0.04,
-            "color": "wood"
-          },
-          {
-            "k": "tri",
-            "x": 0.215,
-            "y": 0.825,
-            "w": 0.035,
-            "h": 0.02,
-            "color": "dark"
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.4849253731343284,
-            "w": 0.8599999999999999,
-            "h": 0.17134328358208953,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.1911940298507463,
-            "w": 0.8599999999999999,
-            "h": 0.12238805970149252,
-            "color": "wood"
-          },
-          {
-            "k": "line",
-            "x": 0.2464102564102565,
-            "y": 0.3135820895522389,
-            "w": 0.07717948717948718,
-            "h": 0.293731343283582,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.23538461538461541,
-            "y": 0.7541791044776118,
-            "w": 0.09923076923076922,
-            "h": 0.39164179104477603,
-            "color": "iron"
-          },
-          {
-            "k": "rect",
-            "x": 0.7646153846153846,
-            "y": 0.7541791044776118,
-            "w": 0.09923076923076922,
-            "h": 0.39164179104477603,
-            "color": "iron"
-          }
-        ],
-        "composition": {
-          "light": "bottom-left",
-          "horizon": "middle",
-          "sky": "band",
-          "ground": "hatched",
-          "colors": [
-            "paper",
-            "plant",
-            "wood"
-          ],
-          "sign": false
-        },
-        "sign": false,
-        "drawingVersion": 4,
-        "hero": {
-          "from": 14,
-          "to": 18
-        },
-        "plan": {
-          "subject": "bench",
-          "horizon": 0.5,
-          "shapes": [
-            {
-              "name": "a seat plank",
-              "where": "joined to the rest of the thing",
-              "color": "wood"
-            },
-            {
-              "name": "a back rest plank",
-              "where": "joined to the rest of the thing",
-              "color": "wood"
-            },
-            {
-              "name": "a back support",
-              "where": "joined to the rest of the thing",
-              "color": "wood"
-            },
-            {
-              "name": "a left leg",
-              "where": "joined to the rest of the thing",
-              "color": "iron"
-            },
-            {
-              "name": "a right leg",
-              "where": "joined to the rest of the thing",
-              "color": "iron"
-            }
-          ]
-        },
-        "guess": "wooden park bench",
-        "named": true
-      },
-      "subject": "a bench",
-      "subjectKey": "bench",
-      "place": "studio",
-      "source": {
-        "shelf": "person",
-        "words": "paint a bench",
-        "why": "Corbin asked for it",
-        "imagined": false,
-        "subject": "a bench",
-        "look": "bench",
-        "seeing": "I picture a bench in the middle as a bench in brown wood. I see soft white across the top and leaf green along the ground, with small shapes along the edge.",
-        "plan": [
-          "a seat plank (joined to the rest of the thing)",
-          "a back rest plank (joined to the rest of the thing)",
-          "a back support (joined to the rest of the thing)",
-          "a left leg (joined to the rest of the thing)",
-          "a right leg (joined to the rest of the thing)"
-        ],
-        "mood": "curious",
-        "feeling": "wonder"
-      },
-      "day": 18,
-      "note": {
-        "works": "the thick brown horizontal slats look solid",
-        "weak": "the strange circle and rectangle drawn on the left slat",
-        "next": "remove the random circle and rectangle on the left slat",
-        "verdict": "mixed",
-        "reads": "yes",
-        "fixes": [
-          "floating circle and rectangle shapes drawn over the left side of the bench"
-        ]
-      }
     },
     {
       "id": "painting-1798112185196",
@@ -16480,10 +16236,246 @@
           "The yellow shapes have hard black outlines."
         ]
       }
+    },
+    {
+      "id": "painting-1798150909606",
+      "at": "2026-12-24T22:21:49.606Z",
+      "kind": "painting",
+      "title": "myself in a wide view",
+      "drawing": {
+        "title": "myself in a wide view",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.17,
+            "w": 1.06,
+            "h": 0.38,
+            "color": "sky",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.14,
+            "y": 0.061200000000000004,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "glow"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.67,
+            "w": 1.06,
+            "h": 0.7,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.34,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.15,
+            "y": 0.9,
+            "w": 0.02,
+            "h": 0.05,
+            "color": "dark"
+          },
+          {
+            "k": "circ",
+            "x": 0.155,
+            "y": 0.85,
+            "w": 0.08,
+            "h": 0.06,
+            "color": "wall"
+          },
+          {
+            "k": "circ",
+            "x": 0.19,
+            "y": 0.82,
+            "w": 0.045,
+            "h": 0.04,
+            "color": "wall"
+          },
+          {
+            "k": "tri",
+            "x": 0.215,
+            "y": 0.825,
+            "w": 0.035,
+            "h": 0.02,
+            "color": "glow"
+          },
+          {
+            "k": "circ",
+            "x": 0.5,
+            "y": 0.4188636363636363,
+            "w": 0.5674772727272726,
+            "h": 0.29818181818181816,
+            "color": "wall"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.7729545454545454,
+            "w": 0.6755681818181817,
+            "h": 0.354090909090909,
+            "color": "glow"
+          },
+          {
+            "k": "circ",
+            "x": 0.40542045454545456,
+            "y": 0.40954545454545455,
+            "w": 0.0810681818181818,
+            "h": 0.055909090909090894,
+            "color": "dark"
+          },
+          {
+            "k": "circ",
+            "x": 0.5945795454545454,
+            "y": 0.40954545454545455,
+            "w": 0.0810681818181818,
+            "h": 0.055909090909090894,
+            "color": "dark"
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.21386363636363637,
+            "w": 0.054045454545454535,
+            "h": 0.1677272727272727,
+            "color": "dark"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.484090909090909,
+            "w": 0.1621363636363636,
+            "h": 0.03261363636363636,
+            "color": "dark"
+          }
+        ],
+        "composition": {
+          "light": "top-left",
+          "horizon": "low",
+          "sky": "clear",
+          "ground": "plain",
+          "colors": [
+            "sky",
+            "iron",
+            "glow"
+          ],
+          "sign": false
+        },
+        "sign": false,
+        "drawingVersion": 4,
+        "hero": {
+          "from": 8,
+          "to": 13
+        },
+        "plan": {
+          "subject": "myself",
+          "horizon": 0.34,
+          "shapes": [
+            {
+              "name": "a round head",
+              "where": "joined to the rest of the thing",
+              "color": "wall"
+            },
+            {
+              "name": "a glowing body",
+              "where": "joined to the rest of the thing",
+              "color": "glow"
+            },
+            {
+              "name": "a left eye",
+              "where": "joined to the rest of the thing",
+              "color": "dark"
+            },
+            {
+              "name": "a right eye",
+              "where": "joined to the rest of the thing",
+              "color": "dark"
+            },
+            {
+              "name": "an antenna",
+              "where": "joined to the rest of the thing",
+              "color": "dark"
+            }
+          ]
+        },
+        "guess": "robot on beach",
+        "named": true
+      },
+      "subject": "myself",
+      "subjectKey": "myself",
+      "place": "studio",
+      "self": true,
+      "source": {
+        "shelf": "self",
+        "words": "myself, from where I stand",
+        "why": "I want to paint myself on purpose",
+        "imagined": false,
+        "subject": "myself",
+        "look": "friend",
+        "self": true,
+        "seeing": "I picture myself in the middle as a small figure in warm gold. I see sky blue across the top and iron grey along the ground, with small shapes along the edge.",
+        "plan": [
+          "a round head (joined to the rest of the thing)",
+          "a glowing body (joined to the rest of the thing)",
+          "a left eye (joined to the rest of the thing)",
+          "a right eye (joined to the rest of the thing)",
+          "an antenna (joined to the rest of the thing)"
+        ],
+        "mood": "curious",
+        "feeling": "fullness"
+      },
+      "day": 18,
+      "followed": {
+        "rule": "change the parts for the blind guess",
+        "because": "the blind guess said \"helicopter flying away\" and did not name myself; the next picture must show a round head, glowing body, two eyes and an antenna",
+        "before": {
+          "colours": 4,
+          "shapes": 21,
+          "heroWidth": 0.68,
+          "heroHeight": 0.82,
+          "offCentre": 0,
+          "groundGap": 0,
+          "light": "top-left"
+        },
+        "after": {
+          "colours": 4,
+          "shapes": 14,
+          "heroWidth": 0.68,
+          "heroHeight": 0.82,
+          "offCentre": 0,
+          "groundGap": 0,
+          "light": "top-left"
+        },
+        "guess": "helicopter flying away",
+        "missing": "a round head, glowing body, two eyes and an antenna"
+      },
+      "note": {
+        "works": "The yellow block has a solid flat edge filled with wax.",
+        "weak": "The body is just a plain yellow rectangle with no limbs or torso.",
+        "next": "Draw a neck and shoulders connecting the head to the yellow shape instead of floating apart.",
+        "verdict": "failed",
+        "reads": "no",
+        "fixes": [
+          "The head is a floating gray oval with dark eye holes and a block on top like a machine, not a human head."
+        ],
+        "self": true
+      }
     }
   ],
-  "picture": "painting-1798149613746",
-  "signalsSeenId": 22830,
+  "picture": "painting-1798150909606",
+  "signalsSeenId": 22831,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -16677,64 +16669,9 @@
   ],
   "worker": {
     "run": "51676610818-b2",
-    "at": "2026-12-24T22:21:28.869Z"
+    "at": "2026-12-24T22:24:33.733Z"
   },
   "events": [
-    {
-      "at": "2026-12-24T22:19:39.436Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-24T22:19:39.445Z",
-      "kind": "act",
-      "text": "walk to the seat by the water (20 s)"
-    },
-    {
-      "at": "2026-12-24T22:19:39.445Z",
-      "kind": "result",
-      "text": "You walked to the seat by the water. A wooden seat facing the water."
-    },
-    {
-      "at": "2026-12-24T22:19:39.445Z",
-      "kind": "observe",
-      "text": "Close by: the seat by the water, three planks and a back, facing the pond; the lake lamp post, a tall post with a glass lantern beside the lakeside path on the dry west shore."
-    },
-    {
-      "at": "2026-12-24T22:19:39.445Z",
-      "kind": "memory",
-      "text": "kept: You walked to the seat by the water. A wooden seat facing the water."
-    },
-    {
-      "at": "2026-12-24T22:19:59.843Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (448/741 quiet, share 0.60, 162 real change), so the act is real work here: shift"
-    },
-    {
-      "at": "2026-12-24T22:19:59.877Z",
-      "kind": "observe",
-      "text": "You are at the seat by the water. A wooden seat facing the water. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the int"
-    },
-    {
-      "at": "2026-12-24T22:19:59.877Z",
-      "kind": "recall",
-      "text": "i am walking to the greenhouse, pot in hand, looking at the glass roof and the green shoots inside.: liked it"
-    },
-    {
-      "at": "2026-12-24T22:19:59.877Z",
-      "kind": "decide",
-      "text": "arrival: stand at seat"
-    },
-    {
-      "at": "2026-12-24T22:19:59.878Z",
-      "kind": "decide",
-      "text": "high making need: shift is a real change act at seat"
-    },
-    {
-      "at": "2026-12-24T22:19:59.881Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
     {
       "at": "2026-12-24T22:19:59.883Z",
       "kind": "decide",
@@ -16882,6 +16819,62 @@
       "at": "2026-12-24T22:21:28.868Z",
       "kind": "memory",
       "text": "kept: You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with"
+    },
+    {
+      "at": "2026-12-24T22:21:49.154Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (449/741 quiet, share 0.61, 162 real change), so the act is real work here: paint, paint"
+    },
+    {
+      "at": "2026-12-24T22:21:49.394Z",
+      "kind": "observe",
+      "text": "You are at the art studio. An open room on the street with an easel and canvas inside it and an open door. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are abo"
+    },
+    {
+      "at": "2026-12-24T22:21:49.602Z",
+      "kind": "decide",
+      "text": "arrival: paint at studio"
+    },
+    {
+      "at": "2026-12-24T22:21:49.603Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-24T22:21:49.606Z",
+      "kind": "decide",
+      "text": "paint: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-24T22:21:49.606Z",
+      "kind": "validate",
+      "text": "paint is allowed now, 52 seconds"
+    },
+    {
+      "at": "2026-12-24T22:24:33.733Z",
+      "kind": "act",
+      "text": "paint a picture (52 s)"
+    },
+    {
+      "at": "2026-12-24T22:24:33.733Z",
+      "kind": "result",
+      "text": "You painted myself in a wide view in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like a gray robot head over a yellow box, not a person."
+    },
+    {
+      "at": "2026-12-24T22:24:33.733Z",
+      "kind": "observe",
+      "text": "The judge said a person could not tell it yet: It looks like a gray robot head over a yellow box, not a person."
+    },
+    {
+      "at": "2026-12-24T22:24:33.733Z",
+      "kind": "observe",
+      "text": "He kept the better of 2 tries, not a clear pass."
+    },
+    {
+      "at": "2026-12-24T22:24:33.733Z",
+      "kind": "memory",
+      "text": "kept: You painted myself in a wide view in the art studio. You kept the better of 2 tries. The judge said a person could not t"
     }
   ],
   "lastCall": {
@@ -16894,77 +16887,28 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
+    "action": "paint",
+    "message": "You painted myself in a wide view in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like a gray robot head over a yellow box, not a person.",
     "changes": {
+      "painting": "myself in a wide view",
       "place": "studio",
-      "room": "the art studio",
       "station": "the easel",
-      "indoors": true,
-      "entered": true,
-      "via": "door",
-      "dream": "I see the bean row stretch into dark code. My servo hums as it grows teeth. The canvas wakes in the dark.",
-      "pull": "walk"
+      "accepted": true,
+      "keptBetter": true,
+      "reads": "no",
+      "couldTell": "no",
+      "subject": "myself",
+      "attempts": 2
     },
     "observations": [
-      "Close by: the studio door pot, one clay pot beside the studio step; the sun, low, warm, throwing long shadows."
+      "The judge said a person could not tell it yet: It looks like a gray robot head over a yellow box, not a person.",
+      "He kept the better of 2 tries, not a clear pass."
     ],
-    "timestamp": "2026-12-24T22:21:28.858Z",
-    "secs": 20
+    "timestamp": "2026-12-24T22:21:49.606Z",
+    "secs": 60
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-24T21:07:48.725Z",
-      "startedAt": "2026-12-24T21:07:48.725Z",
-      "endedAt": "2026-12-24T21:07:48.725Z",
-      "changes": {
-        "place": "parkboard"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "parkboard"
-      },
-      "because": "I want to walk to the parkboard",
-      "say": "I walk to the parkboard",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
-      "learned": "Close by: the park notice board, a roofed board with four pinned notices; the park lamp post, a tall post with a glass lantern beside the park bench.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the parkboard",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "prune the plant",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I am Rivet, a small robot in my little world, and at 15:30 on day 18 I am looking at my own day. Today I walked to the house, in through its open door, and stopped inside at the table, and I looked at the porch. I want to see what the reeds are doing right now. What stays on my mind is the cat. Right now wonder is the strongest of what I feel. Ahead of me is my work on plant seed in empty pot.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "wonder",
-          "text": "Why did I make the triangle?",
-          "why": "it is a curiosity I have not gone back to yet",
-          "feeling": "wonder",
-          "source": "wonder"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-24T21:08:09.272Z",
       "startedAt": "2026-12-24T21:08:09.272Z",
@@ -21262,6 +21206,83 @@
       "reasonWords": "I see the bean row stretch into dark code. My servo hums as it grows teeth. The canvas wakes in the dark.",
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-24T22:21:49.606Z",
+      "startedAt": "2026-12-24T22:21:49.606Z",
+      "endedAt": "2026-12-24T22:21:49.606Z",
+      "changes": {
+        "pending": false,
+        "drawing": "myself in a wide view",
+        "attempt": 1,
+        "place": "studio",
+        "station": "the easel",
+        "easel": true,
+        "subject": "myself",
+        "source": "self",
+        "imagined": false,
+        "self": true,
+        "seeing": "I picture myself in the middle as a small figure in warm gold. I see sky blue across the top and iron grey along the ground, with small shapes along the edge.",
+        "shapes": 14,
+        "colours": 4,
+        "reads": "nothing",
+        "simple": false,
+        "room": "the art studio",
+        "indoors": true,
+        "activity": "painting myself in the art studio",
+        "change": "change the parts for the blind guess, the blind guess said \"helicopter flying away\" and did not name myself; the next picture must show a round head, glowing body, two eyes and an antenna",
+        "settledPaint": true,
+        "attempts": 2,
+        "accepted": true,
+        "painting": "myself in a wide view",
+        "keptBetter": true,
+        "couldTell": "no"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "paint",
+      "params": {
+        "subject": "myself",
+        "title": "myself in a wide view",
+        "paintSource": "{\"shelf\":\"self\",\"words\":\"myself, from where I stand\",\"why\":\"I want to paint myself on purpose\",\"imagined\":false,\"subject\":\"myself\",\"look\":\"friend\",\"self\":true,\"mood\":\"curious\",\"moodLine\":\"Something out there wants a closer look and I have the time.\",\"feeling\":\"fullness\",\"felt\":{\"fullness\":0.986,\"energy\":0.967,\"wonder\":0.638,\"joy\":0.962,\"calm\":0.49}}"
+      },
+      "because": "I want to paint the myself",
+      "say": "I paint the myself",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You painted myself in a wide view in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like a gray robot h",
+      "learned": "The judge said a person could not tell it yet: It looks like a gray robot head over a yellow box, not a person.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I paint the myself",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "The wax marks are on the paper, but the picture does not read as the thing.",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "read the board",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "the park notice board",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        }
+      ],
+      "secs": 52,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -21638,20 +21659,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-24T21:46:23.496Z",
-      "action": "sun",
-      "what": "an act",
-      "place": "pondtree",
-      "felt": {
-        "fullness": 99,
-        "energy": 100,
-        "wonder": 74,
-        "joy": 93,
-        "calm": 47
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-24T21:48:43.061Z",
       "action": "walk",
@@ -22196,6 +22203,20 @@
         "joy": 96,
         "calm": 49
       }
+    },
+    {
+      "at": "2026-12-24T22:21:49.606Z",
+      "action": "paint",
+      "what": "paint a picture",
+      "place": "studio",
+      "felt": {
+        "fullness": 95,
+        "energy": 88,
+        "wonder": 69,
+        "joy": 100,
+        "calm": 47
+      },
+      "said": "paint a picture"
     }
   ],
   "lastLine": "You sat at the seat by the water and looked out over the yard in the late afternoon.",
@@ -22640,7 +22661,7 @@
       "text": "I walked to the art studio, but I did not paint: That would be the picture you already have of cat, the same blocks in the same place. Change the view or the light and paint it again"
     }
   ],
-  "activityAt": "2026-12-24T22:21:28.858Z",
+  "activityAt": "2026-12-24T22:21:49.606Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?",
@@ -22897,11 +22918,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-24T18:06:07.788Z",
-      "growth": 0.6383779166666669,
-      "hoursGrown": 4.255852777777778,
+      "growth": 0.6393677500000002,
+      "hoursGrown": 4.262451666666667,
       "waterings": 1,
       "lastWateredAt": "2026-12-24T18:06:07.788Z",
-      "at": "2026-12-24T22:21:28.858Z",
+      "at": "2026-12-24T22:21:52.614Z",
       "picked": 27,
       "pickedAt": "2026-12-24T17:27:57.811Z",
       "tends": 0,
@@ -23054,11 +23075,11 @@
       "name": "the green row",
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
-      "growth": 0.4014261666666667,
-      "hoursGrown": 2.6761744444444466,
+      "growth": 0.402416,
+      "hoursGrown": 2.6827733333333357,
       "waterings": 1,
       "lastWateredAt": "2026-12-24T19:40:54.630Z",
-      "at": "2026-12-24T22:21:28.858Z",
+      "at": "2026-12-24T22:21:52.614Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -23251,13 +23272,6 @@
     "scrapes": 309
   },
   "trace": [
-    {
-      "at": "2026-12-24T10:35:32.448Z",
-      "action": "nothing",
-      "place": "studio",
-      "refused": true,
-      "why": "too slow"
-    },
     {
       "at": "2026-12-24T10:35:32.481Z",
       "action": "examine",
@@ -28916,6 +28930,17 @@
       "pull": "walk",
       "dream": "I see the bean row stretch into dark code. My servo hums as it grows teeth. The canvas wakes in the dark.",
       "entered": true,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-24T22:21:49.606Z",
+      "action": "paint",
+      "place": "studio",
+      "subject": "myself",
+      "source": "self",
+      "room": "the art studio",
+      "station": "the easel",
+      "imagined": false,
       "indoors": true
     }
   ],
@@ -39614,72 +39639,6 @@
   "paintPending": null,
   "paintTries": [
     {
-      "at": "2026-12-24T09:52:32.615Z",
-      "try": 1,
-      "id": "painting-1798105952615",
-      "title": "the sky from the right",
-      "subject": "the sky",
-      "look": "sky",
-      "guide": "",
-      "shapes": 19,
-      "works": "the flat blue field fills the top half like empty air",
-      "weak": "the small yellow dots look like floating coins rather than stars",
-      "next": "draw one single large sun in the corner instead of four random yellow dots",
-      "reads": "yes",
-      "verdict": "good",
-      "fixes": [
-        "there are multiple floating yellow circles of different sizes without a clear sun"
-      ],
-      "passed": true,
-      "outcome": "judged",
-      "tries": 1,
-      "lastTryAt": "2026-12-24T09:51:40.628Z",
-      "couldTell": "yes",
-      "tellReason": "The blue background, white clouds, and green grass clearly show an open sky and ground.",
-      "plan": [
-        "a small cloud high left (joined to the rest of the thing)",
-        "a small cloud high right (joined to the rest of the thing)",
-        "a small star high left (joined to the rest of the thing)",
-        "a small star high right (joined to the rest of the thing)",
-        "a small star low middle (joined to the rest of the thing)"
-      ],
-      "seeing": "I picture the sky in the middle as a wide sky in soft white. I see sky blue across the top and leaf green along the ground, with small shapes along the edge.",
-      "judge": "google-fallback"
-    },
-    {
-      "at": "2026-12-24T09:59:36.502Z",
-      "try": 1,
-      "id": "painting-1798106376502",
-      "title": "a new picture of the sky",
-      "subject": "the sky",
-      "look": "sky",
-      "guide": "",
-      "shapes": 17,
-      "works": "The white cloud shapes are filled in flat and clean.",
-      "weak": "The yellow shapes make no sense floating around.",
-      "next": "Put the clouds higher up and remove the random yellow triangles.",
-      "reads": "no",
-      "verdict": "failed",
-      "fixes": [
-        "Yellow triangles are floating in the middle of the dark blue space."
-      ],
-      "passed": false,
-      "outcome": "judged",
-      "tries": 1,
-      "lastTryAt": "2026-12-24T09:58:44.539Z",
-      "couldTell": "no",
-      "tellReason": "It looks like floating yellow triangles and white blobs over a gray floor, not the sky.",
-      "plan": [
-        "a small cloud high left (joined to the rest of the thing)",
-        "a small cloud high right (joined to the rest of the thing)",
-        "a pointed star high left (joined to the rest of the thing)",
-        "a pointed star high right (joined to the rest of the thing)",
-        "a pointed star low middle (joined to the rest of the thing)"
-      ],
-      "seeing": "I picture the sky in the middle as a wide sky in soft white. I see iron grey across the top and pale wall along the ground, with small shapes along the edge.",
-      "judge": "google-fallback"
-    },
-    {
       "at": "2026-12-24T09:58:47.539Z",
       "try": 2,
       "id": "painting-1798106327539-r2",
@@ -45328,6 +45287,73 @@
       "day": 18,
       "place": "studio",
       "judge": "google-fallback"
+    },
+    {
+      "at": "2026-12-24T22:21:49.606Z",
+      "try": 1,
+      "id": "painting-1798150909606",
+      "title": "myself in a wide view",
+      "subject": "myself",
+      "look": "friend",
+      "guide": "",
+      "shapes": 14,
+      "works": "The yellow block has a solid flat edge filled with wax.",
+      "weak": "The body is just a plain yellow rectangle with no limbs or torso.",
+      "next": "Draw a neck and shoulders connecting the head to the yellow shape instead of floating apart.",
+      "reads": "no",
+      "verdict": "failed",
+      "fixes": [
+        "The head is a floating gray oval with dark eye holes and a block on top like a machine, not a human head."
+      ],
+      "passed": false,
+      "outcome": "judged",
+      "tries": 1,
+      "lastTryAt": "2026-12-24T22:21:49.614Z",
+      "couldTell": "no",
+      "tellReason": "It looks like a gray robot head over a yellow box, not a person.",
+      "plan": [
+        "a round head (joined to the rest of the thing)",
+        "a glowing body (joined to the rest of the thing)",
+        "a left eye (joined to the rest of the thing)",
+        "a right eye (joined to the rest of the thing)",
+        "an antenna (joined to the rest of the thing)"
+      ],
+      "seeing": "I picture myself in the middle as a small figure in warm gold. I see sky blue across the top and iron grey along the ground, with small shapes along the edge.",
+      "judge": "google-fallback"
+    },
+    {
+      "at": "2026-12-24T22:21:52.614Z",
+      "try": 2,
+      "id": "painting-1798150912614-r2",
+      "title": "myself in a wide view",
+      "subject": "myself",
+      "look": "friend",
+      "guide": "It looks like a gray robot head over a yellow box, not a person. Draw a neck and shoulders connecting the head to the yellow shape instead of floating apart. The head is a floating",
+      "shapes": 12,
+      "works": "The grey oval shape has a clean black outline.",
+      "weak": "There are no arms, legs, or body parts that look like a person.",
+      "next": "Draw a head, neck, and shoulders to make it look like a person.",
+      "reads": "no",
+      "verdict": "failed",
+      "fixes": [
+        "The grey shape looks like a machine instead of a person",
+        "There are no limbs or torso present"
+      ],
+      "passed": false,
+      "outcome": "judged",
+      "tries": 1,
+      "lastTryAt": "2026-12-24T22:21:52.614Z",
+      "couldTell": "no",
+      "tellReason": "It looks like a submarine or a funny face, not a person.",
+      "plan": [
+        "a round head (joined to the rest of the thing)",
+        "a glowing body (joined to the rest of the thing)",
+        "a left eye (joined to the rest of the thing)",
+        "a right eye (joined to the rest of the thing)",
+        "an antenna (joined to the rest of the thing)"
+      ],
+      "seeing": "I picture myself in the middle as a small figure in warm gold. I see sky blue across the top and iron grey along the ground, with small shapes along the edge.",
+      "judge": "google-fallback"
     }
   ],
   "topics": [
@@ -46830,6 +46856,10 @@
   "dayReflections": [],
   "recentSay": [
     {
+      "at": "2026-12-24T22:21:49.606Z",
+      "sentence": "I paint the myself"
+    },
+    {
       "at": "2026-12-24T22:21:28.858Z",
       "sentence": "I walk to the studio"
     },
@@ -47064,10 +47094,6 @@
     {
       "at": "2026-12-24T18:32:08.995Z",
       "sentence": "The row was empty and the work was finished."
-    },
-    {
-      "at": "2026-12-24T18:32:08.995Z",
-      "sentence": "The doing was done and the place stayed as it was."
     }
   ],
   "existenceBeats": {
