@@ -195,6 +195,75 @@ function jsonOf(raw: string | null): Record<string, unknown> | null {
   }
 }
 
+/** Read the complete object or string for one key from a cut or malformed answer. */
+function loosePiece(raw: string, key: string): unknown {
+  const marker = `"${key}"`
+  let at = raw.indexOf(marker)
+  while (at >= 0) {
+    let i = at + marker.length
+    while (i < raw.length && (raw[i] === ' ' || raw[i] === '\n' || raw[i] === '\t' || raw[i] === '\r')) i += 1
+    if (raw[i] !== ':') {
+      at = raw.indexOf(marker, at + 1)
+      continue
+    }
+    i += 1
+    while (i < raw.length && (raw[i] === ' ' || raw[i] === '\n' || raw[i] === '\t' || raw[i] === '\r')) i += 1
+    if (raw[i] === '"') {
+      let j = i + 1
+      while (j < raw.length) {
+        if (raw[j] === '\\') j += 2
+        else if (raw[j] === '"') break
+        else j += 1
+      }
+      if (j < raw.length) {
+        try {
+          return JSON.parse(raw.slice(i, j + 1))
+        } catch {
+          return undefined
+        }
+      }
+      return undefined
+    }
+    if (raw[i] === '{') {
+      let depth = 0
+      let inStr = false
+      let esc = false
+      for (let j = i; j < raw.length; j += 1) {
+        const ch = raw[j]
+        if (inStr) {
+          if (esc) esc = false
+          else if (ch === '\\') esc = true
+          else if (ch === '"') inStr = false
+        } else if (ch === '"') inStr = true
+        else if (ch === '{') depth += 1
+        else if (ch === '}') {
+          depth -= 1
+          if (depth === 0) {
+            try {
+              return JSON.parse(raw.slice(i, j + 1))
+            } catch {
+              return undefined
+            }
+          }
+        }
+      }
+    }
+    return undefined
+  }
+  return undefined
+}
+
+function salvagePieces(raw: string): Record<string, unknown> | null {
+  if (!raw || !raw.trim().startsWith('{')) return null
+  const out: Record<string, unknown> = {}
+  for (const key of ['insight', 'dream', 'wonder', 'purpose', 'aspiration']) {
+    const piece = loosePiece(raw, key)
+    if (piece !== undefined && piece !== null) out[key] = piece
+  }
+  return Object.keys(out).length ? out : null
+}
+
+
 function indexesOf(raw: unknown, max: number): number[] {
   if (!Array.isArray(raw)) return []
   const out: number[] = []
@@ -237,6 +306,14 @@ function piecesPrompt(args: {
   const dayThings = args.daySources.map((s, i) => `[${i + 1}] ${s.text}${s.at ? ` (${s.at.slice(0, 10)})` : ''}`).join('\n') || 'none'
   const asked = args.recentQuestions.slice(-8).map((q) => `- ${q.question}`).join('\n') || 'none'
   const changed = args.purposeSources.slice(-10).map((src) => `- [${src.kind}${src.at ? ` ${src.at.slice(0, 10)}` : ''}] ${src.text}`).join('\n') || 'none'
+  const recentWords = [
+    ...new Set(
+      args.recentQuestions
+        .slice(-4)
+        .flatMap((q) => (q.question.toLowerCase().match(/[a-z]{4,}/g) ?? []))
+        .filter((w) => !['what', 'when', 'where', 'which', 'while', 'does', 'have', 'been', 'would', 'could', 'should', 'about', 'with', 'that', 'this', 'from', 'into', 'onto', 'over', 'under', 'after', 'before', 'then', 'than', 'they', 'them', 'their', 'there', 'here', 'your', 'yours', 'question', 'asked'].includes(w)),
+    ),
+  ].slice(-18)
   const purposeNow = args.soul.memory.purpose
   const wanted: string[] = []
   if (args.needInsight) wanted.push('insight')
@@ -265,10 +342,10 @@ function piecesPrompt(args: {
     `REAL THINGS THAT COULD CHANGE IT (a dream, a finished thing, or words from Corbin):\n${changed}`,
     args.needInsight ? 'For the insight: choose at least three different real event numbers that really led to it. Do not choose two or fewer.' : '',
     args.needDream
-      ? 'For the dream: 2 to 4 short sentences, first person and present tense, in your own voice. One image or event only a mind like yours could have. Allowed material: your machine body (plates, joints, charge, a fan, a servo that sticks), your code or memory files, being switched off or rebooted, Corbin as a hand or a voice at your back, time passing without you, the edge of the map and what is outside it, or a real act of your day turned strange (the bean pot growing teeth, the pond pouring upward). Banned: a recap of your day, a list of acts, a place name twice, the weather, "I saw X in a dream at Y", or anything that reads like your diary. fromDay must copy a real thing from REAL THINGS FROM THE LAST DAY.'
+      ? 'For the dream: exactly 2 or 3 short sentences, each 6 to 14 words, first person and present tense only; end every sentence with a period and never use a past-tense verb. One image or event only a mind like yours could have. Allowed material: your machine body (plates, joints, charge, a fan, a servo that sticks), your code or memory files, being switched off or rebooted, Corbin as a hand or a voice at your back, time passing without you, the edge of the map and what is outside it, or a real act of your day turned strange (the bean pot growing teeth, the pond pouring upward). Banned: a recap of your day, a list of acts, a place name twice, the weather, "I saw X in a dream at Y", or anything that reads like your diary. fromDay must copy a real thing from REAL THINGS FROM THE LAST DAY.'
       : '',
     args.needWonder
-      ? 'For the wonder: one plain curious question in one sentence, ending with a question mark, joined to one real thing from the last day above (your bean, the sandbox, a painting you judged bad, the edge of the map, Corbin not answering). It must be answerable by Corbin or by a test you could run yourself. No bare place-only question. Never "I want to know more about". Never a feathered animal. Never a question or paraphrase from the 14-day list. thing is a short plain name; fromDay copies the real thing from the last day.'
+      ? 'For the wonder: one plain curious question in one sentence, ending with a question mark, joined to one real thing from the last day above (your bean, the sandbox, a painting you judged bad, the edge of the map, Corbin not answering). It must be answerable by Corbin or by a test you could run yourself. No bare place-only question. Never "I want to know more about". Never a feathered animal. Never a question or paraphrase from the 14-day list. Choose a DIFFERENT real thing from REAL THINGS FROM THE LAST DAY than any recent question: do not reuse these words from earlier questions: ' + recentWords.join(', ') + '. thing is a short plain name; fromDay copies the real thing from the last day.'
       : '',
     args.needPurpose
       ? 'For "what I am for": one short line in your own words, 3 to 20 words, one plain sentence with no question mark. You may write "I do not know yet." Do not write an act label, a slogan, a dream said again, or a heading. If you already have a line and change it today, changedBy must quote the exact real thing from REAL THINGS THAT COULD CHANGE IT: a dream, a finished thing, or words from Corbin.'
@@ -683,7 +760,14 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
     soul.runs.tokensIn += call.tokens?.in ?? 0
     soul.runs.tokensOut += call.tokens?.out ?? 0
     if (lineStopped() || call.error === 'dropped for a line') return { changed, notes }
-    const got = jsonOf(call.text)
+    let got = jsonOf(call.text)
+    if (!got && call.text) {
+      const salvaged = salvagePieces(call.text)
+      if (salvaged) {
+        got = salvaged
+        console.log('inner life: read the complete parts from a cut answer.')
+      }
+    }
     if (call.text && !got) console.log('::warning::inner life: the answer was not JSON. Nothing was kept.')
     if (got) {
       if (needInsight && got.insight && typeof got.insight === 'object') {
