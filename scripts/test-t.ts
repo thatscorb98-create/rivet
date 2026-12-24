@@ -709,6 +709,22 @@ await checkAsync(692, 'a painting with no drawing is not saved, and a missing st
   const row = (s.made as Made[])[0]!
   if (row.drawing?.guess !== 'a clay rim') return `the repaired guess is ${row.drawing?.guess}`
   if (row.drawing?.named !== true) return `the repaired named flag is ${row.drawing?.named}, not true for a rim guess`
+  // A blank guess from a failed blind call is not a real miss: repair must retry it.
+  const t = blank() as any
+  t.made = []
+  const cat = compose('the cat', 'a cat', { hour: 8, day: 18, count: 0 }, undefined, null, { look: 'cat' })
+  addMade(t, { id: 'blank-row', at: '2026-12-24T14:28:09.439Z', kind: 'painting', title: 'a cat', subject: 'a cat', drawing: { ...cat, guess: '', named: false } } as any)
+  addMade(t, { id: 'miss-row', at: '2026-12-24T13:01:40.917Z', kind: 'painting', title: 'the cat at morning', subject: 'the cat at morning', drawing: { ...cat, guess: 'dog with tail', named: false } } as any)
+  const retried = await repairMissingBlindGuesses({
+    state: t,
+    now: new Date('2026-12-24T14:30:00.000Z'),
+    blind: async () => ({ guess: 'cat at morning', error: null, tokens: { in: 1, out: 1 }, ms: 1 }),
+  })
+  if (retried.filled !== 1 || retried.remaining !== 0) return `the blank-guess repair filled ${retried.filled} and left ${retried.remaining}`
+  const blankRow = (t.made as Made[]).find((m) => m.id === 'blank-row')!
+  const missRow = (t.made as Made[]).find((m) => m.id === 'miss-row')!
+  if (blankRow.drawing?.guess !== 'cat at morning' || blankRow.drawing?.named !== true) return `the blank guess was not replaced with the real answer: ${JSON.stringify(blankRow.drawing?.guess)}`
+  if (missRow.drawing?.guess !== 'dog with tail' || missRow.drawing?.named !== false) return 'the repair overwrote a real blind miss'
   return null
 })
 

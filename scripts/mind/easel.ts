@@ -1378,7 +1378,11 @@ export async function repairMissingBlindGuesses(args: {
         m &&
         m.kind === 'painting' &&
         isRealDrawing(m.drawing) &&
-        (m.drawing.guess === undefined || m.drawing.guess === null || m.drawing.named === undefined || m.drawing.named === null),
+        (m.drawing.guess === undefined ||
+          m.drawing.guess === null ||
+          String(m.drawing.guess).trim() === '' ||
+          m.drawing.named === undefined ||
+          m.drawing.named === null),
     )
   const before = missing()
   if (!blind || !before.length) return { filled: 0, remaining: before.length, ids: [] }
