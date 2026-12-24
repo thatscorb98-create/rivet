@@ -70,9 +70,9 @@ export const catTail = (face: boolean): Shape[] => {
   // the first stroke starts inside the body fill at its rear end, then the tail
   // arcs low along the ground and curls up at the tip, staying below the horizon
   const p0 = { x: 0.375, y: 0.78 }
-  const p1 = { x: 0.21, y: 0.87 }
-  const p2 = { x: 0.055, y: 0.9 }
-  const p3 = { x: 0.095, y: 0.8 }
+  const p1 = { x: 0.21, y: 0.88 }
+  const p2 = { x: 0.055, y: 0.92 }
+  const p3 = { x: 0.095, y: 0.78 }
   const count = 16
   const pts: { x: number; y: number }[] = []
   for (let i = 0; i <= count; i++) {
