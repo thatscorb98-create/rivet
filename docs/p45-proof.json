@@ -1,0 +1,162 @@
+{
+  "piece": 45,
+  "date": "2026-12-24",
+  "scope": "cat scene only: whiskers attached to the head, leg tops tucked under the body fill, whole tail below the horizon",
+  "backup": {
+    "branch": "backup-before-p45",
+    "pushedFromLiveMain": "440477857181ab95319464701103aec57c37a980"
+  },
+  "codeCommits": [
+    "e80f13932 fix cat whiskers, tucked legs, and low tail below horizon",
+    "a235ee297 fix cat tail low arc bend",
+    "c35bb4014 make tucked cat legs clearly curved",
+    "4d2c51f88 hide tucked cat leg tops under body fill"
+  ],
+  "codeFiles": [
+    "shared/looks.ts",
+    "shared/crayon.ts",
+    "scripts/test-t.ts"
+  ],
+  "changes": {
+    "whiskers": "shared/looks.ts: new exported catWhiskers(face) builds four dark whiskers from inner anchors inside the head fill on both cheeks, mirrored by face direction, with a small natural fan of +/-9.26 degrees; catShapes uses it.",
+    "legs": "shared/looks.ts: each cat leg is one curved wood line with its top at local y 0.765 inside the body fill under the belly, bottom at y 0.948; curve strength raised to +/-1.35 so the visible leg bows softly. shared/crayon.ts: dark edges of soft curved legs go into the fill layer before the body fill, so the body fill hides the leg top and leg outline no longer crosses the body; only curved line shapes (cat legs) use this path.",
+    "tail": "shared/looks.ts: catTail uses low ground cubic p0 {0.375,0.78}, p1 {0.21,0.88}, p2 {0.055,0.92}, p3 {0.095,0.78}; same 16 strokes, taper widths 0.034 to 0.007, same length and join; arcs along the ground and curls up at the tip."
+  },
+  "liveRow": {
+    "id": "painting-1798132619571",
+    "at": "2026-12-24T17:16:59.571Z",
+    "title": "a cat from low down",
+    "subject": "a cat",
+    "subjectKey": "cat",
+    "day": 18,
+    "shapes": 48,
+    "heroShapeRange": "15..47",
+    "rawBlindGuess": "orange cat outdoors",
+    "named": true,
+    "composition": {
+      "light": "top-right",
+      "horizon": "middle",
+      "sky": "clouds",
+      "ground": "hatched",
+      "colors": ["sea", "iron", "wood"],
+      "sign": false
+    },
+    "madeWithCode": "run 51632397157 on head bb3fe2b24, which contains final code commit 4d2c51f88",
+    "rawCriticNote": {
+      "works": "the sharp triangular ears stand up well",
+      "weak": "the head and body are two separate floating ovals",
+      "next": "overlap the head slightly onto the body circle so they connect",
+      "verdict": "good",
+      "reads": "yes",
+      "fixes": [
+        "the head floats disconnected from the body shape"
+      ]
+    },
+    "noteStillNamesThreeDefects": {
+      "whiskersFloating": false,
+      "legsStraightOrTubesStuckOnBottom": false,
+      "tailAboveHorizon": false
+    },
+    "whiskers": {
+      "count": 4,
+      "fanDegrees": 9.255727744552223,
+      "headBounds": {
+        "left": 0.1357835920109412,
+        "right": 0.38426644598016474,
+        "top": 0.30725957446808516,
+        "bottom": 0.5933872340425531
+      },
+      "innerEnds": [
+        {"shape": 28, "x": 0.3032, "y": 0.4636, "insideHeadBounds": true, "bodyFillR2": 0.130, "rot": -9.26},
+        {"shape": 29, "x": 0.3032, "y": 0.5096, "insideHeadBounds": true, "bodyFillR2": 0.292, "rot": 9.26},
+        {"shape": 30, "x": 0.2168, "y": 0.4636, "insideHeadBounds": true, "bodyFillR2": 0.130, "rot": 9.26},
+        {"shape": 31, "x": 0.2168, "y": 0.5096, "insideHeadBounds": true, "bodyFillR2": 0.292, "rot": -9.26}
+      ],
+      "allInnerEndsInsideHeadBounds": true,
+      "bothCheeksTwoEach": true
+    },
+    "legs": {
+      "count": 4,
+      "bodyBounds": {
+        "left": 0.27623042251528496,
+        "right": 0.6867673116818281,
+        "top": 0.48521702127659583,
+        "bottom": 0.8062382978723404
+      },
+      "bodyCenter": {"x": 0.4815, "y": 0.6457},
+      "topY": 0.6946,
+      "bottomY": 0.9500,
+      "items": [
+        {"shape": 15, "x": 0.6490, "topY": 0.6946, "insideBodyBounds": true, "bodyFillR2": 0.7581, "curve": 1.35},
+        {"shape": 16, "x": 0.5517, "topY": 0.6946, "insideBodyBounds": true, "bodyFillR2": 0.2097, "curve": 1.35},
+        {"shape": 17, "x": 0.4113, "topY": 0.6946, "insideBodyBounds": true, "bodyFillR2": 0.2097, "curve": -1.35},
+        {"shape": 18, "x": 0.3248, "topY": 0.6946, "insideBodyBounds": true, "bodyFillR2": 0.6750, "curve": -1.35}
+      ],
+      "allTopsInsideBodyBounds": true,
+      "allTopsInsideBodyFillR2LessThan0_9": true,
+      "topHiddenByBodyFill": "leg dark edges are drawn in the fill layer before the body fill, so the body fill covers the leg top; visible live page shows legs emerging cleanly from under the belly"
+    },
+    "tail": {
+      "strokeCount": 16,
+      "firstStrokeIndex": 32,
+      "lastStrokeIndex": 47,
+      "firstStrokeCenter": {"x": 0.6332, "y": 0.7281},
+      "lastStrokeCenter": {"x": 0.9219, "y": 0.7324},
+      "highestStrokeTopY": 0.6974,
+      "highestStrokeIndex": 32,
+      "horizon": "middle",
+      "horizonY": 0.5,
+      "clearanceBelowHorizon": 0.1974,
+      "wholeTailBelowHorizon": true,
+      "minR2ClearOfBodyAfterFirstTwoStrokes": 1.7539,
+      "tapersFromWidth": 0.0367,
+      "tapersToWidth": 0.0100,
+      "shape": "16 tapered dark strokes arc along the ground from the rump and curl up at the tip; not a stump; same taper and length as piece 44"
+    }
+  },
+  "testChecks": {
+    "699": "updated: the cat tail still has 16 tapered curved strokes and same length/tip, now checks low base and tip and a low-point curl below the horizon instead of forcing the old high curl; passing",
+    "700": "unchanged, passing",
+    "701": "unchanged, passing",
+    "702": "unchanged, passing",
+    "703": "unchanged, passing",
+    "704": "unchanged, passing",
+    "705": "unchanged, passing",
+    "706": "new: cat whiskers are attached inside the head fill on both cheeks at every face direction; checks 4 dark lines, each inner end inside head bounds and inside 0.8 of face fill, outer end outside head, 2 whiskers each cheek with a natural fan; passing",
+    "707": "new: cat legs tuck under the body: each leg top overlaps the body bounds and body fill at every face direction; checks 4 curved outlined legs, top inside body bounds and inside 0.9 of body fill, bottom reaches ground; passing",
+    "708": "new: the whole cat tail stays below the horizon line and clear of the body at every face direction; checks 16 dark strokes, each stroke top edge below low/middle/high horizon, tail after first two strokes outside body ellipse, both tail sides covered; passing"
+  },
+  "gates": {
+    "tsc": "TSC:0",
+    "tests": "707 of 707 checks passed, EXIT:0",
+    "build": "BUILD_EXIT:0, built in 930ms"
+  },
+  "shots": {
+    "before390x844": "docs/shots/p45/before-cat-1798127860899-390x844.png",
+    "after390x844": "docs/shots/p45/after-cat-1798132619571-390x844.png",
+    "beforeNote": "piece 44 after shot, live row painting-1798127860899 a cat from low, 390 x 844",
+    "afterNote": "piece 45 live row painting-1798132619571 a cat from low down at 390 x 844; viewed live: whiskers attached to cheeks, legs tucked and curved under body with outlines hidden by body fill, whole tail below horizon curling at the tip"
+  },
+  "notTouched": [
+    "purpose",
+    "bean row scene",
+    "diary",
+    "judge prompt rules",
+    "day number",
+    "painting rules",
+    "chat conversation code",
+    "head shape",
+    "ears",
+    "eyes",
+    "nose",
+    "body shape",
+    "tail taper and length",
+    "light rule",
+    "other subjects"
+  ],
+  "unverified": [
+    "No physical phone or Safari test was run; before and after shots are Chromium at 390 x 844 from the live page.",
+    "The live critic note still names an unrelated head/body separation issue; it names none of the three piece 45 defects (no floating whiskers, no straight/tube/stuck legs, no tail above the horizon).",
+    "The earlier new live rows painting-1798132112307 and painting-1798132619571 both use current geometry; the chosen row is painting-1798132619571 because its critic note names none of the three defects."
+  ]
+}

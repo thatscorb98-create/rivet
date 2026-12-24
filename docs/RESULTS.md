@@ -1,3 +1,84 @@
+# Piece 45: cat whiskers attached, legs tucked under the body, tail below the horizon, 2026-12-24
+
+Backup branch `backup-before-p45` was pushed from live `main` at `440477857181ab95319464701103aec57c37a980` before any edit. Code commits: `e80f13932`, `a235ee297`, `c35bb4014`, `4d2c51f88`. Files changed: `shared/looks.ts`, `shared/crayon.ts`, `scripts/test-t.ts`. Purpose, the bean row scene, the diary, the judge prompt rules, the day number, every other subject, the head shape, ears, eyes, nose, body shape, tail taper and length, and the light rule were not touched. In `shared/crayon.ts` only the dark edges of soft curved leg lines (cat legs) are placed in the fill layer before the body fill, so the body fill hides the tucked leg top; no other shape or subject takes that path.
+
+## 1. Defect 1, floating whiskers
+
+**Before:** whiskers were separate straight lines starting in the air beside the face.
+
+**Change:** `shared/looks.ts` now has exported `catWhiskers(face)`: four dark whiskers start from inner anchors inside the head fill on both cheeks, mirrored by face direction, and fan by `+/-9.26` degrees. `catShapes` uses it. Head, ears, eyes and nose are unchanged.
+
+**After, live:** on `painting-1798132619571` the cat faces left. Head bounds are x `0.1358..0.3843`, y `0.3073..0.5934`. Whisker inner ends: `(0.3032, 0.4636)`, `(0.3032, 0.5096)`, `(0.2168, 0.4636)`, `(0.2168, 0.5096)`. All four are inside the head bounds and inside the face fill (`r2` 0.130, 0.292, 0.130, 0.292, all below 0.8); two on each cheek, outer ends outside the head, fan +/-9.26 degrees.
+
+## 2. Defect 2, straight legs stuck on the bottom edge
+
+**Before:** each leg was a straight vertical tube whose top sat at the bottom edge of the oval body, and its outline was drawn after the body fill, so leg lines crossed the body shape.
+
+**Change:** each leg is still one soft curved wood line with the same colour and dark outline, now with top local y `0.765` inside the body fill under the belly and bottom local y `0.948`; curve strength is `+/-1.35` so the visible leg bows softly. In `shared/crayon.ts`, the dark edges of soft curved leg lines are added to the fill layer before the body fill, so the body fill hides the leg top and the outline no longer crosses the body. Four legs remain, one shape each, no separate paw circle.
+
+**After, live:** legs 15-18 on `painting-1798132619571` each have top y `0.6946`, which is inside body bounds x `0.2762..0.6868`, y `0.4852..0.8062`. Body-normalized `r2` values are 0.7581, 0.2097, 0.2097, 0.6750, all below 1 (and below the test limit 0.9); curves are `1.35, 1.35, -1.35, -1.35`; bottoms are y `0.9500`; outline present. On the live page the legs emerge cleanly from under the belly, with no leg lines crossing the body shape.
+
+## 3. Defect 3, tail above the horizon
+
+**Before:** the tail cubic swept up across the horizon line; in the piece 44 live middle-horizon row the tail tip stroke sat at y `0.2586`, above the horizon y `0.5`.
+
+**Change:** `catTail` now uses the low ground cubic `p0 {0.375, 0.78}`, `p1 {0.21, 0.88}`, `p2 {0.055, 0.92}`, `p3 {0.095, 0.78}`. It keeps the same 16 dark strokes, taper widths `0.034` to `0.007`, same length and join. The tail arcs along the ground and curls up at the tip; not a stump.
+
+**After, live:** on `painting-1798132619571` the horizon is `middle`, y `0.5`. The tail has 16 strokes, base stroke center `(0.6332, 0.7281)`, tip stroke center `(0.9219, 0.7324)`. The highest stroke top edge is `0.6974` (stroke 32), which is `0.1974` below the horizon y `0.5`; every tail stroke stays below the horizon. After the first two strokes the minimum body-normalized `r2` is `1.7539`, so the tail clears the body. Widths taper from `0.0367` to `0.0100`.
+
+## 4. Real live blind judge path and raw critic note
+
+Full proof: `docs/p45-proof.json`.
+
+New live row: id `painting-1798132619571`, at `2026-12-24T17:16:59.571Z`, title `a cat from low down`, subject `a cat`, `subjectKey: "cat"`, day 18, **48 shapes** (hero shapes 15-47), composition light top-right, horizon middle, sky clouds, ground hatched, colours sea/iron/wood, sign false. Made by run `51632397157` on head `bb3fe2b24`, which contains final code commit `4d2c51f88`.
+
+**Raw blind guess:** `orange cat outdoors`, `named: true`; it contains `cat`.
+
+**Raw new live critic note on `painting-1798132619571`:**
+
+```json
+{
+  "works": "the sharp triangular ears stand up well",
+  "weak": "the head and body are two separate floating ovals",
+  "next": "overlap the head slightly onto the body circle so they connect",
+  "verdict": "good",
+  "reads": "yes",
+  "fixes": [
+    "the head floats disconnected from the body shape"
+  ]
+}
+```
+
+The note names none of the three piece 45 defects again: no whiskers floating or loose, no legs straight/stiff/tubes/stuck on the bottom edge, no tail above the horizon. It still names an unrelated head/body separation issue.
+
+## 5. Live page at 390 x 844, before and after
+
+Before (piece 44 live page `a cat from low`, before piece 45 fixes):
+
+![before: a cat from low at 390x844](docs/shots/p45/before-cat-1798127860899-390x844.png)
+
+After (piece 45 live page `a cat from low down`, with attached whiskers, tucked curved legs and low curled tail):
+
+![after: a cat from low down at 390x844](docs/shots/p45/after-cat-1798132619571-390x844.png)
+
+Shots: `docs/shots/p45/before-cat-1798127860899-390x844.png` and `docs/shots/p45/after-cat-1798132619571-390x844.png` (live page, Chromium, 390 x 844).
+
+## 6. Checks, tests and gates
+
+- **Check 699 (updated):** the cat tail still has 16 tapered curved strokes with the same length and tip; it now checks the low base and tip and a low-point curl below the horizon instead of forcing the old high curl. Passes.
+- **Checks 700-705 (unchanged):** all pass.
+- **Check 706 (new):** every cat whisker starts inside the head fill on both cheeks, with a small natural fan, at every face direction; checks 4 dark lines, inner end inside head bounds and inside 0.8 of face fill, outer end outside head, 2 whiskers each cheek with a natural fan. Passes.
+- **Check 707 (new):** cat legs tuck under the body: every leg top overlaps the body bounds and body fill at every face direction; checks 4 curved outlined legs, top inside body bounds and inside 0.9 of body fill, bottom reaches the ground. Passes.
+- **Check 708 (new):** the whole cat tail stays below the horizon line and clear of the body at every face direction; checks 16 dark strokes, each stroke top edge below low/middle/high horizon, tail after first two strokes outside the body ellipse, both tail sides covered. Passes.
+- **Full test run:** **707 of 707 checks passed**, `EXIT:0`.
+- **Gates:** `npx tsc --noEmit` `TSC:0`; `npm test` `707 of 707 checks passed, EXIT:0`; `npm run build` `BUILD_EXIT:0` (built in 930ms).
+
+## 7. Unverified and limits
+
+- No physical phone or Safari test was run; before and after shots are Chromium at 390 x 844 from the live page.
+- The live critic note still names an unrelated head/body separation issue; it names none of the three piece 45 defects.
+- The live page at 390 x 844 was viewed and showed attached whiskers, tucked curved legs whose outlines are hidden by the body fill, and the whole tail below the horizon curling at the tip.
+
 # Piece 44: cat tail join, clear corner light, and soft body, 2026-12-24
 
 Backup branch `backup-before-p44` was pushed from live `main` at `e81832327` before any edit. The code landed in `0e006107a`. Purpose, the bean row scene, the diary, the judge prompt rules, the day number, the painting rules, the chat conversation code, legs, ears, head, eyes, whiskers, the tail taper and every other subject were not touched.
