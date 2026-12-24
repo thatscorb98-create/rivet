@@ -111,6 +111,7 @@ function stackedTitle(raw: unknown): boolean {
   const hits = line.match(VIEW_HIT_RE) ?? []
   if (hits.length > 1) return true
   if (/\bfrom low$/i.test(line)) return true
+  if (/\s+\d+$/.test(line)) return true
   if (VIEW_END_RE.test(line)) return true
   const words = line.toLowerCase().split(/\s+/).filter(Boolean)
   for (let i = 0; i + 1 < words.length; i += 2) {
@@ -597,7 +598,8 @@ export function repairDuplicatePaintTitles(state: CreatureState): { changed: num
     .filter(({ row }) => row && row.kind === 'painting' && safeStr(row.title).trim())
     .sort((a, b) => safeStr(a.row.at).localeCompare(safeStr(b.row.at)) || a.index - b.index)
   const seen = new Set<string>()
-  const tails = ['from the left', 'from the right', 'from above', 'from low down', 'close up', 'in a wide view', 'in a small view']
+  const viewTails = ['from the left', 'from the right', 'from above', 'from low down', 'close up', 'in a wide view', 'in a small view']
+  const tails = [...viewTails, 'with a small detail', ...viewTails.map((v) => `with a small detail ${v}`), 'again']
   const renamed: { id?: string; from: string; to: string }[] = []
   for (const { row } of rows) {
     const from = safeStr(row.title).trim()
