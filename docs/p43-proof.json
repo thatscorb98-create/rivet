@@ -1,0 +1,114 @@
+{
+  "piece": 43,
+  "backupBranch": {
+    "name": "backup-before-p43",
+    "fromCommit": "a2ca8e3df"
+  },
+  "codeCommit": "50c155c88",
+  "legs": {
+    "before": {
+      "id": "painting-1798124331056",
+      "at": "2026-12-24T14:58:51.056Z",
+      "title": "a cat from the left",
+      "shapes": 50,
+      "guess": "brown cat drawing",
+      "named": true,
+      "note": {
+        "works": "The tall pointed ears clearly establish the animal's head.",
+        "weak": "The legs look like jointed segments or pipe rather than soft paws.",
+        "next": "Draw the legs as single softer curved shapes instead of segmented tubes.",
+        "verdict": "good",
+        "reads": "yes",
+        "fixes": [
+          "The legs are drawn as stiff segmented tubes instead of natural limbs."
+        ]
+      },
+      "legs": "4 legs, each 2 wood line bars (upper and lower) plus a separate wood paw circle; 12 leg shapes total"
+    },
+    "after": {
+      "id": "painting-1798126228743",
+      "at": "2026-12-24T15:30:28.743Z",
+      "day": 18,
+      "title": "a cat from above",
+      "subject": "a cat",
+      "subjectKey": "cat",
+      "look": "cat",
+      "words": "paint the cat",
+      "shapes": 42,
+      "guess": "brown cat drawing",
+      "named": true,
+      "note": {
+        "works": "the tall pointed ears and dark eyes make the head read clearly",
+        "weak": "the body shape is too flat like a potato instead of soft",
+        "next": "connect the tail to the back end of the body shape",
+        "verdict": "good",
+        "reads": "yes",
+        "fixes": [
+          "the tail starts from the middle of the back instead of the rear end"
+        ]
+      },
+      "legs": [
+        { "x": 0.652, "y": 0.845, "w": 0.08041087284100387, "h": 0.20936170212765962, "curve": 0.9 },
+        { "x": 0.551, "y": 0.845, "w": 0.08041087284100387, "h": 0.20936170212765962, "curve": 0.9 },
+        { "x": 0.406, "y": 0.845, "w": 0.08041087284100387, "h": 0.20936170212765962, "curve": -0.9 },
+        { "x": 0.317, "y": 0.845, "w": 0.08041087284100387, "h": 0.20936170212765962, "curve": -0.9 }
+      ],
+      "legSummary": "4 wood line shapes, one per leg, each with curve ±0.9; no knee joint and no separate paw circle; each shape is filled wood and draws one dark wobbly outline, widening at the bottom into a paw"
+    }
+  },
+  "cornerLight": {
+    "before": {
+      "id": "painting-1798124331056",
+      "compositionLight": "top-left",
+      "tailTip": { "x": 0.0614, "y": 0.2172 },
+      "sun": { "x": 0.14, "y": 0.1188, "w": 0.13, "h": 0.15 },
+      "problem": "tail tip ends right under the top-left corner light and reads as a ball on the tail"
+    },
+    "after": {
+      "id": "painting-1798126228743",
+      "compositionLight": "top-left",
+      "tailTip": { "x": 0.913730671219295, "y": 0.2586453374335106, "w": 0.01, "h": 0.06004278791905763 },
+      "sun": { "x": 0.14, "y": 0.1188, "w": 0.13, "h": 0.15 },
+      "horizontalGap": 0.669,
+      "note": "the new cat faces left, so its tail points right; the corner light stays in the top-left corner, away from the tail. In compose(), for the cat only, the light is moved to the opposite horizontal corner from the tail tip, keeping its top or bottom position and keeping the light in the picture."
+    },
+    "test": "check 703 loops all 4 corner lights and 8 counts, covers both cat tail sides, checks the light is present in a corner, sits on the opposite side from the tail tip, and does not overlap any of the 16 tail strokes"
+  },
+  "blindJudge": {
+    "before": {
+      "id": "painting-1798124331056",
+      "guess": "brown cat drawing",
+      "named": true
+    },
+    "after": {
+      "id": "painting-1798126228743",
+      "guess": "brown cat drawing",
+      "named": true,
+      "containsCat": true
+    }
+  },
+  "checks": {
+    "699": "cat tail tapered curved stroke, thin tip, no knob; still passing",
+    "700": "updated for four soft curved single-shape legs and pointed ears; still passing",
+    "701": "no doubled article and one-off live row repair; still passing",
+    "702": "new: each cat leg is one soft curved shape with no knee joint and no separate paw circle",
+    "703": "new: cat corner light stays clear of the tail tip and sits on the side away from the tail"
+  },
+  "gates": {
+    "tsc": "TSC:0",
+    "tests": "702 of 702 checks passed, EXIT:0",
+    "build": "exit 0, built in 632ms"
+  },
+  "shots": {
+    "before390x844": "docs/shots/p43/before-cat-1798124331056-390x844.png",
+    "after390x844": "docs/shots/p43/after-cat-1798126228743-390x844.png",
+    "afterRaw": "docs/shots/p43/cat-live-480.png"
+  },
+  "notTouched": [
+    "purpose",
+    "bean row scene",
+    "judge prompt rules",
+    "chat conversation code",
+    "painting rules"
+  ]
+}

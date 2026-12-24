@@ -1,4 +1,72 @@
 # What the loop really did, measured
+# Piece 43: soft curved cat legs, and the corner light kept clear of the tail tip, 2026-12-24
+
+Backup branch `backup-before-p43` was pushed from live `main` at `a2ca8e3df` before any edit. The code landed in `50c155c88`. Purpose, the bean row scene, the judge prompt rules, the chat conversation code and the painting rules were not touched.
+
+## 1. Defect 1, the cat legs
+
+**Before:** live row `painting-1798124331056` (`a cat from the left`, 50 shapes) drew each leg as an upper wood line, a second wood line bending the other way, and a separate flat wood paw circle. The live note said:
+
+```json
+{
+  "works": "The tall pointed ears clearly establish the animal's head.",
+  "weak": "The legs look like jointed segments or pipe rather than soft paws.",
+  "next": "Draw the legs as single softer curved shapes instead of segmented tubes."
+}
+```
+
+**Change:** in `shared/looks.ts`, `catLeg` now returns **one** shape per leg: a wood `line` with a `curve` value of `±0.9`. `catLegs` gives four shapes total, one per leg. In `shared/crayon.ts`, a line with `curve` is drawn as one closed soft leg polygon: the centre bows gently, the top is narrow under the body, and the bottom widens into a rounded paw. It gets one flat wood fill and one dark wobbly outline because it is one shape. There is no knee joint and no separate paw circle. The pointed ears, round head, eyes, nose, whiskers, tapered tail, body and all other subjects are unchanged. `PLAN_NOTES.cat` now says `four soft curved legs`. The internal cat reader now counts a curved line shape as a leg, so it still reads the cat as `4 legs and two pointed ears over a low body`.
+
+**After, live:** the live tick painted `painting-1798126228743` at `2026-12-24T15:30:28.743Z`: title `a cat from above`, subject `a cat`, `subjectKey: "cat"`, look `cat`, source words `paint the cat`, day 18, **42 shapes**. The live drawing has **4 wood leg shapes**, one per leg, with `curve` `+0.9` / `+0.9` / `-0.9` / `-0.9`; no small wood paw circles and no leg circle at all. The live note no longer names the legs; it now says `works: "the tall pointed ears and dark eyes make the head read clearly"`, `weak: "the body shape is too flat like a potato instead of soft"`, `next: "connect the tail to the back end of the body shape"`.
+
+- **Check 700 (updated):** the cat has four single-shape curved legs, and the head still has two tall pointed ears with dark inner ears; the full cat still fills the frame. Check 700 still passes.
+- **Check 702 (new):** each leg is one wood `line` with a non-zero `curve`, one shape per leg, no separate paw circle, and only the body and head round wood shapes remain. This pins `each leg is a single curved shape with no separate paw circle`.
+- **Check 699** (tapered tail) and **Check 701** (no doubled article and live row repair) were not changed and still pass.
+
+## 2. Defect 2, the corner light touching the tail
+
+**Before:** in live row `painting-1798124331056`, the cat faced right, its tail tip was at about `(0.061, 0.217)`, and the corner light was a wood circle at `(0.14, 0.1188)` with size `0.13 x 0.15` in the top-left corner. The tip ended right under the light and the light read as a ball on the tail.
+
+**Change:** in `shared/subjects.ts`, the cat scene now finds which side the tail tip is on. If the tail is on the left, the corner light is placed on the right; if the tail is on the right, the corner light is placed on the left. The top/bottom position is kept, the light stays a corner light in the picture, and the painting rules in `shared/looks.ts` are unchanged. Only `key === 'cat'` is affected.
+
+**After, live:** the new cat faces left and its tail tip is at `(0.914, 0.259)`, on the right. The corner light stays at `(0.14, 0.1188)` in the top-left corner, opposite the tail. The horizontal gap between the light and the tail tip is `0.669`, far clear of the tip. The live note does not name the light or the tail touching it.
+
+- **Check 703 (new):** loops all four corner lights and eight counts, covers both cat tail sides, and checks that the corner light is present in a corner, sits on the opposite side from the tail tip, and does not overlap any of the 16 tail strokes, with 0.02 padding on the box test.
+
+## 3. Real live blind judge path, before and after
+
+Full machine-readable proof: `docs/p43-proof.json`.
+
+**Blind guess before (piece 42 row `painting-1798124331056`):** `brown cat drawing`, `named: true`.
+
+**Blind guess after (piece 43 row `painting-1798126228743`):** `brown cat drawing`, `named: true`. The live stored blind answer on the new cat is `brown cat drawing`; it contains `cat`, so the live blind path passes.
+
+## 4. Live page at 390 x 844, before and after
+
+Before (piece 42 live page, segmented pipe legs and light near tail):
+
+![before: a cat from the left at 390x844](docs/shots/p43/before-cat-1798124331056-390x844.png)
+
+After (piece 43 live page, soft curved legs and corner light clear of the tail):
+
+![after: a cat from above at 390x844](docs/shots/p43/after-cat-1798126228743-390x844.png)
+
+Shots: `docs/shots/p43/before-cat-1798124331056-390x844.png`, `docs/shots/p43/after-cat-1798126228743-390x844.png` (live page, Chromium, 390 x 844, DPR 1). The after shot shows the live `a cat from above` painting on the page: four soft curved legs with paw ends and no pipe joints, tapered tail, pointed ears, and the corner light in the corner opposite the tail. Note: the raw PNG asset for the new row was not in the repo at proof time, so `docs/shots/p43/cat-live-480.png` was rendered from that live drawing row with the app's own `toPng`; the live page shot is the real 390 x 844 page.
+
+## 5. Check and test counts
+
+- `npx tsc --noEmit`: **0 errors** (`TSC:0`).
+- `npm test`: **702 of 702 checks passed**, `EXIT:0` (`out/p43-test.log`). New checks 702 and 703 are included.
+- `npm run build`: **exit 0**, `built in 632ms` (`out/p43-build.log`).
+
+## 6. Files and unverified notes
+
+Changed code: `shared/looks.ts`, `shared/crayon.ts`, `shared/types.ts`, `shared/reads.ts`, `shared/subjects.ts`, `scripts/test-t.ts`. Docs and proof: `docs/RESULTS.md`, `docs/p43-proof.json`, `docs/shots/p43/*`.
+
+- The new live raw PNG file was not present in the repo when checked; the live page still showed the new drawing from live state, and the raw PNG in docs was rendered from the live drawing row with `toPng`.
+- Physical phone/Safari was not checked; both live shots used Chromium at 390 x 844.
+- The live critic now calls the body too flat like a potato; the body was kept as it was, as required. The corner light sits in the corner opposite the tail; on this face direction that corner is above the ear, and the live critic did not object to it.
+- One intermediate live repaint (`painting-1798125716790`, `a cat from the right`, 49 shapes) was made by an old-code run that started before the piece 43 push; it still had the old legs and composition. It is superseded by `painting-1798126228743`, the new-code cat row quoted above.
 # Piece 42: the cat tail tapers to a point, and his own lines have no doubled article, 2026-12-24
 
 Backup branch `backup-before-p42` was pushed from live `main` at `890586726` before any edit. The code landed in `6caf39956`. Purpose code, the bean row scene, the judge prompt rules and the chat conversation code were not touched.
