@@ -52,6 +52,7 @@ jobs:
       - name: observe, decide, act
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GOOGLE_GEMINI_API_KEY: ${{ secrets.GOOGLE_GEMINI_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # seven minutes of blocks, inside the twelve-minute job, so the save
           # and the hand-over always fit
