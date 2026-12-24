@@ -37,8 +37,8 @@ import { journalHasPlanWord, plainJournalBlock, plainJournalText } from '../shar
 import { tidyWonders } from '../shared/wonders'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
-import { critique, toPng, type Critique } from './mind/art'
-import { flushPaintQueue, repairPaintRecords, retryWaitingPaintTries, settlePendingPainting, type SettleResult } from './mind/easel'
+import { blindGuess, critique, toPng, type Critique } from './mind/art'
+import { flushPaintQueue, repairMissingBlindGuesses, repairPaintRecords, retryWaitingPaintTries, settlePendingPainting, type SettleResult } from './mind/easel'
 import { repairAnswerReadClaims, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { storyFault, storyLineOf } from '../shared/story'
@@ -67,6 +67,7 @@ import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
 import { syncBag } from '../shared/bag'
+import { repairPaintStops } from '../shared/painting'
 import { purposeSources, repairPurposeSource } from '../shared/purpose'
 import { normalizeActLog } from './mind/trace'
 import { ensureDayDream, ensureOwnAspirations, refreshInnerLife, repairVerbatimAspirations } from './mind/inner-life'
@@ -398,6 +399,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       `paint repair: moved ${paintRepair.pendingMoved ? 1 : 0} pending drawing(s) and ${paintRepair.triesMoved} paintTries drawing(s) into the paint queue`,
     )
   }
+  // Readable record of any subject already three blind misses deep today.
+  const newStops = repairPaintStops(state, now)
+  if (newStops.length) {
+    write(state)
+    for (const stop of newStops) console.log(`paint stop: ${stop.subject} out for ${stop.date} after ${stop.misses} blind misses (last guess "${stop.lastGuess}")`)
+  }
   // A later tick retries the newest waiting paint try whose last judge attempt
   // is at least 10 minutes old. A failure keeps the picture safe and its retry
   // fields; a pass adds its page to made exactly as a fresh pass does.
@@ -421,6 +428,13 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (flushedPaint.landed.length) {
     write(state)
     console.log(`paint queue: landed ${flushedPaint.landed.length} drawings in made; queue is empty`)
+  }
+  // Every painting row needs its stored blind guess; old queued drawings never
+  // had one. Fill the newest missing rows with the real blind guess now.
+  const blindRepair = await repairMissingBlindGuesses({ state, now, blind: blindGuess, max: 4, log: (line) => console.log(`  ${line}`) })
+  if (blindRepair.filled > 0) {
+    write(state)
+    console.log(`blind repair: stored guesses on ${blindRepair.filled} painting row(s); ${blindRepair.remaining} still missing`)
   }
   // A made page entry is a real link. Write any missing page file from its
   // stored words, and remove a link that cannot be saved. Also reopen an ask

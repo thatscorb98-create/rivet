@@ -55,6 +55,20 @@ export type Made = {
   }
 }
 
+/** A subject stopped for the rest of the day after three failed blind names. */
+export type PaintStop = {
+  at: string
+  day?: number
+  date: string
+  subject: string
+  subjectKey: string
+  misses: number
+  lastGuess: string
+  lastTitle?: string
+  reason: string
+  instead?: string
+}
+
 /** One judge look at one try at the easel: pass or fail, with the honest note. */
 export type PaintTry = {
   at: string

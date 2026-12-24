@@ -1358,6 +1358,58 @@ export function flushPaintQueue(args: {
   return { landed, pending: (state.paintPendingJudge ?? []).length }
 }
 
+/** Fill the blind guess and named fields on old painting rows that never had one. */
+export async function repairMissingBlindGuesses(args: {
+  state: CreatureState
+  now?: Date
+  madeDir?: string
+  blind?: BlindFn
+  max?: number
+  log?: (line: string) => void
+}): Promise<{ filled: number; remaining: number; ids: string[] }> {
+  const { state, log } = args
+  const thenow = args.now ?? new Date()
+  const fakeModel = Boolean(process.env.NVIDIA_API_URL && /127\.0\.0\.1|localhost/.test(process.env.NVIDIA_API_URL))
+  const blind = args.blind ?? (fakeModel ? null : blindGuess)
+  const made = ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
+  const missing = (): Made[] =>
+    made.filter(
+      (m) =>
+        m &&
+        m.kind === 'painting' &&
+        isRealDrawing(m.drawing) &&
+        (m.drawing.guess === undefined || m.drawing.guess === null || m.drawing.named === undefined || m.drawing.named === null),
+    )
+  const before = missing()
+  if (!blind || !before.length) return { filled: 0, remaining: before.length, ids: [] }
+  const ids: string[] = []
+  const limit = Math.max(1, Math.floor(args.max ?? 4))
+  // newest first: the newest rows are the ones the proof and the page read first
+  for (const row of [...before].reverse().slice(0, limit)) {
+    try {
+      const png = toPng(row.drawing!)
+      const looked = await blind(png)
+      const guess = String(looked?.guess ?? '').trim().slice(0, 60)
+      if (!guess) continue
+      const named = guessMatchesTitle(guess, row.title)
+      const list = ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
+      const at = list.findIndex((m) => m?.id === row.id)
+      if (at < 0) continue
+      list[at] = { ...list[at]!, drawing: { ...list[at]!.drawing!, guess, named } }
+      ;(state as unknown as { made?: Made[] }).made = list
+      state.paintTries = (state.paintTries ?? []).map((t) =>
+        t && t.id === row.id && t.drawing ? { ...t, drawing: { ...t.drawing, guess, named } } : t,
+      )
+      ids.push(row.id)
+      log?.(`blind repair: ${row.title || row.id} guess "${guess}" named ${named}`)
+    } catch (err) {
+      log?.(`blind repair: ${row.title || row.id} skipped (${err instanceof Error ? err.message : 'no answer'})`)
+    }
+  }
+  void thenow
+  return { filled: ids.length, remaining: missing().length, ids }
+}
+
 export type PendingJudgeResult = {
   attempted: number
   judged: number

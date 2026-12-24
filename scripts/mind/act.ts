@@ -29,6 +29,9 @@ import {
   chooseSubject,
   dropWrongPaintTimeWord,
   paintBlockedToday,
+  paintBlindMissesToday,
+  paintStoppedByBlind,
+  recordPaintStop,
   paintPendingBlocks,
   paintPendingExpired,
   paintSubjectKey,
@@ -341,6 +344,9 @@ function remember(state: CreatureState, text: string, now: Date): void {
 const madeOf = (state: CreatureState): Made[] => ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
 
 function put(state: CreatureState, item: Made): void {
+  // A painting must carry its real drawing record. Never save an empty one.
+  const shapeList = (item as unknown as { drawing?: { shapes?: unknown } }).drawing?.shapes
+  if (item.kind === 'painting' && (!Array.isArray(shapeList) || shapeList.length === 0)) return
   const list = [...madeOf(state), item]
   // the 40-item cut drops the oldest ordinary piece. A picture of himself is
   // never dropped, so the kept self portrait and every self picture stay.
@@ -1768,21 +1774,46 @@ export function perform(args: ActArgs): ActionResult {
       subject = checkedAlt
       look = alt.look
     }
-    // A subject that missed its blind name three times running stops repeating:
-    // paint another subject instead of trying the same thing again.
-    if (retryNo === 0 && !personAsked && blindMissStreak(earlier, subject) >= 3) {
+    // A subject that missed its blind name three times today is out for the
+    // rest of the day: paint another subject instead of trying it again. This
+    // also holds when Corbin asked for it; the stop and the substitute are
+    // written into state.paintStops so the stop can be read back.
+    const missStreak = blindMissStreak(earlier, subject)
+    const blindStopped = retryNo === 0 && Boolean(subject) && (missStreak >= 3 || paintStoppedByBlind(state, subject, now))
+    if (blindStopped) {
+      const stoppedSubject = subject
+      const stoppedRows = [...earlier]
+        .reverse()
+        .filter((m) => paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')) === paintSubjectKey(stoppedSubject))
+      const lastMiss = stoppedRows.find((m) => m.drawing?.named === false)
+      const misses = Math.max(missStreak, paintBlindMissesToday(state, stoppedSubject, now))
+      recordPaintStop(state, stoppedSubject, now, {
+        misses,
+        lastGuess: String(lastMiss?.drawing?.guess ?? ''),
+        ...(lastMiss?.title ? { lastTitle: lastMiss.title } : {}),
+      })
       const alt = chooseSubject(state, soul, now)
       const altKey = paintSubjectKey(alt.subject)
-      const sameBlocked = !alt.subject || !altKey || altKey === paintSubjectKey(subject)
-      const altBlocked = sameBlocked || paintBlockedToday(state, alt.subject, alt.look, now) || (alt.look === 'generic' && isMapSceneSubject(alt.subject))
+      const sameBlocked = !alt.subject || !altKey || altKey === paintSubjectKey(stoppedSubject)
+      const altBlocked =
+        sameBlocked ||
+        paintBlockedToday(state, alt.subject, alt.look, now) ||
+        paintStoppedByBlind(state, alt.subject, now) ||
+        (alt.look === 'generic' && isMapSceneSubject(alt.subject))
       const checkedAlt = paintSubjectAccepted(alt.subject, 5)
       if (!altBlocked && checkedAlt) {
+        recordPaintStop(state, stoppedSubject, now, {
+          misses,
+          lastGuess: String(lastMiss?.drawing?.guess ?? ''),
+          ...(lastMiss?.title ? { lastTitle: lastMiss.title } : {}),
+          instead: checkedAlt,
+        })
         source = { ...alt, subject: checkedAlt }
         subject = checkedAlt
         look = alt.look
         titleAsk = ''
       } else {
-        return no(`The blind guess missed ${subject} three times in a row, and no other fresh subject is ready today. Choose another subject.`)
+        return no(`The blind guess missed ${stoppedSubject} three times in a row, so it is out for today, and no other fresh subject is ready today. Choose another subject.`)
       }
     }
     // A paint that repeats a subject from his last eight paintings moves to the
@@ -1851,6 +1882,21 @@ export function perform(args: ActArgs): ActionResult {
     if (!paintingTitleGood(title)) title = subjectPlain.slice(0, 40)
     if (!paintNameAccepted(title, 6)) title = subjectPlain.slice(0, 40)
     if (!paintingTitleGood(title)) title = paintSubjectAccepted(subject, 5)
+    // A tail such as a time word can be dropped after the unique pick; never
+    // let that leave two recent pictures with the same title.
+    const usedTitles = new Set(lastTitles.map((t) => String(t ?? '').trim().toLowerCase()).filter(Boolean))
+    if (usedTitles.has(title.trim().toLowerCase())) {
+      const viewTail = ['from the left', 'from the right', 'from above', 'from low down', 'close up', 'in a wide view']
+      const tails = [...viewTail, 'with a small detail', ...viewTail.map((v) => `with a small detail ${v}`)]
+      for (const tail of tails) {
+        const candidate = plainPaintingName(`${title} ${tail}`).slice(0, 40)
+        if (paintingTitleGood(candidate) && !usedTitles.has(candidate.trim().toLowerCase())) {
+          title = candidate
+          break
+        }
+      }
+      if (usedTitles.has(title.trim().toLowerCase())) title = `${title} again`.slice(0, 40)
+    }
     // his own note on the last picture asks for one concrete change, and this
     // picture makes it: three colours when he said the picture carried too many,
     // the thing off the middle when he said it sat there, a bigger thing when he

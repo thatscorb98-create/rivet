@@ -679,12 +679,23 @@ export function compose(
       colors: [nightSky ? 'iron' : 'sky', nightSky ? 'wall' : 'plant', 'paper'],
     }
   }
-  const horizon = horizonOf(chosen.horizon)
+  // A bean row is a wide, low planting scene: a thin sky band across the top,
+  // no sun ball, and no corner detail over the dark soil rows.
+  const beanRow = vDef?.name === 'beanrow'
+  const horizon = beanRow ? 0.16 : horizonOf(chosen.horizon)
   const [skyC2, groundC2, thingC2] = chosen.colors
   // water fills the whole paper: no horizon frame, ground or corner detail
   const wholePage = key === 'sea'
   // a dark hour gets a pale paper moon; a day picture keeps the warm sun
-  const frame0 = wholePage ? [] : paintFrame(chosen, rand, fitted.farC, light.dark ? 'paper' : 'glow')
+  const frame0 = wholePage
+    ? []
+    : beanRow
+      ? [
+          { ...rect(0.5, horizon / 2, 1.06, horizon + 0.04, skyC2), outline: false },
+          { ...rect(0.5, (1 + horizon) / 2, 1.06, 1 - horizon + 0.04, 'wood'), outline: false },
+          { ...line(0.5, horizon, 1.08, 0.014, 'dark'), outline: false },
+        ]
+      : paintFrame(chosen, rand, fitted.farC, light.dark ? 'paper' : 'glow')
   const frame = order?.three
     ? frame0.map((s) => ({ ...s, color: s.color === 'dark' || s.y < horizon ? skyC2 : groundC2 }))
     : frame0
@@ -735,7 +746,7 @@ export function compose(
   const frameFlat = frame.map((s) => ({ ...s, color: mapColour(s.color) }))
   // a library thing and a library cloud are placed big and centred; an old
   // non-library cloud stays high, and a whole-page sea is never scaled.
-  const placedThing = vName === 'cloud' || vDef?.sky ? recoloured : (!vDef && key === 'cloud') || wholePage ? recoloured : placeSubject(recoloured, side, order)
+  const placedThing = vName === 'cloud' || vDef?.sky || beanRow ? recoloured : (!vDef && key === 'cloud') || wholePage ? recoloured : placeSubject(recoloured, side, order)
   const thingAccent: PaletteKey = palette[3] ?? (order?.three ? thingC2 : (palette[2] ?? thingC2))
   const thing = placedThing.map((s) => {
     if (s.color === 'dark') return s
@@ -744,7 +755,7 @@ export function compose(
   })
   const guard = new Set<PaletteKey>([skyC2, groundC2, thingC2])
   // the small detail belongs in the corner away from the subject, never on it
-  const detailShapes: Shape[] = wholePage
+  const detailShapes: Shape[] = wholePage || beanRow
     ? []
     : detail.make(rand, light).map((s): Shape => {
         const placed = side === 1 ? { ...s, x: 1 - s.x } : s
@@ -788,8 +799,8 @@ export function compose(
   // small on the board itself, never in a band along the bottom.
   const plan = vName
     ? {
-        subject,
-        horizon: horizonOf(chosen.horizon),
+          subject,
+        horizon,
         shapes: vocabParts(vName, { fix: vFix })
           .slice(0, 5)
           .map((part) => ({ name: part.label, where: 'joined to the rest of the thing', color: part.shape.color })),

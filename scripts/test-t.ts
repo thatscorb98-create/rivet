@@ -16,12 +16,13 @@ import { plainJournalText } from '../shared/say'
 import { blindMissStreak, blindOrder, compose, guessMatchesTitle, nextOrder } from '../shared/subjects'
 import { VOCAB_DEFS, VOCABULARY, vocabFor, vocabParts, vocabShapes, type VocabName } from '../shared/vocabulary'
 import { cleanBlindGuess } from './mind/art'
-import { settlePendingPainting } from './mind/easel'
+import { repairMissingBlindGuesses, settlePendingPainting } from './mind/easel'
 import { BAG_MAX, bagOf, bagLine, syncBag } from '../shared/bag'
 import { measure } from '../shared/reads'
 import { noBirdIdentity } from '../shared/words'
 import { repairOldPaintings } from '../shared/paint-repair'
-import { perform } from './mind/act'
+import { addMade, perform } from './mind/act'
+import { paintBlindMissesToday, paintStopToday, repairPaintStops } from '../shared/painting'
 import { defaultSoul } from '../shared/soul'
 import { spotOf, type Made } from '../shared/zoo'
 import { join } from 'node:path'
@@ -345,8 +346,12 @@ check(685, 'the drawn vocabulary has all 25 things with 3 to 6 fixed shapes, fix
   for (const key of wanted) if (!(key in VOCAB_DEFS)) return `missing vocabulary thing: ${key}`
   for (const def of Object.values(VOCAB_DEFS)) {
     const key = def.name as VocabName
-    if (def.parts.length < 3 || def.parts.length > 6) return `${key} has ${def.parts.length} parts`
+    // A bean row is a wide planting scene: soil strip, four lines, tufts, stalks and pods.
+    const minParts = key === 'beanrow' ? 9 : 3
+    const maxParts = key === 'beanrow' ? 18 : 6
+    if (def.parts.length < minParts || def.parts.length > maxParts) return `${key} has ${def.parts.length} parts`
     if (!def.name || !def.missing) return `${key} has no plain name or missing words`
+    if (vocabFor('', def.keys[0]) !== key) return `${key} first key "${def.keys[0]}" did not pick ${key}`
     for (const p of def.parts) if (!p.label || !p.shape || !(p.shape.w > 0) || !(p.shape.h > 0)) return `${key} has a bad part`
     for (const p of def.parts) {
       if (p.shape.w * p.shape.h > 0.55) return `${key} ${p.label} is over 55% of the canvas`
@@ -355,10 +360,12 @@ check(685, 'the drawn vocabulary has all 25 things with 3 to 6 fixed shapes, fix
     const b = JSON.stringify(vocabShapes(key, { fix: false }))
     if (a !== b) return `${key} shapes change between calls`
     const fix = vocabShapes(key, { fix: true })
-    if (fix.length > 6 || fix.length < 3) return `${key} fix has ${fix.length} shapes`
+    if (key === 'beanrow') {
+      if (fix.length <= def.parts.length || fix.length > 18) return `${key} fix has ${fix.length} shapes`
+    } else if (fix.length > 6 || fix.length < 3) return `${key} fix has ${fix.length} shapes`
     const fills = new Set(vocabShapes(key).map((s) => s.color).filter((c) => c !== 'dark'))
     if (fills.size < 1 || fills.size > 3) return `${key} uses ${fills.size} part colours`
-    if (vocabParts(key, { fix: true }).length > 6) return `${key} fix parts over 6`
+    if (key !== 'beanrow' && vocabParts(key, { fix: true }).length > 6) return `${key} fix parts over 6`
   }
   const picks: [string, string][] = [
     ['the sky', 'sky'], ['a pot', 'pot'], ['a bag', 'bag'], ['a bean row', 'beanrow'], ['a bench', 'bench'],
@@ -391,7 +398,9 @@ check(686, 'no single shape covers over 55% of the canvas except sky and ground 
     if (!d.hero) return `${subject} has no hero`
     const hero = d.shapes.slice(d.hero.from, d.hero.to + 1)
     if (def && key !== 'sky') {
-      if (hero.length < 3 || hero.length > 6) return `${subject} main thing has ${hero.length} shapes`
+      const minHero = key === 'beanrow' ? 9 : 3
+      const maxHero = key === 'beanrow' ? 18 : 6
+      if (hero.length < minHero || hero.length > maxHero) return `${subject} main thing has ${hero.length} shapes`
       const hw = measure(d).heroWidth
       if (hw < 0.6 && key !== 'stars' && key !== 'rain' && key !== 'cloud') return `${subject} main thing width ${hw}`
     }
@@ -587,5 +596,135 @@ check(684, 'purpose records real act words with no doubled article, repairs a dr
   )
   if (!typo.changed || !typo.purpose) return 'a doubled article quote was refused'
   if (typo.purpose.changedBy !== 'paint the house') return `the doubled article was kept: "${typo.purpose.changedBy}"`
+  return null
+})
+
+
+// Check 690: the bean row reads as a wide, low planting scene: a thin sky band,
+// one long dark soil strip, four parallel planting lines, low green tufts, and
+// tall bean stalks with pods. No sun ball, mountain triangle, plate or seaweed.
+check(690, 'the bean row draws a thin sky band over wide dark soil with four planting lines, green tufts and tall bean stalks with pods, with no sun ball, triangle or plate', () => {
+  const d = compose('a bean row', 'a bean row', { hour: 12, day: 9, count: 18 })
+  const shapes = d.shapes
+  if (!d.hero) return 'bean row has no hero range'
+  const hero = shapes.slice(d.hero.from, d.hero.to + 1)
+  const sky = shapes.find((s) => s.color === 'sky' && s.outline === false)
+  if (!sky || sky.h > 0.22) return `sky band is not thin: ${sky?.h}`
+  if (shapes.some((s) => s.color === 'glow')) return 'bean row has a yellow sun or glow ball'
+  if (shapes.some((s) => s.k === 'tri')) return 'bean row has mountain triangles'
+  if (shapes.some((s) => s.color === 'paper')) return 'bean row has a white plate shape'
+  if (shapes.some((s) => s.color === 'sea')) return 'bean row has seaweed/sea colour'
+  const soil = hero.find((s) => s.k === 'rect' && s.color === 'wood' && s.w >= 0.8 && s.h >= 0.25)
+  if (!soil) return 'bean row has no long dark soil strip'
+  const lines = hero.filter((s) => s.k === 'rect' && s.color === 'dark' && s.w >= 0.8 && s.h <= 0.05)
+  if (lines.length < 3 || lines.length > 5) return `bean row has ${lines.length} planting lines, not 3 to 5`
+  const ts = lines.map((l) => l.y)
+  if (ts.some((y, i) => i > 0 && Math.abs(y - ts[i - 1]!) < 0.03)) return 'planting lines are not parallel and evenly spaced'
+  const tufts = hero.filter((s) => s.k === 'circ' && s.color === 'plant' && s.h <= 0.12)
+  if (tufts.length < 3) return `bean row has ${tufts.length} low leafy tufts`
+  const stalks = hero.filter((s) => s.k === 'line' && s.color === 'plant' && s.h >= 0.3)
+  if (stalks.length < 2 || stalks.length > 3) return `bean row has ${stalks.length} tall bean stalks`
+  const pods = hero.filter((s) => s.k === 'circ' && s.color === 'plant' && s.h > 0.12)
+  if (pods.length < 2) return `bean row has ${pods.length} bean pods`
+  const fills = new Set(shapes.map((s) => s.color).filter((c) => c !== 'dark'))
+  if (fills.size < 2 || fills.size > 4) return `bean row uses ${fills.size} flat colours`
+  for (const sh of hero) if (sh.outline === false) return 'a main bean row shape has no crayon outline'
+  // a fixed library: same shapes every time, and a retry changes parts
+  const again = compose('a bean row', 'a bean row', { hour: 12, day: 9, count: 18 })
+  if (JSON.stringify(d.shapes) !== JSON.stringify(again.shapes)) return 'bean row shapes are not fixed'
+  const fixD = compose('a bean row', 'a bean row', { hour: 12, day: 9, count: 18 }, undefined, blindOrder('a bean row', 'trees and dirt', 'a bean row'))
+  if (JSON.stringify(fixD.shapes) === JSON.stringify(d.shapes)) return 'a blind retry did not change the bean row parts'
+  return null
+})
+
+// Check 691: three misses of one subject stop it for the whole day even when a
+// person asked, paint another subject, and keep a readable stop record in state.
+check(691, 'three blind misses stop the subject for the day even when asked, paint another subject, and store the stop record in state', () => {
+  const at = new Date('2026-12-24T12:20:00.000Z')
+  const s = blank() as any
+  s.place = 'studio'
+  s.spot = spotOf('studio')
+  s.hour = 7
+  s.day = 18
+  const misses = ['trees and dirt', 'sun and mountains', 'green sea weed'].map((guess, i) => ({
+    id: `bean-miss-${i}`,
+    at: new Date(at.getTime() - (3 - i) * 60_000).toISOString(),
+    kind: 'painting' as const,
+    title: i === 0 ? 'a bean row from above' : i === 1 ? 'a bean row close' : 'a bean row',
+    subject: 'a bean row',
+    source: { subject: 'a bean row', look: 'beanrow' },
+    drawing: { title: 'a bean row', drawingVersion: 4, guess, named: false, shapes: [{ k: 'rect', x: 0.5, y: 0.5, w: 0.2, h: 0.2, color: 'wood' }] },
+  }))
+  s.made = misses
+  if (paintBlindMissesToday(s, 'a bean row', at) !== 3) return 'three same-day misses were not counted'
+  const res = perform({
+    state: s,
+    soul: defaultSoul(),
+    action: 'paint',
+    params: { subject: 'a bean row', askText: 'paint a bean row' },
+    now: at,
+    madeDir: join(tmpdir(), 'rivet-made-p39-stop'),
+    secs: 40,
+  })
+  if (!res.success) return `an asked stopped subject refused to paint another: ${res.message}`
+  const newest = (s.made as Made[]).filter((m) => m.kind === 'painting').pop()
+  if (!newest || newest.subject === 'a bean row') return `the stop did not paint another subject: ${newest?.title}`
+  if (!newest.drawing) return 'the substitute painting has no drawing'
+  const stop = paintStopToday(s, 'a bean row', at)
+  if (!stop) return 'no paintStop record was written for the stopped bean row'
+  if (stop.misses < 3 || stop.lastGuess !== 'green sea weed') return `stop record has wrong misses/guess: ${JSON.stringify(stop)}`
+  if (!stop.instead || stop.instead !== newest.subject) return `stop record has wrong substitute: ${JSON.stringify(stop)}`
+  if (s.paintStops?.length !== 1) return 'stop record was not kept once in state'
+  // a blank record can be repaired from made rows at tick start too
+  const s2 = blank() as any
+  s2.day = 18
+  s2.made = misses
+  const fixed = repairPaintStops(s2, at)
+  if (fixed.length !== 1 || fixed[0]!.subject !== 'a bean row' || fixed[0]!.misses !== 3) return 'tick stop repair did not write the record'
+  return null
+})
+
+// Check 692: no painting is saved without its drawing; old rows without a blind
+// guess can be filled with a real blind guess, and named is stored with it.
+await checkAsync(692, 'a painting with no drawing is not saved, and a missing stored blind guess is filled on an old row', async () => {
+  const s = blank() as any
+  s.made = []
+  addMade(s, { id: 'no-drawing', at: '2026-12-24T12:00:00.000Z', kind: 'painting', title: 'the rim', subject: 'the rim' } as any)
+  if ((s.made as Made[]).length !== 0) return 'a painting with no drawing was saved in made'
+  const d = compose('the rim', 'the rim', { hour: 12, day: 9, count: 3 })
+  addMade(s, { id: 'rim-row', at: '2026-12-24T12:15:30.951Z', kind: 'painting', title: 'the rim', subject: 'the rim', drawing: { ...d, guess: undefined, named: undefined } } as any)
+  if ((s.made as Made[]).length !== 1) return 'a painting with a real drawing was not saved'
+  if ((s.made as Made[])[0]!.drawing?.guess !== undefined) return 'the fixture already had a guess'
+  const done = await repairMissingBlindGuesses({
+    state: s,
+    now: new Date('2026-12-24T12:30:00.000Z'),
+    blind: async () => ({ guess: 'a clay rim', error: null, tokens: { in: 1, out: 1 }, ms: 1 }),
+  })
+  if (done.filled !== 1) return `the blind repair filled ${done.filled} rows`
+  const row = (s.made as Made[])[0]!
+  if (row.drawing?.guess !== 'a clay rim') return `the repaired guess is ${row.drawing?.guess}`
+  if (row.drawing?.named !== true) return `the repaired named flag is ${row.drawing?.named}, not true for a rim guess`
+  return null
+})
+
+// Check 693: no identical title twice in recent rows, even when a time tail is
+// dropped from the first unique choice.
+check(693, 'two paintings of one subject never get the same title in the recent rows', () => {
+  const at = new Date('2026-12-24T12:00:00.000Z')
+  const s = blank() as any
+  s.place = 'studio'
+  s.spot = spotOf('studio')
+  s.hour = 7
+  s.day = 18
+  s.made = [{
+    id: 'older-bean', at: '2026-12-24T11:30:00.000Z', kind: 'painting', title: 'a bean row', subject: 'a bean row',
+    source: { subject: 'a bean row', look: 'beanrow' },
+    drawing: { title: 'a bean row', drawingVersion: 4, guess: 'garden beds', named: true, shapes: [{ k: 'rect', x: 0.5, y: 0.5, w: 0.2, h: 0.2, color: 'wood' }] },
+  }]
+  const first = perform({ state: s, soul: defaultSoul(), action: 'paint', params: { subject: 'a bean row' }, now: at, madeDir: join(tmpdir(), 'rivet-made-p39-title'), secs: 40 })
+  if (!first.success) return `the repeated bean row failed: ${first.message}`
+  const titles = (s.made as Made[]).filter((m) => m.kind === 'painting').map((m) => String(m.title).toLowerCase())
+  if (new Set(titles).size !== titles.length) return `duplicate titles: ${titles.join(' | ')}`
+  if (!(s.made as Made[]).slice(-1)[0]?.drawing) return 'the new painting lost its drawing record'
   return null
 })

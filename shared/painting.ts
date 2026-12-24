@@ -14,7 +14,7 @@ import {
   paintTimeFitsHour,
   type PaintLook,
 } from './subjects'
-import type { Made } from './zoo'
+import type { Made, PaintStop } from './zoo'
 
 export { isMapSceneSubject, isGenericMapSubject } from './subjects'
 
@@ -209,6 +209,105 @@ export function paintBlockedToday(
   now: Date = new Date(),
 ): boolean {
   return paintFailuresToday(state, subject, look, now) >= 2
+}
+
+/** How many same-subject pictures missed their blind name today. */
+export function paintBlindMissesToday(
+  state: CreatureState,
+  subject: string,
+  now: Date = new Date(),
+): number {
+  const day = now.toISOString().slice(0, 10)
+  const key = paintSubjectKey(subject)
+  const made = ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
+  return made.filter(
+    (m) =>
+      m &&
+      m.kind === 'painting' &&
+      paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')) === key &&
+      m.drawing?.named === false &&
+      String(m.at ?? '').slice(0, 10) === day,
+  ).length
+}
+
+/** True once a subject has missed its blind name three times today. */
+export function paintStoppedByBlind(
+  state: CreatureState,
+  subject: string,
+  now: Date = new Date(),
+): boolean {
+  return paintBlindMissesToday(state, subject, now) >= 3
+}
+
+/** The readable stop record for one subject today, if it is stopped. */
+export function paintStopToday(
+  state: CreatureState,
+  subject: string,
+  now: Date = new Date(),
+): PaintStop | null {
+  const key = paintSubjectKey(subject)
+  const date = now.toISOString().slice(0, 10)
+  return (state.paintStops ?? []).find((s) => s && s.subjectKey === key && s.date === date) ?? null
+}
+
+/** Write one readable stop record into the state, once per subject per day. */
+export function recordPaintStop(
+  state: CreatureState,
+  subject: string,
+  now: Date = new Date(),
+  opts: { misses?: number; lastGuess?: string; lastTitle?: string; instead?: string; reason?: string } = {},
+): PaintStop {
+  const date = now.toISOString().slice(0, 10)
+  const key = paintSubjectKey(subject)
+  const made = ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
+  const rows = [...made].reverse().filter(
+    (m) =>
+      m &&
+      m.kind === 'painting' &&
+      paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')) === key &&
+      m.drawing?.named === false &&
+      String(m.at ?? '').slice(0, 10) === date,
+  )
+  const last = rows[0]
+  const stop: PaintStop = {
+    at: now.toISOString(),
+    ...(typeof state.day === 'number' ? { day: state.day } : {}),
+    date,
+    subject: tidySubject(subject, 5) || subject,
+    subjectKey: key,
+    misses: Math.max(3, Math.floor(Number(opts.misses ?? rows.length)) || rows.length),
+    lastGuess: String(opts.lastGuess ?? last?.drawing?.guess ?? ''),
+    ...(opts.lastTitle ?? last?.title ? { lastTitle: String(opts.lastTitle ?? last?.title) } : {}),
+    reason: opts.reason ?? `three blind misses in a row; ${tidySubject(subject, 5) || subject} is out for the rest of the day`,
+    ...(opts.instead ? { instead: opts.instead } : {}),
+  }
+  const list = [...(state.paintStops ?? [])]
+  const idx = list.findIndex((s) => s && s.subjectKey === key && s.date === date)
+  if (idx >= 0) list[idx] = { ...list[idx], ...stop }
+  else list.push(stop)
+  state.paintStops = list.slice(-30)
+  return idx >= 0 ? list[idx]! : stop
+}
+
+/** At tick start, write stop records for subjects already three misses deep today. */
+export function repairPaintStops(state: CreatureState, now: Date = new Date()): PaintStop[] {
+  const date = now.toISOString().slice(0, 10)
+  const made = ((state as unknown as { made?: Made[] }).made ?? []) as Made[]
+  const keys = new Map<string, string>()
+  for (const m of made) {
+    if (!m || m.kind !== 'painting' || String(m.at ?? '').slice(0, 10) !== date) continue
+    if (m.drawing?.named !== false) continue
+    const subject = String(m.source?.subject ?? m.subject ?? m.title ?? '')
+    const key = paintSubjectKey(subject)
+    if (key) keys.set(key, subject)
+  }
+  const written: PaintStop[] = []
+  for (const subject of keys.values()) {
+    if (paintBlindMissesToday(state, subject, now) < 3) continue
+    if (paintStopToday(state, subject, now)) continue
+    written.push(recordPaintStop(state, subject, now))
+  }
+  return written
 }
 
 /** After the eyes do not answer, no new paint try starts during this wait. */
@@ -1637,7 +1736,8 @@ export function chooseSubject(state: CreatureState, soul: Soul, now: Date = new 
   const yardMap = (c: Raw): boolean => c.shelf === 'yard' || isYardMapSubject(c.subject, c.look)
   const genericMap = (c: Raw): boolean => isGenericMapSubject(c.subject, c.look ?? lookForSubject(c.subject))
   const blockedToday = (c: Raw): boolean =>
-    paintBlockedToday(state, c.subject, c.look ?? lookForSubject(c.subject), now)
+    paintBlockedToday(state, c.subject, c.look ?? lookForSubject(c.subject), now) ||
+    paintStoppedByBlind(state, c.subject, now)
 
   const tangible = (c: Raw): boolean => {
     const key = subjectKeyOf(c.subject)

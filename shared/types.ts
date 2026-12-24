@@ -6,7 +6,7 @@ import type { HisRequest } from './requests'
 import type { SandboxWork } from './sandbox'
 import type { KeepsakeState } from './keepsakes'
 import type { LookupRecord } from './lookup'
-import type { PaintQueueItem, PaintTry, PendingPainting } from './zoo'
+import type { PaintQueueItem, PaintStop, PaintTry, PendingPainting } from './zoo'
 
 /**
  * The five feelings, in plain words, each with its own colour.
@@ -905,6 +905,8 @@ export type CreatureState = {
   paintPendingJudge?: string[]
   /** every try the judge has seen, pass or fail, newest last */
   paintTries?: PaintTry[]
+  /** subjects stopped for the rest of the day after three missed blind names */
+  paintStops?: PaintStop[]
   /** the eyes did not answer: the picture waits and no new paint try runs before this time */
   paintWaitUntil?: string | null
   /** the visible real steps of the last few decisions, for the page and the feed */

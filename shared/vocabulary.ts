@@ -42,6 +42,8 @@ export type VocabDef = {
   name: VocabName
   /** words in a title or subject that pick this thing */
   keys: string[]
+  /** other words a real blind guess may use for this thing */
+  guessNames?: string[]
   /** 3 to 6 fixed shapes, the same every time */
   parts: VocabPart[]
   /** plain words for what was missing when a blind guess missed the name */
@@ -178,15 +180,36 @@ const DEFS: Record<VocabName, VocabDef> = {
   },
   beanrow: {
     name: 'beanrow',
-    keys: ['bean row', 'bean rows', 'row of beans', 'bean patch', 'bean bed'],
-    missing: 'a white plate holding a pile of three fat green bean pods',
-    parts: [
-      p('a white plate', circ(0.5, 0.74, 0.66, 0.18, 'paper')),
-      p('a first fat green bean pod', line(0.40, 0.58, 0.17, 0.18, 'plant', -18)),
-      p('a second fat green bean pod', line(0.50, 0.56, 0.17, 0.20, 'plant', 0)),
-      p('a third fat green bean pod', line(0.60, 0.58, 0.17, 0.18, 'plant', 18)),
+    keys: ['bean row', 'bean rows', 'row of beans', 'bean patch', 'bean bed', 'row of bean plants', 'vegetable garden row', 'garden beds', 'rows in soil'],
+    guessNames: [
+      'a row of bean plants', 'row of bean plants', 'bean plants in rows', 'vegetable garden row',
+      'vegetable garden rows', 'vegetable garden', 'garden row', 'garden rows', 'garden bed',
+      'garden beds', 'rows in soil', 'row in soil', 'rows of soil', 'rows of plants', 'row of plants',
+      'planted rows', 'planting rows', 'bean stalks', 'bean plants', 'bean pods', 'bean vines',
     ],
-    fixParts: [p('a small green bean', circ(0.34, 0.68, 0.11, 0.07, 'plant'))],
+    missing: 'a long dark soil strip with four parallel planting lines, low green tufts on the lines and three tall bean stalks with pods, under a thin sky band',
+    parts: [
+      p('a long strip of dark soil', rect(0.5, 0.71, 0.94, 0.36, 'wood')),
+      p('a first planting line', rect(0.5, 0.58, 0.88, 0.028, 'dark')),
+      p('a second planting line', rect(0.5, 0.66, 0.88, 0.028, 'dark')),
+      p('a third planting line', rect(0.5, 0.74, 0.88, 0.028, 'dark')),
+      p('a fourth planting line', rect(0.5, 0.82, 0.88, 0.028, 'dark')),
+      p('a low leaf tuft on the first line', circ(0.20, 0.57, 0.16, 0.09, 'plant')),
+      p('a low leaf tuft on the second line', circ(0.40, 0.65, 0.16, 0.09, 'plant')),
+      p('a low leaf tuft on the third line', circ(0.60, 0.73, 0.16, 0.09, 'plant')),
+      p('a low leaf tuft on the fourth line', circ(0.80, 0.81, 0.16, 0.09, 'plant')),
+      p('a first tall bean stalk', line(0.28, 0.64, 0.045, 0.42, 'plant', 0)),
+      p('a second tall bean stalk', line(0.50, 0.62, 0.045, 0.46, 'plant', 0)),
+      p('a third tall bean stalk', line(0.72, 0.64, 0.045, 0.42, 'plant', 0)),
+      p('a bean pod on the first stalk', circ(0.33, 0.54, 0.075, 0.16, 'plant')),
+      p('a bean pod on the second stalk', circ(0.55, 0.50, 0.075, 0.17, 'plant')),
+      p('a bean pod on the third stalk', circ(0.77, 0.54, 0.075, 0.16, 'plant')),
+    ],
+    fixParts: [
+      p('a small leaf on the first stalk', circ(0.24, 0.50, 0.11, 0.06, 'plant')),
+      p('a small leaf on the third stalk', circ(0.68, 0.50, 0.11, 0.06, 'plant')),
+      p('an extra hanging pod', circ(0.47, 0.58, 0.07, 0.15, 'plant')),
+    ],
   },
   seedtray: {
     name: 'seedtray',
@@ -436,6 +459,9 @@ export function vocabParts(name: VocabName, opts: { fix?: boolean } = {}): Vocab
   const base = def.parts.map((part) => p(part.label, { ...part.shape }))
   if (!opts.fix) return base
   const extra = def.fixParts.map((part) => p(part.label, { ...part.shape }))
+  // A bean row is a whole wide planting scene, so it keeps all its rows and
+  // adds its changed parts on a retry. Every other thing stays within 3 to 6.
+  if (name === 'beanrow') return [...base, ...extra]
   // a changed-parts redraw stays inside the 3 to 6 shape rule
   return base.length < 6 ? [...base, ...extra].slice(0, 6) : [...base.slice(0, 5), ...extra.slice(0, 1)]
 }
@@ -469,7 +495,7 @@ export function guessMatchesTitle(guess: unknown, title: unknown): boolean {
   const g = contentWords(String(guess ?? ''))
   const t = contentWords(String(title ?? ''))
   if (!g.length || !t.length) return false
-  return g.some((gw) =>
+  const wordHit = g.some((gw) =>
     t.some(
       (tw) =>
         gw === tw ||
@@ -477,6 +503,23 @@ export function guessMatchesTitle(guess: unknown, title: unknown): boolean {
         (Math.min(gw.length, tw.length) >= 3 && (gw.startsWith(tw) || tw.startsWith(gw) || gw.endsWith(tw) || tw.endsWith(gw))),
     ),
   )
+  if (wordHit) return true
+  // Fixed vocabulary aliases: a real blind guess often names the same thing with
+  // other plain words, such as "garden beds" for a bean row.
+  const name = vocabFor('', String(title ?? ''))
+  if (!name) return false
+  const def = DEFS[name]
+  const guessWords = wordsOf(String(guess ?? ''))
+  const phraseInGuess = (phrase: string): boolean => {
+    const pw = wordsOf(phrase).map(stem)
+    if (!pw.length || pw.length > guessWords.length) return false
+    const gw = guessWords.map(stem)
+    for (let i = 0; i + pw.length <= gw.length; i++) {
+      if (pw.every((w, j) => gw[i + j] === w)) return true
+    }
+    return false
+  }
+  return [...def.keys, ...(def.guessNames ?? [])].some(phraseInGuess)
 }
 
 /** The plain words for what a failed guess missed, from the subject's library thing. */
