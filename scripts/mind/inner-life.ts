@@ -37,7 +37,7 @@ import { carryLocalDateKey } from '../../shared/day-carry'
 import { answerVoiceFault, capAnswerSentences, cleanVoice, repairAnswerText } from '../../shared/voice'
 import { answerActKeys, answerRepeatFault, repairAnswerRepeats, repairAnswerSentenceRepeats } from '../../shared/repeat'
 import { openProjectOf } from '../../shared/projects'
-import { addPurpose, purposeCanChangeToday, purposeSources, type PurposeSource } from '../../shared/purpose'
+import { addPurpose, purposeCanChangeToday, purposeSources, repairPurpose, type PurposeSource } from '../../shared/purpose'
 import { addWonder, cleanWonderWhat, recentWonderQuestions, wonderDaySources, wonderQuestionFault } from '../../shared/wonders'
 
 /**
@@ -766,7 +766,8 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
   const active = activeAspirations(inner)
   const lastAspAt = inner.aspirations.length ? inner.aspirations[inner.aspirations.length - 1].at : ''
   const newAfterAsp = lastAspAt ? realEventsAfter(state, soul, lastAspAt) : events.length
-  const needAspiration = aspirReady && active.length < 3 && (active.length === 0 || newAfterAsp >= 20) && (!lastAspAt || now.getTime() - timeOf(lastAspAt) >= 60 * 60_000)
+  // One live purpose line: once a line is alive, revisions go through purpose.
+  const needAspiration = aspirReady && active.length === 0 && newAfterAsp >= 20 && (!lastAspAt || now.getTime() - timeOf(lastAspAt) >= 60 * 60_000)
 
   const applyEvents = (evs: InnerEvent[]): void => {
     if (!evs.length) return
@@ -974,6 +975,10 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
   }
 
   mirrorInnerLife(state, soul)
+  // Keep one live purpose line and its history even after an aspiration repair.
+  const purposeSync = repairPurpose(state, soul, now)
+  if (purposeSync.changedSoul) changed = true
+  if (purposeSync.changedState) changed = true
   return { changed, notes }
 }
 

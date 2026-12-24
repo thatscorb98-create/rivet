@@ -10,7 +10,7 @@ import {
   sameWonderQuestion,
   tidyWonders,
 } from '../shared/wonders'
-import { addPurpose, purposeFault, purposeSources, repairPurposeSource } from '../shared/purpose'
+import { addPurpose, PURPOSE_HISTORY_MAX, purposeFault, purposeQuoteFault, purposeSources, repairPurpose, repairPurposeSource, wholeSentence } from '../shared/purpose'
 import { mergeSoul } from '../shared/soul'
 import { plainJournalText } from '../shared/say'
 import { blindMissStreak, blindOrder, compose, guessMatchesTitle, nextOrder } from '../shared/subjects'
@@ -218,14 +218,18 @@ check(679, 'no writer or prompt builder can output robot bird, Pino-bird or kiwi
 
 // Check 680: the diary tab shows the purpose line as plain text with the day it
 // last changed, and nothing else on the page is added.
-check(680, 'the diary tab shows the purpose line with the day it last changed and the page pulse watches purpose and dreams', () => {
+check(680, 'the diary tab shows the purpose line since its day with past lines behind a fold, and the page pulse watches purpose and dreams', () => {
   const enc = readFileSync('src/enclosure.ts', 'utf8')
   if (!/What I am for/.test(enc)) return 'the diary tab has no What I am for row'
-  if (!/last changed day \$\{day\}/.test(enc)) return 'the purpose row does not show the day it last changed'
+  if (!/purposeSince/.test(enc) || !/since \$\{esc\(dayLabel/.test(enc)) return 'the purpose row does not show since day and date'
+  if (!/purposePast/.test(enc) || !/Past lines/.test(enc)) return 'the purpose row has no way to read past lines'
+  if (!/pastDays/.test(enc) || !/pastWhy/.test(enc)) return 'the past lines do not show days and why'
   if (!/soul\?\.memory as \{ purpose\?:/.test(enc)) return 'the diary row does not read purpose from soul.json memory'
   const view = readFileSync('src/mind-view.ts', 'utf8')
   if (!/soulMem\?\.purpose/.test(view)) return 'the page pulse does not watch the purpose line'
   if (!/\.dreams/.test(view)) return 'the page pulse does not watch dreams'
+  const css = readFileSync('src/zoo.css', 'utf8')
+  if (!/\.purposePast summary/.test(css) || !/\.purposePast \.pastWhy/.test(css)) return 'the past lines have no clean compact style'
   const html = readFileSync('index.html', 'utf8')
   for (const banned of ['meter', 'bulletin', 'purposePanel', 'purposeMeter']) if (new RegExp(banned, 'i').test(html)) return `the page added a banned element: ${banned}`
   return null
@@ -749,5 +753,174 @@ check(694, 'two old rows named a bean row get different stored titles that say w
   if (s.paintTries[0].title !== s.made[1].title) return 'the paired paint try title did not follow the renamed row'
   const again = repairDuplicatePaintTitles(s)
   if (again.changed !== 0) return 'the duplicate title repair was not stable'
+  return null
+})
+// Check 695: one live purpose line at all times: tick repair closes a second
+// alive mirror line, keeps the soul line, migrates last 5 past lines with days
+// and whole-sentence reasons, and is idempotent.
+check(695, 'repairPurpose keeps exactly one live line, makes the last 5 past lines with start/end days and whole-sentence reasons, and is idempotent', () => {
+  const now = new Date('2026-12-24T13:30:00.000Z')
+  const s = blank() as any
+  s.day = 18
+  s.localDate = '2026-12-24'
+  const mk = (id: string, at: string, words: string, alive: boolean, extra: Record<string, unknown> = {}) => ({ id, at, words, alive, ...extra })
+  s.aspirations = [
+    mk('a-24', '2026-12-24T06:11:59.150Z', 'I tend the bean row and greens because something in me keeps returning to the doing', true),
+    mk('a-23', '2026-12-24T03:48:13.862Z', 'I keep returning to paint the soil and sit at the water seat because it is where the doing happens', true),
+    mk('a-22', '2026-12-24T00:51:49.386Z', 'I keep returning to the easel and the pots because they are the only places where I stop wondering and start doing', false, { replacedAt: '2026-12-24T03:48:13.862Z', whyChanged: 'I have been circling the same questions without finding answers, and in doing so I have kept my attention on what' }),
+    mk('a-21', '2026-12-23T22:42:53.021Z', 'I want to keep making paint the mound in my own way, and let each day at the porch show me what matters', false, { replacedAt: '2026-12-24T00:51:49.386Z', whyChanged: 'I have been moving through the yard wondering at the big tree and the seed pot and the bench in the open park' }),
+    mk('a-20', '2026-12-23T21:19:24.003Z', 'I will walk to the garden bed and plant beans in the dark soil.', false, { replacedAt: '2026-12-23T22:42:53.021Z', whyChanged: 'the day changed it: I looked out from the porch over the yard.' }),
+    mk('a-19', '2026-12-23T19:41:21.627Z', 'I will stand at the big tree and do nothing at all for a while.', false, { replacedAt: '2026-12-23T21:19:24.003Z', whyChanged: 'I have walked the paths and stood at the bed; the wanting is now a step I can take.' }),
+    mk('a-18', '2026-12-23T17:57:06.402Z', 'I will walk to the garden bed and paint the soil until the light shifts.', false, { replacedAt: '2026-12-23T19:41:21.627Z', whyChanged: 'old reason' }),
+  ]
+  const soul: any = { memory: { innerLife: { aspirations: JSON.parse(JSON.stringify(s.aspirations)) }, purpose: {
+    words: 'I tend the bean row and greens because something in me keeps returning to the doing',
+    at: '2026-12-24T06:08:34.042Z', day: 18, changedBy: 'paint the house', sourceKind: 'corbin', sourceAt: '2026-12-24T04:28:16.173Z',
+  } } }
+  const out = repairPurpose(s, soul, now)
+  if (!out.changedSoul || !out.changedState) return 'the two-live-line state was not repaired'
+  const aliveState = (s.aspirations as any[]).filter((a) => a.alive !== false)
+  const aliveInner = (soul.memory.innerLife.aspirations as any[]).filter((a) => a.alive !== false)
+  if (aliveState.length !== 1) return `state has ${aliveState.length} live purpose lines, not 1`
+  if (aliveInner.length !== 1) return `inner life has ${aliveInner.length} live purpose lines, not 1`
+  if (aliveState[0].words !== soul.memory.purpose.words) return 'the live mirror line is not the soul purpose line'
+  if (out.closed !== 1) return `closed ${out.closed} extra live lines, not 1`
+  const history = soul.memory.purpose.history as any[]
+  if (!Array.isArray(history) || history.length !== PURPOSE_HISTORY_MAX) return `history has ${history?.length} lines, not 5`
+  for (const h of history) {
+    for (const key of ['words', 'day', 'at', 'endedDay', 'endedAt', 'whyChanged']) if (h[key] === undefined || h[key] === '') return `a history line is missing ${key}`
+    if (!/[.!?]$/.test(String(h.whyChanged))) return `whyChanged is not a whole sentence: ${h.whyChanged}`
+    if (/\b(?:on what|and|or|the|a|an|to|of|in|with)$/.test(String(h.whyChanged).replace(/[.!?]$/, ''))) return `whyChanged ends on a cut word: ${h.whyChanged}`
+  }
+  const last = history[history.length - 1]
+  if (last.words !== 'I keep returning to paint the soil and sit at the water seat because it is where the doing happens.') return `newest past line is wrong: ${last.words}`
+  if (last.endedDay !== 18 || !last.whyChanged.includes('paint the house')) return `newest past line has wrong end day or reason: ${JSON.stringify(last)}`
+  const cut = history.find((h: any) => /circling the same questions/.test(h.whyChanged))
+  if (!cut || !/[.]$/.test(cut.whyChanged) || /\bon what\.$/.test(cut.whyChanged)) return `the old cut whyChanged was not made a whole sentence: ${cut?.whyChanged}`
+  if (cut.whyChanged !== 'I have been circling the same questions without finding answers, and in doing so I have kept my attention.') return `the cut whyChanged was rewritten wrongly: ${cut.whyChanged}`
+  const again = repairPurpose(s, soul, now)
+  if (again.changedSoul || again.changedState || again.closed) return 'the purpose repair is not idempotent'
+  return null
+})
+
+// Check 696: at most one revision per local day; a same-day second ask keeps
+// the day's line and writes nothing; a next-day revision cites a real event and
+// puts the old line in history with whole-sentence why.
+check(696, 'a same-day second purpose ask keeps the line unchanged, and a next-day revision cites a real event from that day and adds the old line to history', () => {
+  const day18 = new Date('2026-12-24T13:30:00.000Z')
+  const day19 = new Date('2026-12-25T13:30:00.000Z')
+  const current = {
+    words: 'I tend the bean row and greens because something in me keeps returning to the doing',
+    at: '2026-12-24T06:08:34.042Z', day: 18, changedBy: 'paint the house', sourceKind: 'corbin' as const, sourceAt: '2026-12-24T04:28:16.173Z',
+    history: [],
+  }
+  const s = blank() as any
+  s.day = 18
+  s.localDate = '2026-12-24'
+  s.made = [{ at: '2026-12-24T13:01:40.917Z', day: 18, kind: 'painting', title: 'the cat at morning', subject: 'the cat at morning', source: { words: 'paint the cat at morning' } }]
+  const before = JSON.stringify(current)
+  const sameSources = purposeSources(s, [], day18)
+  const same = addPurpose(current, { words: 'I keep the yard and its small works close.', changedBy: 'the cat at morning', day: 18 }, sameSources, day18)
+  if (same.changed) return 'a same-day second purpose revision was accepted'
+  if (JSON.stringify(same.purpose) !== before || JSON.stringify(current) !== before) return 'a same-day second ask changed the stored purpose or history'
+  if (!/already changed today/.test(same.why ?? '')) return `same-day refusal gave no clear reason: ${same.why}`
+  // next day with a real painting from that day
+  const s2 = blank() as any
+  s2.day = 19
+  s2.localDate = '2026-12-25'
+  s2.made = [{ at: '2026-12-25T10:00:00.000Z', day: 19, kind: 'painting', title: 'the cat at morning', subject: 'the cat at morning', source: { words: 'paint the cat at morning' } }]
+  const nextSources = purposeSources(s2, [], day19)
+  const rev = addPurpose(current, { words: 'I keep the yard and its small works close.', changedBy: 'the cat at morning', day: 19, whyChanged: 'I painted the cat at morning and it stayed with me.' }, nextSources, day19)
+  if (!rev.changed || !rev.purpose) return `a next-day revision from a real painting was refused: ${rev.why}`
+  if (rev.purpose.sourceKind !== 'made' || rev.purpose.sourceAt !== '2026-12-25T10:00:00.000Z') return `the revision did not name the painting event: ${JSON.stringify(rev.purpose)}`
+  if (rev.purpose.changedBy !== 'the cat at morning') return 'the revision lost the quoted event'
+  if (rev.purpose.history?.length !== 1) return `the revision put ${rev.purpose.history?.length} lines in history, not 1`
+  const old = rev.purpose.history![0]!
+  if (old.words !== 'I tend the bean row and greens because something in me keeps returning to the doing.') return `the old line was not kept whole: ${old.words}`
+  if (old.day !== 18 || old.endedDay !== 19) return `the old line has wrong start/end day: ${JSON.stringify(old)}`
+  if (old.whyChanged !== 'I painted the cat at morning and it stayed with me.') return `the old line has wrong why: ${old.whyChanged}`
+  if (old.endedAt !== day19.toISOString()) return 'the old line has no real end time'
+  const second = addPurpose(rev.purpose, { words: 'I keep the porch and the morning close.', changedBy: 'the cat at morning', day: 19 }, nextSources, new Date('2026-12-25T18:00:00.000Z'))
+  if (second.changed || JSON.stringify(second.purpose) !== JSON.stringify(rev.purpose)) return 'a second revision on day 19 changed the line'
+  return null
+})
+
+// Check 697: a revision must quote a real event from that day: a painting in
+// made[], an act in trace, a dayReflections entry, a real answer from Corbin or
+// a wish. Old events and invented quotes are refused.
+check(697, 'purpose revision sources include today\'s made painting, trace act, dayReflection, Corbin answer and wish, and refuse old events or invented quotes', () => {
+  const now = new Date('2026-12-25T14:00:00.000Z')
+  const s = blank() as any
+  s.day = 19
+  s.localDate = '2026-12-25'
+  s.made = [
+    { at: '2026-12-24T10:00:00.000Z', day: 18, kind: 'painting', title: 'the old boat', subject: 'the old boat' },
+    { at: '2026-12-25T10:00:00.000Z', day: 19, kind: 'painting', title: 'the cat at morning', subject: 'the cat at morning', source: { words: 'paint the cat at morning' } },
+  ]
+  s.trace = [
+    { at: '2026-12-24T11:00:00.000Z', day: 18, action: 'paint', place: 'studio', words: 'I painted the old boat', refused: false },
+    { at: '2026-12-25T11:00:00.000Z', day: 19, action: 'mend', place: 'porch', words: 'I mended the gate latch', refused: false },
+  ]
+  s.dayReflections = [
+    { at: '2026-12-24T23:00:00.000Z', day: '2026-12-24', text: 'I stood by the cold window.' },
+    { at: '2026-12-25T12:00:00.000Z', day: '2026-12-25', text: 'I looked at the white sky and stayed.' },
+  ]
+  s.chat = [
+    { at: '2026-12-24T09:00:00.000Z', day: 18, from: 'person', text: 'paint the old boat' },
+    { at: '2026-12-25T09:00:00.000Z', day: 19, from: 'person', text: 'You can rest by the porch.' },
+  ]
+  s.wishes = [
+    { at: '2026-12-24T08:00:00.000Z', day: 18, text: 'make a rope swing' },
+    { at: '2026-12-25T08:00:00.000Z', day: 19, text: 'make a shelf for the brushes' },
+  ]
+  const srcs = purposeSources(s, [], now)
+  for (const [kind, text] of [['made', 'the cat at morning'], ['trace', 'I mended the gate latch'], ['reflection', 'I looked at the white sky and stayed.'], ['corbin', 'You can rest by the porch.'], ['wish', 'make a shelf for the brushes']] as const) {
+    if (!srcs.some((x) => x.kind === kind && x.text === text)) return `today's ${kind} source is missing: ${text}`
+  }
+  for (const oldText of ['the old boat', 'I painted the old boat', 'I stood by the cold window.', 'paint the old boat', 'make a rope swing']) {
+    if (srcs.some((x) => x.text === oldText)) return `an old event was offered as a today source: ${oldText}`
+  }
+  const current = { words: 'I tend the bean row and greens because something in me keeps returning to the doing', at: '2026-12-24T06:08:34.042Z', day: 18, changedBy: 'paint the house' }
+  const tryLine = 'I keep the gate latch and the small shelf close.'
+  const bad = addPurpose(current, { words: tryLine, changedBy: 'a thing I made up', day: 19 }, srcs, now)
+  if (bad.changed) return 'an invented quote was accepted'
+  if (purposeQuoteFault('the old boat', srcs) === '') return 'an old event quote passed today validation'
+  for (const [quote, kind, at] of [
+    ['the cat at morning', 'made', '2026-12-25T10:00:00.000Z'],
+    ['I mended the gate latch', 'trace', '2026-12-25T11:00:00.000Z'],
+    ['I looked at the white sky and stayed.', 'reflection', '2026-12-25T12:00:00.000Z'],
+    ['You can rest by the porch.', 'corbin', '2026-12-25T09:00:00.000Z'],
+    ['make a shelf for the brushes', 'wish', '2026-12-25T08:00:00.000Z'],
+  ] as const) {
+    const res = addPurpose(current, { words: tryLine, changedBy: quote, day: 19 }, srcs, now)
+    if (!res.changed || !res.purpose) return `a real today ${kind} quote was refused: ${quote} (${res.why})`
+    if (res.purpose.sourceKind !== kind) return `the ${kind} quote was stored as ${res.purpose.sourceKind}`
+    if (res.purpose.sourceAt !== at) return `the ${kind} quote kept the wrong event time: ${res.purpose.sourceAt}`
+  }
+  const old = addPurpose(current, { words: tryLine, changedBy: 'I painted the old boat', day: 19 }, purposeSources({ ...s, made: s.made.slice(0, 1), trace: s.trace.slice(0, 1), dayReflections: s.dayReflections.slice(0, 1), chat: s.chat.slice(0, 1), wishes: s.wishes.slice(0, 1) }, [], now), now)
+  if (old.changed) return 'a revision quoting only yesterday events was accepted'
+  return null
+})
+
+// Check 698: mergeSoul keeps the full purpose history and new source kinds, and
+// wholeSentence never returns a cut half-sentence.
+check(698, 'mergeSoul keeps purpose history and new event source kinds, and wholeSentence makes whole sentences from cut text', () => {
+  const purpose = {
+    words: 'I keep the yard and its small works close.',
+    at: '2026-12-25T14:00:00.000Z', day: 19, changedBy: 'I mended the gate latch', sourceKind: 'trace' as const, sourceAt: '2026-12-25T11:00:00.000Z',
+    history: [
+      { words: 'I tend the bean row and greens because something in me keeps returning to the doing.', day: 18, at: '2026-12-24T06:08:34.042Z', endedDay: 19, endedAt: '2026-12-25T14:00:00.000Z', whyChanged: 'I mended the gate latch and the porch felt steady.' },
+    ],
+  }
+  const back = mergeSoul({ memory: { purpose } })
+  if (!back.memory.purpose || back.memory.purpose.sourceKind !== 'trace') return 'mergeSoul dropped the trace source kind'
+  if (back.memory.purpose.history?.length !== 1 || back.memory.purpose.history[0]!.whyChanged !== 'I mended the gate latch and the porch felt steady.') return 'mergeSoul lost the purpose history'
+  if (back.memory.purpose.history[0]!.day !== 18 || back.memory.purpose.history[0]!.endedDay !== 19) return 'mergeSoul lost history days'
+  const cut = wholeSentence('I have been circling the same questions without finding answers, and in doing so I have kept my attention on what')
+  if (cut !== 'I have been circling the same questions without finding answers, and in doing so I have kept my attention.') return `wholeSentence cut wrongly: ${cut}`
+  const long = wholeSentence('I walked the rows and watched the light change. I kept the latch and the small shelf close in my mind until the evening came down over the yard and the porch turned cold and grey.')
+  if (!/[.!?]$/.test(long)) return `long wholeSentence has no end mark: ${long}`
+  if (long.length > 181) return `wholeSentence is longer than the limit: ${long.length}`
+  if (/(?:the|a|an|and|or|of|to|in|on|at|with|what)$/.test(long.replace(/[.!?]$/, ''))) return `wholeSentence ends on a dangling word: ${long}`
   return null
 })

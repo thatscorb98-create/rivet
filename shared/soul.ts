@@ -224,6 +224,20 @@ export function mergeSoul(raw: unknown): Soul {
     ? (r.memory.interestMarks as unknown[]).filter((m): m is string => typeof m === 'string').slice(-200)
     : []
   const pRaw = r.memory?.purpose && typeof r.memory.purpose === 'object' ? (r.memory.purpose as Partial<Purpose>) : null
+  const purposeKinds = ['dream', 'act', 'made', 'corbin', 'trace', 'wish', 'reflection']
+  const purposeHistory = Array.isArray(pRaw?.history)
+    ? (pRaw.history as { words?: string; day?: number; at?: string; endedDay?: number; endedAt?: string; whyChanged?: string }[])
+        .filter((h) => h && typeof h.words === 'string' && h.words.trim() && typeof h.whyChanged === 'string' && h.whyChanged.trim())
+        .map((h) => ({
+          words: h.words!.trim(),
+          day: Number.isFinite(Number(h.day)) ? Number(h.day) : 0,
+          at: typeof h.at === 'string' ? h.at : '',
+          endedDay: Number.isFinite(Number(h.endedDay)) ? Number(h.endedDay) : 0,
+          endedAt: typeof h.endedAt === 'string' ? h.endedAt : '',
+          whyChanged: h.whyChanged!.trim(),
+        }))
+        .slice(-5)
+    : []
   const purpose: Purpose | undefined =
     pRaw && typeof pRaw.words === 'string' && pRaw.words.trim() && typeof pRaw.at === 'string' && typeof pRaw.day === 'number'
       ? {
@@ -231,8 +245,9 @@ export function mergeSoul(raw: unknown): Soul {
           at: pRaw.at,
           day: pRaw.day,
           ...(typeof pRaw.changedBy === 'string' && pRaw.changedBy.trim() ? { changedBy: pRaw.changedBy.trim() } : {}),
-          ...(pRaw.sourceKind === 'dream' || pRaw.sourceKind === 'made' || pRaw.sourceKind === 'corbin' ? { sourceKind: pRaw.sourceKind } : {}),
+          ...(pRaw.sourceKind && purposeKinds.includes(pRaw.sourceKind) ? { sourceKind: pRaw.sourceKind } : {}),
           ...(typeof pRaw.sourceAt === 'string' ? { sourceAt: pRaw.sourceAt } : {}),
+          ...(purposeHistory.length ? { history: purposeHistory } : { history: [] }),
         }
       : undefined
   return {

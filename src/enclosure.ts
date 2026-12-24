@@ -18,6 +18,7 @@ import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
 import { becauseSentence, plainBecauseFor } from '../shared/say'
 import { diaryLineBad, storyFault, storyLineOf } from '../shared/story'
+import { carryLocalDateKey } from '../shared/day-carry'
 import { repairMeterText } from '../shared/meter'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 
@@ -900,12 +901,38 @@ export async function startEnclosure(): Promise<void> {
       }
       if (reason) rows.push(['Why he is going there', reason])
     }
-    const purpose = (s.soul?.memory as { purpose?: { words?: string; day?: number } } | undefined)?.purpose
+    type PurposePast = { words?: string; day?: number; endedDay?: number; at?: string; endedAt?: string; whyChanged?: string }
+    type PurposeView = { words?: string; day?: number; at?: string; history?: PurposePast[] }
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    const purpose = (s.soul?.memory as { purpose?: PurposeView } | undefined)?.purpose
     const purposeWords = String(purpose?.words ?? '').trim()
-    if (purposeWords) {
-      const day = Number.isFinite(Number(purpose?.day)) ? String(purpose?.day) : ''
-      rows.push(['What I am for', day ? `${purposeWords} (last changed day ${day})` : purposeWords])
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    const dayLabel = (day: unknown, at: unknown): string => {
+      const ms = Date.parse(String(at ?? ''))
+      const parts = Number.isFinite(ms) ? carryLocalDateKey(new Date(ms)).split('-').map(Number) : []
+      const dateText = parts.length === 3 ? `${months[(parts[1] ?? 1) - 1]} ${parts[2]}` : ''
+      const n = Number.isFinite(Number(day)) ? `day ${Number(day)}` : ''
+      return [n, dateText].filter(Boolean).join(', ')
     }
+    const past = Array.isArray(purpose?.history) ? purpose!.history! : []
+    const purposeHtml = purposeWords
+      ? `<section class="storyBlock purposeBlock"><h3>What I am for</h3><p>${esc(purposeWords)}</p>` +
+        `<p class="purposeSince">since ${esc(dayLabel(purpose?.day, purpose?.at))}</p>` +
+        (past.length
+          ? `<details class="purposePast"><summary>Past lines (${past.length})</summary><ol>` +
+            past
+              .map(
+                (h) =>
+                  `<li><p class="pastLine">${esc(String(h.words ?? '').trim())}</p>` +
+                  `<p class="pastDays">${esc(dayLabel(h.day, h.at))} &rarr; ${esc(dayLabel(h.endedDay, h.endedAt))}</p>` +
+                  `<p class="pastWhy">${esc(String(h.whyChanged ?? '').trim())}</p></li>`,
+              )
+              .join('') +
+            `</ol></details>`
+          : '') +
+        `</section>`
+      : ''
+    if (purposeWords) rows.push(['What I am for', purposeWords])
     const latestDream = [...(s.dreams ?? [])].find((d) => d && String(d.words ?? '').trim() && String(d.fromDay ?? '').trim())
     if (latestDream) rows.push(['A dream I had', String(latestDream.words).trim()])
     let ongoing = String(s.soul?.memory?.ongoing ?? '').trim()
@@ -920,12 +947,17 @@ export async function startEnclosure(): Promise<void> {
     if (openAsk) rows.push(['A question he keeps asking', openAsk.text])
     const lastJournal = [...(s.journal ?? [])].reverse().find((j) => j && String(j.text ?? '').trim() && !noise(j.text) && !diaryLineBad(j.text))
     if (lastJournal) rows.push(['The latest change', String(lastJournal.text).trim().replace(/[\s.]+$/, '')])
-    const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
+    const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n') + `\n${purposeHtml}`
     if (host.dataset.sig === sig) return
     host.dataset.sig = sig
-    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
     host.innerHTML = rows.length
-      ? rows.map(([label, text]) => `<section class="storyBlock"><h3>${esc(label)}</h3><p>${esc(text)}</p></section>`).join('')
+      ? rows
+          .map(([label, text]) =>
+            label === 'What I am for' && purposeHtml
+              ? purposeHtml
+              : `<section class="storyBlock"><h3>${esc(label)}</h3><p>${esc(text)}</p></section>`,
+          )
+          .join('')
       : '<p class="none">nothing written yet</p>'
   }
 

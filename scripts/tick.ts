@@ -68,7 +68,7 @@ import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../share
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
 import { syncBag } from '../shared/bag'
 import { repairPaintStops } from '../shared/painting'
-import { purposeSources, repairPurposeSource } from '../shared/purpose'
+import { purposeSources, repairPurpose, repairPurposeSource } from '../shared/purpose'
 import { normalizeActLog } from './mind/trace'
 import { ensureDayDream, ensureOwnAspirations, refreshInnerLife, repairVerbatimAspirations } from './mind/inner-life'
 import { syncProject } from '../shared/projects'
@@ -389,6 +389,16 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     soul.memory.purpose = purposeFix.purpose
     saveSoul(soul)
     console.log(`purpose: repaired the quoted change to "${purposeFix.purpose.changedBy}" (${purposeFix.purpose.sourceKind ?? 'unknown'})`)
+  }
+  // One live purpose line at all times: close extra alive mirror rows, make
+  // every whyChanged a whole sentence, and keep the last five past lines.
+  const purposeRepair = repairPurpose(state, soul, now)
+  if (purposeRepair.changedSoul) saveSoul(soul)
+  if (purposeRepair.changedState) write(state)
+  if (purposeRepair.changedSoul || purposeRepair.changedState) {
+    console.log(
+      `purpose: one live line kept, ${purposeRepair.closed} extra live line(s) closed, ${purposeRepair.history.length} past line(s) in history`,
+    )
   }
   // One-time repair at tick start: closed unjudged service-failure drawings that
   // still exist in state move into the paint queue instead of sitting lost.
