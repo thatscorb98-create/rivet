@@ -157,12 +157,12 @@
   "localDate": "2026-12-24",
   "lastAction": "house",
   "lastResult": "You stood still at the porch of the house and turned the clay pot over. Nothing came of it, and that was the point.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-24T19:27:56.683Z",
+  "thought": "I turned the pot over and found nothing.",
+  "thoughtAt": "2026-12-24T19:27:26.496Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-24T19:27:26.074Z",
-  "ticks": 11713,
+  "lastTick": "2026-12-24T19:31:27.931Z",
+  "ticks": 11714,
   "plan": {
     "goal": "walk to the greenhouse and pick the empty pot",
     "steps": [
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-24T19:27:27.710Z",
-    "endsAt": "2026-12-24T19:32:27.710Z",
-    "outcome": "running",
+    "endsAt": "2026-12-24T19:29:37.207Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: You are at the porch of the house, having walked across the yard. The yard is clean, paths clear. The greenhouse is ahead. You turned the clay pot over and nothing came of it. I wanted the pot, but there was none.",
     "acts": [
       {
         "at": "house",
@@ -349,9 +349,9 @@
         "startHour": 18,
         "endHour": 21,
         "what": "walk to the greenhouse and pick the empty pot",
-        "why": "I want to see the greenhouse and pick the empty pot up close",
+        "why": "Because yesterday I wrote: \"I paint the soil condition at night.\"",
         "status": "planned",
-        "note": "I want to see the greenhouse and pick the empty pot up close",
+        "note": "I stand and look around at the firepit. | want: paint what I see here now",
         "key": "evening",
         "acts": [
           "sit",
@@ -710,7 +710,8 @@
           "atHour": 14.03
         }
       ]
-    }
+    },
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -1055,6 +1056,13 @@
       "block": "walk to the greenhouse and pick the empty pot",
       "text": "At the garden I pick what is ripe. At the footbridge I mend the rail.",
       "source": "own"
+    },
+    {
+      "at": "2026-12-24T19:30:32.623Z",
+      "day": 18,
+      "block": "walk to the greenhouse and pick the empty pot",
+      "text": "Day eighteen, I entered the house through its open door, paused at the table, then walked out to the porch. From the porch I faced the yard, turned the clay pot over, and saw it empty. The path below was clear, the greenhouse ahead, and I found no pot to take.",
+      "source": "glm"
     }
   ],
   "mail": [],
@@ -17015,7 +17023,7 @@
     }
   ],
   "picture": "painting-1798138849117",
-  "signalsSeenId": 22654,
+  "signalsSeenId": 22655,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -17207,24 +17215,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51651996567-b3",
-    "at": "2026-12-24T19:29:00.214Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-24T19:27:29.333Z",
-      "kind": "observe",
-      "text": "It is day 18, 14:26. The light is flat midday light. clear, the sea doing its one colour. — You are at the middle of the yard. Open ground in the middle of the yard."
-    },
-    {
-      "at": "2026-12-24T19:27:36.217Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (6880 ms, 8628 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 6880,
-      "tokens": 8628
-    },
     {
       "at": "2026-12-24T19:27:36.217Z",
       "kind": "decide",
@@ -17418,6 +17410,16 @@
       "at": "2026-12-24T19:29:00.214Z",
       "kind": "memory",
       "text": "kept: You stood still at the porch of the house and turned the clay pot over. Nothing came of it, and that was the point."
+    },
+    {
+      "at": "2026-12-24T19:29:37.614Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (438/729 quiet, share 0.60, 146 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-24T19:29:39.045Z",
+      "kind": "observe",
+      "text": "It is day 18, 14:28. The light is flat midday light. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
     }
   ],
   "lastCall": {
@@ -46724,22 +46726,6 @@
   "dayReflections": [],
   "recentSay": [
     {
-      "at": "2026-12-24T19:29:00.207Z",
-      "sentence": "I sit and think at the porch"
-    },
-    {
-      "at": "2026-12-24T19:28:39.737Z",
-      "sentence": "I look closely at the porch this time"
-    },
-    {
-      "at": "2026-12-24T19:27:56.683Z",
-      "sentence": "I sit down at the porch this time"
-    },
-    {
-      "at": "2026-12-24T19:27:36.220Z",
-      "sentence": "the greenhouse door is near; I will see what is inside"
-    },
-    {
       "at": "2026-12-24T19:25:22.621Z",
       "sentence": "I cleared old clutter at the middle of the yard."
     },
@@ -46962,6 +46948,22 @@
     {
       "at": "2026-12-24T14:19:26.721Z",
       "sentence": "I have not done anything since your last message."
+    },
+    {
+      "at": "2026-12-24T14:12:06.402Z",
+      "sentence": "I spent the afternoon at the house."
+    },
+    {
+      "at": "2026-12-24T14:06:05.719Z",
+      "sentence": "I picked an empty pot at the greenhouse, carried it to the house, and stood still in the sun"
+    },
+    {
+      "at": "2026-12-24T13:59:47.724Z",
+      "sentence": "I sat at the seat by the water and looked out over the yard in the morning."
+    },
+    {
+      "at": "2026-12-24T13:59:47.724Z",
+      "sentence": "I sat at the bench in the park and looked out over the yard in the morning."
     }
   ],
   "existenceBeats": {
@@ -47789,18 +47791,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-24T17:48:23.326Z",
-      "kind": "worker",
-      "text": "the block closed: 6 acts over 151 of 300 seconds: walk to the notice board; read the board; walk to the sandbox to stand and think; looking at the statue; stand and think; scrape the stone",
-      "internal": true
-    },
-    {
-      "at": "2026-12-24T17:49:44.151Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-24T17:52:00.650Z",
       "kind": "decide",
       "text": "empty time: nothing in his state asks for another act",
@@ -48266,6 +48256,18 @@
       "at": "2026-12-24T19:27:27.771Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T19:29:39.046Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T19:29:39.046Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 119 of 300 seconds: walking to the house; sit down; look out from the porch; stand and think",
       "internal": true
     }
   ],
