@@ -179,15 +179,16 @@ const DEFS: Record<VocabName, VocabDef> = {
   beanrow: {
     name: 'beanrow',
     keys: ['bean row', 'bean rows', 'row of beans', 'bean patch', 'bean bed'],
-    missing: 'four green bean pods in a straight row on a long soil bed',
+    missing: 'five tall green bean sprouts in a straight row on a long soil bed',
     parts: [
-      p('a long soil bed', rect(0.5, 0.84, 0.86, 0.16, 'wood')),
-      p('a first green bean pod', line(0.27, 0.62, 0.12, 0.24, 'plant', 35)),
-      p('a second green bean pod', line(0.43, 0.62, 0.12, 0.24, 'plant', 35)),
-      p('a third green bean pod', line(0.57, 0.62, 0.12, 0.24, 'plant', 35)),
-      p('a fourth green bean pod', line(0.73, 0.62, 0.12, 0.24, 'plant', 35)),
+      p('a long soil bed', rect(0.5, 0.82, 0.86, 0.18, 'wood')),
+      p('a first bean sprout', circ(0.20, 0.60, 0.11, 0.26, 'plant')),
+      p('a second bean sprout', circ(0.35, 0.60, 0.11, 0.26, 'plant')),
+      p('a third bean sprout', circ(0.50, 0.60, 0.11, 0.26, 'plant')),
+      p('a fourth bean sprout', circ(0.65, 0.60, 0.11, 0.26, 'plant')),
+      p('a fifth bean sprout', circ(0.80, 0.60, 0.11, 0.26, 'plant')),
     ],
-    fixParts: [p('a small bean leaf', circ(0.50, 0.42, 0.18, 0.10, 'plant'))],
+    fixParts: [p('a small hanging bean pod', line(0.50, 0.46, 0.08, 0.22, 'glow', 18))],
   },
   seedtray: {
     name: 'seedtray',
