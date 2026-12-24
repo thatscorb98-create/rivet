@@ -669,9 +669,12 @@ export function tidySubject(raw: unknown, maxWords = 4, objectHint = ''): string
   if (bareWords.length && bareWords.every((w) => PAINT_COLOUR_WORDS.has(w) || filler.has(w))) return ''
   if (PAINT_COLOUR_WORDS.has(bareWords[bareWords.length - 1] ?? '')) return ''
   if (bareWords.length === 1 && SUBJECT_NEEDS_OBJECT.has(bareWords[0])) return ''
-  // a head word like "place", "time" or "thing" is not a thing to paint
+  // a head word like "place", "time" or "thing" is not a thing to paint;
+  // the drawn library's compound names (a bean row, a seed tray) are real things
+  const compound = bareWords.join(' ')
+  const allowCompound = compound === 'bean row' || compound === 'seed tray'
   const head = bareWords[bareWords.length - 1] ?? ''
-  if (PAINT_NOT_A_THING.has(head) || PAINT_ABSTRACT_HEADS.has(head)) return ''
+  if (!allowCompound && (PAINT_NOT_A_THING.has(head) || PAINT_ABSTRACT_HEADS.has(head))) return ''
   // a phrase that starts with a bare noun gets one simple article
   if (!/^(a|an|the)\s+/i.test(out)) out = withSimpleArticle(out)
   if (isGenericSubject(out)) return ''

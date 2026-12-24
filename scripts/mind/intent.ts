@@ -120,6 +120,8 @@ export function parseIntent(raw: string): Intent | null {
   const subjectRaw = clean(body.subject, 30).toLowerCase()
   const subject = SUBJECT_KEYS.find((k) => k === subjectRaw) ?? SUBJECT_KEYS.find((k) => subjectRaw.includes(k))
   const lookupQuery = cleanLookupQuery(clean(body.what, 160) || clean(body.subject, 160) || clean((body as Record<string, unknown>).query, 160))
+  const whatRaw = clean(body.what, 40)
+  const stepWhat = Array.isArray(body.steps) && (body.steps as Record<string, unknown>[]).some((st) => Boolean(clean(st?.what, 40)))
   const reply = sentenceEnd(clean(body.reply, 200))
   const thought = sentenceEnd(clean(body.thought, 180))
   const note = sentenceEnd(clean(body.note, 120))
@@ -127,8 +129,9 @@ export function parseIntent(raw: string): Intent | null {
 
   // talk with no words is not an answer: the caller falls back
   if (act === 'answer' && !reply) return null
-  // a paint with no subject he can paint is not a paint
-  if (act === 'paint' && !subject) return null
+  // a paint with no subject he can paint is not a paint, unless the reading
+  // carries the named thing in what (the sky, a bag, a bean row)
+  if (act === 'paint' && !subject && !whatRaw && !stepWhat) return null
 
   // The kind, read from the answer; when the answer does not say it, the line
   // itself decides: nothing to do with words is talk, nothing to do with a
@@ -166,7 +169,7 @@ export function parseIntent(raw: string): Intent | null {
     })
     .filter((st) => ACTS.includes(st.act) && st.act !== 'answer')
   // With no steps given, a command is one step: the act it named.
-  const whatNow = act === 'lookup' ? lookupQuery : clean(body.what, 40)
+  const whatNow = act === 'lookup' ? lookupQuery : whatRaw
   const allSteps: IntentStep[] = steps.length ? steps : kind === 'command' || kind === 'mixed' ? [{ act, place, subject, what: whatNow }] : []
 
   const doingOf: Record<IntentAct, string> = {
@@ -267,7 +270,8 @@ export function readLine(
   }
   if (/\bpaint\b|\bdraw\b|\bpicture\b|\bcanvas\b/.test(t)) {
     const subject = SUBJECT_KEYS.find((k) => t.includes(` ${k} `) || t.includes(` ${k}s `))
-    return { act: 'paint', place: 'studio', subject, what: subject ? (t.includes(` ${subject} `) ? `a ${subject}` : '') : '' }
+    const asked = clean((t.match(/\b(?:paint|draw)\b(.*)$/) ?? [])[1] ?? '', 40)
+    return { act: 'paint', place: 'studio', subject, what: subject ? (t.includes(` ${subject} `) ? `a ${subject}` : '') : asked }
   }
   if (/\bsit\b|\brest\b|\bsettle\b/.test(t)) {
     const key = placeForSit(text, state) ?? (t.includes(' bench ') ? 'seat' : undefined)
