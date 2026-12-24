@@ -14,6 +14,7 @@ import {
   titleFitsPaint,
   isCoreSubject,
   LOOK_NOTES,
+  planLines,
   uniqueTitle,
   SUBJECT_NOTES,
   isMapSceneSubject,
@@ -1854,6 +1855,9 @@ export function perform(args: ActArgs): ActionResult {
     // the seeing step: one or two plain sentences of what he pictures before drawing,
     // always with the same accepted subject as the try and the made row
     const seeing = paintSeeingLine(source.seeing, subject, look, drawing.composition)
+    // the plan he made before drawing: the three to five shapes that make it read
+    const plan = planLines(drawing.plan)
+    const planText = plan.join('; ')
     const stored: PaintSource = {
       shelf: source.shelf,
       words: source.words,
@@ -1863,6 +1867,7 @@ export function perform(args: ActArgs): ActionResult {
       look,
       ...(self ? { self: true } : {}),
       seeing,
+      ...(plan.length ? { plan } : {}),
       ...(source.decision ? { decision: source.decision } : {}),
       ...(source.at ? { at: source.at } : {}),
       ...(source.mood ? { mood: source.mood } : {}),
@@ -1928,9 +1933,10 @@ export function perform(args: ActArgs): ActionResult {
           ...(order ? { change: `${order.rule}, ${order.because}` } : {}),
         },
         [
+          ...(planText ? [`Before you drew it you planned: ${planText}.`] : []),
           `Before you drew it you saw: "${seeing}"`,
           `The subject came from your ${source.shelf} shelf: "${source.words.slice(0, 120)}".${source.imagined ? ' You drew it as you imagined it.' : ''}`,
-          'The drawing waits on the easel for the judge. It is not in what you made until it passes.',
+          'The drawing waits on the easel for the judge. It is kept once the judge has looked at it.',
         ],
       )
     }
@@ -1959,6 +1965,7 @@ export function perform(args: ActArgs): ActionResult {
         ...(order ? { change: `${order.rule}, ${order.because}` } : {}),
       },
       [
+        ...(planText ? [`Before you drew it you planned: ${planText}.`] : []),
         `Before you drew it you saw: "${seeing}"`,
         `The subject came from your ${source.shelf} shelf: "${source.words.slice(0, 120)}".${source.imagined ? ' You drew it as you imagined it.' : ''}`,
         `The canvas now shows ${title}. Step back and look at it when you are ready.`,

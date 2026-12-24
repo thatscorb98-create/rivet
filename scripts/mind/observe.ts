@@ -108,7 +108,7 @@ export function observeOf(args: {
   const lines = [
     `It is day ${state.day}, ${clock(state.hour)}. The light is ${light(state.hour)}. ${weather(state)}.`,
     `You are at ${place.name}. ${place.line.charAt(0).toUpperCase()}${place.line.slice(1)}.`,
-    'You are Rivet, a robot Pino-bird in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer.',
+    'You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer.',
 
     last
       ? last.success

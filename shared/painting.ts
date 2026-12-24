@@ -62,6 +62,8 @@ export type PaintSource = {
   self?: boolean
   /** one or two plain sentences of what he saw in his head before drawing */
   seeing?: string
+  /** the plan he wrote before drawing: the shapes that make the subject read */
+  plan?: string[]
   /** his own keep or drop choice on an unjudged picture, with his reason */
   decision?: { choice: 'keep' | 'drop'; reason: string; at: string }
   at?: string

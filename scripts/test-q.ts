@@ -5479,9 +5479,20 @@ const critiqueOf = (
   next: string,
   fixes: string[] = [],
   subject = 'the mooring rope',
-): Critique => ({ works, weak, next, verdict, feeling: 'unsure', subject, reads, fixes })
+): Critique => ({
+  works,
+  weak,
+  next,
+  verdict,
+  feeling: 'unsure',
+  subject,
+  reads,
+  fixes,
+  couldTell: reads === 'yes' && verdict !== 'failed' ? 'yes' : 'no',
+  tellReason: reads === 'yes' && verdict !== 'failed' ? 'a person can tell what it is' : weak,
+})
 
-await checkAsync(286, 'a staged drawing is not in made; the judge retries twice with its note and only the pass is made', async () => {
+await checkAsync(286, 'a staged drawing is not in made; the judge asks one plain yes/no question and retries once with its reason', async () => {
   const s = easelAtStudio()
   const soul = defaultSoul()
   const first = perform({
@@ -5515,41 +5526,40 @@ await checkAsync(286, 'a staged drawing is not in made; the judge retries twice 
     calls += 1
     seenSubjects.push(subject)
     if (calls === 1) {
-      notes.push(critiqueOf('no', 'failed', 'Some wax is on the paper.', 'There is no rope or jetty on the paper.', 'Draw a thick coiled rope on a wooden jetty with a post and water band.'))
-    } else if (calls === 2) {
-      notes.push(critiqueOf('partly', 'mixed', 'A coil and a jetty are there.', 'The rope still does not read clearly on the jetty.', 'Make the coil thicker and add the water band and post.'))
+      notes.push(critiqueOf('no', 'failed', 'Some wax is on the paper.', 'It looks like a box, not a rope on a jetty.', 'Draw a thick coiled rope on a wooden jetty with a post and water band.'))
     } else {
       notes.push(critiqueOf('yes', 'good', 'A thick coiled rope lies on a wooden jetty by a water band and a post.', 'The loose tail is short.', 'Keep the coil and the post clear.'))
     }
     return { note: notes[notes.length - 1], error: null, tokens: { in: 2, out: 3 } }
   }
   const result = await settlePendingPainting({ state: s, soul, now: at, madeDir: made, judge })
-  if (!result.passed) return `the judge loop did not accept the third try: ${result.error ?? result.note?.weak}`
-  if (result.attempts !== 3 || calls !== 3) return `the judge loop took ${result.attempts} tries and ${calls} calls, not 3`
+  if (!result.passed) return `the judge loop did not accept the second try: ${result.error ?? result.note?.weak}`
+  if (result.attempts !== 2 || calls !== 2) return `the judge loop took ${result.attempts} tries and ${calls} calls, not 2`
   const tries = s.paintTries ?? []
-  if (tries.length !== 3) return `only ${tries.length} of the 3 tries were recorded`
-  if (tries[0].passed || tries[1].passed || !tries[2].passed) return 'the recorded tries do not show fail, fail, pass'
-  if (tries[0].reads !== 'no' || tries[1].reads !== 'partly' || tries[2].reads !== 'yes')
+  if (tries.length !== 2) return `only ${tries.length} of the 2 tries were recorded`
+  if (tries[0].passed || !tries[1].passed) return 'the recorded tries do not show no then yes'
+  if (tries[0].reads !== 'no' || tries[1].reads !== 'yes')
     return `the reads on the tries are ${tries.map((t) => t.reads).join(',')}`
+  if (tries[0].couldTell !== 'no' || tries[1].couldTell !== 'yes') return 'the plain couldTell verdict was not stored on the tries'
+  if (!/box, not a rope/i.test(tries[0].tellReason ?? '')) return `the one-line reason was not stored: ${tries[0].tellReason}`
   if (tries[0].guide !== '') return 'the first try was recorded with a guide note it did not have'
-  if (!/thick coiled rope/i.test(tries[1].guide)) return `the second try did not use the first note as guide: ${tries[1].guide}`
-  if (!/water band/i.test(tries[2].guide)) return `the third try did not use the second note as guide: ${tries[2].guide}`
+  if (!/box, not a rope/i.test(tries[1].guide)) return `the second try did not use the reason as guide: ${tries[1].guide}`
   if (!seenSubjects.every((x) => /mooring rope/i.test(x))) return `the judge did not see the real subject: ${seenSubjects.join(' | ')}`
   const after = (((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting'))
-  if (after.length !== 1) return `made holds ${after.length} paintings after 3 tries, not only the 1 that passed`
+  if (after.length !== 1) return `made holds ${after.length} paintings after 2 tries, not only the 1 that passed`
   const accepted = after[0]
-  if (accepted.id !== tries[2].id || accepted.id !== s.picture) return 'the accepted painting is not the third try'
+  if (accepted.id !== tries[1].id || accepted.id !== s.picture) return 'the accepted painting is not the second try'
   if (accepted.source?.look !== 'rope') return `the accepted painting has look ${accepted.source?.look}`
   if (accepted.note?.reads !== 'yes' || accepted.note?.verdict !== 'good') return 'the accepted note does not record the honest pass'
   if (accepted.note?.weak !== 'The loose tail is short.') return 'the judge weak text was changed instead of kept honest'
   if (!accepted.drawing || figureKey(accepted.drawing) === firstKey) return 'the retries did not redraw a different picture'
   if (s.paintPending) return 'the pending drawing was not cleared after the pass'
   if (!/^painting /i.test(s.activity)) return `the activity after a pass says "${s.activity}"`
-  if (result.tokens.in !== 6 || result.tokens.out !== 9) return `the judge tokens were ${JSON.stringify(result.tokens)}`
+  if (result.tokens.in !== 4 || result.tokens.out !== 6) return `the judge tokens were ${JSON.stringify(result.tokens)}`
   return null
 })
 
-await checkAsync(287, 'a drawing whose subject stays weak is recorded on every try and never added to made', async () => {
+await checkAsync(287, 'a drawing whose subject stays weak is recorded on both tries and the better attempt is kept', async () => {
   const s = easelAtStudio()
   const soul = defaultSoul()
   const staged = perform({
@@ -5574,18 +5584,23 @@ await checkAsync(287, 'a drawing whose subject stays weak is recorded on every t
   }
   const result = await settlePendingPainting({ state: s, soul, now: at, madeDir: made, judge })
   if (result.passed) return 'a drawing the judge said was missing passed'
-  if (result.attempts !== 3 || calls !== 3) return `the rejected drawing took ${result.attempts} tries and ${calls} calls, not 3`
+  if (result.attempts !== 2 || calls !== 2) return `the drawing took ${result.attempts} tries and ${calls} calls, not 2`
   const tries = s.paintTries ?? []
-  if (tries.length !== 3 || tries.some((t) => t.passed)) return 'the failed tries were not all recorded as failed'
+  if (tries.length !== 2 || tries.some((t) => t.passed)) return 'the failed tries were not both recorded as not passing'
   if (tries.some((t) => !/no rope/i.test(t.weak))) return 'the honest weak note was not kept on each try'
+  if (tries.some((t) => t.couldTell !== 'no' || !/no rope/i.test(t.tellReason ?? '')))
+    return 'the plain no verdict and one-line reason were not stored on each try'
+  if (!tries[1].guide || !/no rope/i.test(tries[1].guide)) return `the retry did not get the reason in front of him: ${tries[1].guide}`
   const after = ((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
-  if (after.length !== 0) return `a rejected drawing was saved in made (${after.length})`
-  if ((s as unknown as { picture?: string }).picture) return 'a rejected drawing became the current picture'
-  if (s.paintPending) return 'a rejected drawing stayed pending on the easel'
-  if (s.activity !== 'standing at the easel') return `the activity after rejection says "${s.activity}"`
-  if (/\bpainted\b/i.test(s.lastResult) || !/not added/i.test(s.lastResult))
-    return `the rejection line still claims a painting: ${s.lastResult}`
-  if ((s.finished ?? []).some((f) => /painted/i.test(f.text))) return 'a rejected drawing was listed in finished'
+  if (after.length !== 1) return `the better attempt was not kept in made (${after.length})`
+  if (after[0].id !== tries[0].id) return 'a tie kept the second attempt instead of the first'
+  if (after[0].note?.reads !== 'no' || after[0].note?.verdict !== 'failed') return 'the kept attempt lost its honest note'
+  if ((s as unknown as { picture?: string }).picture !== after[0].id) return 'the kept attempt is not the current picture'
+  if (s.paintPending) return 'the kept drawing stayed pending on the easel'
+  if (!/^painting /i.test(s.activity)) return `the activity after keeping it says "${s.activity}"`
+  if (!/kept the better/i.test(s.lastResult) || !/could not tell/i.test(s.lastResult))
+    return `the kept line is not honest: ${s.lastResult}`
+  if (paintBlockedToday(s, 'the mooring rope', 'rope', at) !== true) return 'two no tries did not count as two fails today'
   if (critiquePasses(critiqueOf('no', 'failed', 'x', 'y', 'z'))) return 'a failed judge note passed'
   if (critiquePasses(critiqueOf('partly', 'mixed', 'x', 'y', 'z'))) return 'a partly-reading note passed'
   if (critiquePasses(critiqueOf('yes', 'failed', 'x', 'y', 'z'))) return 'a note the judge failed passed'
@@ -5732,7 +5747,7 @@ await checkAsync(289, 'when the judge gives no honest note the picture lands in 
   return null
 })
 
-await checkAsync(290, 'a live paint settles with the judge at the easel before the block moves on, and a rejection is an honest failed act', async () => {
+await checkAsync(290, 'a live paint settles with the judge at the easel before the block moves on, with one retry and the better attempt kept', async () => {
   // the judge must run at the easel, inside the block, right after perform
   const loopSrc = readFileSync('scripts/mind/loop.ts', 'utf8')
   if (!/let result = perform\(\{[\s\S]{0,900}?if \(result\.success && result\.changes\?\.pending === true[\s\S]{0,200}?await settleLoopPaint\(/.test(loopSrc))
@@ -5742,7 +5757,7 @@ await checkAsync(290, 'a live paint settles with the judge at the easel before t
   const tickSrc = readFileSync('scripts/tick.ts', 'utf8')
   if (!/judge:\s*critique/.test(tickSrc)) return 'tick does not pass the vision judge into runBlock'
 
-  // a pass on the third try: the result is the made painting and the strip says painting
+  // a pass on the second try: the result is the made painting and the strip says painting
   const s = easelAtStudio()
   const soul = defaultSoul()
   const staged = perform({
@@ -5762,13 +5777,12 @@ await checkAsync(290, 'a live paint settles with the judge at the easel before t
   const judge = async () => {
     calls += 1
     if (calls === 1) return { note: critiqueOf('no', 'failed', 'Wax on paper.', 'No rope or jetty.', 'Draw the coil on a wooden jetty with a post and water band.'), error: null, tokens: { in: 1, out: 1 } }
-    if (calls === 2) return { note: critiqueOf('partly', 'mixed', 'A coil is there.', 'Still no post.', 'Draw the post and keep the coil thick.'), error: null, tokens: { in: 1, out: 1 } }
     return { note: critiqueOf('yes', 'good', 'A thick coil lies on the jetty with water and a post.', 'The tail is short.', 'Keep the coil clear.'), error: null, tokens: { in: 1, out: 1 } }
   }
   const settled = await settleLoopPaint(staged, { state: s, soul, now: at, madeDir: made, judge })
   if (s.decisions?.[0]?.result !== older.result) return 'settling the new drawing rewrote an older decision result in the log'
-  if (calls !== 3) return `the judge was asked ${calls} times, not 3`
-  if ((s.paintTries ?? []).length !== 3) return `only ${(s.paintTries ?? []).length} tries were recorded`
+  if (calls !== 2) return `the judge was asked ${calls} times, not 2`
+  if ((s.paintTries ?? []).length !== 2) return `only ${(s.paintTries ?? []).length} tries were recorded`
   if (!settled.success) return `the accepted loop paint says it failed: ${settled.message}`
   if (!/painted/i.test(settled.message) || settled.message !== s.lastResult) return `the loop result line is not the accepted painter line: ${settled.message}`
   if (settled.changes?.accepted !== true || settled.changes?.settledPaint !== true || settled.changes?.pending !== false)
@@ -5777,7 +5791,7 @@ await checkAsync(290, 'a live paint settles with the judge at the easel before t
   const madePaintings = ((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
   if (madePaintings.length !== 1) return 'the accepted painting is not the only painting in made'
 
-  // a rejection: not in made, honest failed act, still standing at the easel
+  // both tries get a no: the better attempt (the first on a tie) is kept in made
   const r = easelAtStudio()
   const staged2 = perform({
     state: r,
@@ -5797,11 +5811,14 @@ await checkAsync(290, 'a live paint settles with the judge at the easel before t
     madeDir: made,
     judge: async () => ({ note: critiqueOf('no', 'failed', 'Wax on paper.', 'No rope or jetty anywhere.', 'Draw a coiled rope on a jetty.'), error: null, tokens: { in: 1, out: 1 } }),
   })
-  if (rejected.success) return 'a rejected drawing is reported as a successful act'
-  if (rejected.changes?.rejected !== true || rejected.changes?.settledPaint !== true) return 'the rejected act changes are wrong'
-  if (!/not added/i.test(rejected.message) || rejected.message !== r.lastResult) return `the rejected line is not honest: ${rejected.message}`
-  if (((r as unknown as { made?: Made[] }).made ?? []).some((m) => m.kind === 'painting')) return 'a rejected drawing was added to made'
-  if (r.activity !== 'standing at the easel') return `after a rejection the activity says \"${r.activity}\"`
+  if (!rejected.success) return 'keeping the better attempt is not reported as a successful act'
+  if (rejected.changes?.keptBetter !== true || rejected.changes?.accepted !== true || rejected.changes?.settledPaint !== true)
+    return `the kept-better act changes are wrong: ${JSON.stringify(rejected.changes)}`
+  if (!/kept the better/i.test(rejected.message) || rejected.message !== r.lastResult)
+    return `the kept-better line is not honest: ${rejected.message}`
+  if (((r as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting').length !== 1)
+    return 'the better attempt was not kept in made'
+  if (!/^painting /i.test(r.activity)) return `after keeping the better attempt the activity says \"${r.activity}\"`
   return null
 })
 
@@ -8283,7 +8300,7 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
   if (fill.outline !== false) return 'the whole-page sky rectangle has a dark outline'
   const band = skyHero.find((s) => s.k === 'rect' && s.color === 'glow' && s.w >= 1 && s.y < 0.25 && s.h >= 0.12)
   if (!band) return 'the sky look has no wide orange-gold band at the top edge'
-  const skyPixels = pageCounts(sky)
+  const skyPixels = pageCounts({ ...sky, sign: false })
   const total = W * H
   const skyFill = (skyPixels.sky ?? 0) + (skyPixels.glow ?? 0)
   if (skyFill < total * 0.72) return `the sky look only fills ${Math.round((skyFill / total) * 100)}% of the page`
@@ -8321,7 +8338,7 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
       return 'the sea look does not cover the whole page with water'
     if (waterHero.some((s) => s.color === 'wall' || s.color === 'plant' || s.color === 'iron'))
       return 'the sea look still draws grey ground or a plant'
-    const waterPixels = pageCounts(pending.drawing)
+    const waterPixels = pageCounts({ ...pending.drawing, sign: false })
     const waterFill = (waterPixels.sea ?? 0) + (waterPixels.sky ?? 0) + (waterPixels.paper ?? 0)
     if (waterFill < total * 0.78) return `the water look only fills ${Math.round((waterFill / total) * 100)}% of the page`
     const waterGrey = (waterPixels.wall ?? 0) + (waterPixels.cloth ?? 0) + (waterPixels.plant ?? 0) + (waterPixels.wood ?? 0) + (waterPixels.iron ?? 0)
@@ -8423,7 +8440,7 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
   if (!(blankFields.paintPendingJudge ?? []).includes(fieldMade[0].id)) return 'a blank-fields picture did not join the pending list'
   if (blankFields.paintWaitUntil || paintEyesPaused(blankFields, at)) return 'a blank-fields reply paused the next paint try'
 
-  // two tries with the same weak point stop without a third identical try
+  // two tries with the same weak point stop after one spaced retry
   const same = easelAtStudio()
   const staged3 = perform({
     state: same,
@@ -8466,7 +8483,9 @@ await checkAsync(306, 'sky paints a whole page, water reads as water, blank judg
     return `the same-weak retry was not spaced once: ${JSON.stringify(samePauses)}`
   if (new Date(sameTries[1].at).getTime() - new Date(sameTries[0].at).getTime() < PAINT_RETRY_PAUSE_MS)
     return `the same-weak tries share one second: ${sameTries[0].at} and ${sameTries[1].at}`
-  if (!/not added/i.test(same.lastResult)) return `the same-weak stop line is not honest: ${same.lastResult}`
+  if (!/kept the better/i.test(same.lastResult)) return `the same-weak stop line is not honest: ${same.lastResult}`
+  if (((same as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting').length !== 1)
+    return 'the better same-weak attempt was not kept'
   return null
 })
 
@@ -8658,7 +8677,7 @@ await checkAsync(308, 'recognizable mixed drawings pass, non-reading drawings fa
   })
   if (!mixedResult.passed || mixedResult.attempts !== 1) return `a recognizable mixed drawing did not pass on try 1: passed ${mixedResult.passed}, tries ${mixedResult.attempts}`
 
-  // 2. two mixed tries for the same small weak point let the third pass if it reads
+  // 2. a partly try gets one redraw with the reason, and the second try can pass
   const thirdState = easelAtStudio()
   const stagedThird = perform({
     state: thirdState,
@@ -8670,7 +8689,7 @@ await checkAsync(308, 'recognizable mixed drawings pass, non-reading drawings fa
     secs: 60,
     stagePaint: true,
   })
-  if (!stagedThird.success) return 'staging the third-try paint failed'
+  if (!stagedThird.success) return 'staging the second-try paint failed'
   let thirdCalls = 0
   const thirdResult = await settlePendingPainting({
     state: thirdState,
@@ -8680,7 +8699,7 @@ await checkAsync(308, 'recognizable mixed drawings pass, non-reading drawings fa
     pause: async () => {},
     judge: async () => {
       thirdCalls += 1
-      if (thirdCalls < 3) {
+      if (thirdCalls < 2) {
         return {
           note: critiqueOf('partly', 'mixed', 'A coil sits on the jetty.', 'The rope tail is still short.', 'Draw the coil a little thicker.'),
           error: null,
@@ -8694,14 +8713,14 @@ await checkAsync(308, 'recognizable mixed drawings pass, non-reading drawings fa
       }
     },
   })
-  if (!thirdResult.passed || thirdResult.attempts !== 3 || thirdCalls !== 3)
-    return `two mixed tries on the same weak point did not get the third pass: passed ${thirdResult.passed}, tries ${thirdResult.attempts}, calls ${thirdCalls}`
+  if (!thirdResult.passed || thirdResult.attempts !== 2 || thirdCalls !== 2)
+    return `the partly try did not get one retry: passed ${thirdResult.passed}, tries ${thirdResult.attempts}, calls ${thirdCalls}`
 
   // 3. the sky look has no white streaks and an orange-to-blue edge
   const W = 480
   const H = 360
   const sky = compose('a sky going orange', 'a sky going orange', { hour: 12, day: 4, count: 7 })
-  const skyBytes = rasterize(sky, W, H)
+  const skyBytes = rasterize({ ...sky, sign: false }, W, H)
   let skyPaper = 0
   let skyGlow = 0
   let skyBlue = 0
@@ -8751,7 +8770,7 @@ await checkAsync(308, 'recognizable mixed drawings pass, non-reading drawings fa
   const rots = seaLines.map((s) => Number(s.rot ?? 0))
   if (!rots.some((r) => r > 12) || !rots.some((r) => r < -12) || !rots.some((r) => Math.abs(r) < 2))
     return `the sea marks are not curved wave strokes: rotations ${[...new Set(rots.map((r) => Math.round(r)))].join(',')}`
-  const seaBytes = rasterize(sea, W, H)
+  const seaBytes = rasterize({ ...sea, sign: false }, W, H)
   let seaBlue = 0
   let seaPaper = 0
   for (let i = 0; i < W * H; i++) {
@@ -8945,7 +8964,7 @@ check(310, 'real-world science wonders are refused or rerouted to lookup, world 
     if (!worldOut.success) return `a world wonder was refused: ${worldOut.message}`
     const worldWonder = (world.wonders ?? []).slice(-1)[0]
     if (!worldWonder || !/lighthouse/i.test(worldWonder.what)) return `the world wonder did not open: ${worldWonder?.what}`
-    if (!/robot Pino-bird|small computer world/.test(readFileSync('scripts/mind/decide.ts', 'utf8')))
+    if (!/small robot|small computer world/.test(readFileSync('scripts/mind/decide.ts', 'utf8')))
       return 'the decision prompt does not tell him what he is and where he lives'
 
     // bad topics already stored are reframed, and the chemical reflection is gone
@@ -9438,7 +9457,7 @@ await checkAsync(321, 'the live paint loop lands the picture in made unjudged an
 })
 
 // Check 322: a real judge 'failed' verdict still counts exactly as before.
-await checkAsync(322, 'a real failed verdict still records failed tries, blocks the subject today and adds nothing to made', async () => {
+await checkAsync(322, 'a real no verdict records both tries with the plain answer, blocks the subject today and keeps the better attempt', async () => {
   const s = easelAtStudio()
   const soul = defaultSoul()
   const staged = perform({
@@ -9470,17 +9489,21 @@ await checkAsync(322, 'a real failed verdict still records failed tries, blocks 
       }
     },
   })
-  if (result.passed) return 'a real failed verdict passed the picture'
-  if (result.unjudged) return 'a real failed verdict was treated as unjudged'
-  if (result.attempts !== 3 || calls !== 3) return `a real failure took ${result.attempts} tries and ${calls} calls, not 3`
+  if (result.passed) return 'a real no verdict passed the picture'
+  if (result.unjudged) return 'a real no verdict was treated as unjudged'
+  if (result.attempts !== 2 || calls !== 2) return `a real no took ${result.attempts} tries and ${calls} calls, not 2`
   const tries = s.paintTries ?? []
-  if (tries.length !== 3 || tries.some((t) => t.passed)) return 'a real failure did not record its failed tries'
-  if (!paintBlockedToday(s, 'the mooring rope', 'rope', at)) return 'a real failure did not block the subject today'
-  if (s.paintPending) return 'a real failure left the picture pending'
-  if (s.paintWaitUntil) return 'a real failure set a judge outage wait'
-  if (((s as unknown as { made?: Made[] }).made ?? []).length !== 0) return 'a real failure added a painting to made'
-  if (log.filter((line) => /^easel try /.test(line)).length !== 3) return `a real failure did not log its 3 try lines: ${JSON.stringify(log)}`
-  if (!log.some((line) => /easel rejected .* after 3 tries/.test(line))) return 'a real failure did not log the rejection'
+  if (tries.length !== 2 || tries.some((t) => t.passed)) return 'a real no did not record both tries as not passing'
+  if (tries.some((t) => t.couldTell !== 'no' || !/still has no rope/i.test(t.tellReason ?? '')))
+    return `a real no did not store the verdict and reason: ${JSON.stringify(tries)}`
+  if (!paintBlockedToday(s, 'the mooring rope', 'rope', at)) return 'a real no did not block the subject today'
+  if (s.paintPending) return 'a real no left the picture pending'
+  if (s.paintWaitUntil) return 'a real no set a judge outage wait'
+  if (((s as unknown as { made?: Made[] }).made ?? []).length !== 1) return 'the better attempt was not kept in made'
+  if (s.activity !== 'painting the mooring rope in the art studio') return `the activity after keeping it says "${s.activity}"`
+  if (!/kept the better of 2 tries/i.test(s.lastResult)) return `the kept line is not honest: ${s.lastResult}`
+  if (log.filter((line) => /^easel try /.test(line)).length !== 2) return `a real no did not log its 2 try lines: ${JSON.stringify(log)}`
+  if (!log.some((line) => /easel kept the better of 2 tries/.test(line))) return 'a real no did not log that it kept the better attempt'
   return null
 })
 

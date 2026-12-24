@@ -15,16 +15,16 @@ import { crayonPicture } from '../shared/crayon'
  */
 
 const PALETTE: Record<PaletteKey, string> = {
-  wall: '#8d9488',
-  wood: '#a9794f',
-  dark: '#3a332c',
-  iron: '#6f7b82',
-  glow: '#e8a765',
-  plant: '#6f9c5f',
-  cloth: '#b9b2a2',
-  sky: '#a9cfe0',
-  sea: '#6fa8c4',
-  paper: '#ece7db',
+  wall: '#a8a49a',
+  wood: '#b06c34',
+  dark: '#1e1b19',
+  iron: '#36465c',
+  glow: '#f6b836',
+  plant: '#46984e',
+  cloth: '#d64c5c',
+  sky: '#54aad6',
+  sea: '#2c70b6',
+  paper: '#f4eedc',
 }
 
 /** The one size his picture is ever drawn at. */

@@ -955,13 +955,18 @@ export async function settleLoopPaint(
     place: 'studio',
     station: 'the easel',
   }
-  if (settled.passed && settled.painting) {
+  if (settled.painting && !settled.unjudged) {
     return {
       ...staged,
       success: true,
       message,
       timestamp: settled.painting.at,
-      changes: { ...common, accepted: true, painting: settled.painting.title },
+      changes: {
+        ...common,
+        accepted: true,
+        painting: settled.painting.title,
+        ...(settled.passed ? {} : { keptBetter: true, couldTell: settled.note?.couldTell ?? 'no' }),
+      },
       observations,
     }
   }

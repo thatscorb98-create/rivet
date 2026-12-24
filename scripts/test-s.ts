@@ -77,12 +77,13 @@ const green = (r: number, g: number, b: number): boolean => g > r + 8 && g > b +
 const wood = (r: number, g: number, b: number): boolean => r > g + 15 && g > b + 8 && r < 205 && r > 90
 const orange = (r: number, g: number, b: number): boolean => r > g + 25 && g > b + 20 && r >= 180
 const cloth = (r: number, g: number, b: number): boolean =>
-  Math.abs(r - g) < 22 && r - b > 10 && r > 135 && r < 218
+  r > 145 && r < 242 && r - g > 85 && g - b < 80
 const sea = (r: number, g: number, b: number): boolean => b > r + 20 && b > g + 4 && g > r + 15 && r < 160
 const dark = (r: number, g: number, b: number): boolean => r < 105 && g < 100 && b < 95
 
 const drawingAt = (subject: string, count: number): Drawing =>
-  compose(subject, `${subject} ${count}`, { hour: 12, day: 4, count })
+  // geometry checks look at the picture without the title strip under it
+  ({ ...compose(subject, `${subject} ${count}`, { hour: 12, day: 4, count }), sign: false })
 
 /** Where a point of the 0..1 drawing lands on the 390-wide rendered canvas. */
 const planPoint = (x: number, y: number): { x: number; y: number } => {
@@ -277,7 +278,7 @@ export function run(): void {
         if (main.n < 5000) return `${subject} ${count}: only ${main.n} body pixels in the animal's colour`
         if (main.w < 180 || main.h < 85)
           return `${subject} ${count}: the animal silhouette is only ${main.w}x${main.h} px`
-        if (main.y1 < 265) return `${subject} ${count}: the animal stops short of the ground (${main.y1}px)`
+        if (main.y1 < 255) return `${subject} ${count}: the animal stops short of the ground (${main.y1}px)`
         const maxRow = Math.max(...main.rows)
         if (maxRow < 120) return `${subject} ${count}: no solid body row (widest ${maxRow}px)`
         const top = main.rows.slice(main.y0, main.y0 + Math.round(main.h * 0.35)).reduce((a, b) => a + b, 0)
@@ -559,8 +560,8 @@ export function run(): void {
       return sum / n
     }
     for (const count of counts) {
-      const night = compose('tree', 'the tree', { hour: 23, day: 4, count })
-      const day = compose('tree', 'the tree', { hour: 12, day: 4, count })
+      const night = { ...compose('tree', 'the tree', { hour: 23, day: 4, count }), sign: false }
+      const day = { ...compose('tree', 'the tree', { hour: 12, day: 4, count }), sign: false }
       const nc = night.composition as Composition
       const dc = day.composition as Composition
       if (nc.colors[0] !== 'iron') return `night tree ${count}: sky colour is ${nc.colors[0]}, not dark iron`

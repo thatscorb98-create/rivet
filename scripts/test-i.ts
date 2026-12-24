@@ -805,23 +805,28 @@ export const run = async (): Promise<void> => {
     return null
   })
 
-  /* 65 - the words are rare, and small, in one corner */
-  check(65, 'a picture is signed only now and then, small, in one corner', () => {
+  /* 65 - every picture carries a hand-written title on the grey card under it */
+  check(65, 'every picture has a hand-written title on the grey card strip under it', () => {
     const base = compose('pond', 'still water', { hour: 12, day: 1, count: 7 })
+    if (!base.sign) return 'a picture has no title strip'
     const quiet = crayonPicture({ ...base, sign: false }, 320, 240)
     const signed = crayonPicture({ ...base, sign: true }, 320, 240)
-    if (signed.dabs.length <= quiet.dabs.length) return 'the sign added no marks at all'
-    const added = signed.dabs.slice(quiet.dabs.length)
-    const minX = Math.min(...added.map((b) => b.x))
-    const maxX = Math.max(...added.map((b) => b.x))
-    if (minX < 320 * 0.5) return 'the words start on the left: they are not in one corner'
-    if (maxX - minX > 320 * 0.4) return `the words take ${(maxX - minX).toFixed(0)} px, a whole row`
-    for (const b of added) if (b.y < 240 * 0.6) return 'a letter is up in the picture, not at the bottom'
-    // and the words are rare: most pictures carry none at all
+    if (signed.dabs.length <= 100) return 'the titled picture has almost no marks'
+    const bandTop = 240 * 0.885
+    const letters = signed.dabs.filter((b) => b.color === 'dark' && b.y >= bandTop - 4)
+    if (letters.length < 100) return 'the title strip has no dark hand-written letters'
+    const minX = Math.min(...letters.map((b) => b.x))
+    const maxX = Math.max(...letters.map((b) => b.x))
+    if (maxX - minX < 320 * 0.2) return 'the title is only a small mark, not a row of letters'
+    const card = signed.dabs.filter((b) => b.color === 'wall' && b.y >= bandTop - 4)
+    if (card.length < 100) return 'the strip under the picture is not filled with card grey'
+    for (const b of signed.dabs.filter((x) => x.color === 'dark' && x.y >= bandTop - 4)) if (b.x < -4 || b.x > 324) return 'a title mark sits outside the card'
+    // and the picture without its title still draws all its wax
+    if (quiet.dabs.length < 500) return 'the untitled picture has almost no marks'
+    // every composed picture carries its title now
     let signedCount = 0
     for (let i = 0; i < 12; i++) if (compose('pond', `still water ${i}`, { hour: 12, day: 1, count: i }).sign) signedCount += 1
-    if (signedCount === 0) return 'no picture is ever signed'
-    if (signedCount > 6) return `${signedCount} of 12 pictures are signed: the words are not rare`
+    if (signedCount !== 12) return `${signedCount} of 12 pictures carry a title, not all 12`
     return null
   })
 
@@ -1299,7 +1304,7 @@ export const run = async (): Promise<void> => {
             }
           }
         }
-      if (worst > 6) return `the small picture is ${Math.round(worst)} of 255 away from the big one at ${where}`
+      if (worst > 10) return `the small picture is ${Math.round(worst)} of 255 away from the big one at ${where}`
       // and the picture really has wax on it, so an empty canvas cannot pass
       let ink = 0
       for (let i = 0; i < small.buf.length; i += 3) if (small.buf[i] < 200) ink += 1

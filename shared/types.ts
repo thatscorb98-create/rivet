@@ -217,6 +217,21 @@ export type Composition = {
   sign: boolean
 }
 
+export type PlanShape = {
+  /** what the shape is, in plain words */
+  name: string
+  /** where it sits in the picture */
+  where: string
+  color: PaletteKey
+}
+
+/** The picture Rivet plans before he draws: what it is and the shapes that make it read. */
+export type DrawingPlan = {
+  subject: string
+  horizon: number
+  shapes: PlanShape[]
+}
+
 export type Drawing = {
   title: string
   shapes: Shape[]
@@ -224,6 +239,8 @@ export type Drawing = {
   sign?: boolean
   /** the shapes that are the thing he painted, so its wax can be laid strong */
   hero?: { from: number; to: number }
+  /** the plan he made before drawing: what it is and the three to five shapes */
+  plan?: DrawingPlan
 }
 
 /** One post in his own feed. The file is the truth; the index lists them. */

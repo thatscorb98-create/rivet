@@ -40,10 +40,10 @@ export type CrayonPicture = {
  * paper: at 640 by 480 each mark covers about fifteen pixels and the passes
  * overlap.
  */
-const MAX_DABS = 18_000
+const MAX_DABS = 44_000
 /** edges and words are drawn last and are never pushed out by a big fill */
-const EDGE_SHARE = 2_600
-const WORD_SHARE = 2_400
+const EDGE_SHARE = 7_000
+const WORD_SHARE = 5_000
 
 /** a small, repeatable random: the same picture draws the same way every time */
 const rng = (seedText: string) => {
@@ -64,8 +64,34 @@ const rng = (seedText: string) => {
 
 type Pt = { x: number; y: number }
 
-/** the corners of one shape, in pixels, going round it once */
-const corners = (s: Shape, w: number, h: number): Pt[] => {
+/** round the corners of a polygon like a hand that cannot draw a sharp corner */
+const roundPoly = (pts: Pt[], radius: number, rand: () => number): Pt[] => {
+  if (pts.length < 3 || radius < 0.5) return pts
+  const out: Pt[] = []
+  const n = pts.length
+  for (let i = 0; i < n; i++) {
+    const p = pts[i]
+    const prev = pts[(i - 1 + n) % n]
+    const next = pts[(i + 1) % n]
+    const d1 = Math.hypot(prev.x - p.x, prev.y - p.y) || 1
+    const d2 = Math.hypot(next.x - p.x, next.y - p.y) || 1
+    const r = Math.min(radius, d1 * 0.3, d2 * 0.3)
+    const a = { x: p.x + ((prev.x - p.x) / d1) * r, y: p.y + ((prev.y - p.y) / d1) * r }
+    const b = { x: p.x + ((next.x - p.x) / d2) * r, y: p.y + ((next.y - p.y) / d2) * r }
+    const steps = 4
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps
+      const u = 1 - t
+      const x = u * u * a.x + 2 * u * t * p.x + t * t * b.x
+      const y = u * u * a.y + 2 * u * t * p.y + t * t * b.y
+      out.push({ x: x + (rand() - 0.5) * 2.2, y: y + (rand() - 0.5) * 2.2 })
+    }
+  }
+  return out
+}
+
+/** the corners of one shape, in pixels, going round it once, as a hand would draw it */
+const corners = (s: Shape, w: number, h: number, rand: () => number = Math.random): Pt[] => {
   const cx = s.x * w
   const cy = s.y * h
   const sw = Math.max(4, s.w * w)
@@ -73,16 +99,22 @@ const corners = (s: Shape, w: number, h: number): Pt[] => {
   let pts: Pt[]
   if (s.k === 'circ') {
     pts = []
-    const steps = 24
+    const steps = 36
+    const ph = rand() * Math.PI * 2
+    const ph2 = rand() * Math.PI * 2
+    // a circle drawn by hand is never a perfect ring: it bulges and flattens
     for (let i = 0; i < steps; i++) {
       const t = (i / steps) * Math.PI * 2
-      pts.push({ x: cx + Math.cos(t) * (sw / 2), y: cy + Math.sin(t) * (sh / 2) })
+      const wob = 1 + 0.045 * Math.sin(t * 3 + ph) + 0.025 * Math.sin(t * 5 + ph2)
+      const stretch = 1 + 0.03 * Math.sin(t * 2 + ph2)
+      pts.push({ x: cx + Math.cos(t) * (sw / 2) * wob * stretch, y: cy + Math.sin(t) * (sh / 2) * wob })
     }
   } else if (s.k === 'tri') {
+    const j = Math.min(sw, sh) * 0.025
     pts = [
-      { x: cx, y: cy - sh / 2 },
-      { x: cx + sw / 2, y: cy + sh / 2 },
-      { x: cx - sw / 2, y: cy + sh / 2 },
+      { x: cx + (rand() - 0.5) * j, y: cy - sh / 2 + (rand() - 0.5) * j },
+      { x: cx + sw / 2 + (rand() - 0.5) * j, y: cy + sh / 2 + (rand() - 0.5) * j },
+      { x: cx - sw / 2 + (rand() - 0.5) * j, y: cy + sh / 2 + (rand() - 0.5) * j },
     ]
   } else if (s.k === 'line' && sh > sw) {
     // a reed, a leg or a rail: the stated width is the thickness of the mark,
@@ -96,22 +128,27 @@ const corners = (s: Shape, w: number, h: number): Pt[] => {
     ]
   } else {
     const hh = s.k === 'line' ? Math.max(4, sh) : sh
+    const j = Math.min(sw, hh) * 0.02
     pts = [
-      { x: cx - sw / 2, y: cy - hh / 2 },
-      { x: cx + sw / 2, y: cy - hh / 2 },
-      { x: cx + sw / 2, y: cy + hh / 2 },
-      { x: cx - sw / 2, y: cy + hh / 2 },
+      { x: cx - sw / 2 + (rand() - 0.5) * j, y: cy - hh / 2 + (rand() - 0.5) * j },
+      { x: cx + sw / 2 + (rand() - 0.5) * j, y: cy - hh / 2 + (rand() - 0.5) * j },
+      { x: cx + sw / 2 + (rand() - 0.5) * j, y: cy + hh / 2 + (rand() - 0.5) * j },
+      { x: cx - sw / 2 + (rand() - 0.5) * j, y: cy + hh / 2 + (rand() - 0.5) * j },
     ]
   }
-  if (!s.rot) return pts
-  const a = (s.rot * Math.PI) / 180
-  const cos = Math.cos(a)
-  const sin = Math.sin(a)
-  return pts.map((p) => {
-    const dx = p.x - cx
-    const dy = p.y - cy
-    return { x: cx + dx * cos - dy * sin, y: cy + dx * sin + dy * cos }
-  })
+  if (s.rot) {
+    const a = (s.rot * Math.PI) / 180
+    const cos = Math.cos(a)
+    const sin = Math.sin(a)
+    pts = pts.map((p) => {
+      const dx = p.x - cx
+      const dy = p.y - cy
+      return { x: cx + dx * cos - dy * sin, y: cy + dx * sin + dy * cos }
+    })
+  }
+  // thick shapes get soft, uneven corners; thin lines keep their two ends
+  const round = s.k === 'line' ? 0 : Math.min(14, Math.min(sw, sh) * 0.16)
+  return round > 0 ? roundPoly(pts, round, rand) : pts
 }
 
 const inside = (poly: Pt[], x: number, y: number): boolean => {
@@ -157,12 +194,13 @@ const dab = (
 }
 
 /**
- * Colour pressed on by going back and forth.
+ * One flat bold fill.
  *
- * One pass walks a line across the shape and lays wax wherever the line is
- * inside the polygon, so the marks join into a stroke and not into dots. Three
- * passes at three angles overlap, which is what makes it read as crayon rather
- * than paint. The wax lifts and skips now and then, the way a real hand does.
+ * The old fill laid three pale passes with gaps and lifted the wax, so every
+ * shape showed white paper as a hatch. A Pino picture puts one strong flat colour
+ * inside each shape. Here a single dense pass lays big overlapping dabs inside
+ * the polygon at one angle; the edge stays scalloped like wax, the middle is
+ * solid, and the colour is the colour.
  */
 const scribble = (
   poly: Pt[],
@@ -171,80 +209,78 @@ const scribble = (
   spend: Spend,
   rand: () => number,
   passes: { angle: number; gap: number; alpha: number }[],
-  solid = false,
+  _solid = false,
 ): void => {
   const b = bounds(poly)
-  const span = Math.hypot(b.maxX - b.minX, b.maxY - b.minY) / 2 + 2
-  // A whole shape is always covered. The marks a tight scribble would need is
-  // read from the paper the shape really covers, not from its bounding box, so
-  // a thin post is not mistaken for a small field. When there is not enough wax
-  // in the box, the strokes get wider apart instead of stopping halfway: a big
-  // sky is a loose scribble, not a half-filled box.
+  const span = Math.hypot(b.maxX - b.minX, b.maxY - b.minY) / 2 + 4
   const cover = area(poly)
-  let wanted = 0
-  for (const pass of passes) wanted += cover / (pass.gap * 1.5)
-  const widen = wanted > spend.left ? Math.min(4, Math.sqrt(wanted / Math.max(1, spend.left))) : 1
-  for (const pass of passes) {
-    const gap = pass.gap * widen
-    const along = 1.5 * widen
-    const dx = Math.cos(pass.angle)
-    const dy = Math.sin(pass.angle)
-    const nx = -dy
-    const ny = dx
-    // the cross gap is the width of the band of wax a stroke lays down
-    for (let off = -span; off <= span; off += gap) {
-      const ox = b.cx + nx * off
-      const oy = b.cy + ny * off
-      const jitter = (rand() - 0.5) * gap * 0.35
-      let lifting = !solid && rand() < 0.18
-      let liftFor = 3 + Math.floor(rand() * 9)
-      for (let t = -span; t <= span; t += along) {
-        const x = ox + dx * t + nx * jitter
-        const y = oy + dy * t + ny * jitter
-        if (liftFor <= 0) {
-          lifting = !solid && rand() < 0.14
-          liftFor = 3 + Math.floor(rand() * 9)
-        } else {
-          liftFor -= 1
-        }
-        if (lifting) continue
-        if (!inside(poly, x, y)) continue
-        const strength = solid ? Math.min(1, pass.alpha * 1.7) : pass.alpha
-        dab(out, spend, x, y, (1.5 + rand() * 1.9) * (1 + (widen - 1) * 0.45), color, strength * (0.7 + rand() * 0.45))
-      }
+  const gap = 4.9
+  const along = 4.0
+  const wanted = cover / (gap * along)
+  const widen = wanted > spend.left ? Math.min(2.6, Math.sqrt(wanted / Math.max(1, spend.left))) : 1
+  const g = gap * widen
+  const a = along * widen
+  const rad = 4.6 * (1 + (widen - 1) * 0.5)
+  const angle = passes[0]?.angle ?? 0.4
+  const dx = Math.cos(angle)
+  const dy = Math.sin(angle)
+  const nx = -dy
+  const ny = dx
+  for (let off = -span; off <= span; off += g) {
+    const ox = b.cx + nx * off
+    const oy = b.cy + ny * off
+    const jitter = (rand() - 0.5) * g * 0.25
+    for (let t = -span; t <= span; t += a) {
+      const x = ox + dx * t + nx * jitter + (rand() - 0.5) * 1.2
+      const y = oy + dy * t + ny * jitter + (rand() - 0.5) * 1.2
+      if (!inside(poly, x, y)) continue
+      dab(out, spend, x, y, rad * (0.88 + rand() * 0.24), color, 0.93 + rand() * 0.07)
     }
   }
 }
 
-/** the wax line on the edge: it wanders, thins at the tips, and skips now and then */
+/**
+ * The wax outline: thick, dark, and drawn by a hand that wanders.
+ *
+ * A child does not rule a line along a ruler. The stroke bows to one side and
+ * back, swells a little, and meets its neighbours at a slightly crooked corner.
+ */
 const edge = (a: Pt, b: Pt, width: number, out: Dab[], spend: Spend, color: PaletteKey, rand: () => number): void => {
   const len = Math.hypot(b.x - a.x, b.y - a.y)
-  const steps = Math.max(2, Math.round(len / 1.6))
+  const steps = Math.max(3, Math.round(len / 2.1))
   const nx = -(b.y - a.y) / (len || 1)
   const ny = (b.x - a.x) / (len || 1)
-  const wobble = 0.5 + len * 0.004
-  let phase = rand() * Math.PI * 2
+  const wobble = Math.min(8, 2.4 + len * 0.012)
+  const phase = rand() * Math.PI * 2
+  const freq = 0.018 + rand() * 0.018
+  const bow = (rand() - 0.5) * wobble * 0.9
   for (let i = 0; i <= steps; i++) {
     const t = i / steps
-    if (rand() < 0.09) continue // a break in the wax
-    phase += 0.55
-    const off = Math.sin(phase) * wobble * (0.4 + rand() * 0.6)
-    const tip = Math.min(t, 1 - t) * 2
-    const r = width * (0.45 + 0.55 * Math.min(1, tip * 1.6)) * (0.85 + rand() * 0.3)
-    dab(out, spend, a.x + (b.x - a.x) * t + nx * off, a.y + (b.y - a.y) * t + ny * off, r, color, 0.6 + rand() * 0.32)
+    const arc = Math.sin(Math.PI * t)
+    const off = bow * arc + (Math.sin(phase + t * len * freq) + 0.35 * Math.sin(phase * 1.7 + t * len * freq * 2.3)) * wobble * arc * 0.55
+    const r = width * 0.5 * (0.86 + rand() * 0.3)
+    dab(
+      out,
+      spend,
+      a.x + (b.x - a.x) * t + nx * off + (rand() - 0.5) * 0.9,
+      a.y + (b.y - a.y) * t + ny * off + (rand() - 0.5) * 0.9,
+      r,
+      color,
+      0.94 + rand() * 0.06,
+    )
   }
 }
 
 /** the paper: off white, with a faint tooth and a few fibres */
 const paperDabs = (w: number, h: number, out: Dab[], rand: () => number): void => {
-  const count = Math.min(2400, Math.round((w * h) / 240))
+  const count = Math.min(2400, Math.round((w * h) / 260))
   for (let i = 0; i < count; i++) {
     out.push({
       x: rand() * w,
       y: rand() * h,
-      r: 0.6 + rand() * 1.2,
-      color: rand() < 0.5 ? 'paper' : 'cloth',
-      a: rand() < 0.5 ? 0.1 + rand() * 0.13 : 0.05 + rand() * 0.08,
+      r: 0.8 + rand() * 1.6,
+      color: rand() < 0.6 ? 'paper' : 'dark',
+      a: rand() < 0.5 ? 0.05 + rand() * 0.08 : 0.035 + rand() * 0.05,
     })
   }
 }
@@ -311,34 +347,47 @@ const GLYPHS: Record<string, number[]> = {
  * now and then, and the name is small and in one corner, so the picture is the
  * picture and the words are only his mark on it.
  */
+/**
+ * His hand-written title on a grey strip under the picture, in wax capitals.
+ *
+ * Pino's pictures sit on a grey card with the title written by hand underneath.
+ * The strip is laid first in the card grey, then the name is written in dark wax,
+ * evenly across it, a little crooked, like a child's felt tip.
+ */
 const signs = (title: string, w: number, h: number, out: Dab[], spend: Spend, rand: () => number): void => {
-  // the smallest a letter may be is two cells, so the name is cut to what fits
-  // in a quarter of the paper at that size: a corner mark, not a row of words
-  const room = Math.max(4, Math.floor((w * 0.28) / (6 * 2)))
+  const bandH = Math.max(22, Math.round(h * 0.115))
+  const bandTop = h - bandH
   const text = title
     .toUpperCase()
     .replace(/[^A-Z0-9 .,'!?-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, room)
+    .slice(0, 28)
+  // the grey card strip under the picture
+  const bandSpend: Spend = { left: Math.max(300, Math.round((w * bandH) / 26)) }
+  for (let y = bandTop + 3; y < h + 4; y += 5.5) {
+    for (let x = 3; x < w + 4; x += 5.5) {
+      dab(out, bandSpend, x + (rand() - 0.5) * 2, y + (rand() - 0.5) * 2, 4.6, 'wall', 0.96 + rand() * 0.04)
+    }
+  }
   if (!text) return
-  const fit = Math.floor((w * 0.28) / (text.length * 6))
-  const cell = Math.max(2, Math.min(4, Math.min(fit, Math.floor(h * 0.04))))
+  const fit = Math.floor((w * 0.86) / (text.length * 6))
+  const cell = Math.max(2, Math.min(7, Math.min(fit, Math.floor((bandH * 0.56) / 7))))
   if (cell < 2) return
   const textW = text.length * 6 * cell
-  const x0 = w - textW - cell * 4
-  const y0 = h - 7 * cell - cell * 3
-  const r = cell * 0.68
+  const x0 = Math.max(4, (w - textW) / 2)
+  const y0 = bandTop + (bandH - 7 * cell) / 2 + cell * 0.2
+  const r = cell * 0.62
   for (let i = 0; i < text.length; i++) {
     const g = GLYPHS[text[i]] ?? GLYPHS['?']
+    const tilt = (rand() - 0.5) * cell * 0.7
     for (let row = 0; row < 7; row++) {
       for (let col = 0; col < 5; col++) {
         if ((g[row] & (0x10 >> col)) === 0) continue
-        const x = x0 + (i * 6 + col) * cell + cell / 2
-        const y = y0 + row * cell + cell / 2
-        // two marks a dot, offset, so the letter looks pressed by hand
-        dab(out, spend, x + (rand() - 0.5) * cell * 0.3, y + (rand() - 0.5) * cell * 0.3, r, 'dark', 0.72 + rand() * 0.24)
-        dab(out, spend, x + (rand() - 0.5) * cell * 0.6, y + (rand() - 0.5) * cell * 0.6, r * 0.8, 'dark', 0.5 + rand() * 0.3)
+        const x = x0 + (i * 6 + col) * cell + cell / 2 + (rand() - 0.5) * cell * 0.45
+        const y = y0 + row * cell + cell / 2 + tilt + (rand() - 0.5) * cell * 0.45
+        dab(out, spend, x, y, r, 'dark', 0.82 + rand() * 0.18)
+        dab(out, spend, x + (rand() - 0.5) * cell * 0.5, y + (rand() - 0.5) * cell * 0.5, r * 0.8, 'dark', 0.65 + rand() * 0.25)
       }
     }
   }
@@ -402,10 +451,12 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
   const spendMarks: Spend = { left: edgeRoom }
   const spendText: Spend = { left: WORD_SHARE }
   const wordRoom = fullBleed ? (drawing.sign ? WORD_SHARE : 0) : WORD_SHARE
-  const maxDabs = fullBleed ? 32_000 : MAX_DABS
-  const fillRoom = Math.max(2_000, maxDabs - edgeRoom - wordRoom)
+  const maxDabs = fullBleed ? 58_000 : MAX_DABS
+  const fillRoom = Math.max(6_000, maxDabs - edgeRoom - wordRoom)
+  // the picture sits on the grey card above its hand-written title strip
+  const artH = drawing.sign ? h * 0.885 : h
 
-  const polys = drawing.shapes.map((s) => corners(s, w, h))
+  const polys = drawing.shapes.map((s) => corners(s, w, artH, rand))
   const areas = polys.map(area)
   const all = areas.reduce((n, a) => n + a, 0) || 1
 
@@ -424,7 +475,8 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
     scribble(polys[i], s.color, fills, { left: share }, rand, passes, fullBleed)
     if (s.outline === false) return
     const poly = polys[i]
-    const line = 2.2 + rand() * 0.9
+    // a bold child's outline: thick, dark and wobbly on every edge
+    const line = 6.4 + rand() * 1.8
     for (let k = 0; k < poly.length; k++) {
       edge(poly[k], poly[(k + 1) % poly.length], line, marks, spendMarks, 'dark', rand)
     }
@@ -437,7 +489,8 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
   const dabs: Dab[] = []
   paperDabs(w, h, dabs, rand)
   dabs.push(...fills, ...marks, ...text)
-  return { w, h, paper: [236, 231, 219], dabs }
+  // a warm grey card, the same grey Pino draws on, not cream paper
+  return { w, h, paper: [186, 182, 172], dabs }
 }
 
 /** how a picture reads at a glance, for his own drawing rules */

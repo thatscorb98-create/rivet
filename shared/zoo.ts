@@ -88,6 +88,12 @@ export type PaintTry = {
   drawing?: Drawing
   /** the seeing note he pictured before drawing, saved with the try */
   seeing?: string
+  /** the judge's plain answer: could a person tell what it is without the title? */
+  couldTell?: 'yes' | 'no'
+  /** the judge's one-line reason for that answer */
+  tellReason?: string
+  /** the three to five shapes he planned before drawing */
+  plan?: string[]
   /** true after the repair moved that drawing into state.paintQueue */
   drawingRepaired?: boolean
   /** facts an old try drawing kept, when present */

@@ -1,4 +1,4 @@
-import type { Composition, Drawing, LightPlace, PaletteKey, Shape } from './types'
+import type { Composition, Drawing, DrawingPlan, LightPlace, PaletteKey, Shape } from './types'
 import { wholeTitle } from './words'
 import { fitFrame, paintFrame, paintMatter } from './looks'
 
@@ -339,7 +339,7 @@ const GROUNDS: Composition['ground'][] = ['plain', 'hatched', 'stones']
  * what is behind it.
  */
 const SKY_COLOURS: PaletteKey[] = ['sky', 'cloth', 'paper', 'glow', 'sea']
-const GROUND_COLOURS: PaletteKey[] = ['plant', 'wood', 'wall', 'iron', 'cloth']
+const GROUND_COLOURS: PaletteKey[] = ['plant', 'wood', 'wall', 'iron']
 const THING_COLOURS: PaletteKey[] = ['wall', 'cloth', 'glow', 'iron', 'wood', 'plant']
 
 /** how light a colour is, so the thing he painted is never the ground's own grey */
@@ -578,7 +578,11 @@ export function compose(
   const shapes: Shape[] = [...frame, ...detailShapes, ...thing]
   const heroFrom = frame.length + detailShapes.length
   const realHero = { from: heroFrom, to: heroFrom + Math.max(0, thing.length - 1) }
-  return { title, shapes, composition: chosen, sign: chosen.sign, hero: realHero }
+  // the plan comes before the drawing: what it is and the three to five shapes
+  // that make it read, each with where it goes. Every picture carries its title
+  // written by hand on the grey card beneath it.
+  const plan = planPicture(subject, key, chosen)
+  return { title, shapes, composition: chosen, sign: true, hero: realHero, plan }
 }
 
 /* ------------------------------------------------------------------ titles */
@@ -646,6 +650,123 @@ export function uniqueTitle(suggested: string, last: string[] = [], when: Compos
  * night" on a picture of a tree is not a title, it is a label that lies, and
  * Corbin read it as exactly that.
  */
+/**
+ * The shapes that make each thing read, in plain words, with where each one goes.
+ * Three to five big joined shapes and one small detail that names the subject.
+ */
+const PLAN_NOTES: Record<string, Array<[string, string]>> = {
+  pond: [
+    ['a wide blue pond', 'low across the ground'],
+    ['green reeds at one side', 'tall at the left edge of the pond'],
+    ['brown cattail heads', 'on the tips of the reeds'],
+    ['two pale water glints', 'on the pond'],
+  ],
+  tree: [
+    ['a thick brown trunk', 'rising from the ground in the middle'],
+    ['one big green crown', 'over the top of the trunk'],
+    ['two lower green masses', 'left and right of the crown, joined to it'],
+    ['two forked branches', 'in the crown above the trunk'],
+  ],
+  house: [
+    ['one big wall', 'standing on the ground'],
+    ['a wide pitched roof', 'over the wall, wider than it'],
+    ['a small dark door', 'low in the wall, left of centre'],
+    ['a bright square window', 'in the wall beside the door'],
+  ],
+  porch: [
+    ['one house wall', 'in the middle, on the ground'],
+    ['a wide pitched roof', 'over the wall'],
+    ['two thick wooden posts', 'left and right, holding the roof'],
+    ['a dark door and a bright window', 'inside the wall between the posts'],
+  ],
+  rope: [
+    ['a thick coiled rope', 'low in the middle on the jetty'],
+    ['a blue water band', 'behind the jetty'],
+    ['a wooden jetty and a post', 'under and beside the coil'],
+    ['a loose rope tail', 'curving away from the coil'],
+  ],
+  cat: [
+    ['a low round body', 'standing on the ground'],
+    ['a round head with two pointed ears', 'at the front, above the body'],
+    ['four short legs', 'under the body'],
+    ['a curved tail and whiskers', 'at the back and beside the nose'],
+  ],
+  dog: [
+    ['a long body', 'on the ground in the middle'],
+    ['a head with two floppy ears', 'at one end, raised up'],
+    ['four legs', 'under the body'],
+    ['a tail and a dark nose', 'at the back and on the face'],
+  ],
+  duck: [
+    ['a round body', 'above the ground in the middle'],
+    ['a round head with a flat bill', 'at the front of the body'],
+    ['one folded wing', 'on the side of the body'],
+    ['two short feet and a tail', 'under the body and at the back'],
+  ],
+  rabbit: [
+    ['a round back', 'sitting on the ground'],
+    ['a small head', 'above the back at the front'],
+    ['two long ears', 'standing up from the head'],
+    ['a puff tail and a dark eye', 'at the back and on the face'],
+  ],
+  friend: [
+    ['a warm yellow body', 'in the middle, standing on the ground'],
+    ['a round red head with an antenna', 'over the body'],
+    ['two grey legs with dark feet', 'under the body'],
+    ['a green scarf and two round eyes', 'at the neck and on the face'],
+  ],
+  flower: [
+    ['a green stem', 'rising from the ground'],
+    ['two green leaves', 'left and right of the stem'],
+    ['one round flower head', 'on top of the stem'],
+    ['a dark centre', 'in the middle of the petals'],
+  ],
+  boat: [
+    ['a wooden hull', 'on the water'],
+    ['a straight mast', 'rising from the hull'],
+    ['one white sail', 'against the mast'],
+    ['a blue water band', 'under the hull'],
+  ],
+  fire: [
+    ['a ring of dark stones', 'low on the ground'],
+    ['two crossed logs', 'inside the ring'],
+    ['three bright flame tongues', 'rising from the logs'],
+    ['a pale flame heart', 'in the middle of the flames'],
+  ],
+  bird: [
+    ['a round body', 'above the ground'],
+    ['a round head with a dark eye', 'at the front of the body'],
+    ['a small wooden beak', 'pointing out from the head'],
+    ['two thin legs and a tail', 'under and behind the body'],
+  ],
+}
+
+/** What the picture is and the three to five shapes that make it read, before drawing. */
+export function planPicture(subject: string, look: PaintLook, comp?: Composition): DrawingPlan {
+  const horizon = comp ? horizonOf(comp.horizon) : 0.5
+  const main = comp?.colors?.[2] ?? 'wall'
+  let rows = PLAN_NOTES[look]
+  if (!rows) {
+    const note =
+      LOOK_NOTES[look as ImaginedLook] ?? SUBJECT_NOTES[look as SubjectKey] ?? 'one clear shape in the middle with one small detail'
+    rows = note
+      .split(/,\s*/)
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .slice(0, 5)
+      .map((part) => [part, 'around the middle of the picture, joined to the rest'] as [string, string])
+  }
+  return {
+    subject,
+    horizon,
+    shapes: rows.slice(0, 5).map(([name, where]) => ({ name, where, color: main })),
+  }
+}
+
+/** The plan as plain lines, for his notes and the paint tries. */
+export const planLines = (plan?: DrawingPlan | null): string[] =>
+  plan ? plan.shapes.map((s) => `${s.name} (${s.where})`) : []
+
 export const SUBJECT_WORDS: Record<SubjectKey, string> = {
   pond: 'pond',
   tree: 'tree',

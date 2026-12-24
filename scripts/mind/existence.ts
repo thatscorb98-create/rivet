@@ -268,7 +268,7 @@ export function buildDiaryExcerpt(state: CreatureState, now: Date, slot: Existen
 
   add(
     'who',
-    `I am ${facts.name}, a small robot bird in my little world, and at ${slot.label} on day ${facts.day} I am looking at my own day`,
+    `I am ${facts.name}, a small robot in my little world, and at ${slot.label} on day ${facts.day} I am looking at my own day`,
   )
 
   if (facts.acts.length) {

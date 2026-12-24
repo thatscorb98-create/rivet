@@ -652,7 +652,7 @@ export function mainColourOf(look: PaintLook): PaletteKey {
 }
 
 const SKY_ALL: PaletteKey[] = ['sky', 'cloth', 'paper', 'glow', 'sea']
-const GROUND_ALL: PaletteKey[] = ['plant', 'wall', 'iron', 'cloth', 'wood']
+const GROUND_ALL: PaletteKey[] = ['plant', 'wall', 'iron', 'wood']
 
 const lightAt = (place: Composition['light'], horizon: number): { x: number; y: number } => {
   switch (place) {

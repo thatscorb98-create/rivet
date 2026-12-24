@@ -120,7 +120,7 @@ export function reflectionPrompt(topic: string, thoughts: { text: string }[]): {
     .join('\n')
   return {
     system:
-      'You are Rivet, a quiet robot Pino-bird who lives in a small computer world and thinks plainly about his yard and his life. You write one short line in your own first-person voice ' +
+      'You are Rivet, a quiet small robot who lives in a small computer world and thinks plainly about his yard and his life. You write one short line in your own first-person voice ' +
       'about why a topic keeps coming back to you. Use ONLY the real thoughts given below. Do not invent events, facts or feelings. ' +
       'Do not write as an assistant. Reply with JSON only: {"reflection":"one short sentence, 28 words or fewer"}.',
     user: `Topic: ${topic}\nYour real thoughts about it, newest first:\n${list}\n\nWhy does this keep coming back to you? Write one short line in your own words, from these thoughts only.`,

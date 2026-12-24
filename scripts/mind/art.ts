@@ -73,6 +73,10 @@ export type Critique = {
   subject: string
   /** does the real canvas read as the thing, to a stranger with no caption */
   reads: ReadVerdict
+  /** the plain answer: could a person tell what this is meant to be without the title? */
+  couldTell?: 'yes' | 'no'
+  /** one short line saying why */
+  tellReason?: string
   /** the concrete things the judge named as wrong, one per item */
   fixes: string[]
 }
@@ -134,7 +138,12 @@ export function honestNote(json: Record<string, unknown>, subject: string): Crit
   let works = worksRaw
   if (reads !== 'yes' && /\b(looks (?:good|great|lovely|beautiful)|good picture|great picture|reads (?:well|clearly)|perfect)\b/i.test(works))
     works = 'The wax marks are on the paper, but the picture does not read as the thing.'
-  return { works, weak, next, verdict, feeling, subject, fixes, reads }
+  // the plain yes/no answer to the one question, with a one-line reason
+  const tellRaw = str(json.couldTell ?? json.could_tell).toLowerCase()
+  let couldTell: 'yes' | 'no' = tellRaw === 'yes' || tellRaw === 'no' ? tellRaw : reads === 'yes' ? 'yes' : 'no'
+  if (reads !== 'yes') couldTell = 'no'
+  const tellReason = str(json.reason) || weak || next || works
+  return { works, weak, next, verdict, feeling, subject, fixes, reads, couldTell, tellReason }
 }
 
 /** Turn any judge service error into one plain short reason. */
@@ -185,23 +194,23 @@ export async function critique(
   const system = [
     'You are a painter with forty years in a studio, looking at a childlike crayon picture made by a friend who is learning.',
     'Be honest and concrete, never kind for the sake of it, never cruel. Use plain words, no art school talk.',
-    'Judge the real canvas in the image, not the title or the subject label. A stranger who is told nothing must be able to recognise what it is from the drawing alone. If you have to guess, it does not read.',
-    'This is a childlike crayon drawing, not a perfect picture. It passes when it clearly reads as the thing he says he painted, even if one detail is weak or the crayon is rough. Do not fail it for being simple or imperfect.',
-    'First decide whether the canvas reads as the thing he says he painted: "yes" (a stranger recognises it at once, even with one weak detail), "partly" (some parts show, but a stranger cannot clearly name it), or "no" (it looks like shapes or something else).',
-    'For "verdict" use "good" when it reads clearly, "mixed" when it reads as the subject with one small weak point (a pass for a plain crayon drawing), and "failed" only when it does not read as the subject. Never use "failed" for a picture a stranger would recognise.',
-    'Never call a picture good when it does not read. "works" may name one small thing that is really on the paper, never praise the whole picture; put every concrete wrong thing as one item in "wrong"; "next" is one concrete change for the next picture.',
+    'You have one plain question to answer: could a person tell what this is meant to be without the title? Look at the drawn canvas only. The title and the subject label are not evidence. If you have to guess, the answer is no.',
+    'Put "yes" or "no" in "couldTell", and one short plain line saying why in "reason", for example "It looks like a box and a triangle, not a house" or "The tall ears and round back read as a rabbit".',
+    'This is a childlike crayon drawing, not a perfect picture. Say yes when it clearly reads as the thing, even if one detail is weak or the wax is rough. Do not say no just because it is simple.',
+    'For the older fields: reads "yes" when it reads, "partly" when some parts show but a person cannot name it, "no" when it looks like shapes or something else; verdict "good" when it reads clearly, "mixed" when it reads with one small weak point, "failed" only when it does not read. Never call a picture good when couldTell is no.',
+    '"works" names one small thing really on the paper, never praise for the whole picture; "wrong" lists every concrete wrong thing; "next" is one concrete change for a redraw.',
     'Answer with JSON only:',
-    '{"reads":"yes|partly|no","works":"one real thing on the paper, in one sentence","weak":"the weakest thing, in one sentence","wrong":["one concrete thing wrong on the canvas","another concrete wrong thing"],"next":"one concrete change for the next picture, in one sentence","verdict":"good|mixed|failed","feeling":"one short line on how the picture makes you feel"}. Keep each value under 30 words and answer in JSON only.',
+    '{"couldTell":"yes|no","reason":"one short plain line why","reads":"yes|partly|no","works":"one real thing on the paper","weak":"the weakest thing","wrong":["one concrete thing wrong on the canvas"],"next":"one concrete change for the next try","verdict":"good|mixed|failed","feeling":"one short line on how it makes you feel"}. Keep each value under 30 words.',
   ].join(' ')
 
   const user = [
     `He says he painted: ${subject}.`,
-    `The picture is called "${title}"; the title is not evidence, judge only the drawn canvas.`,
+    `The picture is called "${title}"; the title is not evidence, look only at the drawing.`,
     moment ? `He painted it ${moment}. Judge the light and the angle as part of the picture.` : '',
     rules.length
-      ? 'His older drawing rules are from earlier attempts; do not judge by them. Judge only whether the drawn canvas reads as the thing, what is wrong on the paper, and one fix for next time.'
+      ? 'His older drawing rules are from earlier attempts; do not judge by them. Judge only the drawing in front of you and one fix for the redraw.'
       : '',
-    'Would a stranger with no caption recognise what he says he painted? Put yes, partly or no in "reads". A recognisable crayon drawing with one weak detail gets reads yes and verdict mixed; only a picture that does not read as the subject gets verdict failed. List what is really on the paper and every concrete thing wrong in "wrong". What is the one fix for next time?',
+    'Could a person tell what this is meant to be without the title? Answer yes or no in "couldTell" and give the one-line reason in "reason". Then fill the short notes about what is on the paper and the one fix for next time.',
   ]
     .filter(Boolean)
     .join('\n')

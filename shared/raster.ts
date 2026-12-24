@@ -14,16 +14,16 @@ export const PAGE_W = 900
 export const PAGE_H = 700
 
 export const PAL_RGB: Record<PaletteKey, [number, number, number]> = {
-  wall: [141, 148, 136],
-  wood: [169, 121, 79],
-  dark: [58, 51, 44],
-  iron: [111, 123, 130],
-  glow: [232, 167, 101],
-  plant: [111, 156, 95],
-  cloth: [185, 178, 162],
-  sky: [169, 207, 224],
-  sea: [111, 168, 196],
-  paper: [236, 231, 219],
+  wall: [168, 164, 154],
+  wood: [176, 108, 52],
+  dark: [30, 27, 25],
+  iron: [54, 70, 92],
+  glow: [246, 184, 54],
+  plant: [70, 152, 78],
+  cloth: [214, 76, 92],
+  sky: [84, 170, 214],
+  sea: [44, 112, 182],
+  paper: [244, 238, 220],
 }
 
 export type Raster = {
