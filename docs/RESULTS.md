@@ -1,4 +1,94 @@
 # What the loop really did, measured
+# Piece 41: the cat painting reads as a cat, 2026-12-24
+
+Backup branch `backup-before-p41` was pushed from live `main` at `39443a271` before any edit. The cat fix landed in `bc165f121`; the blank blind-guess retry landed in `0abf88594`. Purpose code, the bean row scene, and the judge prompt rules were not touched.
+
+## 1. What the old cat looked like and what changed
+
+I inspected `shared/looks.ts` (`paintMatter('cat')`) and the live row `painting-1798117300917` first. The old cat had four straight upright `rect` legs, two straight `line` tail bars, two whiskers on one cheek only, and small ears. Its live blind guess was `"dog with tail"`, `named: false`, 25 shapes. Its note named two defects: a straight thick tail and four straight leg posts.
+
+The new cat is built by `catShapes` in `shared/looks.ts`:
+
+- **Curved tail:** `catTail` lays 20 overlapping dark crayon dabs along a cubic curve from the rump, out and up, with a narrower tip. It is one smooth tapered whip, not a bar and not separate dots.
+- **Bent legs:** `catLeg` and `catLegs` draw four legs. Each leg has an upper `line` slanting one way, a lower `line` bending back at the knee, and a small rounded paw. The leg strokes are `0.044` and `0.040` wide so the internal cat reader still counts them as legs.
+- **Cat face:** `catEars` gives a round head two tall pointed wood triangles with dark inner ears. The face has two dark eyes, a triangular nose, and two whiskers on each cheek.
+- **Crayon look kept:** all main shapes still go through the same raster/outline path with thick wobbly dark outlines and flat colours. No vector icons. `PLAN_NOTES.cat` now says `four bent legs`.
+- **Blank blind result retry:** the first live paint stored `guess: ""`, `named: false` because the blind call returned blank. `repairMissingBlindGuesses` in `scripts/mind/easel.ts` now treats a blank stored guess as missing, so the next tick retries the real blind call on the saved PNG. It does not overwrite a real miss such as `"dog with tail"`.
+
+## 2. Proof: real live blind judge path, before and after
+
+Full machine-readable proof: `docs/p41-cat-proof.json`.
+
+**Before** — real live row from `state/creature.json`:
+
+```json
+{
+  "id": "painting-1798117300917",
+  "at": "2026-12-24T13:01:40.917Z",
+  "title": "the cat at morning",
+  "subject": "the cat",
+  "subjectKey": "cat",
+  "shapes": 25,
+  "guess": "dog with tail",
+  "named": false
+}
+```
+
+**Live repaint** — I sent `paint the cat` through the page chat channel (`rivet_signals`, kind `ask`). The live tick painted row `painting-1798122489439` at `2026-12-24T14:28:09.439Z`: title `a cat`, subject `a cat`, `subjectKey: "cat"`, look `cat`, **54 shapes**, source words `paint the cat`.
+
+The first blind call on that repaint returned blank and stored `guess: ""`, `named: false`. The live tick at 14:35Z, running the updated code, retried the real `blindGuess` call from `scripts/mind/art.ts` on that saved PNG. The live state now has:
+
+```json
+{
+  "id": "painting-1798122489439",
+  "at": "2026-12-24T14:28:09.439Z",
+  "title": "a cat",
+  "subject": "a cat",
+  "subjectKey": "cat",
+  "shapes": 54,
+  "guess": "brown cat drawing",
+  "named": true
+}
+```
+
+**Blind guess before:** `dog with tail` (`named: false`)  
+**Blind guess after:** `brown cat drawing` (`named: true`)
+
+The live critic note on the new row also says `reads: "yes"`, `works: "The tall pointed ears clearly look like cat ears."` It still names a tail weakness: `"The tail is far too thick and looks like a heavy club."` That is the critic's next-time note; the blind check names a cat.
+
+Raw live painting PNG: `docs/shots/p41/cat-live-480.png` (copied from `public/made/png/painting-1798122489439.png`).
+
+## 3. Checks and tests
+
+- **Check 699 (new):** the cat tail has at least 12 dark overlapping dabs, is not a straight bar (maximum bend from the chord is at least `0.06`), has no gaps, leaves the rump low and curls up away from the body, and mirrors correctly for both face directions.
+- **Check 700 (new):** all four legs have two `line` parts with opposite lean and a bend of at least 24 degrees, plus a rounded paw; the head has two tall pointed wood ears and two dark inner ears; the full cat keeps 20+ dark tail dabs, 8 wood leg lines, 2 pointed ears, and fills at least 60% of the frame.
+- **Check 692 (extended):** a blank stored guess is treated as missing and repaired with a real blind answer; a real miss keeps its guess and `named: false`.
+- **Check 285:** the cat drawing still passes the internal `readingOf(..., 'cat')` reader with `ok`.
+- **Check 681:** cat still meets the painting rules: 2 to 4 flat colours, outlined main shapes, 60% frame fill, corner light, ground line and second thing.
+
+Gates, final run after the last code edit:
+
+- `npx tsc --noEmit`: **0 errors** (`TSC:0`).
+- `npm test`: **699 of 699 checks passed**, `EXIT:0` (`out/p41-test3.log`).
+- `npm run build`: **exit 0**, `built in 811ms` (`out/p41-build.log`).
+
+An earlier full test run flagged check 285 because the first leg width (`0.050`) was over the internal cat reader's `0.05` leg filter; the legs were narrowed to `0.044` / `0.040` and the final run passed 699/699.
+
+## 4. Live page at 390 x 844
+
+![live a cat painting on the page](docs/shots/p41/cat-painting-390.png)
+
+Shot: `docs/shots/p41/cat-painting-390.png` (live page, Chromium, 390 x 844, DPR 1). It shows the live `a cat` picture on the page under WHAT HE MADE with the new curved tail, bent legs, pointed ears and whiskers. The canvas, title, day and note fit inside the frame with no overlap.
+
+## 5. Files and notes
+
+Changed files: `shared/looks.ts`, `shared/subjects.ts`, `scripts/test-t.ts`, `scripts/mind/easel.ts`. Docs and proof: `docs/RESULTS.md`, `docs/p41-cat-proof.json`, `docs/shots/p41/cat-painting-390.png`, `docs/shots/p41/cat-live-480.png`.
+
+Still unverified or worth knowing:
+- The blind result stored on the row is the exact three-word answer returned by `blindGuess` after its cleaning step (`brown cat drawing`). The pre-cleaning model sentence is not stored; the live blind call itself is the same function that returned `dog with tail` before.
+- The new blind answer came from the live tick's repair retry on the same repainted PNG, because the first blind call during painting returned blank.
+- Physical phone/Safari was not checked; the live page shot used Chromium at 390 x 844.
+- The critic still calls the tail too thick. The blind read passes as a cat; a later cat repaint may follow the critic's thin-tail note.
 # A purpose line that lasts across days, with history and one live line, 2026-12-24 (piece 40)
 
 Backup branch `backup-before-p40` was made from live `main` before edits. Code landed on `main` in commits `93c6c1ba8` and `a7f5ee691`; the live tick repaired state. Paint work and the bean row scene were not touched.
