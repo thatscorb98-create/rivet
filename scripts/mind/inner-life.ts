@@ -253,6 +253,16 @@ function loosePiece(raw: string, key: string): unknown {
   return undefined
 }
 
+/** Keep one plain question sentence; add a missing ? when the words ask one. */
+function withQuestionMark(raw: string): string {
+  let q = flat(raw).replace(/[\s,.;:!]+$/, '').trim()
+  if (!q) return ''
+  if (!q.endsWith('?') && /^(why|what|how|where|when|who|whom|whose|which|do|does|did|is|are|was|were|can|could|would|should|will|shall|has|have|had)\b/i.test(q)) {
+    q += '?'
+  }
+  return q
+}
+
 function salvagePieces(raw: string): Record<string, unknown> | null {
   if (!raw || !raw.trim().startsWith('{')) return null
   const out: Record<string, unknown> = {}
@@ -825,7 +835,7 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
       }
       if (needWonder && got.wonder && typeof got.wonder === 'object') {
         const raw = got.wonder as Record<string, unknown>
-        const question = flat(raw.question ?? raw.words ?? '')
+        const question = withQuestionMark(flat(raw.question ?? raw.words ?? ''))
         let what = cleanWonderWhat(flat(raw.thing ?? raw.what ?? ''))
         if (!what) what = cleanWonderWhat(question)
         const fromDay = flat(raw.fromDay ?? '')
