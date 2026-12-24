@@ -894,7 +894,7 @@ export function mergeInnerLife(raw: unknown, context?: AnswerDedupeContext): Inn
           return {
             id: typeof d.id === 'string' && d.id ? d.id : idOf('d', String(d.at ?? ''), 1),
             at: typeof d.at === 'string' && timeOf(d.at) > 0 ? d.at : '',
-            words: cleanInnerWords(d.words, 200),
+            words: cleanInnerWords(d.words, 320),
             source: {
               kind: kind as DreamSource['kind'],
               words: sourceWords,
@@ -931,9 +931,16 @@ export function mergeInnerLife(raw: unknown, context?: AnswerDedupeContext): Inn
         }))
         .filter((a) => a.at && a.words)
     : []
+  const dreamKeys = new Set<string>()
+  const cleanDreams = dreams.filter((d) => {
+    const k = d.id || `${d.at}|${d.words.toLowerCase()}`
+    if (dreamKeys.has(k)) return false
+    dreamKeys.add(k)
+    return true
+  })
   return {
     insights: insights.slice(-24),
-    dreams: dreams.slice(-24),
+    dreams: cleanDreams.slice(-24),
     aspirations: aspirations.slice(-12),
     answers: dedupeAnswerRows(answers, context),
   }
