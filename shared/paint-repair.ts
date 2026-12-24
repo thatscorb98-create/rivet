@@ -512,7 +512,7 @@ export function repairOldPaintings(state: CreatureState, soul?: unknown): OldDra
     if (birdRows >= 0 && fixBird(m)) birdRows += 1
     if (m.kind !== 'painting') return
     const old = m.drawing && typeof m.drawing === 'object' ? (m.drawing as AnyRow) : null
-    if (old && (old.drawingVersion ?? 0) >= 3) return
+    if (old && (old.drawingVersion ?? 0) >= 4) return
     const subject = safeStr(m.subject || m.source?.subject || m.title).trim()
     if (!subject) return
     const title = safeStr(m.title || subject).trim()

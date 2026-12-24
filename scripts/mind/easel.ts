@@ -2,8 +2,9 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { CreatureState } from '../../shared/types'
 import type { Soul } from '../../shared/soul'
-import type { Critique, JudgeName } from './art'
-import { critique, plainJudgeReason, toPng } from './art'
+import type { BlindGuessResult, Critique, JudgeName } from './art'
+import { blindGuess, critique, plainJudgeReason, toPng } from './art'
+import { guessMatchesTitle } from '../../shared/vocabulary'
 import { addMade, perform } from './act'
 import {
   PAINT_QUEUE_BASE_MS,
@@ -26,6 +27,8 @@ import { appendTrace } from './trace'
  * judge's note as the guide. Only a picture that reads as the thing is added to
  * `made`; the judge's text is kept exactly as the honest note wrote it.
  */
+
+export type BlindFn = (png: Buffer) => Promise<BlindGuessResult>
 
 export type JudgeFn = (
   png: Buffer,
@@ -324,6 +327,8 @@ export async function settlePendingPainting(args: {
   now?: Date
   madeDir: string
   judge?: JudgeFn
+  /** the blind name check: only the image, no title and no context */
+  blind?: BlindFn
   maxRetries?: number
   log?: (line: string) => void
   /** test hook: wait between tries; the default is a real short pause */
@@ -336,6 +341,14 @@ export async function settlePendingPainting(args: {
   let currentNow = now
   const pause = args.pause ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
   const judge = args.judge ?? critique
+  // In the offline fake-model checks, do not spend a fake model call on the
+  // blind guess unless the check passes its own blind function.
+  const fakeModel = Boolean(process.env.NVIDIA_API_URL && /127\.0\.0\.1|localhost/.test(process.env.NVIDIA_API_URL))
+  const blind =
+    args.blind ??
+    (fakeModel
+      ? async () => ({ guess: '', error: null, tokens: { in: 0, out: 0 }, ms: 0, model: null, status: null, judge: null })
+      : blindGuess)
   // one try, and if the judge says no, one more with the reason in front of him
   const maxTries = 1 + Math.max(0, Math.floor(args.maxRetries ?? 1))
   const log = args.log ?? (() => {})
@@ -383,7 +396,7 @@ export async function settlePendingPainting(args: {
     state.paintPending = pending
   }
   for (let attempt = Math.max(1, Math.floor(pending.try || 1)); attempt <= maxTries; attempt++) {
-    const drawing = pending.drawing
+    let drawing: NonNullable<PendingPainting['drawing']> | undefined = pending.drawing
     if (!drawing) break
     let note: Critique | null = null
     let error: string | null = null
@@ -391,6 +404,19 @@ export async function settlePendingPainting(args: {
     try {
       shapes = drawing.shapes.length
       const png = toPng(drawing)
+      // The blind name check first: the eyes see only the image, with no title
+      // and no subject. The guess and the plain match are stored on the row.
+      let blindGuessText = ''
+      try {
+        const looked = await blind(png)
+        blindGuessText = String(looked?.guess ?? '').trim().slice(0, 60)
+      } catch {
+        blindGuessText = ''
+      }
+      const named = guessMatchesTitle(blindGuessText, pending.title)
+      drawing = { ...drawing, guess: blindGuessText, named }
+      pending = { ...pending, drawing }
+      state.paintPending = pending
       const seen = await judge(png, pending.title, subjectForJudge(pending), soul.art.rules.map((r) => r.text))
       note = plainNote(seen.note)
       error = seen.error ? plainJudgeReason(seen.error) : null

@@ -10,7 +10,7 @@ import type { PaintSource } from './painting'
  */
 
 /** One thing he made, so the person can open it. Newest last, kept to 40. */
-export type MadeKind = 'page' | 'painting' | 'thought'
+export type MadeKind = 'page' | 'painting' | 'thought' | 'bag'
 
 export type Made = {
   id: string
@@ -37,16 +37,21 @@ export type Made = {
   subjectKey?: string
   /** where the subject came from, in his own words, and whether it was imagined */
   source?: PaintSource
+  /** the three things he carries in his bag, when this row is the bag row */
+  bag?: { id: string; name: string; kind: 'found' | 'made'; at: string }[]
   /**
    * The change his own note on the last picture asked for, and the real numbers
    * on either side of it: the colours on the paper, the width of the thing he
-   * painted, and how far it sat off the middle.
+   * painted, and how far it sat off the middle. A failed blind guess stores the
+   * guess and the plain words for what was missing.
    */
   followed?: {
     rule: string
     because: string
     before: { colours: number; shapes?: number; heroWidth: number; offCentre: number; groundGap: number; light: string } | null
     after: { colours: number; shapes?: number; heroWidth: number; offCentre: number; groundGap: number; light: string }
+    guess?: string
+    missing?: string
   }
 }
 

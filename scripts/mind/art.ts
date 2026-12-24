@@ -402,3 +402,177 @@ export async function critique(
   console.log(`::warning::no eyes model gave a note (${reason}). No note is written.`)
   return { note: null, error: reason, tokens: { in: 0, out: 0 }, ms: Date.now() - started, model: lastModel, status: lastStatus, judge: null }
 }
+
+export type BlindGuessResult = {
+  /** the three words the eyes guessed, with no title and no context */
+  guess: string
+  error: string | null
+  tokens: { in: number; out: number }
+  ms: number
+  model?: string | null
+  status?: number | null
+  judge?: JudgeName | null
+}
+
+/** Keep a blind answer to three plain words, never a sentence. */
+export function cleanBlindGuess(raw: unknown): string {
+  let text = String(raw ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!text) return ''
+  text = text
+    .replace(/^(?:it|this|that) (?:is|looks like|shows) (?:a |an |the )?/, '')
+    .replace(/^(?:a |an |the )?(?:picture|drawing|image|photo|painting|sketch) (?:of )?(?:a |an |the )?/, '')
+    .replace(/^(?:a |an |the )/, '')
+    .trim()
+  const words = text.split(' ').filter(Boolean).slice(0, 3)
+  return words.join(' ').slice(0, 60)
+}
+
+const BLIND_SYSTEM =
+  'You are looking at a childlike crayon picture. You have no title, no subject label and no caption. Answer with exactly three plain lowercase words for what the picture is of. Do not write a sentence, do not add punctuation, and do not explain.'
+const BLIND_USER = 'What is this a picture of? Answer with three words.'
+
+/**
+ * The blind name check: send only the picture to the vision judge, with no
+ * title and no context, and ask what it is a picture of in three words.
+ * NVIDIA is asked first; Google Gemini is the fallback, exactly as the critic.
+ */
+export async function blindGuess(png: Buffer): Promise<BlindGuessResult> {
+  const key = process.env.NVIDIA_API_KEY?.trim()
+  const googleKey = process.env.GOOGLE_GEMINI_API_KEY?.trim()
+  const started = Date.now()
+  if (!key && !googleKey)
+    return { guess: '', error: 'no key', tokens: { in: 0, out: 0 }, ms: 0, model: null, status: null, judge: null }
+  const models = [...new Set([MODEL_VISION, MODEL_VISION_FALLBACK].filter(Boolean))]
+  let lastError = 'empty reply'
+  let lastStatus: number | null = null
+  let lastModel: string | null = null
+  for (const model of models) {
+    if (!key) break
+    lastModel = model
+    const body = {
+      model,
+      messages: [
+        { role: 'system', content: BLIND_SYSTEM },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: BLIND_USER },
+            { type: 'image_url', image_url: { url: `data:image/png;base64,${png.toString('base64')}` } },
+          ],
+        },
+      ],
+      temperature: 0.2,
+      max_tokens: 30,
+      stream: false,
+      reasoning_effort: 'none',
+      chat_template_kwargs: { enable_thinking: false },
+    }
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${key}` },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(30_000),
+      })
+      if (!res.ok) {
+        lastStatus = res.status
+        lastError = `http ${res.status}`
+        continue
+      }
+      lastStatus = res.status
+      let data: {
+        choices?: { message?: { content?: string | null } }[]
+        usage?: { prompt_tokens?: number; completion_tokens?: number }
+      }
+      try {
+        data = (await res.json()) as typeof data
+      } catch {
+        lastError = 'bad reply'
+        continue
+      }
+      const tokens = {
+        in: Number(data.usage?.prompt_tokens ?? 0),
+        out: Number(data.usage?.completion_tokens ?? 0),
+      }
+      const text = (data.choices?.[0]?.message?.content ?? '').trim()
+      const guess = cleanBlindGuess(text)
+      if (!guess) {
+        lastError = 'empty reply'
+        continue
+      }
+      return { guess, error: null, tokens, ms: Date.now() - started, model, status: res.status, judge: 'nvidia' }
+    } catch (err) {
+      const why = err instanceof Error ? err.message : String(err)
+      console.log(`::warning::the blind guess failed on ${model}: ${why}.`)
+      lastError = plainJudgeReason(err)
+      lastStatus = null
+    }
+  }
+  if (googleKey && !lineStopped() && lastError !== 'dropped for a line') {
+    const model = MODEL_GEMINI_VISION
+    lastModel = model
+    const body = {
+      contents: [
+        {
+          parts: [
+            { text: `${BLIND_SYSTEM}\n\n${BLIND_USER}` },
+            { inline_data: { mime_type: 'image/png', data: png.toString('base64') } },
+          ],
+        },
+      ],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 30 },
+    }
+    try {
+      const res = await fetch(GEMINI_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'x-goog-api-key': googleKey },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(30_000),
+      })
+      lastStatus = res.status
+      if (res.ok) {
+        const data = (await res.json()) as {
+          candidates?: { content?: { parts?: { text?: string }[] } }[]
+          usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number }
+        }
+        const text = (data.candidates?.[0]?.content?.parts ?? [])
+          .map((part) => (typeof part?.text === 'string' ? part.text : ''))
+          .join('')
+          .trim()
+        const guess = cleanBlindGuess(text)
+        if (guess) {
+          return {
+            guess,
+            error: null,
+            tokens: {
+              in: Number(data.usageMetadata?.promptTokenCount ?? 0),
+              out: Number(data.usageMetadata?.candidatesTokenCount ?? 0),
+            },
+            ms: Date.now() - started,
+            model,
+            status: res.status,
+            judge: 'google-fallback',
+          }
+        }
+      } else {
+        lastError = `http ${res.status}`
+      }
+    } catch (err) {
+      lastError = plainJudgeReason(err)
+      lastStatus = null
+    }
+  }
+  return {
+    guess: '',
+    error: plainJudgeReason(lastError),
+    tokens: { in: 0, out: 0 },
+    ms: Date.now() - started,
+    model: lastModel,
+    status: lastStatus,
+    judge: null,
+  }
+}

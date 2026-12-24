@@ -2,6 +2,7 @@ import type { Composition, Drawing, DrawingPlan, LightPlace, PaletteKey, Shape }
 import { wholeTitle } from './words'
 import { fitFrame, paintFrame, paintMatter } from './looks'
 import { PAL_RGB } from './raster'
+import { missingForSubject, vocabDef, vocabFor, vocabParts, vocabShapes, type VocabName } from './vocabulary'
 
 /**
  * The parts of a picture, laid out by hand.
@@ -66,6 +67,18 @@ export const IMAGINED_LOOKS = [
   'crate',
   'workbench',
   'greenhouse',
+  'stars',
+  'leaf',
+  'beanrow',
+  'seedtray',
+  'sign',
+  'window',
+  'door',
+  'chisel',
+  'brush',
+  'bag',
+  'loaf',
+  'bowl',
   'generic',
 ] as const
 export type ImaginedLook = (typeof IMAGINED_LOOKS)[number]
@@ -126,10 +139,21 @@ export function lookForSubject(raw: string): PaintLook {
     'low', 'high', 'deep', 'full', 'wide', 'open',
   ])
   if (words.some((w) => skyNames.has(w)) && words.every((w) => skyNames.has(w) || skyMods.has(w))) return 'sky'
+  if (has('bean row', 'bean rows', 'row of beans', 'bean patch', 'bean bed')) return 'beanrow'
+  if (has('seed tray', 'seedling tray', 'tray of seeds')) return 'seedtray'
   if (has('moon')) return 'moon'
-  if (has('star', 'planet')) return 'star'
+  if (has('star', 'stars', 'planet')) return 'stars'
   if (has('sun', 'sunrise', 'sunset')) return 'sun'
   if (has('cloud', 'sky')) return 'cloud'
+  if (has('bag', 'satchel', 'tote')) return 'bag'
+  if (has('loaf', 'bread')) return 'loaf'
+  if (has('bowl')) return 'bowl'
+  if (has('chisel')) return 'chisel'
+  if (has('brush', 'paintbrush', 'paint brush')) return 'brush'
+  if (has('leaf', 'leaves')) return 'leaf'
+  if (has('window')) return 'window'
+  if (has('door')) return 'door'
+  if (has('sign', 'signpost')) return 'sign'
   // a rope is the thing itself, not the jetty it lies on: it must show the coil
   if (has('mooring rope', 'rope', 'mooring', 'coil', 'coiled', 'hawser')) return 'rope'
   if (has('greenhouse', 'glasshouse', 'glass house')) return 'greenhouse'
@@ -442,8 +466,59 @@ export function pickComposition(
  * says the sun sat in the middle. A note that names none of these changes
  * nothing, because there is nothing to change.
  */
-export type PaintOrder = { three?: boolean; offCentre?: boolean; bigger?: boolean; richer?: boolean }
+export type PaintOrder = {
+  three?: boolean
+  offCentre?: boolean
+  bigger?: boolean
+  richer?: boolean
+  /** a failed blind guess: change the parts, show what was missing, never just scale up */
+  blind?: { guess: string; missing: string }
+}
 export type NextOrder = PaintOrder & { rule: string; because: string }
+
+/** The next-picture order after a blind guess missed the subject's name. */
+export function blindOrder(subject: string, guess: string, title = ''): NextOrder {
+  const missing = missingForSubject(subject, title, guess)
+  const said = String(guess ?? '').trim() || 'something else'
+  return {
+    blind: { guess: said, missing },
+    rule: 'change the parts for the blind guess',
+    because: `the blind guess said "${said}" and did not name ${subject}; the next picture must show ${missing}`,
+  }
+}
+
+/** True when a guessed content word matches a title content word. */
+export { guessMatchesTitle } from './vocabulary'
+
+const subjectKeyOf = (raw: string): string =>
+  String(raw ?? '')
+    .toLowerCase()
+    .replace(/^(?:a|an|the)\s+/, '')
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/**
+ * How many same-subject paintings in a row failed the blind name check.
+ * Newest first: a named picture stops the run, and another subject is skipped.
+ */
+export function blindMissStreak(
+  made: { kind?: string; title?: string; subject?: string; source?: { subject?: string }; drawing?: { named?: boolean } }[],
+  subject: string,
+): number {
+  const key = subjectKeyOf(subject)
+  if (!key) return 0
+  let misses = 0
+  for (let i = made.length - 1; i >= 0; i--) {
+    const m = made[i]
+    if (!m || m.kind !== 'painting') continue
+    const name = subjectKeyOf(String(m.source?.subject ?? m.subject ?? m.title ?? ''))
+    if (name !== key) continue
+    if (m.drawing?.named === false) misses += 1
+    else break
+  }
+  return misses
+}
 
 export function nextOrder(note?: { works?: string; weak?: string; next?: string; fixes?: string[] } | null): NextOrder | null {
   const text = `${(note?.fixes ?? []).join(' ')} ${note?.weak ?? ''} ${note?.next ?? ''}`.toLowerCase()
@@ -466,6 +541,14 @@ export function nextOrder(note?: { works?: string; weak?: string; next?: string;
   if (/light|sun|moon|corner|sky|angle|view/.test(text))
     return { rule: 'light in a corner', because: 'his note said the light sat in the middle of the sky' }
   return null
+}
+
+/** Split one oversized main shape into two closed parts that each stay under 55%. */
+const splitBigShape = (s: Shape): Shape[] => {
+  const make = (x: number, y: number, w: number, h: number): Shape => ({ ...s, x, y, w, h })
+  if (s.k === 'line' && s.h > s.w) return [make(s.x, s.y - s.h / 4, s.w, s.h * 0.48), make(s.x, s.y + s.h / 4, s.w, s.h * 0.48)]
+  if (s.h >= s.w) return [make(s.x, s.y - s.h / 4, s.w, s.h * 0.48), make(s.x, s.y + s.h / 4, s.w, s.h * 0.48)]
+  return [make(s.x - s.w / 4, s.y, s.w * 0.48, s.h), make(s.x + s.w / 4, s.y, s.w * 0.48, s.h)]
 }
 
 const placeSubject = (shapes: Shape[], side: 0 | 1, order?: PaintOrder | null): Shape[] => {
@@ -558,13 +641,42 @@ export function compose(
   // shape takes one of the picture's own three, by the job it does. The sky
   // keeps the sky colour, the ground the ground colour, and the thing he painted
   // the third, so the count on the paper is exactly three.
-  const horizon = horizonOf(choice.horizon)
+  // The fixed drawn library: a title picks its main thing by name, then the
+  // normal background, one small second thing and corner light complete it.
+  const subjText = String(subject ?? '').trim()
+  const vName: VocabName | null = subjText ? vocabFor(subjText) : vocabFor(String(title ?? ''))
+  const vDef = vName ? vocabDef(vName) : null
+  const vFix = Boolean(order?.blind)
   // Every subject keeps its own part colours. Sky and ground are chosen so
   // they do not use any of those colours, and the subject's main colour is the
   // third colour of the composition.
-  const madeShapes = paintMatter(key, rand, light)
+  const madeShapes = vName ? vocabShapes(vName, { fix: vFix }) : paintMatter(key, rand, light)
   const fitted = fitFrame(choice, madeShapes, key, { dark: light.dark })
-  const chosen = fitted.comp
+  let chosen = fitted.comp
+  // For a library thing, the composition's third colour is the thing's own
+  // main fill, so its parts stay in separate palette colours.
+  if (vDef && !vDef.sky) {
+    const areaBy = new Map<PaletteKey, number>()
+    for (const s of madeShapes) {
+      if (s.color === 'dark') continue
+      areaBy.set(s.color, (areaBy.get(s.color) ?? 0) + s.w * s.h * (s.k === 'line' ? 0.2 : 1))
+    }
+    const libMain = [...areaBy.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+    const [sC, gC] = chosen.colors
+    const third = libMain && libMain !== sC && libMain !== gC ? libMain : (chosen.colors[2] === sC || chosen.colors[2] === gC ? 'paper' : chosen.colors[2])
+    chosen = { ...chosen, colors: [sC, gC, third], ...(vDef.name === 'cloud' ? { horizon: 'low' as const } : {}) }
+  }
+  // A sky picture is sky colours: pale blue by day, dark iron at night, with
+  // the ground line low. No yellow ball stands in for the word sky.
+  if (vDef?.sky) {
+    chosen = {
+      ...chosen,
+      horizon: 'low',
+      sky: 'clear',
+      colors: [light.dark ? 'iron' : 'sky', light.dark ? 'wall' : 'plant', 'paper'],
+    }
+  }
+  const horizon = horizonOf(chosen.horizon)
   const [skyC2, groundC2, thingC2] = chosen.colors
   // water fills the whole paper: no horizon frame, ground or corner detail
   const wholePage = key === 'sea'
@@ -580,19 +692,27 @@ export function compose(
   // the accent. Every other shape takes the nearest of those colours, so the
   // picture stays bold and readable at 96 px.
   const palette: PaletteKey[] = []
-  for (const c of [skyC2, groundC2, thingC2]) if (c !== 'dark' && !palette.includes(c)) palette.push(c)
-  if (!order?.three) {
-    const areaBy = new Map<PaletteKey, number>()
-    for (const s of recoloured) {
-      if (s.color === 'dark' || palette.includes(s.color)) continue
-      // thin strokes do not count as a colour area: a fill shape gives a colour its weight
-      const weight = (s.k === 'line' ? 0.4 : 1) * s.w * s.h
-      areaBy.set(s.color, (areaBy.get(s.color) ?? 0) + weight)
+  if (vDef) {
+    // the library thing keeps its own fixed colours every time; the background
+    // uses the room left in the 2 to 4 flat colour budget.
+    for (const s of madeShapes) if (s.color !== 'dark' && !palette.includes(s.color)) palette.push(s.color)
+    for (const c of [skyC2, groundC2]) if (c !== 'dark' && !palette.includes(c) && palette.length < 4) palette.push(c)
+    for (const c of ['sky', 'plant', 'wood'] as PaletteKey[]) if (palette.length < 2 && !palette.includes(c)) palette.push(c)
+  } else {
+    for (const c of [skyC2, groundC2, thingC2]) if (c !== 'dark' && !palette.includes(c)) palette.push(c)
+    if (!order?.three) {
+      const areaBy = new Map<PaletteKey, number>()
+      for (const s of recoloured) {
+        if (s.color === 'dark' || palette.includes(s.color)) continue
+        // thin strokes do not count as a colour area: a fill shape gives a colour its weight
+        const weight = (s.k === 'line' ? 0.4 : 1) * s.w * s.h
+        areaBy.set(s.color, (areaBy.get(s.color) ?? 0) + weight)
+      }
+      const accent = [...areaBy.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+      if (accent && palette.length < 4) palette.push(accent)
     }
-    const accent = [...areaBy.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
-    if (accent && palette.length < 4) palette.push(accent)
+    for (const c of ['sky', 'plant', 'cloth', 'wood'] as PaletteKey[]) if (palette.length < 3 && !palette.includes(c)) palette.push(c)
   }
-  for (const c of ['sky', 'plant', 'cloth', 'wood'] as PaletteKey[]) if (palette.length < 3 && !palette.includes(c)) palette.push(c)
   const nearestPalette = (c: PaletteKey): PaletteKey => {
     if (c === 'dark' || palette.includes(c)) return c
     const rgb = PAL_RGB[c]
@@ -610,8 +730,9 @@ export function compose(
   }
   const mapColour = (c: PaletteKey): PaletteKey => (c === 'dark' ? 'dark' : nearestPalette(c))
   const frameFlat = frame.map((s) => ({ ...s, color: mapColour(s.color) }))
-  // a cloud stays high in the sky; a whole-page sea is never moved or scaled
-  const placedThing = key === 'cloud' || wholePage ? recoloured : placeSubject(recoloured, side, order)
+  // a library thing and a library cloud are placed big and centred; an old
+  // non-library cloud stays high, and a whole-page sea is never scaled.
+  const placedThing = vName === 'cloud' ? recoloured : (!vDef && key === 'cloud') || wholePage ? recoloured : placeSubject(recoloured, side, order)
   const thingAccent: PaletteKey = palette[3] ?? (order?.three ? thingC2 : (palette[2] ?? thingC2))
   const thing = placedThing.map((s) => {
     if (s.color === 'dark') return s
@@ -653,21 +774,32 @@ export function compose(
     thing.push(circ(bx + bw * 0.86, by + bh * 0.12, 0.045, 0.045, accent))
     thing.push({ ...line(bx + bw * 0.5, Math.min(0.94, by + bh * 0.06), bw * 0.26, 0.028, accent), rot: -12 })
   }
-  const shapes: Shape[] = [...frameFlat, ...detailShapes, ...thing]
+  // No single main shape may cover more than 55% of the canvas: a big shape
+  // is split into two closed wobbly parts, so nothing is a giant blob.
+  const cappedThing = thing.flatMap((s) => (s.w * s.h > 0.55 ? splitBigShape(s) : [s]))
+  const shapes: Shape[] = [...frameFlat, ...detailShapes, ...cappedThing]
   const heroFrom = frame.length + detailShapes.length
-  const realHero = { from: heroFrom, to: heroFrom + Math.max(0, thing.length - 1) }
+  const realHero = { from: heroFrom, to: heroFrom + Math.max(0, cappedThing.length - 1) }
   // The plan comes before the drawing: what it is and the three to five shapes
   // that make it read. A sign subject gets signThing so its title is written
   // small on the board itself, never in a band along the bottom.
-  const plan = planPicture(subject, key, chosen)
-  const signBoard = key === 'board' || /\b(?:notice|sign|signboard|park board)\b/i.test(subject)
+  const plan = vName
+    ? {
+        subject,
+        horizon: horizonOf(chosen.horizon),
+        shapes: vocabParts(vName, { fix: vFix })
+          .slice(0, 5)
+          .map((part) => ({ name: part.label, where: 'joined to the rest of the thing', color: part.shape.color })),
+      }
+    : planPicture(subject, key, chosen)
+  const signBoard = Boolean(vDef?.sign) || key === 'board' || /\b(?:notice|sign|signboard|park board)\b/i.test(subject)
   return {
     title,
     shapes,
     composition: chosen,
     sign: signBoard,
     ...(signBoard ? { signThing: true } : {}),
-    drawingVersion: 3,
+    drawingVersion: 4,
     hero: realHero,
     plan,
   }
@@ -1000,5 +1132,17 @@ export const LOOK_NOTES: Record<ImaginedLook, string> = {
   crate: 'three wooden crates stacked together, slatted with dark gaps and crossed braces',
   workbench: 'a wooden workbench with two legs, a shelf, a vice and tools lying on the top',
   greenhouse: 'a glass greenhouse with a wooden frame and pitched roof, plants growing in trays inside',
+  stars: 'three pointed stars across the sky with small star dots around them',
+  leaf: 'a green leaf with two halves, a stem and a centre vein',
+  beanrow: 'a long soil bed with a row of bean stems and green leaves',
+  seedtray: 'a shallow tray with dark soil and three small green seedlings',
+  sign: 'a wooden post with a flat sign plate and an arrow pointing along it',
+  window: 'a wooden frame around blue glass with crossing dark bars and a sill',
+  door: 'a tall wooden door slab in a frame with a round knob and a lower panel',
+  chisel: 'a wooden handle with an iron collar and a long flat dark-tipped blade',
+  brush: 'a wooden handle with an iron band and thick red bristles with a dark tip',
+  bag: 'a cloth bag with a wooden top, two handles, a long strap and a front pocket',
+  loaf: 'a round brown loaf of bread with a golden crust and three dark cuts',
+  bowl: 'a wide red bowl with a deep rounded body, a small foot and a dark inside',
   generic: 'a sheet of paper with a few loose crayon studies on it, not a person',
 }

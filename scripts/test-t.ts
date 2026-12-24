@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { check } from './testkit'
+import { check, checkAsync } from './testkit'
 import { blank } from './testkit'
 import { addOwnDream, cleanInnerWords, dreamFault, emptyInnerLife, mergeInnerLife } from '../shared/inner-life'
 import {
@@ -13,13 +13,17 @@ import {
 import { addPurpose, purposeFault, purposeSources, repairPurposeSource } from '../shared/purpose'
 import { mergeSoul } from '../shared/soul'
 import { plainJournalText } from '../shared/say'
-import { compose, nextOrder } from '../shared/subjects'
+import { blindMissStreak, blindOrder, compose, guessMatchesTitle, nextOrder } from '../shared/subjects'
+import { VOCAB_DEFS, VOCABULARY, vocabFor, vocabParts, vocabShapes, type VocabName } from '../shared/vocabulary'
+import { cleanBlindGuess } from './mind/art'
+import { settlePendingPainting } from './mind/easel'
+import { BAG_MAX, bagOf, bagLine, syncBag } from '../shared/bag'
 import { measure } from '../shared/reads'
 import { noBirdIdentity } from '../shared/words'
 import { repairOldPaintings } from '../shared/paint-repair'
 import { perform } from './mind/act'
 import { defaultSoul } from '../shared/soul'
-import type { Made } from '../shared/zoo'
+import { spotOf, type Made } from '../shared/zoo'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -329,6 +333,207 @@ check(683, 'self-as-bird rows are repaired to robot body, and real birds stay re
   if (/bird[ -]?body/i.test(JSON.stringify(state))) return 'bird-body is still in the state after repair'
   if (state.made[0].source.look !== 'bird' || state.made[0].title !== 'the birds') return 'the real birds subject lost its bird look or title'
   if (!/bird feeder|the birds|birds in the field/.test('bird feeder the birds birds in the field')) return 'real bird subjects are missing'
+  return null
+})
+
+// Check 685: the fixed drawn vocabulary has 25 named things, each 3 to 6 fixed
+// shapes with the same colours and proportions every time, and titles pick them.
+check(685, 'the drawn vocabulary has all 25 things with 3 to 6 fixed shapes, fixed colours, and a title picks the right main thing', () => {
+  const wanted = ['sun', 'moon', 'stars', 'cloud', 'rain', 'tree', 'leaf', 'pot', 'beanrow', 'seedtray', 'bench', 'board', 'sign', 'house', 'window', 'door', 'chisel', 'brush', 'bag', 'loaf', 'bowl', 'pond', 'stone', 'rivet', 'sky']
+  if (Object.keys(VOCAB_DEFS).length !== wanted.length) return `vocabulary has ${Object.keys(VOCAB_DEFS).length} things, not ${wanted.length}`
+  if (VOCABULARY.length !== wanted.length) return `vocabulary list has ${VOCABULARY.length} things`
+  for (const key of wanted) if (!(key in VOCAB_DEFS)) return `missing vocabulary thing: ${key}`
+  for (const def of Object.values(VOCAB_DEFS)) {
+    const key = def.name as VocabName
+    if (def.parts.length < 3 || def.parts.length > 6) return `${key} has ${def.parts.length} parts`
+    if (!def.name || !def.missing) return `${key} has no plain name or missing words`
+    for (const p of def.parts) if (!p.label || !p.shape || !(p.shape.w > 0) || !(p.shape.h > 0)) return `${key} has a bad part`
+    for (const p of def.parts) {
+      if (p.shape.w * p.shape.h > 0.55) return `${key} ${p.label} is over 55% of the canvas`
+    }
+    const a = JSON.stringify(vocabShapes(key, { fix: false }))
+    const b = JSON.stringify(vocabShapes(key, { fix: false }))
+    if (a !== b) return `${key} shapes change between calls`
+    const fix = vocabShapes(key, { fix: true })
+    if (fix.length > 6 || fix.length < 3) return `${key} fix has ${fix.length} shapes`
+    const fills = new Set(vocabShapes(key).map((s) => s.color).filter((c) => c !== 'dark'))
+    if (fills.size < 1 || fills.size > 3) return `${key} uses ${fills.size} part colours`
+    if (vocabParts(key, { fix: true }).length > 6) return `${key} fix parts over 6`
+  }
+  const picks: [string, string][] = [
+    ['the sky', 'sky'], ['a pot', 'pot'], ['a bag', 'bag'], ['a bean row', 'beanrow'], ['a bench', 'bench'],
+    ['a tree', 'tree'], ['a board', 'board'], ['a house', 'house'], ['a window', 'window'], ['a door', 'door'],
+    ['a chisel', 'chisel'], ['a brush', 'brush'], ['a loaf', 'loaf'], ['a bowl', 'bowl'], ['a pond', 'pond'],
+    ['a stone', 'stone'], ['Rivet', 'rivet'], ['the sun', 'sun'], ['the moon', 'moon'], ['the stars', 'stars'],
+    ['a cloud', 'cloud'], ['the rain', 'rain'], ['a leaf', 'leaf'], ['the seed tray', 'seedtray'], ['the sign', 'sign'],
+  ]
+  for (const [title, key] of picks) if (vocabFor('', title) !== key) return `"${title}" picked ${vocabFor('', title)}, not ${key}`
+  const sky = compose('the sky', 'the sky', { hour: 3, day: 4, count: 12 })
+  const fills = new Set(sky.shapes.map((s) => s.color).filter((c) => c !== 'dark'))
+  if (!fills.has('iron') && !fills.has('sky')) return `sky picture has no sky background colour: ${[...fills].join(',')}`
+  if (fills.has('glow') && sky.shapes.some((s) => s.color === 'glow' && s.w * s.h > 0.2)) return 'a yellow ball stands in for the sky'
+  if (sky.drawingVersion !== 4) return `sky drawingVersion is ${sky.drawingVersion}`
+  if (sky.plan?.shapes?.some((x) => /sun/i.test(x.name))) return 'sky plan lists a sun as its main thing'
+  return null
+})
+
+// Check 686: no non-band shape covers more than 55% of the canvas, the main
+// thing is 2 to 4 parts at about 60% of the frame, colours stay 2 to 4.
+check(686, 'no single shape covers over 55% of the canvas except sky and ground bands, the main thing has 2 to 4 parts at about 60%, and colours stay 2 to 4', () => {
+  const subjects = ['the sky', 'a pot', 'a bag', 'a bean row', 'a bench', 'a tree', 'a house', 'a board', 'a window', 'a door', 'a chisel', 'a brush', 'a loaf', 'a bowl', 'a pond', 'a stone', 'a leaf', 'the stars', 'the rain', 'the seed tray', 'the sign', 'Rivet', 'a sun', 'the moon', 'a cloud']
+  for (const subject of subjects) {
+    const d = compose(subject, subject, { hour: 12, day: 9, count: 21 })
+    if (d.drawingVersion !== 4) return `${subject} is drawingVersion ${d.drawingVersion}`
+    const key = vocabFor('', subject) as VocabName | null
+    const def = key ? VOCAB_DEFS[key] : null
+    const fills = new Set(d.shapes.map((s) => s.color).filter((c) => c !== 'dark'))
+    if (fills.size < 2 || fills.size > 4) return `${subject} uses ${fills.size} flat colours`
+    if (!d.hero) return `${subject} has no hero`
+    const hero = d.shapes.slice(d.hero.from, d.hero.to + 1)
+    if (def && key !== 'sky') {
+      if (hero.length < 3 || hero.length > 6) return `${subject} main thing has ${hero.length} shapes`
+      const hw = measure(d).heroWidth
+      if (hw < 0.6 && key !== 'stars' && key !== 'rain' && key !== 'cloud') return `${subject} main thing width ${hw}`
+    }
+    for (const s of d.shapes) {
+      if (s.outline === false) continue
+      if (s.w * s.h > 0.55) return `${subject} has a giant shape ${s.k} ${s.color} covering ${(s.w * s.h).toFixed(2)}`
+    }
+  }
+  const old = compose('a crate', 'a crate', { hour: 12, day: 9, count: 22 }, undefined, null, { look: 'crate' })
+  for (const s of old.shapes) if (s.outline !== false && s.w * s.h > 0.55) return `old look has a giant shape covering ${(s.w * s.h).toFixed(2)}`
+  return null
+})
+
+// Check 687: the blind name check cleans a three word answer with no title, a
+// content word match sets named, and the guess and named are stored on the row.
+await checkAsync(687, 'the blind name check asks three words with no title, stores drawing.guess and drawing.named, and a matching content word names the picture', async () => {
+  if (cleanBlindGuess('A picture of a yellow flower pot.') !== 'yellow flower pot') return `blind clean failed: ${cleanBlindGuess('A picture of a yellow flower pot.')}`
+  if (cleanBlindGuess('It shows the night sky with cloud') !== 'night sky with') return `blind clean kept filler: ${cleanBlindGuess('It shows the night sky with cloud')}`
+  if (cleanBlindGuess('   ') !== '') return 'empty blind answer was not empty'
+  if (!guessMatchesTitle('potted plant', 'a pot')) return 'potted plant did not match a pot'
+  if (!guessMatchesTitle('night sky with cloud', 'the sky')) return 'night sky did not match the sky'
+  if (!guessMatchesTitle('rows of bean plants', 'a bean row')) return 'rows did not match a bean row'
+  if (guessMatchesTitle('yellow ball on green', 'the sky')) return 'yellow ball wrongly matched the sky'
+  if (guessMatchesTitle('a red apple', 'a pot')) return 'an apple wrongly matched a pot'
+  return (async () => {
+    const s = blank() as any
+    s.place = 'studio'
+    s.spot = spotOf('studio')
+    s.hour = 12
+    const at = new Date('2026-12-24T11:00:00.000Z')
+    const staged = perform({ state: s, soul: defaultSoul(), action: 'paint', params: { subject: 'a pot' }, now: at, madeDir: join(tmpdir(), 'rivet-made-blind'), stagePaint: true, secs: 40 })
+    if (!staged.success || !s.paintPending?.drawing) return 'staging a pot failed'
+    const seen: string[] = []
+    const res = await settlePendingPainting({
+      state: s,
+      soul: defaultSoul(),
+      now: at,
+      madeDir: join(tmpdir(), 'rivet-made-blind'),
+      judge: async () => ({ works: 'a pot with a rim and a body', weak: '', next: '', fixes: [], pass: true } as any),
+      blind: async (png: Buffer) => {
+        seen.push(png.subarray(1, 4).toString())
+        return { guess: 'flower pot', error: null, tokens: { in: 1, out: 1 }, ms: 1 }
+      },
+      pause: async () => {},
+    } as any)
+    if (!res?.painting) return `the pot was not made: ${JSON.stringify(res)}`
+    if (!seen.length || seen[0] !== 'PNG') return 'the blind check did not receive the PNG only'
+    const row = ((s.made ?? []) as Made[]).find((m) => m.id === res.painting?.id) ?? (s.made ?? [])[((s.made ?? []).length - 1)]
+    if (!row?.drawing) return 'the blind guess row has no drawing'
+    if (row.drawing.guess !== 'flower pot') return `stored guess is "${row.drawing.guess}"`
+    if (row.drawing.named !== true) return 'a real pot guess was not named true'
+    return null
+  })()
+})
+
+// Check 688: a failed blind guess changes the next picture's parts in plain
+// words and never just makes the same thing bigger; three misses in a row stop
+// the subject and choose another.
+await checkAsync(688, 'a failed blind guess steers the next same-subject picture by changing parts with plain missing words, and three misses in a row move to another subject', async () => {
+  const called: { title?: string }[] = []
+  return (async () => {
+    const at = new Date('2026-12-24T11:30:00.000Z')
+    const s = blank() as any
+    s.place = 'studio'
+    s.spot = spotOf('studio')
+    s.hour = 12
+    const paint = (params: Record<string, any>, stage = false) =>
+      perform({ state: s, soul: defaultSoul(), action: 'paint', params, now: new Date(at.getTime() + called.length * 60_000), madeDir: join(tmpdir(), 'rivet-made-blind-steer'), stagePaint: stage, secs: 40 })
+    if (!paint({ subject: 'a pot' }, true).success) return 'the first pot failed'
+    const potTitles: string[] = []
+    for (let i = 0; i < 3; i++) {
+      const res = await settlePendingPainting({
+        state: s,
+        soul: defaultSoul(),
+        now: at,
+        madeDir: join(tmpdir(), 'rivet-made-blind-steer'),
+        judge: async () => ({ works: 'a pot', weak: '', next: '', fixes: [], pass: i < 2 } as any),
+        blind: async () => ({ guess: 'yellow ball on green', error: null, tokens: { in: 1, out: 1 }, ms: 1 }),
+        pause: async () => {},
+        maxRetries: 1,
+      } as any)
+      if (!res) return 'settle failed'
+      const last = ((s.made ?? []) as Made[]).filter((m) => m.kind === 'painting').pop()
+      if (!last?.drawing) return 'no failed pot row stored'
+      if (last.drawing.named !== false) return 'a missed guess was not stored named false'
+      potTitles.push(last.title ?? '')
+      if (i < 2 && res.passed !== false) break
+      if (i === 0 && !blindMissStreak(s.made ?? [], last.subject ?? 'a pot')) return 'the miss streak was not counted'
+      if (i < 2 && !paint({ subject: last.subject ?? 'a pot', paintGuide: '' }, true).success) return 'the next pot failed to stage'
+    }
+    const order = blindOrder('a pot', 'yellow ball on green', 'a pot')
+    if (!order.blind || !order.blind.missing || !/rim|body|lip|pot/i.test(order.blind.missing)) return `blind order missing is not plain: ${order.blind?.missing}`
+    const plainPot = compose('a pot', 'a pot', { hour: 12, day: 9, count: 3 })
+    const fixedPot = compose('a pot', 'a pot', { hour: 12, day: 9, count: 3 }, undefined, order)
+    if (JSON.stringify(plainPot.shapes) === JSON.stringify(fixedPot.shapes)) return 'the blind order did not change the parts'
+    if (measure(fixedPot).heroWidth > measure(plainPot).heroWidth + 0.02) return 'the blind order only made the pot bigger'
+    const missState = blank() as any
+    missState.place = 'studio'
+    missState.hour = 12
+    missState.made = [0, 1, 2].map((i) => ({
+      id: `miss-${i}`,
+      at: new Date(at.getTime() - (3 - i) * 60_000).toISOString(),
+      kind: 'painting',
+      title: 'a tree',
+      subject: 'a tree',
+      source: { subject: 'a tree' },
+      drawing: { title: 'a tree', drawingVersion: 4, guess: 'a green blob', named: false, shapes: [] },
+    }))
+    if (blindMissStreak(missState.made, 'a tree') !== 3) return `tree miss streak is ${blindMissStreak(missState.made, 'a tree')}`
+    const moved = perform({ state: missState, soul: defaultSoul(), action: 'paint', params: { subject: 'a tree' }, now: at, madeDir: join(tmpdir(), 'rivet-made-blind-miss'), secs: 40 })
+    if (!moved.success) return `three blind misses stopped the paint: ${moved.message}`
+    const newest = (missState.made as Made[]).filter((m) => m.kind === 'painting').pop()
+    if (!newest?.subject || newest.subject === 'a tree') return `three misses kept repeating the tree: ${newest?.subject}`
+    return null
+  })()
+})
+
+// Check 689: the bag holds three real found or made things and shows as one
+// simple row in what he made, with no extra panel.
+check(689, 'the bag holds three real found or made things and shows as one row in what he made', () => {
+  const s = blank() as any
+  s.made = [{ id: 'p0', at: '2026-12-24T04:00:00.000Z', kind: 'painting', title: 'the sky' }]
+  s.world = {
+    keepsakes: {
+      card: { name: 'a card with the cat', at: '2026-12-24T08:16:00.000Z', kind: 'made' },
+      shells: [{ name: 'a smooth grey stone', at: '2026-12-24T07:00:00.000Z', kind: 'found' }],
+      boat: { name: 'a leaf boat folded from the greenhouse bench', at: '2026-12-24T05:00:00.000Z', kind: 'made' },
+    },
+    builds: [{ name: 'a seed pot you can plant in', at: '2026-12-24T06:00:00.000Z' }],
+  }
+  const row = syncBag(s, new Date('2026-12-24T12:00:00.000Z'))
+  if (!row) return 'no bag row was made'
+  if (row.kind !== 'bag') return `bag row kind is ${row.kind}`
+  if (row.bag?.length !== BAG_MAX) return `bag has ${row.bag?.length} things, not 3`
+  if (bagOf(s).length !== BAG_MAX) return 'bagOf does not see three things'
+  if (!row.bag?.some((x) => x.kind === 'made') || !row.bag?.some((x) => x.kind === 'found')) return 'bag does not mix real found and made things'
+  if (!bagLine(row.bag ?? []).startsWith('my bag holds ')) return `bag line is "${row.text}"`
+  syncBag(s, new Date('2026-12-24T12:05:00.000Z'))
+  if ((s.made ?? []).filter((m: Made) => m.kind === 'bag').length !== 1) return 'a second bag row was added'
+  const bagDraw = compose('a bag', 'a bag', { hour: 12, day: 9, count: 4 })
+  if (vocabFor('a bag', 'a bag') !== 'bag') return 'a bag does not paint with the bag library thing'
+  if (!bagDraw.shapes.length) return 'a bag painting made no shapes'
   return null
 })
 

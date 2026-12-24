@@ -8295,10 +8295,11 @@ await checkAsync(306, 'sky paints outlined sun and clouds on a ground line, wate
   if (lookForSubject('the sky with a bird') === 'sky') return 'a sky with another thing in it was flattened to the sky look'
   const sky = compose('a sky going orange', 'a sky going orange', { hour: 12, day: 4, count: 7 })
   const skyHero = sky.hero ? sky.shapes.slice(sky.hero.from, sky.hero.to + 1) : sky.shapes
-  const sun = skyHero.find((s) => s.k === 'circ' && s.color === 'glow' && s.w >= 0.4)
-  if (!sun) return 'the sky look has no big sun disc'
-  if (sun.outline === false) return 'the sky sun disc has no dark outline'
+  // Piece 38: a sky picture is sky colours with a cloud bank, never a big yellow
+  // ball standing in for the word sky. A yellow ball is a sun.
+  if (skyHero.some((s) => s.k === 'circ' && s.color === 'glow' && s.w >= 0.4)) return 'a big yellow ball stands in for the sky'
   if (!skyHero.some((s) => s.k === 'circ' && s.color === 'paper' && s.outline !== false)) return 'the sky look has no outlined cloud bank'
+  if (!sky.shapes.some((s) => s.k === 'rect' && s.color === 'sky' && s.outline === false)) return 'the sky picture has no pale blue sky background by day'
   if (sky.shapes.some((s) => s.k === 'rect' && s.w >= 1 && s.h >= 1)) return 'the sky still fills the whole page with no ground'
   if (!sky.shapes.some((s) => s.k === 'line' && s.y > 0.6)) return 'the sky look has no ground line'
   const skyFills = [...new Set(sky.shapes.map((s) => s.color))].filter((c) => c !== 'dark')
@@ -8346,8 +8347,12 @@ await checkAsync(306, 'sky paints outlined sun and clouds on a ground line, wate
     const waterHero = pending.drawing.hero
       ? pending.drawing.shapes.slice(pending.drawing.hero.from, pending.drawing.hero.to + 1)
       : pending.drawing.shapes
-    if (!waterHero.some((s) => s.k === 'rect' && s.color === 'sea' && s.w >= 1 && s.h >= 1))
-      return 'the sea look does not cover the whole page with water'
+    // Piece 38: no single shape over 55% of the canvas, so the sea page is two
+    // closed halves that together cover the whole page with water.
+    const seaParts = waterHero.filter((s) => s.k === 'rect' && s.color === 'sea')
+    const seaArea = seaParts.reduce((n, s) => n + s.w * s.h, 0)
+    if (seaParts.length < 2 || seaArea < 0.9 || seaParts.some((s) => s.w * s.h > 0.55))
+      return `the sea look does not cover the whole page with split water shapes (${seaParts.length} parts, area ${seaArea.toFixed(2)})`
     if (waterHero.some((s) => s.color === 'wall' || s.color === 'plant' || s.color === 'iron'))
       return 'the sea look still draws grey ground or a plant'
     const waterPixels = pageCounts({ ...pending.drawing, sign: false })
@@ -8728,7 +8733,8 @@ await checkAsync(308, 'recognizable mixed drawings pass, non-reading drawings fa
   if (!thirdResult.passed || thirdResult.attempts !== 2 || thirdCalls !== 2)
     return `the partly try did not get one retry: passed ${thirdResult.passed}, tries ${thirdResult.attempts}, calls ${thirdCalls}`
 
-  // 3. the sky look is a big outlined sun and cloud bank, not a flat two-band page
+  // 3. the sky is pale blue by day with an outlined cloud bank, never a big
+  // yellow ball; a yellow ball belongs to a sun picture
   const W = 480
   const H = 360
   const sky = compose('a sky going orange', 'a sky going orange', { hour: 12, day: 4, count: 7 })
@@ -8736,14 +8742,14 @@ await checkAsync(308, 'recognizable mixed drawings pass, non-reading drawings fa
   if (skyHero.length < 4) return `the sky look has only ${skyHero.length} hero shapes`
   if (skyHero.some((s) => s.outline === false && s.color !== 'dark')) return 'a sky hero shape has no dark outline'
   const skyBytes = rasterize({ ...sky, sign: false }, W, H)
-  let glowPix = 0
+  let skyPix = 0
   let paperPix = 0
   for (let i = 0; i < W * H; i++) {
     const c = nearestColour(skyBytes.data[i * 4], skyBytes.data[i * 4 + 1], skyBytes.data[i * 4 + 2])
-    if (c === 'glow') glowPix += 1
+    if (c === 'sky') skyPix += 1
     if (c === 'paper') paperPix += 1
   }
-  if (glowPix < W * H * 0.08) return `the sun is too small to read on the page: ${glowPix} glow pixels`
+  if (skyPix < W * H * 0.12) return `the sky is not pale blue by day: ${skyPix} sky pixels`
   if (paperPix < W * H * 0.04) return `the cloud bank is too small to read on the page: ${paperPix} paper pixels`
   const total = W * H
 

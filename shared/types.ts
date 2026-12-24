@@ -239,8 +239,12 @@ export type Drawing = {
   sign?: boolean
   /** true only for a sign subject: the title is written small on the board itself */
   signThing?: boolean
-  /** 2 marks the picture layout with thick outlines and 2 to 4 flat bold colours */
+  /** 4 marks the picture layout with the fixed drawn library, thick outlines and 2 to 4 flat bold colours */
   drawingVersion?: number
+  /** the blind name check: what the eyes guessed with no title or context */
+  guess?: string
+  /** true when any content word of the blind guess matches the title */
+  named?: boolean
   /** the shapes that are the thing he painted, so its wax can be laid strong */
   hero?: { from: number; to: number }
   /** the plan he made before drawing: what it is and the three to five shapes */
@@ -894,6 +898,8 @@ export type CreatureState = {
   /** a drawing on the easel waiting for the vision judge; never in made until it passes */
   paintPending?: PendingPainting | null
   /** drawings kept while the vision judge is unreachable, oldest first */
+  /** the little bag: three real things he found or made, shown as one row in what he made */
+  bag?: { items: { id: string; name: string; kind: 'found' | 'made'; at: string }[]; at?: string }
   paintQueue?: PaintQueueItem[]
   /** small list of painting ids in made that still need a judge verdict */
   paintPendingJudge?: string[]

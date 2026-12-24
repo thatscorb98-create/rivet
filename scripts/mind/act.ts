@@ -8,6 +8,8 @@ import {
   compose,
   figureKey,
   nextOrder,
+  blindOrder,
+  blindMissStreak,
   pickComposition,
   sameComposition,
   subjectTitle,
@@ -1766,6 +1768,23 @@ export function perform(args: ActArgs): ActionResult {
       subject = checkedAlt
       look = alt.look
     }
+    // A subject that missed its blind name three times running stops repeating:
+    // paint another subject instead of trying the same thing again.
+    if (retryNo === 0 && !personAsked && blindMissStreak(earlier, subject) >= 3) {
+      const alt = chooseSubject(state, soul, now)
+      const altKey = paintSubjectKey(alt.subject)
+      const sameBlocked = !alt.subject || !altKey || altKey === paintSubjectKey(subject)
+      const altBlocked = sameBlocked || paintBlockedToday(state, alt.subject, alt.look, now) || (alt.look === 'generic' && isMapSceneSubject(alt.subject))
+      const checkedAlt = paintSubjectAccepted(alt.subject, 5)
+      if (!altBlocked && checkedAlt) {
+        source = { ...alt, subject: checkedAlt }
+        subject = checkedAlt
+        look = alt.look
+        titleAsk = ''
+      } else {
+        return no(`The blind guess missed ${subject} three times in a row, and no other fresh subject is ready today. Choose another subject.`)
+      }
+    }
     // A paint that repeats a subject from his last eight paintings moves to the
     // next fresh subject from his shelves, with chooseSubject and its map rules,
     // so the attempt ends in a picture rather than a refusal and a walk away.
@@ -1778,13 +1797,21 @@ export function perform(args: ActArgs): ActionResult {
     // A judge note on this subject asks for the next picture of the SAME
     // subject, so an asked repeat stays and follows the note.
     const subjectKeyForNote = paintSubjectKey(subject)
+    const sameSubjectRows = earlier.filter(
+      (m) =>
+        m.kind === 'painting' &&
+        paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')) === subjectKeyForNote,
+    )
+    const lastSame = sameSubjectRows[sameSubjectRows.length - 1]
+    const blindMiss = lastSame?.drawing?.named === false ? lastSame : null
     const hasJudgeSteer = earlier.some(
       (m) =>
         m.kind === 'painting' &&
         paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')) === subjectKeyForNote &&
         Boolean(m.note && (m.note.weak || m.note.next || (m.note.fixes && m.note.fixes.length))),
     )
-    if (retryNo === 0 && !personAsked && !hasJudgeSteer && recentSubjectKeys.has(paintSubjectKey(subject))) {
+    const hasBlindSteer = Boolean(blindMiss)
+    if (retryNo === 0 && !personAsked && !hasJudgeSteer && !hasBlindSteer && recentSubjectKeys.has(paintSubjectKey(subject))) {
       const alt = chooseSubject(state, soul, now)
       const altKey = paintSubjectKey(alt.subject)
       const altBlocked = !alt.subject || !altKey || recentSubjectKeys.has(altKey) || paintBlockedToday(state, alt.subject, alt.look, now)
@@ -1841,13 +1868,16 @@ export function perform(args: ActArgs): ActionResult {
           paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')) === subjectKeyNow &&
           Boolean(m.note && (m.note.weak || m.note.next || (m.note.fixes && m.note.fixes.length))),
       )
-    const before = steered ?? lastOverall
-    // a redraw in the same sitting follows the judge's note for this subject
+    const before = blindMiss ?? steered ?? lastOverall
+    // a redraw in the same sitting follows the judge's note for this subject;
+    // a failed blind guess on the last picture of this subject changes its parts
     const guide = String(params.paintGuide ?? '').replace(/\s+/g, ' ').trim().slice(0, 180)
     const redraw = retryNo > 0
     const order = redraw
       ? nextOrder({ next: guide, weak: guide, fixes: [] })
-      : nextOrder(steered?.note)
+      : blindMiss
+        ? blindOrder(subject, String(blindMiss.drawing?.guess ?? ''), blindMiss.title ?? '')
+        : nextOrder(steered?.note)
     const lastComp = before?.drawing?.composition ?? null
     const lastPick = redraw ? null : lastComp
     const avoidCentre = order?.rule === 'light in a corner'
@@ -1867,7 +1897,7 @@ export function perform(args: ActArgs): ActionResult {
     // what a reader makes of the picture, from the picture alone
     const seen = lookCore ? readingOf(drawing, lookCore) : { key: null, ok: false, why: 'imagined', read: false }
     const after = measure(drawing)
-    const steeredFrom = redraw ? lastOverall : steered
+    const steeredFrom = redraw ? lastOverall : before
     const was = steeredFrom?.drawing ? measure(steeredFrom.drawing) : null
     const key = figureKey(drawing)
     if (!redraw && earlier.slice(-4).some((m) => m.drawing && figureKey(m.drawing) === key))
@@ -1908,7 +1938,17 @@ export function perform(args: ActArgs): ActionResult {
       ...(self ? { self: true } : {}),
       source: stored,
       day: state.day,
-      ...(order ? { followed: { rule: order.rule, because: order.because, before: was, after } } : {}),
+      ...(order
+        ? {
+            followed: {
+              rule: order.rule,
+              because: order.because,
+              before: was,
+              after,
+              ...(order.blind ? { guess: order.blind.guess, missing: order.blind.missing } : {}),
+            },
+          }
+        : {}),
     }
     const colours = new Set(drawing.shapes.filter((s) => s.color !== 'dark').map((s) => s.color))
     drift(state, { making: -0.14, curiosity: -0.03, quiet: 0.01 }, -0.012)

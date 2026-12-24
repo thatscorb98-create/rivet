@@ -66,6 +66,7 @@ import { runExistenceBeat } from './mind/existence'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
+import { syncBag } from '../shared/bag'
 import { purposeSources, repairPurposeSource } from '../shared/purpose'
 import { normalizeActLog } from './mind/trace'
 import { ensureDayDream, ensureOwnAspirations, refreshInnerLife, repairVerbatimAspirations } from './mind/inner-life'
@@ -653,6 +654,8 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     write(state)
     console.log('answers: removed a reading claim that did not happen')
   }
+  // One small bag row in what he made, with three real found or made things.
+  if (syncBag(state, now, (line) => console.log(line))) write(state)
   // A real question he thought in a recent decision but which was not copied
   // into the thought log is kept there, so it can pull him to the cafe.
   if (rescueThoughtQuestions(state)) {

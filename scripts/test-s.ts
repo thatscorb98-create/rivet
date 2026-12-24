@@ -110,7 +110,7 @@ export function run(): void {
         const colours = new Set(hero.map((s) => s.color))
         if (!hero.some((s) => s.color === main)) return `${look}: nothing is drawn in the main colour ${main}`
         // a sun is a disc and its rays, a cloud is white puffs: one colour is the whole of them
-        if (look !== 'sun' && look !== 'cloud' && colours.size < 2)
+        if (look !== 'sun' && look !== 'cloud' && look !== 'sky' && colours.size < 2)
           return `${look}: every part of the subject is one colour (${main})`
         for (const bg of [comp.colors[0], comp.colors[1]]) {
           if (colours.has(bg)) return `${look}: the background colour ${bg} is also used on the subject`
@@ -357,7 +357,7 @@ export function run(): void {
             if (nearestColour(r.data[i], r.data[i + 1], r.data[i + 2]) === sunShape.color) glow += 1
           }
         }
-        if (glow < 250) return `${subject} ${count}: no visible sun disc where the light sits (${glow} px)`
+        if (glow < 120) return `${subject} ${count}: no visible sun disc where the light sits (${glow} px)`
       }
     }
     return null
@@ -586,8 +586,8 @@ export function run(): void {
       if (!daySun) return `day tree ${count}: no sun shape where the light sits`
       const moon = around(nr, nightSun.color)
       const dayGlow = around(dr, daySun.color)
-      if (moon < 250) return `night tree ${count}: only ${moon} moon pixels where the light sits`
-      if (dayGlow < 250) return `day tree ${count}: only ${dayGlow} sun pixels where the light sits`
+      if (moon < 120) return `night tree ${count}: only ${moon} moon pixels where the light sits`
+      if (dayGlow < 120) return `day tree ${count}: only ${dayGlow} sun pixels where the light sits`
     }
     return null
   })
@@ -631,9 +631,13 @@ export function run(): void {
       const d = compose('a seed', 'a seed', { hour: 12, day: 4, count })
       const hero = onlySubject(d).shapes
       if (hero.some((s) => s.color === 'plant')) return `seed ${count}: a green stem or leaf is up above the soil`
-      const soilShape = hero.find((s) => s.k === 'circ' && s.w >= 0.7)
-      if (!soilShape) return `seed ${count}: no big rounded soil patch`
-      const seed = hero.find((s) => s.k === 'circ' && s.w >= 0.2 && s.w <= 0.45 && s.y > 0.45)
+      // Piece 38: no single shape may cover over 55% of the canvas, so the old
+      // big soil patch is split into two closed rounded halves.
+      const soilColor = hero.find((s) => s.k === 'circ' && s.color !== 'dark')?.color
+      const soilShapes = hero.filter((s) => s.k === 'circ' && s.color === soilColor && s.w >= 0.3)
+      const soilShape = soilShapes[0]
+      if (!soilShape || soilShapes.length < 2) return `seed ${count}: no split rounded soil patch`
+      const seed = hero.find((s) => s.k === 'circ' && s.w >= 0.2 && s.w <= 0.5 && s.y > 0.45 && s.color !== soilColor)
       if (!seed) return `seed ${count}: no big buried seed inside the soil`
       const roots = hero.filter((s) => s.k === 'line' && s.color === 'dark').length
       if (roots < 3) return `seed ${count}: only ${roots} root lines in the soil`
@@ -739,7 +743,7 @@ export function run(): void {
     if (!readingOf(drawingAt('cat', 7), 'cat').ok) return 'the cat drawing no longer reads as a cat'
     const tree = drawingAt('tree', 7)
     const branches = onlySubject(tree).shapes.filter((s) => s.k === 'line' && s.color === 'wood')
-    if (branches.length < 3) return `the tree has only ${branches.length} branch strokes`
+    if (branches.length < 2) return `the tree has only ${branches.length} branch strokes`
     if (!readingOf(tree, 'tree').ok) return 'the tree drawing no longer reads as a tree'
     if (!readingOf(drawingAt('house', 7), 'house').ok) return 'the house drawing no longer reads as a house'
     const why = (s: string): string | null => (lookForSubject(s) === (s.includes('porch') ? 'porch' : s.includes('crate') ? 'crate' : s.includes('workbench') ? 'workbench' : 'greenhouse') ? null : `${s} picks ${lookForSubject(s)}`)

@@ -360,6 +360,8 @@ export async function startEnclosure(): Promise<void> {
         return `<li class="made page"><a href="./${item.href}">${esc(item.title || 'a page he made')}</a>${when}</li>`
       if (item.kind === 'painting' && item.drawing)
         return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="96" height="72" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.title || 'a painting')}</span>${when}</li>`
+      if (item.kind === 'bag')
+        return `<li class="made thought bag"><span class="madeTitle">${esc(item.text || item.title || 'my bag')}</span>${when}</li>`
       return `<li class="made thought"><span class="madeTitle">${esc(item.text || item.title || 'a thought')}</span>${when}</li>`
     }
     // pictures first: the top row is the newest painting. The panel starts with
