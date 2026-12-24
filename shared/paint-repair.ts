@@ -113,6 +113,8 @@ function stackedTitle(raw: unknown): boolean {
   if (/\bfrom low$/i.test(line)) return true
   if (/\s+\d+$/.test(line)) return true
   if (VIEW_END_RE.test(line)) return true
+  // a cut detail tail such as "a cat with a small" stops on an adjective
+  if (/\bwith\b/i.test(line) && /\b(?:small|big|large|little|tiny|wide|long|short|round|flat|tall|new|old|dark|bright|pale)$/i.test(line)) return true
   const words = line.toLowerCase().split(/\s+/).filter(Boolean)
   for (let i = 0; i + 1 < words.length; i += 2) {
     if (words[i] === words[i + 1] && (words[i]?.length ?? 0) > 1) return true
@@ -599,7 +601,7 @@ export function repairDuplicatePaintTitles(state: CreatureState): { changed: num
     .sort((a, b) => safeStr(a.row.at).localeCompare(safeStr(b.row.at)) || a.index - b.index)
   const seen = new Set<string>()
   const viewTails = ['from the left', 'from the right', 'from above', 'from low down', 'close up', 'in a wide view', 'in a small view']
-  const tails = [...viewTails, 'with a small detail', ...viewTails.map((v) => `with a small detail ${v}`), 'again']
+  const tails = [...viewTails, 'again']
   const renamed: { id?: string; from: string; to: string }[] = []
   for (const { row } of rows) {
     const from = safeStr(row.title).trim()

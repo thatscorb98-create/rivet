@@ -1357,6 +1357,12 @@ check(710, 'a rebuilt painting title holds its view phrase once, with no repeate
   const again = repairStoredPaintTitles(s, {})
   const againDup = repairDuplicatePaintTitles(s)
   if (again.changedRows || againDup.changed) return 'the title repair is not stable on the repaired rows'
+  // a cut detail tail is not left on a title either
+  const s2 = blank() as any
+  s2.made = [mk('cat-cut', '2026-12-24T17:37:11.888Z', 'a cat with a small')]
+  s2.paintTries = [{ id: 'cat-cut', at: '2026-12-24T17:37:11.888Z', title: 'a cat with a small', subject: 'a cat', drawing: s2.made[0].drawing }]
+  repairStoredPaintTitles(s2, {})
+  if (s2.made[0].title !== 'a cat') return `a cut detail tail stayed on the row: "${s2.made[0].title}"`
   return null
 })
 
