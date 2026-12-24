@@ -13,13 +13,13 @@ import {
 import { addPurpose, PURPOSE_HISTORY_MAX, purposeFault, purposeQuoteFault, purposeSources, repairPurpose, repairPurposeSource, wholeSentence } from '../shared/purpose'
 import { mergeSoul } from '../shared/soul'
 import { dropDoubledArticle, plainActPhrase, plainBecauseFor, plainJournalText, repairDoubledArticleRows } from '../shared/say'
-import { blindMissStreak, blindOrder, compose, guessMatchesTitle, nextOrder } from '../shared/subjects'
+import { blindMissStreak, blindOrder, compose, guessMatchesTitle, horizonOf, nextOrder } from '../shared/subjects'
 import { VOCAB_DEFS, VOCABULARY, vocabFor, vocabParts, vocabShapes, type VocabName } from '../shared/vocabulary'
 import { cleanBlindGuess } from './mind/art'
 import { repairMissingBlindGuesses, settlePendingPainting } from './mind/easel'
 import { BAG_MAX, bagOf, bagLine, syncBag } from '../shared/bag'
 import { measure } from '../shared/reads'
-import { catEars, catLeg, catLegs, catShapes, catTail } from '../shared/looks'
+import { catEars, catLeg, catLegs, catShapes, catTail, catWhiskers } from '../shared/looks'
 import { noBirdIdentity } from '../shared/words'
 import { repairDuplicatePaintTitles, repairOldPaintings } from '../shared/paint-repair'
 import { addMade, perform } from './mind/act'
@@ -976,7 +976,9 @@ check(699, 'the cat tail is a narrow tapered curved stroke with a thin tip, not 
     let dev = 0
     for (const p of tail) dev = Math.max(dev, Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / len)
     if (dev < 0.06) return `face ${face}: the tail is almost a straight bar (bend ${dev.toFixed(3)})`
-    if (a.y < 0.70 || b.y > 0.48) return `face ${face}: the tail does not leave the rump low and curl up (${a.y.toFixed(2)} -> ${b.y.toFixed(2)})`
+    if (a.y < 0.70 || b.y < 0.70 || b.y > 0.92) return `face ${face}: the tail does not arc low from the rump (${a.y.toFixed(2)} -> ${b.y.toFixed(2)})`
+    const lowPoint = Math.max(...tail.map((s) => s.y))
+    if (lowPoint - b.y < 0.03) return `face ${face}: the tail does not curl up from the ground (low ${lowPoint.toFixed(2)}, tip ${b.y.toFixed(2)})`
     const rumpX = face ? 0.26 : 0.74
     const tipSide = face ? b.x < 0.2 : b.x > 0.8
     if (!tipSide) return `face ${face}: the tail does not swing away from the body`
@@ -1176,5 +1178,110 @@ check(705, 'the cat body is one soft rounded shape with a curved top and bottom,
     const topSag = (body.h / 2) * Math.sqrt(1 - 0.6 * 0.6)
     if (topSag < 0.08) return `face ${face}: the body top and bottom curve is too flat (${topSag.toFixed(3)})`
   }
+  return null
+})
+
+// Check 706: every cat whisker starts inside the head fill on both cheeks, with
+// a small natural fan, at both face directions.
+check(706, 'cat whiskers are attached inside the head fill on both cheeks at every face direction', () => {
+  for (const face of [true, false]) {
+    const shapes = catShapes(face)
+    const head = shapes.find((s) => s.k === 'circ' && s.color === 'wood' && s.w > 0.2 && s.w < 0.3)
+    if (!head) return `face ${face}: no head shape`
+    const whiskers = catWhiskers(face)
+    if (whiskers.length !== 4) return `face ${face}: expected 4 whiskers, got ${whiskers.length}`
+    const left = head.x - head.w / 2
+    const right = head.x + head.w / 2
+    const top = head.y - head.h / 2
+    const bottom = head.y + head.h / 2
+    for (const w of whiskers) {
+      if (w.k !== 'line' || w.color !== 'dark' || w.outline === false) return `face ${face}: a whisker is not one dark line`
+      const a = ((w.rot ?? 0) * Math.PI) / 180
+      const dx = (w.w / 2) * Math.cos(a)
+      const dy = (w.w / 2) * Math.sin(a)
+      const p1 = { x: w.x - dx, y: w.y - dy }
+      const p2 = { x: w.x + dx, y: w.y + dy }
+      const d1 = Math.hypot(p1.x - head.x, p1.y - head.y)
+      const d2 = Math.hypot(p2.x - head.x, p2.y - head.y)
+      const inner = d1 < d2 ? p1 : p2
+      const outer = d1 < d2 ? p2 : p1
+      if (inner.x <= left || inner.x >= right || inner.y <= top || inner.y >= bottom) {
+        return `face ${face}: a whisker inner end is outside the head bounds (${inner.x.toFixed(3)}, ${inner.y.toFixed(3)})`
+      }
+      const ux = (inner.x - head.x) / (head.w / 2)
+      const uy = (inner.y - head.y) / (head.h / 2)
+      if (ux * ux + uy * uy >= 0.8) return `face ${face}: a whisker inner end does not sit well inside the face fill`
+      if (outer.x > left && outer.x < right && outer.y > top && outer.y < bottom) {
+        return `face ${face}: a whisker outer end stays inside the head`
+      }
+    }
+    for (const cheek of [whiskers.filter((w) => w.x < head.x), whiskers.filter((w) => w.x > head.x)]) {
+      if (cheek.length !== 2) return `face ${face}: expected 2 whiskers on each cheek`
+      const angles = cheek.map((w) => w.rot ?? 0)
+      if (!(angles.some((r) => r >= 4 && r <= 25) && angles.some((r) => r <= -4 && r >= -25))) {
+        return `face ${face}: the cheek whiskers do not fan naturally (${angles.join(', ')})`
+      }
+    }
+  }
+  return null
+})
+
+// Check 707: each leg is one curved shape whose top sits inside the body fill
+// under the belly, so the leg reads as tucked under the body at both faces.
+check(707, 'cat legs tuck under the body: each leg top overlaps the body bounds and body fill at every face direction', () => {
+  for (const face of [true, false]) {
+    const shapes = catShapes(face)
+    const body = shapes.find((s) => s.k === 'circ' && s.color === 'wood' && s.w >= 0.35)
+    if (!body) return `face ${face}: no body shape`
+    const legs = shapes.filter((s) => s.k === 'line' && s.color === 'wood')
+    if (legs.length !== 4) return `face ${face}: expected 4 legs, got ${legs.length}`
+    for (const leg of legs) {
+      if (typeof leg.curve !== 'number' || leg.curve === 0) return `face ${face}: a leg lost its curved single shape`
+      if (leg.outline === false) return `face ${face}: a leg lost its dark outline`
+      const topX = leg.x
+      const topY = leg.y - leg.h / 2
+      if (topX <= body.x - body.w / 2 || topX >= body.x + body.w / 2) return `face ${face}: a leg top is outside the body width`
+      if (topY <= body.y - body.h / 2 || topY >= body.y + body.h / 2) return `face ${face}: a leg top is outside the body height`
+      if (topY < body.y) return `face ${face}: a leg top is above the belly, not tucked under it (${topY.toFixed(3)})`
+      const ux = (topX - body.x) / (body.w / 2)
+      const uy = (topY - body.y) / (body.h / 2)
+      if (ux * ux + uy * uy > 0.9) return `face ${face}: a leg top is not inside the body fill (${(ux * ux + uy * uy).toFixed(2)})`
+      if (leg.y + leg.h / 2 < 0.94) return `face ${face}: a leg no longer reaches the ground`
+    }
+  }
+  return null
+})
+
+// Check 708: the whole cat tail stays below the horizon line and arcs along
+// the ground, clear of the body, at every face direction and horizon.
+check(708, 'the whole cat tail stays below the horizon line and clear of the body at every face direction', () => {
+  const horizons: ('low' | 'middle' | 'high')[] = ['low', 'middle', 'high']
+  let sawLeft = false
+  let sawRight = false
+  for (const horizon of horizons) {
+    for (let n = 0; n < 8; n++) {
+      const comp = { light: 'top-left' as const, horizon, sky: 'band' as const, ground: 'plain' as const, colors: ['paper', 'wall', 'wood'] as ['paper', 'wall', 'wood'], sign: false }
+      const d = compose('the cat', 'a cat at morning', { hour: 8, day: 18, count: n }, comp, null, { look: 'cat' })
+      const hero = d.hero ? d.shapes.slice(d.hero.from, d.hero.to + 1) : d.shapes
+      const tail = hero.slice(-16)
+      if (tail.length !== 16 || tail.some((s) => s.k !== 'line' || s.color !== 'dark')) return `the cat tail is not the last 16 dark strokes at horizon ${horizon} count ${n}`
+      if (tail[15]!.x < 0.5) sawLeft = true
+      else sawRight = true
+      const horizonY = horizonOf(horizon)
+      for (const s of tail) {
+        const a = ((s.rot ?? 0) * Math.PI) / 180
+        const topEdge = s.y - (Math.abs((s.w / 2) * Math.sin(a)) + Math.abs((s.h / 2) * Math.cos(a)))
+        if (topEdge <= horizonY) return `a tail stroke goes above the horizon at ${horizon} count ${n}: ${topEdge.toFixed(3)} <= ${horizonY}`
+      }
+      const body = hero.find((s) => s.k === 'circ' && s.color === 'wood' && s.w >= 0.35)
+      if (!body) return `no body at horizon ${horizon} count ${n}`
+      for (const s of tail.slice(2)) {
+        const ux = (s.x - body.x) / (body.w / 2)
+        const uy = (s.y - body.y) / (body.h / 2)
+        if (ux * ux + uy * uy <= 1) return `the tail crosses the body at horizon ${horizon} count ${n}`
+      }
+    }
+  }
+  if (!sawLeft || !sawRight) return 'the tail horizon test did not cover both tail sides'
   return null
 })

@@ -67,11 +67,12 @@ const faceRot = (face: boolean, rot: number): number => (face ? rot : -rot)
  * Shared with the tests so a straight bar or a club cannot come back.
  */
 export const catTail = (face: boolean): Shape[] => {
-  // the first stroke starts inside the body fill at its rear end, not on the edge
-  const p0 = { x: 0.37, y: 0.735 }
-  const p1 = { x: 0.225, y: 0.79 }
-  const p2 = { x: 0.055, y: 0.625 }
-  const p3 = { x: 0.115, y: 0.435 }
+  // the first stroke starts inside the body fill at its rear end, then the tail
+  // arcs low along the ground and curls up at the tip, staying below the horizon
+  const p0 = { x: 0.375, y: 0.78 }
+  const p1 = { x: 0.21, y: 0.87 }
+  const p2 = { x: 0.055, y: 0.9 }
+  const p3 = { x: 0.095, y: 0.8 }
   const count = 16
   const pts: { x: number; y: number }[] = []
   for (let i = 0; i <= count; i++) {
@@ -104,7 +105,9 @@ export const catTail = (face: boolean): Shape[] => {
  */
 export const catLeg = (face: boolean, x: number, bend = 1): Shape[] => [
   {
-    ...line(faceX(face, x), 0.873, 0.072, 0.15, 'wood'),
+    // the top starts at y 0.765, inside the body fill under the belly; the paw
+    // bottom stays at y 0.948 on the ground
+    ...line(faceX(face, x), 0.8565, 0.072, 0.183, 'wood'),
     curve: faceRot(face, -0.9 * bend),
   },
 ]
@@ -125,6 +128,27 @@ export const catEars = (face: boolean): Shape[] => [
   tri(faceX(face, 0.776), 0.472, 0.052, 0.082, 'dark'),
 ]
 
+/** Whiskers on both cheeks: each one starts inside the head fill at an inner
+ * anchor and fans out to a free end, so no whisker floats in the air. */
+export const catWhiskers = (face: boolean): Shape[] => {
+  const whisker = (ix: number, iy: number, ox: number, oy: number): Shape => {
+    const x1 = faceX(face, ix)
+    const x2 = faceX(face, ox)
+    const dx = x2 - x1
+    const dy = oy - iy
+    let rot = (Math.atan2(dy, dx) * 180) / Math.PI
+    if (rot > 90) rot -= 180
+    if (rot < -90) rot += 180
+    return line((x1 + x2) / 2, (iy + oy) / 2, Math.hypot(dx, dy), 0.009, 'dark', rot)
+  }
+  return [
+    whisker(0.665, 0.602, 0.53, 0.58),
+    whisker(0.665, 0.63, 0.53, 0.652),
+    whisker(0.745, 0.602, 0.88, 0.58),
+    whisker(0.745, 0.63, 0.88, 0.652),
+  ]
+}
+
 /** All the parts of the cat, in drawing order from the legs up. The tail is
  * drawn last as solid dark strokes; its first stroke starts well inside the
  * body fill at the rear end so the join has no gap at either face direction. */
@@ -136,11 +160,7 @@ export const catShapes = (face: boolean): Shape[] => [
   circ(faceX(face, 0.682), 0.588, 0.034, 0.034, 'dark'),
   circ(faceX(face, 0.746), 0.588, 0.034, 0.034, 'dark'),
   tri(faceX(face, 0.714), 0.632, 0.044, 0.032, 'dark'),
-  // whiskers on both cheeks, so the face reads as a cat from either side
-  line(faceX(face, 0.602), 0.607, 0.108, 0.009, 'dark', faceRot(face, 10)),
-  line(faceX(face, 0.602), 0.638, 0.108, 0.009, 'dark', faceRot(face, -10)),
-  line(faceX(face, 0.812), 0.607, 0.108, 0.009, 'dark', faceRot(face, -10)),
-  line(faceX(face, 0.812), 0.638, 0.108, 0.009, 'dark', faceRot(face, 10)),
+  ...catWhiskers(face),
   ...catTail(face),
 ]
 
