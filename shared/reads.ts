@@ -99,7 +99,7 @@ export function featuresOf(drawing: Drawing): Features {
   const bodyX = bodySh ? [bodySh.x - bodySh.w / 2, bodySh.x + bodySh.w / 2] : [0, 0]
   const legs =
     rects.filter((s) => s.w <= 0.1 && s.h >= 0.07 && reachesGround(s)).length +
-    lines.filter((s) => s.w <= 0.05 && s.h >= 0.06 && s.x >= bodyX[0] && s.x <= bodyX[1] && s.y + s.h / 2 >= box.y1 - box.h * 0.14).length
+    lines.filter((s) => (s.w <= 0.05 || s.curve !== undefined) && s.h >= 0.06 && s.x >= bodyX[0] && s.x <= bodyX[1] && s.y + s.h / 2 >= box.y1 - box.h * 0.14).length
   // a post and a leg are the same shape. A post is taller and there are more
   // of them; a bird's leg is two thin lines under its body
   const posts = [...rects, ...lines].filter((s) => s.w <= 0.1 && s.h >= 0.1 && s.y + s.h / 2 >= box.y1 - box.h * 0.22).length

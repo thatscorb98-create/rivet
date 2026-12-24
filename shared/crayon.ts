@@ -116,6 +116,23 @@ const corners = (s: Shape, w: number, h: number, rand: () => number = Math.rando
       { x: cx + sw / 2 + (rand() - 0.5) * j, y: cy + sh / 2 + (rand() - 0.5) * j },
       { x: cx - sw / 2 + (rand() - 0.5) * j, y: cy + sh / 2 + (rand() - 0.5) * j },
     ]
+  } else if (s.k === 'line' && s.curve) {
+    // one soft curved leg: the centre bows gently and the shape widens near
+    // the bottom into a paw, so the fill and the one dark edge make one mark
+    const steps = 10
+    const bend = Math.max(-1.5, Math.min(1.5, s.curve))
+    const left: Pt[] = []
+    const right: Pt[] = []
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      const mid = cx + bend * sw * 0.24 * Math.sin(Math.PI * t)
+      const paw = Math.exp(-(((t - 0.86) / 0.17) ** 2))
+      const half = sw * (0.15 + 0.16 * t + 0.1 * paw)
+      const y = cy - sh / 2 + t * sh
+      left.push({ x: mid - half, y })
+      right.push({ x: mid + half, y })
+    }
+    pts = [...left, ...right.reverse()]
   } else if (s.k === 'line' && sh > sw) {
     // a reed, a leg or a rail: the stated width is the thickness of the mark,
     // not a box to shrink again. A child's crayon line has real weight.
@@ -147,7 +164,7 @@ const corners = (s: Shape, w: number, h: number, rand: () => number = Math.rando
     })
   }
   // thick shapes get soft, uneven corners; thin lines keep their two ends
-  const round = s.k === 'line' ? 0 : Math.min(24, Math.min(sw, sh) * 0.24)
+  const round = s.k === 'line' ? (s.curve ? Math.min(9, Math.min(sw, sh) * 0.14) : 0) : Math.min(24, Math.min(sw, sh) * 0.24)
   return round > 0 ? roundPoly(pts, round, rand) : pts
 }
 

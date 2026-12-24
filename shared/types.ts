@@ -188,6 +188,8 @@ export type Shape = {
   color: PaletteKey
   /** degrees clockwise around the shape's middle, for a slanted mark or a beak */
   rot?: number
+  /** on a line: sideways bow of the centre as a fraction of its width; the mark widens at the bottom into a paw */
+  curve?: number
   /** false for the sky, the ground and other back layers that need no dark edge */
   outline?: boolean
 }

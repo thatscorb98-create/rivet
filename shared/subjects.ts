@@ -682,6 +682,24 @@ export function compose(
   // A bean row is a wide, low planting scene: a thin sky band across the top,
   // no sun ball, and no corner detail over the dark soil rows.
   const beanRow = vDef?.name === 'beanrow'
+  // The cat's tail curls up on one side. Put the corner light on the other
+  // side, so the light never touches the tail tip and reads as a knob on it.
+  if (key === 'cat') {
+    const tip = [...madeShapes].reverse().find((s) => s.k === 'line' && s.color === 'dark')
+    if (tip) {
+      const wantRight = tip.x < 0.5
+      const light = chosen.light
+      let next = light
+      if (wantRight) {
+        if (light === 'top-left' || light === 'high') next = 'top-right'
+        else if (light === 'bottom-left' || light === 'low') next = 'bottom-right'
+      } else {
+        if (light === 'top-right' || light === 'high') next = 'top-left'
+        else if (light === 'bottom-right' || light === 'low') next = 'bottom-left'
+      }
+      if (next !== light) chosen = { ...chosen, light: next }
+    }
+  }
   const horizon = beanRow ? 0.16 : horizonOf(chosen.horizon)
   const [skyC2, groundC2, thingC2] = chosen.colors
   // water fills the whole paper: no horizon frame, ground or corner detail
@@ -922,7 +940,7 @@ const PLAN_NOTES: Record<string, Array<[string, string]>> = {
   cat: [
     ['a low round body', 'standing on the ground'],
     ['a round head with two pointed ears', 'at the front, above the body'],
-    ['four bent legs', 'under the body'],
+    ['four soft curved legs', 'under the body'],
     ['a curved tail and whiskers', 'at the back and beside the nose'],
   ],
   dog: [

@@ -97,14 +97,18 @@ export const catTail = (face: boolean): Shape[] => {
   return out
 }
 
-/** One leg has a slanted upper part, a knee that bends back, and a small paw. */
+/**
+ * One soft curved leg as a single mark: narrow under the body, bowed a little,
+ * and wider at the paw on the ground. No knee joint and no separate paw circle.
+ */
 export const catLeg = (face: boolean, x: number, bend = 1): Shape[] => [
-  line(faceX(face, x), 0.83, 0.044, 0.074, 'wood', faceRot(face, 12 * bend)),
-  line(faceX(face, x + 0.006 * bend), 0.898, 0.040, 0.068, 'wood', faceRot(face, -24 * bend)),
-  circ(faceX(face, x + 0.02 * bend), 0.932, 0.072, 0.032, 'wood'),
+  {
+    ...line(faceX(face, x), 0.873, 0.072, 0.15, 'wood'),
+    curve: faceRot(face, -0.9 * bend),
+  },
 ]
 
-/** Four bent legs under the body, the back pair and the front pair. */
+/** Four soft curved legs under the body, the back pair and the front pair. */
 export const catLegs = (face: boolean): Shape[] => [
   ...catLeg(face, 0.345, 1),
   ...catLeg(face, 0.435, 1),

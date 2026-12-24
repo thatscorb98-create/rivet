@@ -992,26 +992,22 @@ check(699, 'the cat tail is a narrow tapered curved stroke with a thin tip, not 
   return null
 })
 
-// Check 700: four legs with a real bend at each knee plus paws, and a round head
-// with two tall pointed ears and dark inner ears.
-check(700, 'cat legs bend at the knee with paws, and the head has two tall pointed ears with dark inner ears', () => {
+// Check 700: four soft curved single-shape legs, and a round head with two tall
+// pointed ears and dark inner ears.
+check(700, 'cat legs are four soft curved single shapes, and the head has two tall pointed ears with dark inner ears', () => {
   for (const face of [true, false]) {
     const legs = catLegs(face)
-    if (legs.length !== 12) return `face ${face}: expected 4 legs of 3 parts, got ${legs.length}`
+    if (legs.length !== 4) return `face ${face}: expected 4 single-shape legs, got ${legs.length}`
     for (let i = 0; i < 4; i++) {
-      const upper = legs[i * 3]!
-      const lower = legs[i * 3 + 1]!
-      const paw = legs[i * 3 + 2]!
-      if (upper.k !== 'line' || lower.k !== 'line' || paw.k !== 'circ') return `face ${face} leg ${i + 1}: not a two-part bent leg with a paw`
-      const ru = upper.rot ?? 0
-      const rl = lower.rot ?? 0
-      if (Math.abs(ru) < 8 || Math.abs(rl) < 15) return `face ${face} leg ${i + 1}: a leg part is still an upright post (${ru}, ${rl})`
-      if (Math.sign(ru) === Math.sign(rl)) return `face ${face} leg ${i + 1}: the knee does not bend, both parts lean the same way (${ru}, ${rl})`
-      if (Math.abs(ru - rl) < 24) return `face ${face} leg ${i + 1}: the knee bend is too small (${ru}, ${rl})`
+      const leg = legs[i]!
+      if (leg.k !== 'line' || leg.color !== 'wood') return `face ${face} leg ${i + 1}: not one wood line shape`
+      if (typeof leg.curve !== 'number' || Math.abs(leg.curve) < 0.5) return `face ${face} leg ${i + 1}: the leg is not curved (${leg.curve})`
+      if (leg.w < 0.06 || leg.w > 0.09 || leg.h < 0.13) return `face ${face} leg ${i + 1}: wrong leg size ${leg.w} x ${leg.h}`
+      if (leg.y + leg.h / 2 < 0.92) return `face ${face} leg ${i + 1}: the leg does not reach the ground`
     }
     const one = catLeg(face, 0.345, 1)
-    if (face && !((one[0]!.rot ?? 0) > 0 && (one[1]!.rot ?? 0) < 0)) return 'the right-facing rear leg does not bend back at the knee'
-    if (!face && !((one[0]!.rot ?? 0) < 0 && (one[1]!.rot ?? 0) > 0)) return 'the left-facing rear leg does not bend back at the knee'
+    if (one.length !== 1) return `face ${face}: one leg is not one shape (${one.length})`
+    if (one.some((s) => s.k === 'circ')) return `face ${face}: the leg still has a separate paw circle`
     const ears = catEars(face)
     const outer = ears.filter((s) => s.k === 'tri' && s.color === 'wood')
     const inner = ears.filter((s) => s.k === 'tri' && s.color === 'dark')
@@ -1026,7 +1022,8 @@ check(700, 'cat legs bend at the knee with paws, and the head has two tall point
   const shapes = catShapes(true)
   if (shapes.filter((s) => s.k === 'tri' && s.color === 'wood').length !== 2) return 'the full cat drawing lost its two pointed ears'
   if (shapes.filter((s) => s.k === 'line' && s.color === 'dark').length < 16) return 'the full cat drawing has no continuous tapered line tail'
-  if (shapes.filter((s) => s.k === 'line' && s.color === 'wood').length !== 8) return 'the full cat drawing lost its bent two-part legs'
+  const woodLines = shapes.filter((s) => s.k === 'line' && s.color === 'wood')
+  if (woodLines.length !== 4 || woodLines.some((s) => typeof s.curve !== 'number')) return 'the full cat drawing lost its four soft curved legs'
   const d = compose('the cat', 'the cat at morning', { hour: 8, day: 18, count: 0 }, undefined, null, { look: 'cat' })
   const m = measure(d)
   if (m.heroWidth < 0.6 || m.heroHeight < 0.6) return `the cat no longer fills the frame (${m.heroWidth.toFixed(2)} x ${m.heroHeight.toFixed(2)})`
@@ -1069,5 +1066,63 @@ check(701, 'no doubled article in act phrases, and the repair fixes the three de
   if (soul.memory.purpose.words !== 'I tend the bean row.') return 'the repair touched the purpose line'
   const again = repairDoubledArticleRows(state, soul)
   if (again.fields.length !== 0) return 'the article repair is not idempotent'
+  return null
+})
+
+// Check 702: every cat leg is one soft curved shape, thicker at the paw, with
+// no knee joint and no separate paw circle.
+check(702, 'each cat leg is one soft curved shape with no knee joint and no separate paw circle', () => {
+  for (const face of [true, false]) {
+    const shapes = catShapes(face)
+    const legs = shapes.filter((s) => s.k === 'line' && s.color === 'wood')
+    if (legs.length !== 4) return `face ${face}: expected 4 wood leg shapes, got ${legs.length}`
+    for (const leg of legs) {
+      if (typeof leg.curve !== 'number' || Math.abs(leg.curve) < 0.5) return `face ${face}: a leg is not one curved shape (curve ${leg.curve})`
+      if (leg.outline === false) return `face ${face}: a leg lost its dark outline`
+      if (leg.h < 0.13 || leg.w < 0.06) return `face ${face}: a leg is too small to read as a leg`
+    }
+    const littleWoodCircles = shapes.filter((s) => s.k === 'circ' && s.color === 'wood' && s.w < 0.15)
+    if (littleWoodCircles.length) return `face ${face}: a separate paw circle is still on the cat`
+    const bigWoodCircles = shapes.filter((s) => s.k === 'circ' && s.color === 'wood')
+    if (bigWoodCircles.length !== 2) return `face ${face}: expected only the body and head round shapes, got ${bigWoodCircles.length}`
+    for (let i = 0; i < 4; i++) {
+      const x = i < 2 ? 0.345 + i * 0.09 : 0.565 + (i - 2) * 0.08
+      const one = catLeg(face, x, i < 2 ? 1 : -1)
+      if (one.length !== 1) return `face ${face} leg ${i + 1}: expected one shape, got ${one.length}`
+      if (one[0]!.k !== 'line' || typeof one[0]!.curve !== 'number') return `face ${face} leg ${i + 1}: not a curved line shape`
+    }
+  }
+  return null
+})
+
+// Check 703: the cat scene keeps a corner light in the picture, on the side
+// away from the tail tip, and the tail tip and tail strokes never overlap it.
+check(703, 'the cat corner light stays clear of the tail tip and sits on the side away from the tail', () => {
+  const lights: ('top-left' | 'top-right' | 'bottom-left' | 'bottom-right')[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
+  let sawLeft = false
+  let sawRight = false
+  for (const light of lights) {
+    for (let n = 0; n < 8; n++) {
+      const comp = { light, horizon: 'high' as const, sky: 'band' as const, ground: 'plain' as const, colors: ['paper', 'wall', 'wood'] as ['paper', 'wall', 'wood'], sign: false }
+      const d = compose('the cat', 'a cat at morning', { hour: 8, day: 18, count: n }, comp, null, { look: 'cat' })
+      const sun = d.shapes.find((s) => s.k === 'circ' && Math.abs(s.w - 0.13) < 0.02 && Math.abs(s.h - 0.15) < 0.02 && (s.x <= 0.2 || s.x >= 0.8))
+      if (!sun) return `no corner light for ${light} count ${n}`
+      if (!(sun.y < 0.3 || (sun.y > 0.45 && sun.y < 0.62))) return `the corner light left the corner (${sun.x.toFixed(2)}, ${sun.y.toFixed(2)})`
+      const tail = d.shapes.slice(-16)
+      if (tail.length !== 16 || tail.some((s) => s.k !== 'line' || s.color !== 'dark')) return `the cat tail is not the last 16 dark strokes for ${light} count ${n}`
+      const tip = tail[tail.length - 1]!
+      if (tip.x < 0.5) sawLeft = true
+      else sawRight = true
+      if ((tip.x < 0.5) === (sun.x < 0.5)) return `corner light ${light} sits on the tail side (tail ${tip.x.toFixed(2)}, light ${sun.x.toFixed(2)})`
+      const sunR = Math.max(sun.w, sun.h) / 2
+      for (const s of tail) {
+        const r = Math.max(s.w, s.h) / 2
+        const dx = Math.abs(s.x - sun.x)
+        const dy = Math.abs(s.y - sun.y)
+        if (dx < sunR + r + 0.02 && dy < sunR + r + 0.02) return `the tail tip overlaps the corner light at ${light} count ${n}`
+      }
+    }
+  }
+  if (!sawLeft || !sawRight) return 'the cat light test did not cover both tail sides'
   return null
 })
