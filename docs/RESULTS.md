@@ -15,9 +15,9 @@
 - `npx tsc --noEmit`: 0 errors after the last code edit.
 - `npm test`: **679 of 679 checks passed** after the last code change (`out/full-test5.log`); checks 676-680 cover dreams, wonders, purpose, bird identity and diary display.
 - `npm run build`: exit 0 (`✓ built in 641ms`).
-- `node scripts/scan-bird.mjs` against live state at 2026-12-24T07:09Z: `{"journal":0,"answers":0,"wonders":0,"dreams":0,"asks":0}`. The bird feeder object remains allowed.
+- `node scripts/scan-bird.mjs` against live state at 2026-12-24T07:16Z: `{"journal":0,"answers":0,"wonders":0,"dreams":0,"asks":0}`. The bird feeder object remains allowed.
 
-## 3. Live proof at 2026-12-24T07:09Z
+## 3. Live proof at 2026-12-24T07:12Z
 
 ### Latest three dreams (whole), with the real day event in `fromDay`
 
@@ -43,7 +43,7 @@ All three end with `?`, are joined to a real thing from the last day, and match 
 
 ### Live bird scan and diary screenshot
 
-- Live scan counts at 07:09Z: journal 0, answers 0, wonders 0, dreams 0, asks 0; bird feeder object allowed.
+- Live scan counts at 07:16Z: journal 0, answers 0, wonders 0, dreams 0, asks 0; bird feeder object allowed.
 - Diary tab at 390 x 844 shows "What I am for" with "(last changed day 18)", the newest dream line, and the rest of the diary unchanged: `docs/shots/live-p36-diary-390.png`.
 
 ## 4. Weak points and unverified
