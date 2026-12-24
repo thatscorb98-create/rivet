@@ -309,16 +309,15 @@ const DEFS: Record<VocabName, VocabDef> = {
   bag: {
     name: 'bag',
     keys: ['bag', 'satchel', 'tote', 'bag he carries'],
-    missing: 'a bag body, two handles, a strap and a pocket',
+    missing: 'a rounded bag body, a top band, two loop handles and a front pocket',
     parts: [
-      p('a bag body', rect(0.5, 0.64, 0.54, 0.42, 'cloth')),
-      p('a bag top flap', rect(0.5, 0.48, 0.56, 0.14, 'wood')),
-      p('a left handle', rect(0.36, 0.34, 0.06, 0.26, 'wood')),
-      p('a right handle', rect(0.64, 0.34, 0.06, 0.26, 'wood')),
-      p('a long shoulder strap', line(0.76, 0.44, 0.06, 0.56, 'wood', 24)),
-      p('a front pocket', rect(0.5, 0.70, 0.26, 0.15, 'wood')),
+      p('a bag body', circ(0.5, 0.66, 0.60, 0.46, 'cloth')),
+      p('a bag top band', rect(0.5, 0.45, 0.52, 0.10, 'wood')),
+      p('a left loop handle', line(0.445, 0.34, 0.055, 0.24, 'wood', 20)),
+      p('a right loop handle', line(0.555, 0.34, 0.055, 0.24, 'wood', -20)),
+      p('a front pocket', rect(0.5, 0.70, 0.24, 0.14, 'wood')),
     ],
-    fixParts: [p('a buckle on the strap', rect(0.50, 0.46, 0.07, 0.07, 'glow'))],
+    fixParts: [p('a buckle on the top band', rect(0.50, 0.45, 0.07, 0.07, 'glow'))],
   },
   loaf: {
     name: 'loaf',
@@ -477,7 +476,7 @@ export function guessMatchesTitle(guess: unknown, title: unknown): boolean {
       (tw) =>
         gw === tw ||
         stem(gw) === stem(tw) ||
-        (Math.min(gw.length, tw.length) >= 3 && (gw.startsWith(tw) || tw.startsWith(gw))),
+        (Math.min(gw.length, tw.length) >= 3 && (gw.startsWith(tw) || tw.startsWith(gw) || gw.endsWith(tw) || tw.endsWith(gw))),
     ),
   )
 }
