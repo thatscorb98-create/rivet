@@ -389,15 +389,14 @@ const DEFS: Record<VocabName, VocabDef> = {
     keys: ['sky', 'skies', 'sunrise', 'sunset', 'dawn', 'clouds', 'the sky at night', 'night sky'],
     missing: 'a wide blue or dark night sky, a low ground line and a cloud bank or stars',
     parts: [
-      p('a left cloud mass', circ(0.32, 0.36, 0.36, 0.22, 'paper')),
-      p('a middle cloud mass', circ(0.48, 0.30, 0.40, 0.26, 'paper')),
-      p('a right cloud mass', circ(0.66, 0.36, 0.34, 0.22, 'paper')),
-      p('a flat cloud base', rect(0.5, 0.43, 0.66, 0.12, 'paper')),
-      p('a small far cloud high left', circ(0.18, 0.18, 0.16, 0.09, 'paper')),
-      p('a small far cloud high right', circ(0.82, 0.20, 0.14, 0.08, 'paper')),
+      p('a small cloud high left', circ(0.22, 0.20, 0.16, 0.08, 'paper')),
+      p('a small cloud high right', circ(0.78, 0.18, 0.14, 0.07, 'paper')),
+      p('a small star high left', circ(0.14, 0.12, 0.035, 0.045, 'glow')),
+      p('a small star high right', circ(0.62, 0.10, 0.03, 0.04, 'glow')),
+      p('a small star low middle', circ(0.40, 0.42, 0.025, 0.035, 'glow')),
     ],
     sky: true,
-    fixParts: [p('a second small cloud', circ(0.82, 0.55, 0.20, 0.12, 'paper'))],
+    fixParts: [p('a second small cloud', circ(0.50, 0.12, 0.12, 0.06, 'paper'))],
   },
 }
 

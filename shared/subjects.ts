@@ -671,7 +671,7 @@ export function compose(
   if (vDef?.sky) {
     chosen = {
       ...chosen,
-      horizon: 'low',
+      horizon: 'high',
       sky: 'clear',
       colors: [light.dark ? 'iron' : 'sky', light.dark ? 'wall' : 'plant', 'paper'],
     }
@@ -732,7 +732,7 @@ export function compose(
   const frameFlat = frame.map((s) => ({ ...s, color: mapColour(s.color) }))
   // a library thing and a library cloud are placed big and centred; an old
   // non-library cloud stays high, and a whole-page sea is never scaled.
-  const placedThing = vName === 'cloud' ? recoloured : (!vDef && key === 'cloud') || wholePage ? recoloured : placeSubject(recoloured, side, order)
+  const placedThing = vName === 'cloud' || vDef?.sky ? recoloured : (!vDef && key === 'cloud') || wholePage ? recoloured : placeSubject(recoloured, side, order)
   const thingAccent: PaletteKey = palette[3] ?? (order?.three ? thingC2 : (palette[2] ?? thingC2))
   const thing = placedThing.map((s) => {
     if (s.color === 'dark') return s
