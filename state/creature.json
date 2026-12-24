@@ -125,7 +125,7 @@
     },
     {
       "at": "2026-12-24T10:42:19.067Z",
-      "text": "You painted a bag with a bird in the art studio. The judge said it reads."
+      "text": "You painted a bag from above in the art studio. The judge said it reads."
     },
     {
       "at": "2026-12-24T10:51:36.611Z",
@@ -153,16 +153,16 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 6.3,
+  "hour": 6.32,
   "localDate": "2026-12-24",
   "lastAction": "easel",
   "lastResult": "You stood back from \"a bean row with a bird\". You painted a bean row: a long soil bed with a row of bean stems and green leaves. The older painter said: works \"The little bird outline in the bottom corner is clear\", weak \"The green shapes are stiff rectangles\", next \"Draw leafy green stalks growing up out of the dirt\".",
-  "thought": "",
-  "thoughtAt": null,
+  "thought": "I found no pot at the greenhouse.",
+  "thoughtAt": "2026-12-24T11:14:09.239Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-24T10:13:23.756Z",
-  "ticks": 11614,
+  "lastTick": "2026-12-24T11:19:57.948Z",
+  "ticks": 11615,
   "plan": {
     "goal": "walk to the greenhouse and pick the empty pot",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "studio",
     "startedAt": "2026-12-24T11:14:59.828Z",
-    "endsAt": "2026-12-24T11:19:59.828Z",
-    "outcome": "running",
+    "endsAt": "2026-12-24T11:18:58.896Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: I see the greenhouse at the board, no pot is visible. I went to the greenhouse but there was no pot to pick.",
     "acts": [
       {
         "at": "studio",
@@ -242,9 +242,9 @@
         "startHour": 8,
         "endHour": 11,
         "what": "walk to the greenhouse and pick the empty pot",
-        "why": "I want to see the greenhouse and pick the empty pot up close",
+        "why": "Because yesterday I wrote: \"I paint the soil condition at night.\"",
         "status": "planned",
-        "note": "I want to see the greenhouse and pick the empty pot up close",
+        "note": "I stand and look around at the firepit. | want: paint what I see here now",
         "key": "morning",
         "acts": [
           "paint",
@@ -654,7 +654,8 @@
           "atHour": 5.18
         }
       ]
-    }
+    },
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -10296,9 +10297,9 @@
       "id": "painting-1798108939067",
       "at": "2026-12-24T10:42:19.067Z",
       "kind": "painting",
-      "title": "a bag with a bird",
+      "title": "a bag from above",
       "drawing": {
-        "title": "a bag with a bird",
+        "title": "a bag from above",
         "shapes": [
           {
             "k": "rect",
@@ -11796,9 +11797,9 @@
       "id": "painting-1798110952729",
       "at": "2026-12-24T11:15:52.729Z",
       "kind": "painting",
-      "title": "a bean row with a bird",
+      "title": "a bean row close up",
       "drawing": {
-        "title": "a bean row with a bird",
+        "title": "a bean row close up",
         "shapes": [
           {
             "k": "rect",
@@ -12085,7 +12086,7 @@
     }
   ],
   "picture": "painting-1798110952729",
-  "signalsSeenId": 22127,
+  "signalsSeenId": 22128,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12274,16 +12275,8 @@
     "The person wrote to you in the chat: \"paint the house\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the mooring rope\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51572958143",
-    "at": "2026-12-24T11:18:38.902Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-24T11:10:43.713Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
     {
       "at": "2026-12-24T11:10:43.714Z",
       "kind": "decide",
@@ -12487,6 +12480,11 @@
       "at": "2026-12-24T11:18:38.902Z",
       "kind": "memory",
       "text": "kept: You stood back from \"a bean row with a bird\". You painted a bean row: a long soil bed with a row of bean stems and green"
+    },
+    {
+      "at": "2026-12-24T11:19:00.111Z",
+      "kind": "observe",
+      "text": "It is day 18, 06:19. The light is first grey light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world "
     }
   ],
   "lastCall": {
@@ -18419,6 +18417,15 @@
       "walkedAt": "2026-12-24T10:28:39.050Z",
       "closedAt": "2026-12-24T10:42:18.982Z",
       "closedWhy": "let go after waiting too long"
+    },
+    {
+      "id": "w-2026-12-24T11:14:09.239Z-7",
+      "at": "2026-12-24T11:14:09.239Z",
+      "what": "the bag",
+      "text": "Why did I make a bag from above?",
+      "question": "Why did I make a bag from above?",
+      "fromDay": "I made a bag from above",
+      "status": "open"
     }
   ],
   "beds": [
@@ -18768,11 +18775,6 @@
     "scrapes": 304
   },
   "trace": [
-    {
-      "at": "2026-12-23T23:39:47.828Z",
-      "action": "examine",
-      "place": "journal"
-    },
     {
       "at": "2026-12-23T23:40:10.152Z",
       "action": "walk",
@@ -24347,6 +24349,13 @@
       "place": "netcafe"
     },
     {
+      "at": "2026-12-24T11:14:09.239Z",
+      "action": "answer",
+      "place": "studio",
+      "words": "It was heavier than it looked.",
+      "datedAt": "2026-12-24T11:14:09.239Z"
+    },
+    {
       "at": "2026-12-24T11:15:00.729Z",
       "action": "walk",
       "place": "studio"
@@ -25307,6 +25316,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798110849239-1720",
+      "at": "2026-12-24T11:14:09.239Z",
+      "words": "It was heavier than it looked."
+    },
     {
       "id": "ans-1798106986741-1719",
       "at": "2026-12-24T10:09:46.741Z",
@@ -41927,7 +41941,7 @@
       "at": "2026-12-24T10:42:19.067Z",
       "try": 1,
       "id": "painting-1798108939067",
-      "title": "a bag with a bird",
+      "title": "a bag from above",
       "subject": "a bag",
       "look": "bag",
       "guide": "",
@@ -42551,7 +42565,7 @@
       "at": "2026-12-24T11:15:52.729Z",
       "try": 1,
       "id": "painting-1798110952729",
-      "title": "a bean row with a bird",
+      "title": "a bean row close up",
       "subject": "a bean row",
       "look": "beanrow",
       "guide": "",
@@ -44234,12 +44248,8 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-24T11:18:38.896Z",
-      "sentence": "I look closely at the studio"
-    },
-    {
-      "at": "2026-12-24T11:15:00.729Z",
-      "sentence": "I answer Corbin at the chat this time"
+      "at": "2026-12-24T11:14:09.239Z",
+      "sentence": "It was heavier than it looked."
     },
     {
       "at": "2026-12-24T10:09:46.741Z",
@@ -44472,6 +44482,10 @@
     {
       "at": "2026-12-24T06:04:28.713Z",
       "sentence": "The yard path where I cleared old pieces of clutter that blocked the way."
+    },
+    {
+      "at": "2026-12-24T06:04:28.713Z",
+      "sentence": "I was the notice board where I pinned a card with soil."
     }
   ],
   "existenceBeats": {
@@ -45189,18 +45203,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-24T07:32:19.521Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
-      "at": "2026-12-24T07:32:19.521Z",
-      "kind": "worker",
-      "text": "the block closed: 4 acts over 102 of 300 seconds: walk to the garden bed; moving something to a new place; look at the garden bed; look at the sky",
-      "internal": true
-    },
-    {
       "at": "2026-12-24T07:35:04.656Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
@@ -45666,6 +45668,18 @@
       "at": "2026-12-24T11:14:59.916Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T11:19:00.112Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T11:19:00.112Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 72 of 300 seconds: walking to the art studio; painting a picture at the easel; look at his last picture",
       "internal": true
     }
   ],
