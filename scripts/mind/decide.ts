@@ -6,8 +6,8 @@ import { goalAction, realActs, refuseReason } from './rhythm'
 import type { LikeKind } from '../../shared/interests'
 import { LIKE_KINDS } from '../../shared/interests'
 import { plainAsk } from '../../shared/asks'
-import { isOutsideWorldScienceQuestion, isWorthwhileQuestion, isWorldScienceTopicName } from '../../shared/thought-topics'
-import { cleanWonderWhat, placeAllDone, recentWonderOf, wonderIsHereThing, wonderPlaceOf } from '../../shared/wonders'
+import { isOutsideWorldScienceQuestion, isWorldScienceTopicName } from '../../shared/thought-topics'
+import { cleanWonderWhat, placeAllDone, recentWonderOf, wonderIsHereThing, wonderPlaceOf, wonderQuestionFault } from '../../shared/wonders'
 import { narrationForAct, plainActPhrase, plainBecauseFor, sayFitsAct, singlePlaceOf } from '../../shared/say'
 import { LOOKUP_CAP_WHY, lookupCapReached, lookupRepeatsWonder } from '../../shared/questions'
 import { journalHasBlockEntry } from './journal-window'
@@ -208,7 +208,7 @@ Answer with JSON only. No code block, no greeting, no note. Exactly this shape:
 THE RULES OF THE ANSWER
 - "action.name" must be one of the actions you are offered, and it must be the exact name, never a sentence: "paint", not "paint the pond". Use "params" for the rest: {"subject":"pond"}, {"at":"the pond"}, {"what":"wall"}, {"words":"..."}.
 - "doing" is the body: what you pick up, where you step, what you put down. It is not a thought.
-- A real question about your own world is welcome in your "think" line, and in "question" when you choose wonder: why does..., how does..., what lives..., what happens when... Never "what is the <thing>?"; that only names it and is not a question. A wonder is about something in your own world: your map, the yard, the park, the pond and reeds, your body and actions, your paintings and brushes and colours, what Corbin thinks, or your own mind and code. A wonder may start from your thoughts, what you read at the internet cafe, Corbin's words, your mood or feelings, the sky and time of day, a memory, something you liked or imagined, or a nearby thing. Do not make a real-world science fact (what chemical signals a seedling uses, how real seeds, trees or lamps work) a wonder or a thought about your own life; take that question to the internet cafe lookup instead. Do not wonder about the same thing again within six hours. Ask in your own words.
+- A real question about your own world is welcome in your "think" line, and in "question" when you choose wonder. A wonder is ONE plain question a curious robot would ask: one sentence, 22 words or fewer, ending with a question mark, joined to something real from the last day (your bean, the sandbox, a painting you judged bad, the edge of the map, Corbin not answering). It must be answerable by Corbin or by a test you could run yourself. Never a bare place-only question, never "I want to know more about", never a feathered animal, and never a question you asked in the last 14 days, even in different words. Never "what is the <thing>?"; that only names it. A wonder is about your own world: your map, the yard, the park, the pond and reeds, your body and actions, your paintings and brushes and colours, what Corbin thinks, or your own mind and code. A wonder may start from your thoughts, what you read at the internet cafe, Corbin's words, your mood or feelings, the sky and time of day, a memory, something you liked or imagined, or a nearby thing. Do not make a real-world science fact (what chemical signals a seedling uses, how real seeds, trees or lamps work) a wonder or a thought about your own life; take that question to the internet cafe lookup instead. Ask in your own words.
 - "narration" is spoken out loud. "think" is inside your head. They must never be the same sentence, and never the same idea in other words.
 - "intention" is "keep" while you are in the middle of something, and "change" when you drop it or start something else. When you change it, give "task" with the new title and its step out of the total. To drop it with no new thing, set "intention": "change" and say why in "because".
 - Each offered act has real facts beside it. Read them before you choose: if a row is full, the easel waits for the eyes, the feeder is already hung, or the last try failed, do not choose that act or write it as your next intention.
@@ -530,10 +530,10 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
   if (name === 'wonder') {
     params.what = cleanWonderWhat(words(params.what ?? params.subject ?? params.thing, 6))
     params.question = words(params.question ?? '', 22)
-    if (!isWorthwhileQuestion(params.question))
+    if (!params.question)
       return {
         decision: null,
-        why: 'the wonder needs "question": one real question about the thing in your own words (why, how, what lives, what happens when), 22 words or fewer, ending with a question mark. Never "what is the <thing>?"',
+        why: 'the wonder needs "question": one plain curious question a robot would ask, one sentence, ending with a question mark, 22 words or fewer, joined to something real from the last day',
       }
     if (isOutsideWorldScienceQuestion(params.question) || isWorldScienceTopicName(params.what))
       return {
@@ -545,15 +545,25 @@ export function validate(raw: string | null, can: Offer[], view: WorldView, now:
         decision: null,
         why: 'the wonder needs "what": one real thing from your thoughts, what you read, Corbin\'s words, a memory, something you liked or imagined, your mood, the sky and time of day, or something near you',
       }
+    const qFault = wonderQuestionFault(view.state, params.question, now, { what: params.what, fromDay: words(params.fromDay ?? '', 20) })
+    if (qFault)
+      return {
+        decision: null,
+        why: qFault.startsWith('the wonder repeats')
+          ? `the wonder repeats a question from the last 14 days. ${qFault}`
+          : qFault.startsWith('the wonder cannot be only about a place') || qFault.startsWith('the wonder needs a real thing')
+            ? `the wonder is about an old thing only. ${qFault}`
+            : `the wonder needs a real question: ${qFault}`,
+      }
     if (recentWonderOf(view.state, params.what, now))
       return {
         decision: null,
-        why: `the wonder is about "${params.what}", and you already wondered about it in the last six hours. Choose a different thing to wonder about, and ask one real question about that thing`,
+        why: `the wonder is about "${params.what}", and you already wondered about it recently. Choose a different thing to wonder about, and ask one real question about that thing`,
       }
     if (lookupRepeatsWonder(view.state, params.what, params.question, now, true))
       return {
         decision: null,
-        why: `the wonder repeats "${params.what}", a question you already looked up in the last six hours. Choose a different thing to wonder about`,
+        why: `the wonder repeats "${params.what}", a question you already looked up recently. Choose a different thing to wonder about`,
       }
     if (wonderIsHereThing(view.state, params.what, view.state.place))
       return {
@@ -886,7 +896,7 @@ export async function decide(args: {
       : attempt === 1
         ? args.observation
         : /^the (?:wonder needs|wonder is about|wonder repeats)/.test(why ?? '')
-          ? `${args.observation}\n\nOne thing was wrong with your answer: ${/^the wonder (?:is about|needs "what"|repeats)/.test(why ?? '') ? `${why}. ` : ''}if you choose wonder, name one real thing in params.what and put one real question about that thing in params.question, in your own words, and do not use a thing you already wondered about or looked up in the last six hours. Use why, how, what lives or what happens when, 22 words or fewer, ending with a question mark. Never "what is the <thing>?". Answer the same way again.`
+          ? `${args.observation}\n\nOne thing was wrong with your answer: ${/^the wonder (?:is about|needs "what"|repeats)/.test(why ?? '') ? `${why}. ` : ''}if you choose wonder, name one real thing in params.what and put ONE plain question a curious robot would ask in params.question: one sentence, 22 words or fewer, ending with a question mark, joined to a real thing from the last day (your bean, the sandbox, a painting judged bad, the edge of the map, Corbin not answering). It must be answerable by Corbin or by a test you could run yourself. Never a bare place-only question, never "I want to know more about", never a feathered animal, never a question asked in the last 14 days. Answer the same way again.`
           : `${args.observation}\n\nOne thing was wrong with your answer, and it was the question: it must be ONE plain question, one sentence, twenty words at most, ending with a question mark, starting with how, what, why or where. Answer the same way again, with that question right.`
     const call = await askNvidia(onlyRequest ? requestSystem : args.system, ask, 'decision')
     calls.push(call)

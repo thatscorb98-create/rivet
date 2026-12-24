@@ -67,6 +67,20 @@ export function realWords(text: string): string {
 }
 
 /**
+ * Rivet is a robot. Old files and stray model lines called him a robot bird or
+ * kiwi; every line he shows is cleaned of that identity wording, and the bird
+ * feeder object is left alone.
+ */
+export function noBirdIdentity(text: string): string {
+  if (!text) return ''
+  return text
+    .replace(/\bsmall robot[ -]?bird\b/gi, 'small robot')
+    .replace(/\brobot[ -]?bird\b/gi, 'robot')
+    .replace(/\bpino[ -]?bird\b/gi, 'robot')
+    .replace(/\bkiwi\b/gi, (m) => (m[0] === m[0]?.toUpperCase() ? 'Robot' : 'robot'))
+}
+
+/**
  * One plain-writing pass for every sentence he shows.
  *
  * Models sometimes glue a prefix to a noun phrase ("I want to curiosity"), or
@@ -75,8 +89,8 @@ export function realWords(text: string): string {
  */
 export function plainWriting(value: unknown): string {
   if (typeof value !== 'string') return ''
-  let line = value
-    .replace(/\s+/g, ' ')
+  let line = noBirdIdentity(value
+    .replace(/\s+/g, ' '))
     .replace(/\bCurbin\b/g, 'Corbin')
     .replace(/\bcurbin\b/g, 'Corbin')
     .trim()

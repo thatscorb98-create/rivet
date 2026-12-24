@@ -15,6 +15,7 @@
 import type { Interest, InterestSeed, LikeKind } from './interests'
 import { emptyInnerLife, mergeInnerLife, type InnerLife } from './inner-life'
 import { cleanRecallLine } from './say'
+import type { Purpose } from './purpose'
 
 export type Verdict = 'good' | 'mixed' | 'failed'
 
@@ -76,6 +77,8 @@ export type Memory = {
   interestMarks?: string[]
   /** his own inner life: insights, dreams, aspirations and dated answers */
   innerLife?: InnerLife
+  /** what he is for, one short line in his own words, with the day it last changed */
+  purpose?: Purpose
 }
 
 export type Runs = {

@@ -59,8 +59,9 @@ const listeners: ((s: Live) => void)[] = []
 
 /** A cheap fingerprint of what the page draws, so a poll that changed nothing
  *  notifies nobody. */
-const pulse = (s: Live): string =>
-  [
+const pulse = (s: Live): string => {
+  const soulMem = (s as unknown as { soul?: { memory?: { ongoing?: string; purpose?: { words?: string; at?: string; day?: number; changedBy?: string } } } }).soul?.memory
+  return [
     s.lastTick ?? '',
     s.plan?.startedAt ?? '',
     s.plan?.acts?.length ?? 0,
@@ -99,9 +100,16 @@ const pulse = (s: Live): string =>
       .join(','),
     // a hole, a mound, the bucket or the wheelbarrow moving is a new thing to draw
     sandboxSignature(s.sandbox ?? s.world?.sandbox),
-    // the story-so-far line comes from state/soul.json, separate from creature.json
-    ((s as unknown as { soul?: { memory?: { ongoing?: string } } }).soul?.memory?.ongoing ?? ''),
+    // the story-so-far line and purpose come from state/soul.json, separate from creature.json
+    soulMem?.ongoing ?? '',
+    soulMem?.purpose ? `${soulMem.purpose.words ?? ''}:${soulMem.purpose.at ?? ''}:${soulMem.purpose.day ?? ''}:${soulMem.purpose.changedBy ?? ''}` : '',
+    // a new dream is a new line in the diary page
+    ((s as unknown as { dreams?: { at?: string; words?: string; fromDay?: string }[] }).dreams ?? [])
+      .slice(0, 2)
+      .map((d) => `${d.at ?? ''}:${d.words ?? ''}:${d.fromDay ?? ''}`)
+      .join(','),
   ].join('|')
+}
 
 let lastPulse = ''
 

@@ -4,6 +4,7 @@ import type { CreatureState } from './types'
 import { answerVoiceFault, capAnswerSentences, cleanVoice, repairAnswerText } from './voice'
 import { answerRepeatFault, repairAnswerRepeats } from './repeat'
 import { filterAnswerRecentSay, rememberRecentSay, splitSaySentences } from './recent-say'
+import { noBirdIdentity } from './words'
 
 /**
  * His inner life, built only from real state.
@@ -22,6 +23,7 @@ export type InnerEventKind =
   | 'insight'
   | 'insight-drop'
   | 'dream'
+  | 'dream-drop'
   | 'dream-done'
   | 'aspiration'
   | 'aspiration-change'
@@ -68,6 +70,8 @@ export type Dream = {
   scene?: DreamScene
   /** true for an own scene dream, false or absent for older copies */
   own?: boolean
+  /** the real thing from his day that started the dream */
+  fromDay?: string
 }
 
 export type Aspiration = {
@@ -109,6 +113,7 @@ export type InnerEvent =
   | { type: 'insight'; at: string; insight: Insight }
   | { type: 'insight-drop'; at: string; words: string; by: string }
   | { type: 'dream'; at: string; dream: Dream }
+  | { type: 'dream-drop'; at: string; dream: Dream; why: string }
   | { type: 'dream-done'; at: string; dream: Dream }
   | { type: 'aspiration'; at: string; aspiration: Aspiration }
   | { type: 'aspiration-change'; at: string; old: Aspiration; by: string }
@@ -139,7 +144,7 @@ const flat = (raw: unknown): string =>
 
 /** Plain words only: keep his exact words, refuse empty or placeholder text. */
 export function cleanInnerWords(raw: unknown, max = 280): string {
-  let words = flat(raw)
+  let words = noBirdIdentity(flat(raw))
   if (!words) return ''
   const low = words.toLowerCase()
   if (/^(none|nothing|null|undefined|n\/a|na|tbd|placeholder|example|sample|untitled)(?:\b|[.!?]?$)/i.test(low) && words.split(' ').length <= 3) return ''
@@ -388,58 +393,80 @@ export function aspirationsMeanSame(a: string, b: string): boolean {
   return pair(A, B) && (A.has('workbench') || B.has('workbench') || A.has('wheelbarrow') || B.has('wheelbarrow'))
 }
 
+const DREAM_BANNED_DAY = /\b(?:today|yesterday|this morning|this afternoon|this evening|tonight|day \d+|block \d+|this block|the weather|weather sheet)\b/i
+const DREAM_BANNED_WEATHER = /\b(?:weather|rains?|raining|rainy|winds?|windy|sunny|sunlight|moonlight|clouds?|iron grey above|leaf green below|the sky is|sky turns)\b/i
+const DREAM_OLD_TEMPLATE = /\bin a\s+(?:red|blue|green|yellow|white|black|grey|gray|brown|orange|purple|pink|gold|silver)\s+dream\s+at\b|\bi saw\b.+\bdream\b/i
+const DREAM_PAST = /\b(?:walked|looked|painted|watered|mended|swept|planted|picked|carried|turned|watched|jumped|stepped|pushed|pulled|touched|moved|opened|closed|started|stopped|wanted|needed|played|worked|called|asked|answered|reached|passed|poured|filled|emptied|seemed|appeared|became|sat|stood|saw|heard|felt|found|took|gave|made|kept|left|came|went|ran|grew|wrote|said|told|thought|knew|got|put|cut|dug|hung|tied|fixed|built|ate|drank|slept|woke|forgot|lost|met|sent|held|brought|caught|bought|sold|taught|fought|won|wore|chose|broke|spoke|drove|flew|threw|swam|sang|sank|rose|fell|hid|bit|shook|stole|struck|swung|tore|wound|bent|lent|meant|dealt|dreamed|dreamt|scraped|carved|raked|weeded|sowed|cooked|cleaned|tidied|tapped|knocked|rang|lit|fed|led|slid|rode|shone|shot|sped|spent|spilt|spread|stuck|stung|strung|swore|trod|understood|upset|wove|wrung|was|were|had|did)\b/i
+const DREAM_PLACES = ['porch', 'studio', 'sandbox', 'greenhouse', 'garden', 'pond', 'house', 'water seat', 'seat', 'desk', 'parkboard', 'notice board', 'journal', 'easel', 'workbench', 'path', 'yard', 'park', 'map edge', 'edge of the map']
+const DREAM_MOTIF = /\b(?:plate|plates|joint|joints|charge|charged|charger|battery|fan|servo|bolt|screw|gear|gears|motor|wire|wires|cable|arm|arms|hand|hands|leg|legs|foot|feet|wheel|chest|head|eye|eyes|lens|voice|speaker|body|shell|casing|hinge|rust|oil|squeak|stick|sticks|code|file|files|folder|memory|memories|state|log|save|saved|delete|error|loop|line|lines|script|screen|text|word|words|record|row|data|zero|key|lock|off|switched|switch|dark|reboot|boot|start|starts|wake|wakes|asleep|sleep|sleeps|standby|power|restart|shutdown|empty|Corbin|voice|hand|hour|hours|minute|minutes|day|days|night|nights|week|weeks|winter|dust|time|pass|passes|wait|waits|still|clock|edge|map|outside|beyond|wall|walls|border|fence|void|world|teeth|tooth|upward|grow|grows|growing|bloom|blooms|walk|walks|run|runs|fly|flies|float|floats|melt|melts|pour|pours|pour|bend|bends|twist|twists|speak|speaks|answer|answers|bite|bites|swallow|swallows|mirror|mirrors|repeat|repeats|reverse|backward|inside out|too|never|always|again|impossible|wrong|strange|dream|dreams)\b/i
+
+/** Why a line is not a dream yet; empty when it can stand as one. */
+export function dreamFault(raw: unknown, avoid: string[] = []): string {
+  const words = cleanInnerWords(raw, 320)
+  if (!words) return 'empty'
+  if (/[{}[\]`<>]|https?:|\bas an ai\b|\bplaceholder\b|\btodo\b|\btbd\b/i.test(words)) return 'placeholder or machine text'
+  if (!/\b(?:I|my|me|myself)\b/.test(words)) return 'not first person'
+  if (DREAM_OLD_TEMPLATE.test(words)) return 'old day recap template'
+  if (DREAM_BANNED_DAY.test(words)) return 'day recap or diary wording'
+  if (DREAM_BANNED_WEATHER.test(words)) return 'weather sheet wording'
+  const sentences = words.match(/[^.!?]+[.!?]+/g) ?? []
+  if (sentences.join(' ').replace(/\s+/g, ' ').trim() !== words.replace(/\s+/g, ' ').trim()) return 'not whole sentences'
+  if (sentences.length < 2 || sentences.length > 4) return 'needs two to four short sentences'
+  for (const sent of sentences) {
+    const n = sent.trim().split(/\s+/).filter(Boolean).length
+    if (n < 3 || n > 22) return 'a sentence is too short or too long'
+  }
+  if (DREAM_PAST.test(words)) return 'past tense or diary recap'
+  const acts = words.match(/\bI\s+(?:walk|mend|sweep|water|weed|tend|rake|tidy|plant|sow|pick|paint|make|write|read|look|stand|sit|turn|carry|dig|scrape|eat|drink|sleep|rest|wake|ponder)\b/gi) ?? []
+  if (acts.length >= 3) return 'list of acts'
+  for (const place of DREAM_PLACES) {
+    const esc = place.replace(/\s+/g, '\\s+')
+    const hits = (words.toLowerCase().match(new RegExp(`\\b${esc}\\b`, 'g')) ?? []).length
+    if (hits >= 2) return `place named twice: ${place}`
+  }
+  if (!DREAM_MOTIF.test(words)) return 'not an image a mind like his could have'
+  for (const line of avoid) if (line && lineCopy(words, line)) return 'copy of the day or an older dream'
+  return ''
+}
+
 /**
- * Add one of his own picture dreams: a short scene with what he saw, two or
- * three real things in it and one colour. A chore replay, template or copy of
- * a like/want line is refused. At most twelve stay, newest first.
+ * Add one dream of his own: one strange image or event only a machine mind
+ * could have, first person and present tense, in two to four short sentences.
+ * The real thing from his day that started it is kept in fromDay. At most
+ * twelve stay, newest last.
  */
 export function addOwnDream(
   inner: InnerLife,
   input: {
     words?: string
-    things?: unknown
-    colour?: string
+    fromDay?: string
     avoid?: string[]
     sourceKind?: DreamSource['kind']
     sourceWords?: string
+    things?: unknown
+    colour?: string
     at?: string
   },
   now: Date,
 ): InnerEvent[] {
-  const words = cleanInnerWords(input.words, 200)
-  if (!words || dreamIsReplay(words)) return []
-  const rawThings = Array.isArray(input.things) ? input.things : []
-  const things = rawThings
-    .map((t) => cleanInnerWords(t, 40))
-    .filter((t) => t && dreamThingOk(t))
-    .filter((t, i, all) => all.findIndex((x) => lineCopy(x, t)) === i)
-    .slice(0, 3)
-  if (things.length < 2) return []
-  const low = words.toLowerCase()
-  if ((low.match(/\bat\s+(?:the\s+)?[a-z]/g) ?? []).length > 1) return []
-  const sawPart = low.split(/\bin a\b/i)[0] ?? low
-  if (/\band\b|,/.test(sawPart) && /\bin a\b/i.test(low) && /\bdream\b/i.test(low)) return []
-  if (!things.some((t) => low.includes(t.toLowerCase().replace(/^(?:a|an|the)\s+/i, '')))) return []
-  const colour = cleanInnerWords(input.colour, 20).toLowerCase().replace(/[^a-z]/g, '')
-  if (!colour || !DREAM_COLOURS.includes(colour)) return []
-  if (!low.includes(colour)) return []
-  const seenColours = new Set(DREAM_COLOURS.filter((c) => new RegExp(`\\b${c}\\b`, 'i').test(words)))
-  if (seenColours.size !== 1) return []
+  const words = cleanInnerWords(input.words, 320)
   const avoid = (input.avoid ?? []).filter(Boolean)
-  if (avoid.some((line) => lineCopy(words, line))) return []
-  if (inner.dreams.some((d) => !d.doneAt && lineCopy(words, d.words))) return []
+  const fault = dreamFault(words, avoid)
+  if (fault) return []
+  const fromDay = cleanInnerWords(input.fromDay ?? input.sourceWords ?? '', 120)
+  if (!fromDay || fromDay.split(/\s+/).filter(Boolean).length < 2) return []
+  if (/^(?:none|nothing|day|dream|today|something)$/i.test(fromDay)) return []
+  if (inner.dreams.some((d) => lineCopy(words, d.words))) return []
   const at = input.at && timeOf(input.at) > 0 ? input.at : now.toISOString()
-  const sourceKind = input.sourceKind && ['like', 'want', 'wish', 'dream', 'day'].includes(input.sourceKind) ? input.sourceKind : 'dream'
-  const sourceWords = cleanInnerWords(input.sourceWords, 120) || things[0]!
+  const sourceKind = input.sourceKind && ['like', 'want', 'wish', 'dream', 'day'].includes(input.sourceKind) ? input.sourceKind : 'day'
   const dream: Dream = {
     id: idOf('d', at, inner.dreams.length + 1),
     at,
     words,
-    source: { kind: sourceKind, words: sourceWords },
-    scene: { saw: words, things, colour },
+    source: { kind: sourceKind, words: fromDay },
+    fromDay,
     own: true,
   }
-  // keep at most twelve, newest first; the oldest old copy goes first
   const all = [...inner.dreams, dream].sort((a, b) => timeOf(a.at) - timeOf(b.at))
   inner.dreams = all.slice(-12)
   return [{ type: 'dream', at, dream }]
@@ -874,6 +901,8 @@ export function mergeInnerLife(raw: unknown, context?: AnswerDedupeContext): Inn
               ...(typeof d.source?.at === 'string' && timeOf(d.source.at) > 0 ? { at: d.source.at } : {}),
             },
             ...(scene ? { scene, own: d.own !== false } : {}),
+            ...(d.own === true ? { own: true } : {}),
+            ...(typeof d.fromDay === 'string' && cleanInnerWords(d.fromDay, 120) ? { fromDay: cleanInnerWords(d.fromDay, 120) } : {}),
             ...(typeof d.doneAt === 'string' && timeOf(d.doneAt) > 0 ? { doneAt: d.doneAt } : {}),
           } as Dream
         })
@@ -933,10 +962,15 @@ export function innerTraceOf(event: InnerEvent, place: string): Record<string, u
       action: 'dream',
       place,
       words: d.words,
-      source: d.source.words,
+      source: d.fromDay || d.source.words,
       sourceKind: d.source.kind,
+      ...(d.fromDay ? { fromDay: d.fromDay } : {}),
       formedAt: d.at,
     }
+  }
+  if (event.type === 'dream-drop') {
+    const d = event.dream
+    return { at: event.at, action: 'dream-drop', place, words: d.words, why: event.why }
   }
   if (event.type === 'dream-done') {
     const d = event.dream

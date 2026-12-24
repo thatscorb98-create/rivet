@@ -11,8 +11,7 @@ import { moodOf } from '../../shared/mood'
 import { cleanObservationLines } from '../../shared/events'
 import { activeAspirations, openDreams } from '../../shared/inner-life'
 import { extractThing, tidySubject } from '../../shared/painting'
-import { addWonder, cleanWonderWhat, isWonderQuestionLine, ownWonderLine, placeAllDone, placeAllDoneToday, recentWonderOf, wonderHasTimePhrase, wonderIsHereThing, wonderIsPlaceThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf } from '../../shared/wonders'
-import { plainAsk, recordAsk } from '../../shared/asks'
+import { addWonder, cleanWonderWhat, isWonderQuestionLine, placeAllDone, placeAllDoneToday, recentWonderOf, wonderHasTimePhrase, wonderIsHereThing, wonderIsPlaceThing, wonderIsTemplatePlace, wonderKey, wonderNameOk, wonderPlaceOf, wonderQuestionFault } from '../../shared/wonders'
 import { plainWriting } from '../../shared/words'
 import { carryQuestion, lookupMatchesThought, lookupRepeatsWonder } from '../../shared/questions'
 import { isOutsideWorldScienceQuestion, isWorthwhileQuestion, isWorldScienceTopicName, READ_TOPIC, topicFromQuestion } from '../../shared/thought-topics'
@@ -590,12 +589,6 @@ export function freshWonderChoice(
   return fresh.find((o) => !wonderHasTimePhrase(`${o.name} ${o.detail}`)) ?? fresh[0] ?? null
 }
 
-/** A real topic in his voice from the real detail that started the wondering. */
-function wonderTopicText(what: string, detail: string, question: string, seed: number): string {
-  void question
-  return ownWonderLine(what, '', { seed, detail })
-}
-
 /**
  * Wondering about one real thing.
  *
@@ -610,25 +603,6 @@ function wonder(args: MoreArgs): MoreResult | string {
   const options = buildWonderOptions(state, soul, args.place, now)
   const askedRaw = String(args.params.what ?? '').replace(/\s+/g, ' ').trim()
   const askedQ = String(args.params.question ?? '').replace(/\s+/g, ' ').trim()
-  // A question for Corbin belongs in his asks, never in the wonder list.
-  const askLine =
-    askedRaw && isWonderQuestionLine(askedRaw)
-      ? askedRaw
-      : askedQ && /\b(?:corbin|the person|you|your)\b/i.test(askedQ)
-        ? askedQ
-        : ''
-  if (askLine) {
-    const q = plainWriting(askLine)
-    const saved = plainAsk(q) ? recordAsk(state, q, now) : null
-    if (saved) {
-      return {
-        message: `You saved that question for Corbin in what you ask: "${saved.text}". It is not a wonder.`,
-        changes: { asked: saved.text },
-        observations: ['A question for Corbin waits in the chat until he answers it.'],
-      }
-    }
-    return 'A question for Corbin belongs in what you ask for, not in your wonder list. Ask one plain question with a question mark.'
-  }
   const asked = cleanWonderWhat(askedRaw)
   // A real-world science question is not a wonder in his small computer world.
   // Save it for the internet cafe computer so it can be looked up there, even
@@ -697,23 +671,15 @@ function wonder(args: MoreArgs): MoreResult | string {
   const where = picked.place || wonderPlaceOf(picked.name, args.place)
   if (placeAllDone(state, where, now) || (wonderIsPlaceThing(picked.name, where) && placeAllDoneToday(state, where, now)))
     return `You have just done everything to try at ${placeLabel(where)}, so there is nothing left to try for "${picked.name}". Let it rest.`
-  // A wondering can carry one real question in his own words. A bare thing
-  // name is not a question, and no template question is built from it. If the
-  // asked thing was a repeat and another subject took its place, a question
-  // about the old thing is not kept.
-  const questionFits =
-    !askedKey ||
-    wonderKey(picked.name) === askedKey ||
-    wonderKey(askedQ).includes(wonderKey(picked.name))
-  const question =
-    isWorthwhileQuestion(askedQ) && questionFits && !isOutsideWorldScienceQuestion(askedQ) ? askedQ : ''
-  if (question && lookupRepeatsWonder(state, picked.name, question, now))
+  // A wonder keeps one plain question joined to something real from the last day.
+  const question = plainWriting(askedQ)
+  if (!question) return 'A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.'
+  const fromDay = plainWriting(args.params.fromDay ?? '')
+  const qFault = wonderQuestionFault(state, question, now, { what: picked.name, ...(fromDay ? { fromDay } : {}) })
+  if (qFault) return `The wonder was refused: ${qFault}.`
+  if (lookupRepeatsWonder(state, picked.name, question, now))
     return `You already looked up that question in the last six hours. Choose a different thing to wonder about.`
-  const seed = Array.isArray((state as unknown as { wonders?: unknown[] }).wonders)
-    ? ((state as unknown as { wonders?: unknown[] }).wonders ?? []).length
-    : 0
-  const topic = wonderTopicText(picked.name, picked.detail, question, seed)
-  const rec = addWonder(state, { what: picked.name, place: where, at: now.toISOString(), text: topic, ...(question ? { question } : {}) }, now)
+  const rec = addWonder(state, { what: picked.name, place: where, at: now.toISOString(), question, ...(fromDay ? { fromDay } : {}) }, now)
   if (!rec) return `You have already wondered about ${picked.name} recently. Let it rest for now.`
   // the stored wonder and the decision params say the same thing
   args.params.what = picked.name

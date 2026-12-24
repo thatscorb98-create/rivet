@@ -180,9 +180,10 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
           {
             what: 'the newest notice on the park notice board',
             place: 'parkboard',
-            text: `The person pinned this notice on the park board: "${text}"`,
+            question: 'Why did Corbin pin this notice on the park notice board?',
+            fromDay: `Corbin pinned this notice on the park notice board: "${text}"`,
           },
-          new Date(),
+          Number.isFinite(Date.parse(String(s.at ?? ''))) ? new Date(String(s.at)) : new Date(),
         )
       }
     } else if (s.kind === 'answer') {

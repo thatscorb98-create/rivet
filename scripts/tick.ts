@@ -502,7 +502,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     mirrorInnerLife(state, soul)
     write(state)
     if (aspirationFixes.length) console.log(`aspirations: repaired ${aspirationFixes.length} stored line(s)`)
-    if (dayDreamFixes.length) console.log(`dream (day): repaired ${dayDreamFixes.length} stored line(s)`)
+    if (dayDreamFixes.length) console.log(`dreams: dropped ${dayDreamFixes.length} old day-recap dream(s)`)
   }
 
   // what Corbin did on the page since the last block: read a line, said yes or

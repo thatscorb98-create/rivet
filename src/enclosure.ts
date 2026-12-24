@@ -898,6 +898,12 @@ export async function startEnclosure(): Promise<void> {
       }
       if (reason) rows.push(['Why he is going there', reason])
     }
+    const purpose = (s.soul?.memory as { purpose?: { words?: string; day?: number } } | undefined)?.purpose
+    const purposeWords = String(purpose?.words ?? '').trim()
+    if (purposeWords) {
+      const day = Number.isFinite(Number(purpose?.day)) ? String(purpose?.day) : ''
+      rows.push(['What I am for', day ? `${purposeWords} (last changed day ${day})` : purposeWords])
+    }
     let ongoing = String(s.soul?.memory?.ongoing ?? '').trim()
     if (ongoing && storyFault(ongoing)) {
       const built = storyLineOf(s)

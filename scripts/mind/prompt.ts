@@ -59,7 +59,7 @@ const REPLY_RULES = `Your reply is in your own voice, under 40 words, one or two
  * line is never read a second time by another model before he acts.
  */
 export const INTENT_RULES = `Decide what kind of line he wrote, in the same answer:
-- "command": a real thing to do, like "goto the house and sit on the porch", "go water your plant", "go draw a bird".
+- "command": a real thing to do, like "goto the house and sit on the porch", "go water your plant", "go draw the pond".
 - "question": nothing to do, a thing he asks you, like "what do you think of the pond".
 - "talk": nothing to do, a remark, like "nice painting".
 - "mixed": a thing to do and a thing he asks in one line, like "go water the plant, how is it doing".

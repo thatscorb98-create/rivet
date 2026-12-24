@@ -4,6 +4,7 @@ import { choreDoneTwiceToday } from './dayacts'
 import { plainWriting } from './words'
 import { recentSayUsed, rememberRecentSay } from './recent-say'
 import { repairOwnBodyOwnership } from './voice'
+import { isWorthwhileQuestion } from './thought-topics'
 
 /**
  * One thing he is wondering about, with a real end.
@@ -20,8 +21,10 @@ export type WonderRecord = {
   at: string
   what: string
   text?: string
-  /** a real question about it in his own words, when he asked one */
+  /** one plain question about it in his own words, ending with ? */
   question?: string
+  /** the real thing from his last day that started the question */
+  fromDay?: string
   /** where the thing really is, and where he will try */
   place?: string
   /** when he walked to the wonder's own place after it opened */
@@ -680,13 +683,245 @@ export function expireWonders(state: CreatureState, now: Date = new Date()): Won
   return letGo
 }
 
+export const WONDER_REPEAT_DAYS = 14
+
+const QUESTION_STOP = new Set(
+  ('the a an and or but so of in on at to for from by with as that this these those it its is are was were be been being ' +
+    'i me my mine we our you your he him his she her they them their there here when where what who how why if then than ' +
+    'while after before over under near up down out off into onto about through across like just only also very more most ' +
+    'some any all each every other another such own same new old one two do does did done have has had will would can could ' +
+    'should may might must not no yet does whats happen happens really still').split(' '),
+)
+
+const questionKey = (raw: unknown): string =>
+  plainWriting(raw).toLowerCase().replace(/["\u201c\u201d\u2018\u2019']/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+
+const questionTokens = (raw: unknown): Set<string> => {
+  const out = new Set<string>()
+  for (const w of questionKey(raw).split(' ')) {
+    if (!w || w.length < 3 || QUESTION_STOP.has(w)) continue
+    out.add(w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)
+  }
+  return out
+}
+
+export type WonderDaySource = {
+  kind: 'act' | 'made' | 'journal' | 'corbin' | 'world'
+  at?: string
+  text: string
+}
+
+const withinDay = (at: unknown, now: Date): boolean => {
+  const t = Date.parse(String(at ?? ''))
+  return Number.isFinite(t) && now.getTime() - t <= 24 * 60 * 60_000 && now.getTime() - t >= -5 * 60_000
+}
+
+/** Real things from his last day a wonder question can be joined to. */
+export function wonderDaySources(state: CreatureState, now: Date = new Date()): WonderDaySource[] {
+  const host = state as unknown as {
+    trace?: { at?: string; action?: string; place?: string; words?: string; message?: string; subject?: string }[]
+    made?: { at?: string; title?: string; subject?: string; words?: string }[]
+    journal?: { at?: string; text?: string }[]
+    chat?: { at?: string; from?: string; text?: string }[]
+    ask?: { at?: string; text?: string; answer?: string }
+    parkboard?: { at?: string; text?: string; by?: string }
+    hisAsks?: { at?: string; text?: string; answer?: string; status?: string }[]
+  }
+  const out: WonderDaySource[] = []
+  const traceRecent = (host.trace ?? []).filter((e) => e && withinDay(e.at, now)).slice(-10)
+  const traceList = traceRecent.length ? traceRecent : (host.trace ?? []).filter(Boolean).slice(-6)
+  for (const e of traceList) {
+    const words = plainWriting(e.words || e.message || e.subject || e.action || '')
+    const action = plainWriting(e.action || '')
+    const place = plainWriting(e.place || '')
+    const text = [action && `I ${action}`, place && `at the ${place}`, words && `: ${words}`].filter(Boolean).join(' ').trim()
+    if (text && text !== 'I') out.push({ kind: 'act', ...(e.at ? { at: e.at } : {}), text })
+  }
+  for (const m of (host.made ?? []).filter((x) => x && withinDay(x.at, now)).slice(-6)) {
+    const text = plainWriting(m.title || m.subject || m.words || '')
+    if (text) out.push({ kind: 'made', ...(m.at ? { at: m.at } : {}), text: `I made ${text}` })
+  }
+  for (const j of (host.journal ?? []).filter((x) => x && withinDay(x.at, now)).slice(-3)) {
+    const text = plainWriting(j.text || '')
+    if (text) out.push({ kind: 'journal', ...(j.at ? { at: j.at } : {}), text })
+  }
+  for (const c of (host.chat ?? []).filter((x) => x && x.from === 'person' && withinDay(x.at, now)).slice(-5)) {
+    const text = plainWriting(c.text || '')
+    if (text) out.push({ kind: 'corbin', ...(c.at ? { at: c.at } : {}), text: `Corbin said: ${text}` })
+  }
+  if (host.parkboard?.text && withinDay(host.parkboard.at, now)) {
+    out.push({ kind: 'corbin', ...(host.parkboard.at ? { at: host.parkboard.at } : {}), text: `Corbin pinned this notice on the park notice board: ${plainWriting(host.parkboard.text)}` })
+  }
+  const openAsk = host.ask && host.ask.text && !host.ask.answer
+  const waitingAsk = (host.hisAsks ?? []).some((a) => a && a.text && !a.answer && a.status !== 'answered') || Boolean(openAsk)
+  if (waitingAsk) {
+    const q = plainWriting(openAsk ? host.ask!.text : (host.hisAsks ?? []).find((a) => a && a.text && !a.answer)?.text || '')
+    out.push({ kind: 'corbin', text: `Corbin has not answered my question${q ? `: ${q}` : ''}` })
+  }
+  // The edge of the map and what is outside it is always a real edge of his world.
+  out.push({ kind: 'world', text: 'the edge of the map and what is outside it' })
+  const seen = new Set<string>()
+  return out.filter((s) => {
+    const k = questionKey(s.text)
+    if (!k || seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+}
+
+const PLACE_ONLY = new Set([
+  'house', 'porch', 'studio', 'sandbox', 'greenhouse', 'greenhouse bench', 'bench', 'garden', 'garden bed', 'pond', 'yard', 'park',
+  'seat', 'water seat', 'desk', 'journal', 'board', 'parkboard', 'notice board', 'map', 'edge', 'outside', 'world', 'screen',
+  'fence', 'wall', 'path', 'easel', 'workbench', 'tree', 'water', 'sky', 'flower bed', 'path', 'gate', 'door', 'window', 'room',
+  'shelf', 'shelves', 'table', 'chair', 'corner', 'ground', 'grass', 'stone', 'stones', 'pot', 'bean pot', 'soil', 'bed',
+])
+
+const placeOnlyQuestion = (question: string): boolean => {
+  const t = questionKey(question)
+  if (!t) return false
+  const words = t.split(' ').filter((w) => w && w.length > 2)
+  const content = words.filter((w) => !QUESTION_STOP.has(w) && !['where', 'there', 'here', 'thing', 'place', 'outside', 'inside'].includes(w))
+  if (!content.length) return true
+  return content.every((w) => PLACE_ONLY.has(w) || PLACE_ONLY.has(w.replace(/s$/, '')))
+}
+
+/** Empty when the line is one plain wonder question; else the reason. */
+export function wonderQuestionShapeFault(raw: unknown): string {
+  const q = plainWriting(raw)
+  if (!q) return 'the wonder needs a plain question'
+  if (/\bbirds?\b/i.test(q)) return 'the wonder cannot be about a bird'
+  if (/\bi\s+want\s+to\s+know\s+more\s+about\b/i.test(q) || /\bwant\s+to\s+know\s+more\s+about\b/i.test(q))
+    return 'the wonder needs a real question, not "I want to know more about"'
+  if (!/\?$/.test(q)) return 'the wonder needs a question mark'
+  if ((q.match(/\?/g) ?? []).length !== 1) return 'the wonder needs one question'
+  if (/[.!]\s/.test(q) || /[.!]$/.test(q)) return 'the wonder needs one sentence'
+  const count = q.split(/\s+/).filter(Boolean).length
+  if (count < 4 || count > 22) return 'the wonder needs one short sentence'
+  if (!/^(?:why|how|what|when|where|who|which|would|could|can|does|do|did|is|are|will|should|has|have)\b/i.test(q))
+    return 'the wonder needs a real question word'
+  if (placeOnlyQuestion(q)) return 'the wonder cannot be only about a place'
+  if (!isWorthwhileQuestion(q)) return 'the wonder needs a real question about a thing'
+  return ''
+}
+
+export type RecentWonderQuestion = { at: string; question: string; what?: string }
+
+/** Every wonder question or ask he already asked in the last 14 days. */
+export function recentWonderQuestions(state: CreatureState, now: Date = new Date(), days: number = WONDER_REPEAT_DAYS): RecentWonderQuestion[] {
+  const cutoff = now.getTime() - days * 24 * 60 * 60_000
+  const host = state as unknown as {
+    wonders?: WonderRecord[]
+    ask?: { at?: string; text?: string }
+    hisAsks?: { at?: string; text?: string }[]
+    asks?: { at?: string; text?: string }[]
+  }
+  const out: RecentWonderQuestion[] = []
+  for (const w of host.wonders ?? []) {
+    if (!w) continue
+    const q = plainWriting(w.question || (String(w.text ?? '').trim().endsWith('?') ? w.text : ''))
+    if (!q) continue
+    const t = Date.parse(String(w.at ?? ''))
+    if (Number.isFinite(t) && t > cutoff) out.push({ at: String(w.at), question: q, ...(w.what ? { what: w.what } : {}) })
+  }
+  for (const a of [...(host.hisAsks ?? []), ...(host.asks ?? []), ...(host.ask ? [host.ask] : [])]) {
+    if (!a || typeof a !== 'object' || typeof a.text !== 'string') continue
+    const q = plainWriting(a.text)
+    if (!q || !/\?$/.test(q)) continue
+    const t = Date.parse(String(a.at ?? ''))
+    if (Number.isFinite(t) && t > cutoff) out.push({ at: String(a.at), question: q })
+  }
+  return out
+}
+
+/** True when two questions ask the same thing, allowing small word changes. */
+export function sameWonderQuestion(a: string, b: string): boolean {
+  const ka = questionKey(a)
+  const kb = questionKey(b)
+  if (!ka || !kb) return false
+  if (ka === kb) return true
+  if (ka.length > 12 && kb.length > 12 && (ka.includes(kb) || kb.includes(ka))) return true
+  const A = questionTokens(a)
+  const B = questionTokens(b)
+  if (!A.size || !B.size) return false
+  let hit = 0
+  for (const w of A) if (B.has(w)) hit += 1
+  return hit >= 2 && hit / Math.min(A.size, B.size) >= 0.65
+}
+
+/** Empty when the question was not already asked in the last 14 days; else why. */
+export function wonderQuestionRepeatFault(state: CreatureState, question: string, now: Date = new Date(), days: number = WONDER_REPEAT_DAYS): string {
+  for (const old of recentWonderQuestions(state, now, days)) {
+    if (sameWonderQuestion(question, old.question)) return 'this question was already asked in the last 14 days'
+  }
+  return ''
+}
+
+/** The real thing from the last day the question is joined to, or null. */
+export function wonderJoinOf(
+  question: string,
+  state: CreatureState,
+  now: Date = new Date(),
+  fromDay?: string,
+): { source: WonderDaySource; quote: string } | null {
+  const sources = wonderDaySources(state, now)
+  const qTokens = questionTokens(question)
+  const quote = plainWriting(fromDay ?? '').slice(0, 140)
+  if (quote) {
+    const qKey = questionKey(quote)
+    const qT = questionTokens(quote)
+    for (const s of sources) {
+      const sKey = questionKey(s.text)
+      if (!sKey) continue
+      if (sKey.includes(qKey) || qKey.includes(sKey)) return { source: s, quote }
+      let hit = 0
+      for (const w of qT) if (questionTokens(s.text).has(w)) hit += 1
+      if (qT.size && hit >= Math.max(1, Math.ceil(qT.size * 0.6))) return { source: s, quote }
+    }
+    return null
+  }
+  let best: WonderDaySource | null = null
+  let bestHit = 0
+  for (const s of sources) {
+    const st = questionTokens(s.text)
+    let hit = 0
+    for (const w of qTokens) if (w.length >= 4 && st.has(w)) hit += 1
+    if (hit > bestHit) {
+      best = s
+      bestHit = hit
+    }
+  }
+  if (!best || bestHit < 1) return null
+  return { source: best, quote: plainTextSource(best.text) }
+}
+
+const plainTextSource = (text: string): string => plainWriting(text).slice(0, 140)
+
+/** Full check for one new wonder question: shape, 14-day repeat and last-day join. */
+export function wonderQuestionFault(
+  state: CreatureState,
+  questionRaw: unknown,
+  now: Date = new Date(),
+  opts: { what?: string; fromDay?: string } = {},
+): string {
+  const q = plainWriting(questionRaw)
+  const shape = wonderQuestionShapeFault(q)
+  if (shape) return shape
+  const repeat = wonderQuestionRepeatFault(state, q, now)
+  if (repeat) return `the wonder repeats: ${repeat}`
+  if (opts.what && wonderQuestionShapeFault(q)) return 'the wonder needs a plain question'
+  if (opts.what && /\bbirds?\b/i.test(String(opts.what))) return 'the wonder cannot be about a bird'
+  if (opts.what && wonderIsTemplatePlace(opts.what)) return 'the wonder cannot be only about a place'
+  if (!wonderJoinOf(q, state, now, opts.fromDay)) return 'the wonder needs a real thing from the last day to hold on to'
+  return ''
+}
+
 /**
  * Open a wondering about one real thing. Only WONDER_MAX_OPEN can stay open; if
  * he asks a new one while carrying two, the oldest is let go with a date.
  */
 export function addWonder(
   state: CreatureState,
-  args: { what: string; place?: string; at?: string; text?: string; question?: string },
+  args: { what: string; place?: string; at?: string; text?: string; question?: string; fromDay?: string },
   now: Date = new Date(),
 ): WonderRecord | null {
   const host = state as unknown as { wonders?: WonderRecord[] }
@@ -697,29 +932,14 @@ export function addWonder(
   const what = cleanWonderWhat(args.what)
   if (!what || !wonderNameOk(what) || wonderIsTemplatePlace(what)) return null
   const question = plainWriting(args.question ?? '')
-  if (isWonderQuestionLine(rawWhat) || (question && /\b(?:corbin|the person)\b/i.test(question))) return null
+  const qFault = wonderQuestionFault(state, question, now, { what, fromDay: args.fromDay })
+  if (qFault) return null
+  const join = wonderJoinOf(question, state, now, args.fromDay)
+  if (!join) return null
+  const fromDay = plainWriting(args.fromDay ?? '').slice(0, 140) || join.quote
   const list = host.wonders ?? []
-  const lastLine = [...list].reverse().find((w) => w && w.text)?.text ?? ''
-  const prevFrame = wonderLineIsFrame(lastLine)
-  const seed = list.length
-  let text = ownWonderLine(what, args.text ?? '', { seed, prevFrame, prevText: lastLine, state, at })
-  if (!text) text = plainWonderText(what, args.text ?? '')
-  if (wonderHasTimePhrase(what) || wonderHasTimePhrase(question) || wonderHasTimePhrase(text)) return null
+  if (recentWonderOf(state, what, now)) return null
   const place = args.place || wonderPlaceOf(what)
-  // The same thing is one wonder. A repeat adds a new detail or is not written.
-  const same = list.find((w) => w && sameWonderThing(wonderWhat(w), what))
-  if (same) {
-    if (!String(args.text ?? '').trim()) return null
-    const oldLine = plainWriting(same.text ?? '')
-    if (!oldLine || (wonderLineIsFrame(oldLine) === wonderLineIsFrame(text) && flatWonder(oldLine) === flatWonder(text))) return null
-    const oldWords = new Set(flatWonder(oldLine).split(' '))
-    const whatWords = new Set(flatWonder(what).split(' '))
-    const generic = new Set(['wonder', 'wondering', 'want', 'know', 'more', 'about', 'keep', 'looking', 'thing'])
-    const newWords = flatWonder(text).split(' ').filter((w) => w.length > 2 && !oldWords.has(w) && !whatWords.has(w) && !generic.has(w))
-    if (!newWords.length) return null
-    same.text = text
-    return same
-  }
   if (placeAllDone(state, place, now)) return null
   if (wonderIsPlaceThing(what, place) && placeAllDoneToday(state, place, now)) return null
   const open = list.filter((w) => w?.status === 'open')
@@ -734,16 +954,14 @@ export function addWonder(
     at,
     what: plainWriting(what),
     ...(place ? { place } : {}),
-    ...(text ? { text } : {}),
-    ...(question ? { question } : {}),
+    text: question,
+    question,
+    fromDay,
     status: 'open',
   }
   host.wonders = [...list, made].slice(-40)
   return made
 }
-
-const flatWonder = (raw: unknown): string =>
-  plainWriting(raw).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
 
 /** His own first-person line from the world's result of the try. */
 export function ownWordsOfResult(message: string): string {
@@ -871,7 +1089,6 @@ export function tidyWonders(state: CreatureState, now: Date = new Date()): strin
   const host = state as unknown as { wonders?: WonderRecord[] }
   const list = Array.isArray(host.wonders) ? host.wonders : []
   const changes: string[] = []
-  // Keep the newest record for each real thing; merge duplicate notices.
   const keptDesc: WonderRecord[] = []
   const seenTopics = new Set<string>()
   for (const w of [...list].sort((a, b) => ms(a.at) - ms(b.at)).reverse()) {
@@ -879,17 +1096,18 @@ export function tidyWonders(state: CreatureState, now: Date = new Date()): strin
     const what0 = plainWriting(String(w.what ?? '').trim())
     const question0 = plainWriting(w.question ?? '')
     const rawText0 = plainWriting(String(w.text ?? '').trim())
+    // Old "I want to know more about ..." rows are not wonders and are dropped.
     const bad =
+      !question0 ||
+      wonderQuestionShapeFault(question0) !== '' ||
       !what0 ||
       /["\u201c\u201d]/.test(what0) ||
       /^I was thinking\b/i.test(what0) ||
       !wonderNameOk(what0) ||
       wonderIsTemplatePlace(what0) ||
-      wonderHasTimePhrase(what0) ||
-      wonderHasTimePhrase(question0) ||
-      (rawText0 && wonderHasTimePhrase(rawText0))
+      wonderHasTimePhrase(what0)
     if (bad) {
-      changes.push(`dropped wonder "${String(w.what ?? '')}"`)
+      changes.push(`dropped old wonder "${String(w.question || w.what || w.text || '')}"`)
       continue
     }
     const key = wonderThingKey(what0)
@@ -901,36 +1119,16 @@ export function tidyWonders(state: CreatureState, now: Date = new Date()): strin
     keptDesc.push({
       ...w,
       what: what0,
-      ...(question0 ? { question: question0 } : {}),
-    })
-  }
-  // Write own-voice lines in chronological order so the fixed frame is never twice in a row.
-  const chronological = keptDesc.reverse()
-  const kept: WonderRecord[] = []
-  let prevFrame = false
-  let prevText = ''
-  chronological.forEach((w, i) => {
-    const text = ownWonderLine(w.what, w.text ?? '', {
-      seed: i,
-      prevFrame,
-      prevText,
-      found: w.found ?? '',
-    })
-    const fixed: WonderRecord = {
-      ...w,
-      ...(text ? { text } : {}),
+      question: question0,
+      text: question0,
+      ...(w.fromDay ? { fromDay: plainWriting(w.fromDay) } : {}),
       ...(w.thought ? { thought: plainWriting(w.thought) } : {}),
       ...(w.found ? { found: plainWriting(w.found) } : {}),
       ...(w.closedWhy ? { closedWhy: plainWriting(w.closedWhy) } : {}),
-    }
-    if (fixed.what !== w.what || fixed.question !== w.question || fixed.text !== w.text || fixed.thought !== w.thought || fixed.found !== w.found || fixed.closedWhy !== w.closedWhy) {
-      changes.push(`rewrote wonder line "${w.what}"`)
-    }
-    prevFrame = wonderLineIsFrame(text)
-    prevText = text
-    kept.push(fixed)
-  })
-  const out = kept.slice(-40)
+    })
+    if (rawText0 && rawText0 !== question0) changes.push(`rewrote wonder line "${what0}"`)
+  }
+  const out = keptDesc.reverse().slice(-40)
   if (out.length !== list.length || changes.length) host.wonders = out
   return changes
 }

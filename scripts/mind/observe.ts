@@ -4,7 +4,8 @@ import { yardPlaceOf, factsOf, type Cannot, type Offer, type WorldView } from '.
 import { subjectHints } from '../../shared/painting'
 import { currentInterests } from '../../shared/interests'
 import { nextQuestion } from '../../shared/questions'
-import { activeAspirations, aliveInsights, currentAnswer, openDreams } from '../../shared/inner-life'
+import { activeAspirations, aliveInsights, currentAnswer } from '../../shared/inner-life'
+import { recentWonderQuestions } from '../../shared/wonders'
 import { openWants } from '../../shared/wants'
 import { openProjectOf, projectProgress } from '../../shared/projects'
 import { buildOf, builtOf, limitRuleOf, liveObsessions, lowDayLine, lowDayOf, potLine } from '../../shared/mind'
@@ -282,10 +283,14 @@ export function observeOf(args: {
       const lines: string[] = []
       const insights = aliveInsights(inner)
       if (insights.length) lines.push(`Your own insights, in your own words: ${insights.slice(-3).map((i) => `"${i.words}"`).join(' | ')}. One may become the thought you carry through an act, not every act.`)
-      const dreams = openDreams(inner)
-      if (dreams.length) lines.push(`What you want and have not done yet (your dreams): ${dreams.map((d) => `"${d.words}" from your ${d.source.kind}: "${d.source.words}"`).join(' | ')}. A dream can start a walk or a painting when it fits, not every act.`)
+      const dreams = inner.dreams.filter((d) => d && d.words).slice(-2)
+      if (dreams.length) lines.push(`Your last dream: ${dreams.map((d) => `"${d.words}" (started by the real day thing: "${d.fromDay || d.source.words}")`).join(' | ')}. It is a strange image from your own machine mind, not a want or an order.`)
+      const purpose = soul.memory.purpose
+      if (purpose?.words) lines.push(`What you are for, in your own words: "${purpose.words}" (last changed day ${purpose.day}). It is not a rule and not an order.`)
       const aspirations = activeAspirations(inner)
-      if (aspirations.length) lines.push(`What you are for (your aspirations, not a rule): ${aspirations.map((a) => `"${a.words}"`).join(' | ')}. They can steer a day when it fits, not every act.`)
+      if (aspirations.length) lines.push(`Longer hopes you carry (your aspirations, not a rule): ${aspirations.map((a) => `"${a.words}"`).join(' | ')}. They can steer a day when it fits, not every act.`)
+      const recentQs = recentWonderQuestions(state, args.now, 14)
+      if (recentQs.length) lines.push(`Questions you already asked in the last 14 days (do not ask them again or in other words): ${recentQs.slice(-6).map((q) => `"${q.question}"`).join(' | ')}.`)
       const answer = currentAnswer(inner)
       if (answer) lines.push(`Your last dated answer to what your existence means: "${answer.words}" (${answer.at.slice(0, 10)}).`)
       return lines.join(' ')

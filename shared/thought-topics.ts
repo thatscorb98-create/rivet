@@ -92,7 +92,7 @@ const FIXED_TOPICS = new Set([WORLD_QUESTION_TOPIC, READ_TOPIC])
 /**
  * Real-world science is not his world.
  *
- * Rivet is a robot Pino-bird in a small computer world: a yard, a park, a
+ * Rivet is a small robot in a small computer world: a yard, a park, a
  * pond, a studio, a journal, an easel and the map between them. The biology and
  * chemistry of the real Earth (what chemical signals a seedling uses, how real
  * seeds, trees or lamps work) are not things about his life. When he is curious
