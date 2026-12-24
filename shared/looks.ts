@@ -108,7 +108,8 @@ export const catLeg = (face: boolean, x: number, bend = 1): Shape[] => [
     // the top starts at y 0.765, inside the body fill under the belly; the paw
     // bottom stays at y 0.948 on the ground
     ...line(faceX(face, x), 0.8565, 0.072, 0.183, 'wood'),
-    curve: faceRot(face, -0.9 * bend),
+    // a clear gentle bow below the belly, so the legs read as soft curved legs
+    curve: faceRot(face, -1.35 * bend),
   },
 ]
 
