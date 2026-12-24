@@ -1095,34 +1095,86 @@ check(702, 'each cat leg is one soft curved shape with no knee joint and no sepa
   return null
 })
 
-// Check 703: the cat scene keeps a corner light in the picture, on the side
-// away from the tail tip, and the tail tip and tail strokes never overlap it.
-check(703, 'the cat corner light stays clear of the tail tip and sits on the side away from the tail', () => {
-  const lights: ('top-left' | 'top-right' | 'bottom-left' | 'bottom-right')[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
+// Check 703: the cat corner light stays in a corner and inside the picture,
+// and keeps at least its own radius of clear space from every cat shape at
+// both face directions, all horizons and both tail sides.
+check(703, 'the cat corner light stays inside the picture and clear of every cat shape by at least its own radius', () => {
+  const horizons: ('low' | 'middle' | 'high')[] = ['low', 'middle', 'high']
   let sawLeft = false
   let sawRight = false
-  for (const light of lights) {
+  for (const horizon of horizons) {
     for (let n = 0; n < 8; n++) {
-      const comp = { light, horizon: 'high' as const, sky: 'band' as const, ground: 'plain' as const, colors: ['paper', 'wall', 'wood'] as ['paper', 'wall', 'wood'], sign: false }
+      const comp = { light: 'top-left' as const, horizon, sky: 'band' as const, ground: 'plain' as const, colors: ['paper', 'wall', 'wood'] as ['paper', 'wall', 'wood'], sign: false }
       const d = compose('the cat', 'a cat at morning', { hour: 8, day: 18, count: n }, comp, null, { look: 'cat' })
-      const sun = d.shapes.find((s) => s.k === 'circ' && Math.abs(s.w - 0.13) < 0.02 && Math.abs(s.h - 0.15) < 0.02 && (s.x <= 0.2 || s.x >= 0.8))
-      if (!sun) return `no corner light for ${light} count ${n}`
-      if (!(sun.y < 0.3 || (sun.y > 0.45 && sun.y < 0.62))) return `the corner light left the corner (${sun.x.toFixed(2)}, ${sun.y.toFixed(2)})`
-      const tail = d.shapes.slice(-16)
-      if (tail.length !== 16 || tail.some((s) => s.k !== 'line' || s.color !== 'dark')) return `the cat tail is not the last 16 dark strokes for ${light} count ${n}`
+      const hero = d.hero ? d.shapes.slice(d.hero.from, d.hero.to + 1) : d.shapes
+      const sun = d.shapes.find((s) => s.k === 'circ' && Math.abs(s.w - 0.13) < 0.02 && Math.abs(s.h - 0.15) < 0.02 && (s.x <= 0.3 || s.x >= 0.7) && s.y < 0.6)
+      if (!sun) return `no corner light for horizon ${horizon} count ${n}`
+      if (sun.x - sun.w / 2 < 0 || sun.x + sun.w / 2 > 1 || sun.y - sun.h / 2 < 0 || sun.y + sun.h / 2 > 1) {
+        return `the corner light left the picture (${sun.x.toFixed(2)}, ${sun.y.toFixed(2)}) at horizon ${horizon} count ${n}`
+      }
+      if (Math.min(sun.x, 1 - sun.x) >= 0.3 || sun.y >= 0.6) return `the light is not in a corner (${sun.x.toFixed(2)}, ${sun.y.toFixed(2)})`
+      const tail = hero.slice(-16)
+      if (tail.length !== 16 || tail.some((s) => s.k !== 'line' || s.color !== 'dark')) return `the cat tail is not the last 16 dark strokes at count ${n}`
       const tip = tail[tail.length - 1]!
       if (tip.x < 0.5) sawLeft = true
       else sawRight = true
-      if ((tip.x < 0.5) === (sun.x < 0.5)) return `corner light ${light} sits on the tail side (tail ${tip.x.toFixed(2)}, light ${sun.x.toFixed(2)})`
       const sunR = Math.max(sun.w, sun.h) / 2
-      for (const s of tail) {
-        const r = Math.max(s.w, s.h) / 2
-        const dx = Math.abs(s.x - sun.x)
-        const dy = Math.abs(s.y - sun.y)
-        if (dx < sunR + r + 0.02 && dy < sunR + r + 0.02) return `the tail tip overlaps the corner light at ${light} count ${n}`
+      for (const s of hero) {
+        if (s === sun) continue
+        const r = Math.hypot(s.w / 2, s.h / 2)
+        const gap = Math.hypot(s.x - sun.x, s.y - sun.y) - r - sunR
+        if (gap < sunR - 1e-9) {
+          return `the corner light is too close to cat ${s.k} ${s.color} at horizon ${horizon} count ${n}: gap ${gap.toFixed(3)} < radius ${sunR.toFixed(3)}`
+        }
       }
     }
   }
   if (!sawLeft || !sawRight) return 'the cat light test did not cover both tail sides'
+  return null
+})
+
+// Check 704: the tail's first stroke is inside the body fill at the rear end,
+// and the tail strokes follow the body so the join reads as one solid animal.
+check(704, 'the cat tail base overlaps the body fill at the rear end with no gap at either face direction', () => {
+  for (const face of [true, false]) {
+    const shapes = catShapes(face)
+    const tail = catTail(face)
+    const first = tail[0]!
+    const tailAt = shapes.length - 16
+    const shapeFirst = shapes[tailAt]!
+    if (!shapeFirst || shapeFirst.k !== 'line' || shapeFirst.color !== 'dark') return `face ${face}: no tail strokes at the end of the cat`
+    if (Math.abs(shapeFirst.x - first.x) > 1e-9 || Math.abs(shapeFirst.y - first.y) > 1e-9) return `face ${face}: the first tail stroke moved`
+    const body = shapes.find((s) => s.k === 'circ' && s.color === 'wood' && s.w >= 0.35)
+    if (!body) return `face ${face}: no body shape`
+    const bodyAt = shapes.indexOf(body)
+    if (bodyAt > tailAt) return `face ${face}: the body is drawn after the tail, cutting the join`
+    if (first.x < body.x - body.w / 2 || first.x > body.x + body.w / 2 || first.y < body.y - body.h / 2 || first.y > body.y + body.h / 2) {
+      return `face ${face}: the tail base is outside the body bounds`
+    }
+    const ux = (first.x - body.x) / (body.w / 2)
+    const uy = (first.y - body.y) / (body.h / 2)
+    if (ux * ux + uy * uy > 0.81) return `face ${face}: the tail base is not safely inside the body fill (${ux.toFixed(2)}, ${uy.toFixed(2)})`
+    const rearCut = face ? body.x - body.w * 0.12 : body.x + body.w * 0.12
+    if (face ? first.x > rearCut : first.x < rearCut) return `face ${face}: the tail base starts at the middle of the back, not the rear end`
+  }
+  return null
+})
+
+// Check 705: the body is one wood rounded shape with a soft top and bottom
+// curve, a similar width footprint and no flat bar outline.
+check(705, 'the cat body is one soft rounded shape with a curved top and bottom, not a flat potato', () => {
+  for (const face of [true, false]) {
+    const shapes = catShapes(face)
+    const bodies = shapes.filter((s) => s.k === 'circ' && s.color === 'wood' && s.w >= 0.35)
+    if (bodies.length !== 1) return `face ${face}: expected one big wood body round shape, got ${bodies.length}`
+    const body = bodies[0]!
+    if (body.outline === false) return `face ${face}: the body lost its dark outline`
+    if (body.w < 0.36 || body.w > 0.4) return `face ${face}: the body width footprint changed (${body.w})`
+    if (Math.abs(body.x - 0.5) > 0.02 || Math.abs(body.y - 0.73) > 0.02) return `face ${face}: the body center moved (${body.x}, ${body.y})`
+    if (body.h < 0.21) return `face ${face}: the body is still too flat (${body.h})`
+    if (body.w / body.h > 1.85) return `face ${face}: the body aspect is still potato flat (${(body.w / body.h).toFixed(2)})`
+    const topSag = (body.h / 2) * Math.sqrt(1 - 0.6 * 0.6)
+    if (topSag < 0.08) return `face ${face}: the body top and bottom curve is too flat (${topSag.toFixed(3)})`
+  }
   return null
 })

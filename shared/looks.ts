@@ -67,8 +67,9 @@ const faceRot = (face: boolean, rot: number): number => (face ? rot : -rot)
  * Shared with the tests so a straight bar or a club cannot come back.
  */
 export const catTail = (face: boolean): Shape[] => {
-  const p0 = { x: 0.335, y: 0.735 }
-  const p1 = { x: 0.195, y: 0.795 }
+  // the first stroke starts inside the body fill at its rear end, not on the edge
+  const p0 = { x: 0.37, y: 0.735 }
+  const p1 = { x: 0.225, y: 0.79 }
   const p2 = { x: 0.055, y: 0.625 }
   const p3 = { x: 0.115, y: 0.435 }
   const count = 16
@@ -124,10 +125,12 @@ export const catEars = (face: boolean): Shape[] => [
   tri(faceX(face, 0.776), 0.472, 0.052, 0.082, 'dark'),
 ]
 
-/** All the parts of the cat, in drawing order from the legs up. */
+/** All the parts of the cat, in drawing order from the legs up. The tail is
+ * drawn last as solid dark strokes; its first stroke starts well inside the
+ * body fill at the rear end so the join has no gap at either face direction. */
 export const catShapes = (face: boolean): Shape[] => [
   ...catLegs(face),
-  circ(0.50, 0.73, 0.38, 0.18, 'wood'),
+  circ(0.50, 0.73, 0.38, 0.23, 'wood'),
   circ(faceX(face, 0.705), 0.59, 0.23, 0.205, 'wood'),
   ...catEars(face),
   circ(faceX(face, 0.682), 0.588, 0.034, 0.034, 'dark'),

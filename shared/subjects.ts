@@ -551,6 +551,44 @@ const splitBigShape = (s: Shape): Shape[] => {
   return [make(s.x - s.w / 4, s.y, s.w * 0.48, s.h), make(s.x + s.w / 4, s.y, s.w * 0.48, s.h)]
 }
 
+/**
+ * Pick a corner light point for the cat scene: stays inside the paper, in a
+ * corner, and keeps at least one light radius of clear paper from every cat
+ * shape (using a conservative bounding circle for each shape).
+ */
+const pickCatLight = (shapes: Shape[]): { light: LightPlace; x: number; y: number } => {
+  const sunW = 0.13
+  const sunH = 0.15
+  const sunR = Math.max(sunW, sunH) / 2
+  const xs = [0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.21]
+  const ys = [0.09, 0.11, 0.13, 0.15, 0.17, 0.19, 0.42, 0.46, 0.5, 0.54, 0.57]
+  const gapAt = (x: number, y: number): number => {
+    let min = Infinity
+    for (const s of shapes) {
+      const r = Math.hypot(s.w / 2, s.h / 2)
+      min = Math.min(min, Math.hypot(x - s.x, y - s.y) - r - sunR)
+    }
+    return min
+  }
+  let best = { light: 'top-left' as LightPlace, x: 0.21, y: 0.09, gap: -Infinity }
+  for (const left of [true, false]) {
+    for (const xoff of xs) {
+      for (const y of ys) {
+        const x = left ? xoff : 1 - xoff
+        if (x - sunW / 2 < 0.01 || x + sunW / 2 > 0.99 || y - sunH / 2 < 0.01 || y + sunH / 2 > 0.99) continue
+        if (y >= 0.6) continue
+        const gap = gapAt(x, y)
+        if (gap > best.gap + 1e-9) {
+          const band = y < 0.33 ? 'top' : 'bottom'
+          const lr = left ? 'left' : 'right'
+          best = { light: `${band}-${lr}` as LightPlace, x, y, gap }
+        }
+      }
+    }
+  }
+  return { light: best.light, x: best.x, y: best.y }
+}
+
 const placeSubject = (shapes: Shape[], side: 0 | 1, order?: PaintOrder | null): Shape[] => {
   if (!shapes.length) return shapes
   let minX = Infinity
@@ -682,23 +720,16 @@ export function compose(
   // A bean row is a wide, low planting scene: a thin sky band across the top,
   // no sun ball, and no corner detail over the dark soil rows.
   const beanRow = vDef?.name === 'beanrow'
-  // The cat's tail curls up on one side. Put the corner light on the other
-  // side, so the light never touches the tail tip and reads as a knob on it.
+  const side = ((count + retry) % 2) as 0 | 1
+  // For the cat, choose the corner and the offset from the placed creature
+  // shapes so the corner light keeps at least its own radius of clear space
+  // from every cat shape, on either face direction.
+  let catLight: { x: number; y: number } | null = null
   if (key === 'cat') {
-    const tip = [...madeShapes].reverse().find((s) => s.k === 'line' && s.color === 'dark')
-    if (tip) {
-      const wantRight = tip.x < 0.5
-      const light = chosen.light
-      let next = light
-      if (wantRight) {
-        if (light === 'top-left' || light === 'high') next = 'top-right'
-        else if (light === 'bottom-left' || light === 'low') next = 'bottom-right'
-      } else {
-        if (light === 'top-right' || light === 'high') next = 'top-left'
-        else if (light === 'bottom-right' || light === 'low') next = 'bottom-left'
-      }
-      if (next !== light) chosen = { ...chosen, light: next }
-    }
+    const placed = placeSubject(madeShapes, side, order)
+    const picked = pickCatLight(placed)
+    catLight = { x: picked.x, y: picked.y }
+    chosen = { ...chosen, light: picked.light }
   }
   const horizon = beanRow ? 0.16 : horizonOf(chosen.horizon)
   const [skyC2, groundC2, thingC2] = chosen.colors
@@ -714,10 +745,12 @@ export function compose(
           { ...line(0.5, horizon, 1.08, 0.014, 'dark'), outline: false },
         ]
       : paintFrame(chosen, rand, fitted.farC, light.dark ? 'paper' : 'glow')
-  const frame = order?.three
-    ? frame0.map((s) => ({ ...s, color: s.color === 'dark' || s.y < horizon ? skyC2 : groundC2 }))
+  const frameBase = catLight
+    ? frame0.map((s) => (s.k === 'circ' && Math.abs(s.w - 0.13) < 1e-6 && Math.abs(s.h - 0.15) < 1e-6 ? { ...s, ...catLight } : s))
     : frame0
-  const side = ((count + retry) % 2) as 0 | 1
+  const frame = order?.three
+    ? frameBase.map((s) => ({ ...s, color: s.color === 'dark' || s.y < horizon ? skyC2 : groundC2 }))
+    : frameBase
   const recoloured = madeShapes.map((s) => ({ ...s, color: order?.three && !wholePage ? thingC2 : s.color }))
   // 2 to 4 flat bold colours per picture (plus the dark outline): the sky, the
   // ground and the thing's main colour, then the biggest other subject colour as
