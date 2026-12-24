@@ -65,7 +65,8 @@ import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
-import { repairStoredPaintTitles } from '../shared/paint-repair'
+import { repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
+import { purposeSources, repairPurposeSource } from '../shared/purpose'
 import { normalizeActLog } from './mind/trace'
 import { ensureDayDream, ensureOwnAspirations, refreshInnerLife, repairVerbatimAspirations } from './mind/inner-life'
 import { syncProject } from '../shared/projects'
@@ -376,6 +377,17 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       console.log(`story: repaired the story-so-far line from "${before}" to "${repaired}"`)
     }
   }
+  // Repair an old purpose quote: drop a doubled word and point sourceKind at
+  // the real act, never a dream, when the real act words match.
+  const purposeDreams = ((soul.memory.innerLife as { dreams?: { at?: string; words?: string }[] } | undefined)?.dreams ??
+    (state as unknown as { dreams?: { at?: string; words?: string }[] }).dreams ??
+    []) as { at?: string; words?: string }[]
+  const purposeFix = repairPurposeSource(soul.memory.purpose, purposeSources(state, purposeDreams, now))
+  if (purposeFix.changed && purposeFix.purpose) {
+    soul.memory.purpose = purposeFix.purpose
+    saveSoul(soul)
+    console.log(`purpose: repaired the quoted change to "${purposeFix.purpose.changedBy}" (${purposeFix.purpose.sourceKind ?? 'unknown'})`)
+  }
   // One-time repair at tick start: closed unjudged service-failure drawings that
   // still exist in state move into the paint queue instead of sitting lost.
   const paintRepair = repairPaintRecords(state, now, (line) => console.log(`  ${line}`))
@@ -615,6 +627,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     const beforeRecent = JSON.stringify(st.recentSay ?? [])
     seedRecentSay(st)
     if (JSON.stringify(st.recentSay ?? []) !== beforeRecent) fixed = true
+    const oldPaintRepair = repairOldPaintings(st, soul)
+    if (oldPaintRepair.changedMade || oldPaintRepair.birdRows) {
+      fixed = true
+      console.log(`paintings: upgraded ${oldPaintRepair.changedMade} old drawing(s); repaired ${oldPaintRepair.birdRows} self-bird row(s)`)
+    }
     const paintRepair = repairStoredPaintTitles(st, soul)
     if (
       paintRepair.changedRows ||

@@ -10,9 +10,18 @@ import {
   sameWonderQuestion,
   tidyWonders,
 } from '../shared/wonders'
-import { addPurpose, purposeFault, purposeSources } from '../shared/purpose'
+import { addPurpose, purposeFault, purposeSources, repairPurposeSource } from '../shared/purpose'
 import { mergeSoul } from '../shared/soul'
 import { plainJournalText } from '../shared/say'
+import { compose, nextOrder } from '../shared/subjects'
+import { measure } from '../shared/reads'
+import { noBirdIdentity } from '../shared/words'
+import { repairOldPaintings } from '../shared/paint-repair'
+import { perform } from './mind/act'
+import { defaultSoul } from '../shared/soul'
+import type { Made } from '../shared/zoo'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 
 // Check 676: dreams are strange machine images, first person and present tense,
 // two to four short sentences, with the real day thing kept in fromDay.
@@ -214,5 +223,164 @@ check(680, 'the diary tab shows the purpose line with the day it last changed an
   if (!/\.dreams/.test(view)) return 'the page pulse does not watch dreams'
   const html = readFileSync('index.html', 'utf8')
   for (const banned of ['meter', 'bulletin', 'purposePanel', 'purposeMeter']) if (new RegExp(banned, 'i').test(html)) return `the page added a banned element: ${banned}`
+  return null
+})
+
+
+// Check 681: paintings read at 96 px: 2 to 4 flat bold colours, thick outlined
+// main shapes, subject fills at least 60% of the frame, ground line, small
+// second thing and light in a corner; no title band unless the subject is a sign.
+check(681, 'paintings use 2 to 4 flat bold colours, thick outlined main shapes that fill 60% of the frame, with a ground line, a second thing and light in a corner', () => {
+  for (const look of ['seed', 'board', 'rope', 'tree', 'house', 'cat', 'bird'] as const) {
+    const subject = look === 'board' ? 'the park notice board' : look === 'rope' ? 'the mooring rope' : look
+    const d = compose(subject, subject, { hour: 12, day: 4, count: 3 }, undefined, null, { look })
+    const fills = [...new Set(d.shapes.map((s) => s.color))].filter((c) => c !== 'dark')
+    if (fills.length < 2 || fills.length > 4) return `${look}: ${fills.length} flat colours, not 2 to 4 (${fills.join(',')})`
+    const hero = d.shapes.slice(d.hero!.from, d.hero!.to + 1)
+    if (!hero.length) return `${look}: no subject shapes`
+    if (hero.some((s) => s.outline === false)) return `${look}: a main subject shape has no outline`
+    const m = measure(d)
+    if (m.heroWidth < 0.6 || m.heroHeight < 0.6) return `${look}: subject fills ${m.heroWidth} x ${m.heroHeight} of the frame, under 60%`
+    if (!d.composition || !['top-left', 'top-right', 'bottom-left', 'bottom-right'].includes(d.composition.light)) return `${look}: light is not in a corner`
+    const sun = d.shapes.find((s) => s.k === 'circ' && s.outline !== false && s.w < 0.25 && Math.min(s.x, 1 - s.x) < 0.3 && s.y < 0.6)
+    if (!sun) return `${look}: no light disc in a corner`
+    if (!d.shapes.some((s) => s.k === 'line' && s.color === 'dark' && s.w > 1)) return `${look}: no ground line`
+    const beforeHero = d.shapes.slice(0, d.hero!.from)
+    if (!beforeHero.some((s) => s.outline !== false && s.w < 0.4)) return `${look}: no small second thing in the picture`
+    if (look === 'board') {
+      if (!d.sign || !d.signThing) return 'the notice board has no small title on the thing'
+    } else if (d.sign) return `${look}: an ordinary picture still carries a sign title band`
+  }
+  return null
+})
+
+// Check 682: his own judge weakness steers the next picture of the SAME subject,
+// even when another subject was painted in between, and the record says how.
+check(682, 'a judge weakness steers the next picture of the same subject and the record stores the change with real shape and colour counts', () => {
+  for (const weak of ['It looks flat.', 'The picture is too plain.', 'It has fewer than three colours.', 'The subject is hard to see.']) {
+    const order = nextOrder({ weak, next: '', fixes: [weak] })
+    if (!order) return `the judge weakness was not read: ${weak}`
+    const plain = compose('tree', 'a tree', { hour: 12, day: 4, count: 3 }, undefined, null, { look: 'tree' })
+    const fixed = compose('tree', 'a tree', { hour: 12, day: 4, count: 3 }, undefined, order, { look: 'tree' })
+    const a = measure(plain)
+    const b = measure(fixed)
+    if (!(b.shapes > a.shapes || b.colours > a.colours || b.heroWidth > a.heroWidth || b.heroHeight > a.heroHeight))
+      return `the order for "${weak}" did not change the next picture: ${JSON.stringify(a)} -> ${JSON.stringify(b)}`
+  }
+  const at = new Date('2026-12-14T17:00:00.000Z')
+  const s = blank()
+  s.place = 'studio'
+  s.hour = 12
+  const paint = (subject: string, minute: number) =>
+    perform({
+      state: s,
+      soul: defaultSoul(),
+      action: 'paint',
+      params: { subject },
+      now: new Date(at.getTime() + minute * 60_000),
+      madeDir: join(tmpdir(), 'rivet-made-judge'),
+      secs: 40,
+    })
+  const made = (): Made[] => ((s as unknown as { made?: Made[] }).made ?? []).filter((m) => m.kind === 'painting')
+  if (!paint('tree', 0).success) return 'the first tree failed to paint'
+  const first = made()[0]
+  if (!first?.drawing) return 'the first tree has no drawing'
+  first.note = { works: 'the crown is one mass', weak: 'The picture is flat and too plain.', next: 'Add more shapes and colour.' }
+  if (!paint('house', 1).success) return 'the house between the trees failed to paint'
+  if (!paint('tree', 2).success) return 'the next tree failed to paint'
+  const last = made()[made().length - 1]
+  if (!last?.followed) return 'the next tree does not say what the judge note changed'
+  if (!/flat|plain/i.test(last.followed.rule)) return `the record rule is "${last.followed.rule}"`
+  if (!last.followed.before || !last.followed.after) return 'the record has no before and after numbers'
+  if (typeof last.followed.before.shapes !== 'number' || typeof last.followed.after.shapes !== 'number')
+    return 'the record does not hold real shape counts on both sides'
+  if (typeof last.followed.before.colours !== 'number' || typeof last.followed.after.colours !== 'number')
+    return 'the record does not hold real colour counts on both sides'
+  if (!(last.followed.after.shapes > last.followed.before.shapes))
+    return `the next tree did not add shapes: ${last.followed.before.shapes} -> ${last.followed.after.shapes}`
+  return null
+})
+
+// Check 683: self-as-bird wording is repaired, while real bird subjects stay.
+check(683, 'self-as-bird rows are repaired to robot body, and real birds stay real bird subjects', () => {
+  const fixed = noBirdIdentity('the shape of my bird-body and how I see the world')
+  if (/bird[ -]?body/i.test(fixed) || !/my robot body/i.test(fixed)) return `bird-body was not repaired: ${fixed}`
+  if (/bird/i.test(noBirdIdentity('I am a bird and I see the world')) && /I am a bird/i.test(noBirdIdentity('I am a bird and I see the world')))
+    return 'I am a bird was not repaired'
+  for (const real of ['the birds', 'the bird feeder', 'birds in the field', 'a small bird on the feeder']) {
+    if (noBirdIdentity(real) !== real) return `a real bird subject was changed: ${real} -> ${noBirdIdentity(real)}`
+  }
+  const state = blank() as any
+  state.made = [
+    {
+      id: 'p1',
+      at: '2026-12-23T17:04:02.861Z',
+      kind: 'painting',
+      title: 'the birds',
+      subject: 'the birds',
+      subjectKey: 'bird',
+      drawing: { title: 'the birds', drawingVersion: 2, shapes: [] },
+      source: { look: 'bird', words: 'the shape of my bird-body and how I see the world', seeing: 'I picture the birds as a small bird.' },
+    },
+  ]
+  state.paintTries = [{ id: 'p1', source: { words: 'the shape of my bird-body and how I see the world' } }]
+  const rep = repairOldPaintings(state)
+  if (!rep.birdRows) return 'the stored self-bird row was not repaired'
+  if (/bird[ -]?body/i.test(JSON.stringify(state))) return 'bird-body is still in the state after repair'
+  if (state.made[0].source.look !== 'bird' || state.made[0].title !== 'the birds') return 'the real birds subject lost its bird look or title'
+  if (!/bird feeder|the birds|birds in the field/.test('bird feeder the birds birds in the field')) return 'real bird subjects are missing'
+  return null
+})
+
+// Check 684: purpose quotes real act words, drops a doubled article, and can
+// revise from what he actually did that day, still at most once a day.
+check(684, 'purpose records real act words with no doubled article, repairs a dream-sourced quote to the real act, and can revise from today\'s act', () => {
+  const now = new Date('2026-12-24T12:00:00.000Z')
+  const next = new Date('2026-12-25T12:00:00.000Z')
+  const s = blank() as any
+  s.day = 18
+  s.made = [{ at: '2026-12-24T04:28:39.230Z', day: 18, title: 'a house', subject: 'the house', source: { words: 'paint the house' } }]
+  s.journal = [{ at: '2026-12-24T05:00:00.000Z', day: 18, text: 'I paint the house with leaf green along the ground.' }]
+  const dreams = [{ at: '2026-12-24T05:46:26.383Z', words: 'The house paints itself upside down while the bean row counts its gears.' }]
+  const sources = purposeSources(s, dreams, now)
+  if (!sources.some((x) => x.kind === 'act' && x.text === 'paint the house'))
+    return `today's real act words are missing: ${JSON.stringify(sources)}`
+  const old = {
+    words: 'I tend the bean row and greens because something in me keeps returning to the doing',
+    at: '2026-12-24T06:08:34.042Z',
+    day: 18,
+    changedBy: 'paint the the house',
+    sourceKind: 'dream' as const,
+    sourceAt: dreams[0].at,
+  }
+  const repair = repairPurposeSource(old, sources)
+  if (!repair.changed || !repair.purpose) return 'the old purpose quote was not repaired'
+  if (repair.purpose.changedBy !== 'paint the house') return `the repaired quote is "${repair.purpose.changedBy}"`
+  if (repair.purpose.sourceKind !== 'act') return `the repaired source kind is "${repair.purpose.sourceKind}", not the real act`
+  if (repair.purpose.sourceAt !== s.made[0].at) return 'the repaired source time is not the real act time'
+  const nextDay = addPurpose(
+    repair.purpose,
+    { words: 'I keep the house I painted and the rows I tended.', changedBy: 'paint the house', day: 19 },
+    sources,
+    next,
+  )
+  if (!nextDay.changed || !nextDay.purpose) return `a next-day revision from the real act was refused: ${JSON.stringify(nextDay)}`
+  if (nextDay.purpose.changedBy !== 'paint the house') return 'the purpose stored a doubled or changed quote'
+  if (nextDay.purpose.sourceKind !== 'act') return `the purpose source kind is ${nextDay.purpose.sourceKind}, not act`
+  const sameDay = addPurpose(
+    repair.purpose,
+    { words: 'I keep the house and the bean row.', changedBy: 'I paint the house with leaf green along the ground.', day: 18 },
+    sources,
+    new Date('2026-12-24T18:00:00.000Z'),
+  )
+  if (sameDay.changed) return 'purpose changed twice in one day from a real act'
+  const typo = addPurpose(
+    repair.purpose,
+    { words: 'I keep the house I painted and the rows I tended.', changedBy: 'paint the the house', day: 19 },
+    sources,
+    next,
+  )
+  if (!typo.changed || !typo.purpose) return 'a doubled article quote was refused'
+  if (typo.purpose.changedBy !== 'paint the house') return `the doubled article was kept: "${typo.purpose.changedBy}"`
   return null
 })

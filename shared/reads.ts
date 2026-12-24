@@ -116,7 +116,7 @@ export function featuresOf(drawing: Drawing): Features {
     ? Math.max(...reedShapes.map((s) => s.x)) - Math.min(...reedShapes.map((s) => s.x))
     : 0
   // a pond is a wide low shape near the bottom: a flat band or a broad oval
-  const water = [...rects, ...circles].filter((s) => s.w >= 0.36 && s.h <= 0.24 && s.h <= s.w * 0.5 && s.y >= 0.75).length
+  const water = [...rects, ...circles].filter((s) => s.w >= 0.36 && s.h <= 0.34 && s.h <= s.w * 0.5 && s.y >= 0.72).length
   const bills = rects.filter(
     (s) =>
       s.w >= 0.08 &&
@@ -127,7 +127,7 @@ export function featuresOf(drawing: Drawing): Features {
       (s.x - s.w / 2 < (body?.x ?? 0) - (body?.w ?? 0) / 2 || s.x + s.w / 2 > (body?.x ?? 0) + (body?.w ?? 0) / 2),
   ).length
   const ears = tris.filter((s) => s.h >= s.w * 0.9).length
-  const beaks = tris.filter((s) => s.w <= 0.12 && s.h <= 0.1 && head !== null && s.y <= head.y + head.h).length
+  const beaks = tris.filter((s) => s.w <= 0.18 && s.h <= 0.18 && head !== null && s.y <= head.y + head.h + 0.05).length
   const rails = [...lines, ...rects].filter((s) => s.w >= box.w * 0.45 && s.h <= box.h * 0.12).length
   const uprightX = [...rects, ...lines].filter((s) => s.h >= box.h * 0.2 && s.w <= box.w * 0.14).map((s) => s.x)
   const rungs = [...lines, ...rects].filter(
@@ -213,7 +213,7 @@ const READERS: Reader[] = [
   {
     key: 'bird',
     holds: (f) =>
-      f.beaks >= 1 && f.tris >= 2 && f.legs >= 1 && f.body !== null && f.head !== null
+      f.beaks >= 1 && f.tris >= 2 && f.legs >= 1 && f.body !== null && f.head !== null && f.body.w >= 0.2
         ? `a beak and ${f.tris - f.beaks} cornered tail shapes, ${f.legs} leg under a round body`
         : null,
   },
@@ -262,7 +262,7 @@ const READERS: Reader[] = [
   {
     key: 'cat',
     holds: (f) =>
-      (f.legs >= 4 || f.legs === 3) && f.ears >= 2 && f.body !== null && f.body.h <= 0.2
+      (f.legs >= 4 || f.legs === 3) && f.ears >= 2 && f.body !== null && f.body.h <= 0.34
         ? `${f.legs} legs and two pointed ears over a low body ${r2(f.body.h)} tall`
         : null,
   },
@@ -315,7 +315,9 @@ export const readsAs = (drawing: Drawing, meant: string): Reading => readingOf(d
 /** What the picture is made of, for a table of real numbers. */
 export function measure(drawing: Drawing): {
   colours: number
+  shapes: number
   heroWidth: number
+  heroHeight: number
   offCentre: number
   groundGap: number
   light: string
@@ -324,8 +326,10 @@ export function measure(drawing: Drawing): {
   const box = boxOf(hero)
   const horizon = horizonOf(drawing.composition?.horizon ?? 'middle')
   return {
-    colours: new Set(drawing.shapes.map((s) => s.color)).size,
+    colours: new Set(drawing.shapes.filter((s) => s.color !== 'dark').map((s) => s.color)).size,
+    shapes: drawing.shapes.length,
     heroWidth: Math.round(box.w * 100) / 100,
+    heroHeight: Math.round(box.h * 100) / 100,
     offCentre: Math.round(Math.abs(box.cx - 0.5) * 100) / 100,
     // how far the thing floats above the ground line: zero means it stands on it
     groundGap: Math.round(Math.max(0, horizon - box.y1) * 100) / 100,

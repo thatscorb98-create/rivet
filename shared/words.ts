@@ -77,6 +77,12 @@ export function noBirdIdentity(text: string): string {
     .replace(/\bsmall robot[ -]?bird\b/gi, 'small robot')
     .replace(/\brobot[ -]?bird\b/gi, 'robot')
     .replace(/\bpino[ -]?bird\b/gi, 'robot')
+    .replace(/\bbird[ -]?body\b/gi, (m) => (m[0] === m[0]?.toUpperCase() ? 'Robot body' : 'robot body'))
+    .replace(/\bbird[ -]?bodied\b/gi, (m) => (m[0] === m[0]?.toUpperCase() ? 'Robot' : 'robot'))
+    .replace(/\bbird[ -]?self\b/gi, (m) => (m[0] === m[0]?.toUpperCase() ? 'Robot self' : 'robot self'))
+    .replace(/\bself[ -]?bird\b/gi, (m) => (m[0] === m[0]?.toUpperCase() ? 'Robot self' : 'robot self'))
+    .replace(/\b(i am|i'm|he is|he's|rivet is)\s+(?:a|an)\s+(?:small\s+)?bird\b/gi, (_m, lead: string) => `${lead} a robot`)
+    .replace(/\b(?:my|his)\s+(?:inner\s+)?bird\s+self\b/gi, (m) => (m[0] === m[0]?.toUpperCase() ? 'My robot self' : 'my robot self'))
     .replace(/\bkiwi\b/gi, (m) => (m[0] === m[0]?.toUpperCase() ? 'Robot' : 'robot'))
 }
 

@@ -1,5 +1,5 @@
 import { carryLocalDateKey } from './day-carry'
-import { isActLabel, noBirdIdentity } from './words'
+import { isActLabel, plainWriting } from './words'
 
 /**
  * "What I am for": one short line in his own words, kept in soul.json.
@@ -15,17 +15,17 @@ export type Purpose = {
   day: number
   /** the exact real thing quoted when it changed, never on the first line */
   changedBy?: string
-  sourceKind?: 'dream' | 'made' | 'corbin'
+  sourceKind?: 'dream' | 'act' | 'made' | 'corbin'
   sourceAt?: string
 }
 
 export type PurposeSource = {
-  kind: 'dream' | 'made' | 'corbin'
+  kind: 'dream' | 'act' | 'made' | 'corbin'
   at?: string
   text: string
 }
 
-const flat = (raw: unknown): string => noBirdIdentity(String(raw ?? '').replace(/\s+/g, ' ').trim())
+const flat = (raw: unknown): string => plainWriting(String(raw ?? '').replace(/\s+/g, ' ').trim())
 
 const norm = (raw: unknown): string =>
   flat(raw).toLowerCase().replace(/["\u201c\u201d\u2018\u2019']/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -110,8 +110,10 @@ export function purposeQuoteFault(quoteRaw: unknown, sources: PurposeSource[]): 
     for (const w of qTokens) if (st.has(w)) hit += 1
     if (hit >= 2 && hit / qTokens.length >= 0.8) return ''
   }
-  return 'the quoted change is not a real dream, finished thing or word from Corbin'
+  return 'the quoted change is not a real act today, finished thing, dream or word from Corbin'
 }
+
+const KIND_RANK: Record<PurposeSource['kind'], number> = { act: 4, made: 3, corbin: 2, dream: 1 }
 
 function sourceForQuote(quote: string, sources: PurposeSource[]): PurposeSource | null {
   const q = norm(quote)
@@ -129,7 +131,8 @@ function sourceForQuote(quote: string, sources: PurposeSource[]): PurposeSource 
       for (const w of qTokens) if (st.has(w)) hit += 1
       score = hit
     }
-    if (score > bestScore) {
+    const better = score > bestScore || (score === bestScore && score > 0 && (!best || KIND_RANK[s.kind] > KIND_RANK[best.kind]))
+    if (better) {
       best = s
       bestScore = score
     }
@@ -137,19 +140,45 @@ function sourceForQuote(quote: string, sources: PurposeSource[]): PurposeSource 
   return best
 }
 
-/** The real dreams, finished things and words from Corbin a change may quote. */
+/** The real acts today, finished things, dreams and words from Corbin a change may quote. */
 export function purposeSources(
-  state: { made?: { at?: string; title?: string; subject?: string }[]; chat?: { at?: string; from?: string; text?: string }[]; parkboard?: { at?: string; text?: string; by?: string } | null; letters?: { at?: string; text?: string }[] },
+  state: {
+    day?: number
+    made?: { at?: string; title?: string; subject?: string; day?: number; source?: { words?: string } }[]
+    journal?: { at?: string; day?: number; text?: string }[]
+    chat?: { at?: string; from?: string; text?: string }[]
+    parkboard?: { at?: string; text?: string; by?: string } | null
+    letters?: { at?: string; text?: string }[]
+  },
   dreams: { at?: string; words?: string }[] = [],
+  now: Date = new Date(),
 ): PurposeSource[] {
   const out: PurposeSource[] = []
+  const todayKey = carryLocalDateKey(now)
+  const stateDay = Number.isFinite(Number(state.day)) ? Number(state.day) : null
+  const isToday = (at?: string, day?: number): boolean => {
+    if (stateDay !== null && day !== undefined && Number(day) === stateDay) return true
+    if (!at) return false
+    const ms = Date.parse(at)
+    return Number.isFinite(ms) && carryLocalDateKey(new Date(ms)) === todayKey
+  }
   for (const d of dreams.slice(-8)) {
     const text = flat(d?.words)
     if (text) out.push({ kind: 'dream', ...(d.at ? { at: d.at } : {}), text })
   }
-  for (const m of (state.made ?? []).slice(-8)) {
+  // real acts from today first: what he made and the act words on that row
+  for (const m of (state.made ?? []).slice(-12)) {
+    const actWords = flat(m?.source?.words)
+    // the act words kept on a finished row are real words for what he did
+    if (actWords) out.push({ kind: 'act', ...(m.at ? { at: m.at } : {}), text: actWords })
     const text = flat(m?.title || m?.subject)
     if (text) out.push({ kind: 'made', ...(m.at ? { at: m.at } : {}), text })
+  }
+  // journal lines from today are real act words in his own hand
+  for (const j of (state.journal ?? []).slice(-8)) {
+    if (!isToday(j?.at, j?.day)) continue
+    const text = flat(j?.text)
+    if (text) out.push({ kind: 'act', ...(j.at ? { at: j.at } : {}), text })
   }
   for (const c of (state.chat ?? []).filter((x) => x && x.from === 'person').slice(-20)) {
     const text = flat(c?.text)
@@ -163,6 +192,29 @@ export function purposeSources(
     if (text) out.push({ kind: 'corbin', ...(l.at ? { at: l.at } : {}), text })
   }
   return out
+}
+
+/** Repair an old stored purpose quote: drop a doubled article and point at the real act source. */
+export function repairPurposeSource(
+  current: Purpose | undefined | null,
+  sources: PurposeSource[],
+): { changed: boolean; purpose?: Purpose } {
+  if (!current?.words || !current.changedBy) return { changed: false }
+  const quote = flat(current.changedBy)
+  const src = sourceForQuote(quote, sources)
+  const nextKind = src?.kind ?? current.sourceKind
+  const nextAt = src?.at ?? current.sourceAt
+  const changed = quote !== current.changedBy || nextKind !== current.sourceKind || nextAt !== current.sourceAt
+  if (!changed) return { changed: false, purpose: current }
+  return {
+    changed: true,
+    purpose: {
+      ...current,
+      changedBy: quote,
+      ...(nextKind ? { sourceKind: nextKind } : {}),
+      ...(nextAt ? { sourceAt: nextAt } : {}),
+    },
+  }
 }
 
 /** True while today's purpose change is already spent. */
@@ -203,7 +255,7 @@ export function addPurpose(
       words,
       at,
       day: Number.isFinite(Number(input.day)) ? Number(input.day) : 0,
-      changedBy: quote,
+      changedBy: flat(quote),
       ...(src ? { sourceKind: src.kind } : {}),
       ...(src?.at ? { sourceAt: src.at } : {}),
     },

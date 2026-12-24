@@ -24,6 +24,9 @@ import {
   rewritePaintSeeingSubject,
 } from './painting'
 import { placeLabelOf } from './places'
+import { compose, isPaintLook, lookForSubject } from './subjects'
+import { measure } from './reads'
+import { noBirdIdentity } from './words'
 
 type AnyRow = Record<string, any>
 
@@ -470,4 +473,90 @@ export function repairSoulPaintTitleAnswers(soul: unknown, aliases: { old: strin
   const store = (soul as AnyRow).memory?.innerLife?.answers
   if (!Array.isArray(store)) return 0
   return repairPaintSentences(store, aliases)
+}
+
+export type OldDrawingRepairResult = {
+  changedMade: number
+  changedTries: number
+  birdRows: number
+}
+
+/**
+ * Upgrade old stored paintings to the new readable drawing layout and remove
+ * self-as-bird wording from old painting source rows. Real bird subjects keep
+ * their bird look and their titles.
+ */
+export function repairOldPaintings(state: CreatureState, soul?: unknown): OldDrawingRepairResult {
+  const s = state as unknown as AnyRow
+  const madeList = Array.isArray(s.made) ? ([...(s.made as Made[])] as AnyRow[]) : []
+  const tries = Array.isArray(s.paintTries) ? ([...(s.paintTries as PaintTry[])] as AnyRow[]) : []
+  const out: OldDrawingRepairResult = { changedMade: 0, changedTries: 0, birdRows: 0 }
+  const fixBird = (row: AnyRow): boolean => {
+    let changed = false
+    const src = row.source && typeof row.source === 'object' ? (row.source as AnyRow) : null
+    for (const holder of [row, src]) {
+      if (!holder) continue
+      for (const key of ['words', 'seeing', 'why', 'title'] as const) {
+        if (typeof holder[key] !== 'string') continue
+        const fixed = noBirdIdentity(holder[key] as string)
+        if (fixed !== holder[key]) {
+          holder[key] = fixed
+          changed = true
+        }
+      }
+    }
+    return changed
+  }
+  let birdRows = 0
+  madeList.forEach((m, index) => {
+    if (birdRows >= 0 && fixBird(m)) birdRows += 1
+    if (m.kind !== 'painting') return
+    const old = m.drawing && typeof m.drawing === 'object' ? (m.drawing as AnyRow) : null
+    if (old && old.drawingVersion === 2) return
+    const subject = safeStr(m.subject || m.source?.subject || m.title).trim()
+    if (!subject) return
+    const title = safeStr(m.title || subject).trim()
+    const source = m.source && typeof m.source === 'object' ? (m.source as AnyRow) : null
+    const rawLook = safeStr(source?.look ?? m.subjectKey).toLowerCase()
+    const look = isPaintLook(rawLook) ? rawLook : lookForSubject(subject)
+    const oldComp = old?.composition && typeof old.composition === 'object' ? (old.composition as AnyRow) : null
+    const comp = oldComp
+      ? {
+          ...oldComp,
+          light: oldComp.light === 'high' ? 'top-left' : oldComp.light === 'low' ? 'top-right' : oldComp.light,
+        }
+      : undefined
+    try {
+      const drawing = compose(
+        subject,
+        title,
+        {
+          hour: paintLocalHour(m.at, Number((state as unknown as AnyRow).hour ?? 12)),
+          day: Number.isFinite(Number(m.day)) ? Number(m.day) : Number((state as unknown as AnyRow).day ?? 1),
+          count: index,
+        },
+        comp as never,
+        null,
+        { look: look as never, imagined: Boolean(source?.imagined) },
+      )
+      m.drawing = drawing
+      if (m.followed && typeof m.followed === 'object') {
+        m.followed.after = measure(drawing)
+      }
+      out.changedMade += 1
+    } catch {
+      // leave an unfixable old row as it is
+    }
+  })
+  if (birdRows) out.birdRows += birdRows
+  for (const t of tries) {
+    if (fixBird(t)) out.birdRows += 1
+    // keep the old try's drawing title in step with its row title
+    if (t.drawing && typeof t.drawing === 'object' && typeof t.title === 'string') {
+      t.drawing.title = t.title
+    }
+  }
+  // soul-side purpose quote cleanup happens with the purpose repair in tick
+  void soul
+  return out
 }

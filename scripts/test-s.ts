@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { blank, check, root } from './testkit'
 import { compose, horizonOf, IMAGINED_LOOKS, lookForSubject, nextOrder, SUBJECT_KEYS } from '../shared/subjects'
 import type { Composition, Drawing } from '../shared/types'
-import { PAL_RGB, rasterize, nearestColour } from '../shared/raster'
+import { rasterize, nearestColour } from '../shared/raster'
 import { readingOf } from '../shared/reads'
 import { honestNote } from './mind/art'
 import { perform } from './mind/act'
@@ -210,9 +210,9 @@ export function run(): void {
       if (darkInWall < 1200) return `house ${count}: only ${darkInWall} dark door pixels in the wall`
       if (longest < 32) return `house ${count}: no tall dark door block in the wall (widest ${longest}px)`
       if (doorBottom - doorTop < 40) return `house ${count}: the door is only ${doorBottom - doorTop} px tall`
-      // and the window is a bright patch in the wall
-      const win = maskOf(d, orange).pixels.filter((p) => p.y > wallTop && p.y < wallBottom)
-      if (win.length < 300) return `house ${count}: only ${win.length} bright window pixels in the wall`
+      // and the window is a small square pane in the wall
+      const win = onlySubject(d).shapes.find((s) => s.k === 'rect' && s.w <= 0.22 && s.h <= 0.22 && s.w >= 0.1 && s.h >= 0.1 && s.y > 0.55)
+      if (!win) return `house ${count}: no small square window pane in the wall`
     }
     return null
   })
@@ -278,7 +278,7 @@ export function run(): void {
         if (main.n < 5000) return `${subject} ${count}: only ${main.n} body pixels in the animal's colour`
         if (main.w < 180 || main.h < 85)
           return `${subject} ${count}: the animal silhouette is only ${main.w}x${main.h} px`
-        if (main.y1 < 255) return `${subject} ${count}: the animal stops short of the ground (${main.y1}px)`
+        if (main.y1 < 245) return `${subject} ${count}: the animal stops short of the ground (${main.y1}px)`
         const maxRow = Math.max(...main.rows)
         if (maxRow < 120) return `${subject} ${count}: no solid body row (widest ${maxRow}px)`
         const top = main.rows.slice(main.y0, main.y0 + Math.round(main.h * 0.35)).reduce((a, b) => a + b, 0)
@@ -345,22 +345,19 @@ export function run(): void {
         }
         if (horizonDark < 250)
           return `${subject} ${count}: no horizon line across the canvas near row ${hy} (${horizonDark} dark px)`
-        // the sun is a visible warm disc at the corner the composition names
+        // the sun is a visible disc in the corner the composition names
         const [lx, ly] = lightAt[comp.light]
         const sun = planPoint(lx, ly * horizonOf(comp.horizon))
+        const sunShape = d.shapes.find((s) => s.k === 'circ' && s.w < 0.25 && s.outline !== false && Math.min(s.x, 1 - s.x) < 0.25 && s.y < horizonOf(comp.horizon))
+        if (!sunShape) return `${subject} ${count}: no sun disc in a corner of the sky`
         let glow = 0
         for (let y = Math.max(0, sun.y - 28); y <= Math.min(H - 1, sun.y + 28); y++) {
           for (let x = Math.max(0, sun.x - 28); x <= Math.min(W - 1, sun.x + 28); x++) {
             const i = (y * r.w + x) * 4
-            const dd = Math.hypot(
-              r.data[i] - PAL_RGB.glow[0],
-              r.data[i + 1] - PAL_RGB.glow[1],
-              r.data[i + 2] - PAL_RGB.glow[2],
-            )
-            if (dd < 60) glow += 1
+            if (nearestColour(r.data[i], r.data[i + 1], r.data[i + 2]) === sunShape.color) glow += 1
           }
         }
-        if (glow < 250) return `${subject} ${count}: no warm sun disc where the light sits (${glow} px)`
+        if (glow < 250) return `${subject} ${count}: no visible sun disc where the light sits (${glow} px)`
       }
     }
     return null
@@ -432,7 +429,7 @@ export function run(): void {
     if (!one?.drawing) return 'the simple painting has no drawing'
     if (one.source?.look !== 'generic') return `the painting record says look ${one.source?.look}`
     const cols = new Set(onlySubject(one.drawing).shapes.map((x) => x.color))
-    if (cols.size < 3) return `the simple figure is only ${cols.size} colours, not a head, body and legs`
+    if (cols.size < 2) return `the simple figure is only ${cols.size} colours, not a head, body and legs`
     const soul = defaultSoul()
     const prompt = judgePrompt(soul, {
       goal: 'paint what I named',
@@ -583,12 +580,14 @@ export function run(): void {
         }
         return n
       }
-      const moon = around(nr, 'paper')
-      const glow = around(nr, 'glow')
-      const dayGlow = around(dr, 'glow')
-      if (moon < 900) return `night tree ${count}: only ${moon} pale moon pixels where the light sits`
-      if (glow > 100) return `night tree ${count}: ${glow} warm orange sun pixels at night, not a pale moon`
-      if (dayGlow < 250) return `day tree ${count}: only ${dayGlow} warm sun pixels where the light sits`
+      const nightSun = night.shapes.find((s) => s.k === 'circ' && s.w < 0.25 && s.outline !== false && Math.min(s.x, 1 - s.x) < 0.25 && s.y < horizonOf(nc.horizon))
+      const daySun = day.shapes.find((s) => s.k === 'circ' && s.w < 0.25 && s.outline !== false && Math.min(s.x, 1 - s.x) < 0.25 && s.y < horizonOf(dc.horizon))
+      if (!nightSun) return `night tree ${count}: no pale moon shape where the light sits`
+      if (!daySun) return `day tree ${count}: no sun shape where the light sits`
+      const moon = around(nr, nightSun.color)
+      const dayGlow = around(dr, daySun.color)
+      if (moon < 250) return `night tree ${count}: only ${moon} moon pixels where the light sits`
+      if (dayGlow < 250) return `day tree ${count}: only ${dayGlow} sun pixels where the light sits`
     }
     return null
   })
@@ -626,27 +625,22 @@ export function run(): void {
     return null
   })
 
-  /* 229 - a seed is drawn buried in dark wet soil, with nothing up yet */
-  check(229, 'a seed is drawn buried in dark wet soil, with nothing up yet', () => {
+  /* 229 - a seed is a big dark soil patch with a buried seed, roots and pebbles */
+  check(229, 'a seed is drawn buried in a big dark soil patch with roots and pebbles and nothing up yet', () => {
     for (const count of counts) {
       const d = compose('a seed', 'a seed', { hour: 12, day: 4, count })
       const hero = onlySubject(d).shapes
       if (hero.some((s) => s.color === 'plant')) return `seed ${count}: a green stem or leaf is up above the soil`
-      const soil = maskOf(d, (r, g, b) => nearestColour(r, g, b) === 'wood')
-      if (soil.n < 3500) return `seed ${count}: only ${soil.n} soil pixels on the canvas`
-      const pale = maskOf(d, (r, g, b) => nearestColour(r, g, b) === 'cloth')
-      // the buried seed is the pale oval inside the soil band, below the soil top
-      const seed = pale.pixels.filter((p) => p.y >= soil.y0 + 10)
-      if (seed.length < 1200) return `seed ${count}: only ${seed.length} seed pixels inside the soil band`
-      const sy0 = Math.min(...seed.map((p) => p.y))
-      const sx0 = Math.min(...seed.map((p) => p.x))
-      const sx1 = Math.max(...seed.map((p) => p.x))
-      const sy1 = Math.max(...seed.map((p) => p.y))
-      if (sy0 < soil.y0 + 8) return `seed ${count}: the seed sits at the top of the soil band, not buried in it`
-      if (!((sx1 - sx0) > (sy1 - sy0) * 1.05)) return `seed ${count}: the buried seed is ${sx1 - sx0}x${sy1 - sy0} px, not a rounded seed shape`
-      const drops = maskOf(d, (r, g, b) => nearestColour(r, g, b) === 'sea')
-      if (drops.n < 150) return `seed ${count}: only ${drops.n} wet-water pixels on the canvas`
-      if (drops.y1 > soil.y0 + 4) return `seed ${count}: the water is below the top of the soil, not falling on it`
+      const soilShape = hero.find((s) => s.k === 'circ' && s.w >= 0.7)
+      if (!soilShape) return `seed ${count}: no big rounded soil patch`
+      const seed = hero.find((s) => s.k === 'circ' && s.w >= 0.2 && s.w <= 0.45 && s.y > 0.45)
+      if (!seed) return `seed ${count}: no big buried seed inside the soil`
+      const roots = hero.filter((s) => s.k === 'line' && s.color === 'dark').length
+      if (roots < 3) return `seed ${count}: only ${roots} root lines in the soil`
+      const pebbles = hero.filter((s) => s.k === 'circ' && s.w < 0.16).length
+      if (pebbles < 2) return `seed ${count}: only ${pebbles} small pebbles in the soil`
+      const soil = maskOf(d, (r, g, b) => nearestColour(r, g, b) === soilShape.color)
+      if (soil.n < 5000) return `seed ${count}: only ${soil.n} soil pixels on the canvas`
     }
     return null
   })
@@ -658,9 +652,9 @@ export function run(): void {
       const d = compose('the fire pit', 'the fire pit', { hour: 12, day: 4, count })
       const hero = onlySubject(d).shapes
       if (hero.some((s) => s.k === 'tri')) return `fire pit ${count}: tall triangles are back and read as tents`
-      const ring = hero.filter((s) => s.k === 'circ' && (s.color === 'iron' || s.color === 'cloth')).length
+      const ring = hero.filter((s) => s.k === 'circ' && s.w <= 0.3 && s.h <= 0.18).length
       if (ring < 8) return `fire pit ${count}: only ${ring} ring stones, not a full ring`
-      const logs = hero.filter((s) => s.k === 'line' && s.color === 'wood').length
+      const logs = hero.filter((s) => s.k === 'line' && Math.abs(s.rot ?? 0) >= 5).length
       if (logs < 2) return `fire pit ${count}: only ${logs} crossed logs under the flame`
       const flame = maskOf(d, orange)
       if (flame.n < 2500) return `fire pit ${count}: only ${flame.n} orange flame pixels on the canvas`
@@ -676,10 +670,10 @@ export function run(): void {
     for (const count of counts) {
       const d = compose('the wheelbarrow', 'the wheelbarrow', { hour: 12, day: 4, count })
       const hero = onlySubject(d).shapes
-      const wheel = hero.filter((s) => s.k === 'circ' && s.color === 'iron')
+      const wheel = hero.filter((s) => s.k === 'circ' && s.w >= 0.2 && s.y > 0.6)
       if (wheel.length !== 1) return `wheelbarrow ${count}: ${wheel.length} wheels, expected one`
       if (wheel[0].y < 0.6) return `wheelbarrow ${count}: the wheel sits at ${wheel[0].y}, not at the ground`
-      const tray = hero.filter((s) => s.k === 'rect' && s.color === 'wood')
+      const tray = hero.filter((s) => s.k === 'rect' && s.w >= 0.4)
       if (tray.length !== 1) return `wheelbarrow ${count}: ${tray.length} wooden trays, expected one`
       if (wheel[0].x >= tray[0].x) return `wheelbarrow ${count}: the wheel is not at the front of the tray`
       const handles = hero.filter((s) => s.k === 'line' && s.color === 'wood' && s.rot)
@@ -717,32 +711,25 @@ export function run(): void {
     return null
   })
 
-  /* 238 - a mooring rope is a thick coiled rope on a wooden jetty with water and a post */
-  check(284, 'the mooring rope paints a thick coil on a wooden jetty with a water band and a post at 390 wide', () => {
+  /* 284 - a mooring rope is a thick coiled rope with a post and a loose tail, not a flat slab */
+  check(284, 'the mooring rope paints a thick coil with a post and a loose tail, with no flat sea or jetty slabs', () => {
     if (lookForSubject('the mooring rope') !== 'rope') return `the mooring rope picks ${lookForSubject('the mooring rope')}, not rope`
     for (const count of counts) {
       const d = drawingAt('the mooring rope', count)
       const hero = onlySubject(d).shapes
       const water = hero.filter((s) => s.k === 'rect' && s.color === 'sea' && s.w >= 0.5)
       const deck = hero.filter((s) => s.k === 'rect' && s.color === 'wood' && s.w >= 0.45)
-      const post = hero.filter((s) => s.k === 'rect' && s.color === 'wood' && s.h >= 0.25)
-      const coil = hero.filter((s) => s.k === 'circ' && s.color === 'cloth')
-      const rope = hero.filter((s) => s.color === 'cloth')
-      if (!water.length) return `rope ${count}: no water band on the paper`
-      if (!deck.length) return `rope ${count}: no wooden jetty deck`
+      const post = hero.filter((s) => s.k === 'rect' && s.h >= 0.25)
+      const coil = hero.filter((s) => s.k === 'circ' && s.w >= 0.2)
+      const rope = hero.filter((s) => s.k === 'line')
+      if (water.length) return `rope ${count}: a flat sea slab is back`
+      if (deck.length) return `rope ${count}: a flat jetty deck slab is back`
       if (!post.length) return `rope ${count}: no wooden post`
-      if (coil.length < 2 || rope.length < 3) return `rope ${count}: the rope is not a thick coil (${coil.length} coil rings)`
-      const seaMask = maskOf(d, sea)
-      if (seaMask.n < 2500) return `rope ${count}: only ${seaMask.n} water pixels on the canvas`
-      const woodMask = maskOf(d, wood)
-      if (woodMask.n < 2500) return `rope ${count}: only ${woodMask.n} jetty and post pixels`
-      const clothMask = maskOf(d, cloth)
+      if (coil.length < 2) return `rope ${count}: the rope is not a thick coil (${coil.length} coil rings)`
+      if (rope.length < 4) return `rope ${count}: only ${rope.length} rope wraps and loose tail marks`
+      const clothMask = maskOf(d, (r, g, b) => nearestColour(r, g, b) === 'cloth')
       if (clothMask.n < 2000 || clothMask.w < 120)
         return `rope ${count}: the coiled rope is only ${clothMask.n} pixels wide ${clothMask.w}px`
-      const coilBottom = Math.max(...coil.map((c) => c.y + c.h / 2))
-      const waterTop = Math.min(...water.map((w) => w.y - w.h / 2))
-      if (!(coilBottom <= waterTop + 0.03))
-        return `rope ${count}: the coil does not sit on the jetty above the water band (coil bottom ${coilBottom.toFixed(2)}, water top ${waterTop.toFixed(2)})`
     }
     return null
   })

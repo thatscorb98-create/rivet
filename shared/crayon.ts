@@ -84,7 +84,7 @@ const roundPoly = (pts: Pt[], radius: number, rand: () => number): Pt[] => {
       const u = 1 - t
       const x = u * u * a.x + 2 * u * t * p.x + t * t * b.x
       const y = u * u * a.y + 2 * u * t * p.y + t * t * b.y
-      out.push({ x: x + (rand() - 0.5) * 2.2, y: y + (rand() - 0.5) * 2.2 })
+      out.push({ x: x + (rand() - 0.5) * 3.4, y: y + (rand() - 0.5) * 3.4 })
     }
   }
   return out
@@ -147,7 +147,7 @@ const corners = (s: Shape, w: number, h: number, rand: () => number = Math.rando
     })
   }
   // thick shapes get soft, uneven corners; thin lines keep their two ends
-  const round = s.k === 'line' ? 0 : Math.min(14, Math.min(sw, sh) * 0.16)
+  const round = s.k === 'line' ? 0 : Math.min(24, Math.min(sw, sh) * 0.24)
   return round > 0 ? roundPoly(pts, round, rand) : pts
 }
 
@@ -250,20 +250,20 @@ const edge = (a: Pt, b: Pt, width: number, out: Dab[], spend: Spend, color: Pale
   const steps = Math.max(3, Math.round(len / 2.1))
   const nx = -(b.y - a.y) / (len || 1)
   const ny = (b.x - a.x) / (len || 1)
-  const wobble = Math.min(8, 2.4 + len * 0.012)
+  const wobble = Math.min(12, 3.4 + len * 0.017)
   const phase = rand() * Math.PI * 2
-  const freq = 0.018 + rand() * 0.018
-  const bow = (rand() - 0.5) * wobble * 0.9
+  const freq = 0.02 + rand() * 0.02
+  const bow = (rand() - 0.5) * wobble * 1.15
   for (let i = 0; i <= steps; i++) {
     const t = i / steps
     const arc = Math.sin(Math.PI * t)
-    const off = bow * arc + (Math.sin(phase + t * len * freq) + 0.35 * Math.sin(phase * 1.7 + t * len * freq * 2.3)) * wobble * arc * 0.55
-    const r = width * 0.5 * (0.86 + rand() * 0.3)
+    const off = bow * arc + (Math.sin(phase + t * len * freq) + 0.35 * Math.sin(phase * 1.7 + t * len * freq * 2.3)) * wobble * arc * 0.65
+    const r = width * 0.5 * (0.84 + rand() * 0.32)
     dab(
       out,
       spend,
-      a.x + (b.x - a.x) * t + nx * off + (rand() - 0.5) * 0.9,
-      a.y + (b.y - a.y) * t + ny * off + (rand() - 0.5) * 0.9,
+      a.x + (b.x - a.x) * t + nx * off + (rand() - 0.5) * 1.2,
+      a.y + (b.y - a.y) * t + ny * off + (rand() - 0.5) * 1.2,
       r,
       color,
       0.94 + rand() * 0.06,
@@ -348,46 +348,61 @@ const GLYPHS: Record<string, number[]> = {
  * picture and the words are only his mark on it.
  */
 /**
- * His hand-written title on a grey strip under the picture, in wax capitals.
+ * The title of a sign, written small in dark wax on the sign itself.
  *
- * Pino's pictures sit on a grey card with the title written by hand underneath.
- * The strip is laid first in the card grey, then the name is written in dark wax,
- * evenly across it, a little crooked, like a child's felt tip.
+ * Only a sign subject carries words. The letters sit inside the board's paper
+ * shape, not in a band across the bottom of the picture.
  */
-const signs = (title: string, w: number, h: number, out: Dab[], spend: Spend, rand: () => number): void => {
-  const bandH = Math.max(22, Math.round(h * 0.115))
-  const bandTop = h - bandH
+const signOnThing = (
+  title: string,
+  shapes: Shape[],
+  w: number,
+  h: number,
+  out: Dab[],
+  spend: Spend,
+  rand: () => number,
+): void => {
+  // find the biggest paper shape on the board: the paper the notice is written on
+  let board: Shape | null = null
+  let bestArea = 0
+  for (const s of shapes) {
+    if (s.color !== 'paper' || s.outline === false) continue
+    const a = s.w * s.h
+    if (a > bestArea) {
+      board = s
+      bestArea = a
+    }
+  }
+  if (!board) return
   const text = title
     .toUpperCase()
     .replace(/[^A-Z0-9 .,'!?-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 28)
-  // the grey card strip under the picture
-  const bandSpend: Spend = { left: Math.max(300, Math.round((w * bandH) / 26)) }
-  for (let y = bandTop + 3; y < h + 4; y += 5.5) {
-    for (let x = 3; x < w + 4; x += 5.5) {
-      dab(out, bandSpend, x + (rand() - 0.5) * 2, y + (rand() - 0.5) * 2, 4.6, 'wall', 0.96 + rand() * 0.04)
-    }
-  }
+    .slice(0, 14)
   if (!text) return
-  const fit = Math.floor((w * 0.86) / (text.length * 6))
-  const cell = Math.max(2, Math.min(7, Math.min(fit, Math.floor((bandH * 0.56) / 7))))
-  if (cell < 2) return
+  const bx = board.x * w
+  const by = board.y * h
+  const bw = board.w * w
+  const bh = board.h * h
+  const fit = (bw * 0.78) / (text.length * 6)
+  const cell = Math.max(1.35, Math.min(4.2, Math.min(fit, (bh * 0.5) / 7)))
   const textW = text.length * 6 * cell
-  const x0 = Math.max(4, (w - textW) / 2)
-  const y0 = bandTop + (bandH - 7 * cell) / 2 + cell * 0.2
-  const r = cell * 0.62
+  const x0 = bx - textW / 2
+  const y0 = by - (7 * cell) / 2
+  const r = Math.max(1.2, cell * 0.62)
   for (let i = 0; i < text.length; i++) {
     const g = GLYPHS[text[i]] ?? GLYPHS['?']
-    const tilt = (rand() - 0.5) * cell * 0.7
+    const tilt = (rand() - 0.5) * cell * 0.6
     for (let row = 0; row < 7; row++) {
       for (let col = 0; col < 5; col++) {
         if ((g[row] & (0x10 >> col)) === 0) continue
-        const x = x0 + (i * 6 + col) * cell + cell / 2 + (rand() - 0.5) * cell * 0.45
-        const y = y0 + row * cell + cell / 2 + tilt + (rand() - 0.5) * cell * 0.45
-        dab(out, spend, x, y, r, 'dark', 0.82 + rand() * 0.18)
-        dab(out, spend, x + (rand() - 0.5) * cell * 0.5, y + (rand() - 0.5) * cell * 0.5, r * 0.8, 'dark', 0.65 + rand() * 0.25)
+        const x = x0 + (i * 6 + col) * cell + cell / 2 + (rand() - 0.5) * cell * 0.4
+        const y = y0 + row * cell + cell / 2 + tilt + (rand() - 0.5) * cell * 0.4
+        // keep every mark inside the paper notice
+        if (Math.abs(x - bx) > bw / 2 - 1 || Math.abs(y - by) > bh / 2 - 1) continue
+        dab(out, spend, x, y, r, 'dark', 0.84 + rand() * 0.16)
+        dab(out, spend, x + (rand() - 0.5) * cell * 0.45, y + (rand() - 0.5) * cell * 0.45, r * 0.8, 'dark', 0.68 + rand() * 0.22)
       }
     }
   }
@@ -450,11 +465,12 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
   const edgeRoom = fullBleed ? 200 : EDGE_SHARE
   const spendMarks: Spend = { left: edgeRoom }
   const spendText: Spend = { left: WORD_SHARE }
-  const wordRoom = fullBleed ? (drawing.sign ? WORD_SHARE : 0) : WORD_SHARE
+  const signOn = Boolean(drawing.sign && drawing.signThing)
+  const wordRoom = signOn ? WORD_SHARE : 0
   const maxDabs = fullBleed ? 58_000 : MAX_DABS
   const fillRoom = Math.max(6_000, maxDabs - edgeRoom - wordRoom)
-  // the picture sits on the grey card above its hand-written title strip
-  const artH = drawing.sign ? h * 0.885 : h
+  // the whole sheet is the picture: no title strip steals the bottom of it
+  const artH = h
 
   const polys = drawing.shapes.map((s) => corners(s, w, artH, rand))
   const areas = polys.map(area)
@@ -476,15 +492,14 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
     if (s.outline === false) return
     const poly = polys[i]
     // a bold child's outline: thick, dark and wobbly on every edge
-    const line = 6.4 + rand() * 1.8
+    const line = 7.8 + rand() * 2.4
     for (let k = 0; k < poly.length; k++) {
       edge(poly[k], poly[(k + 1) % poly.length], line, marks, spendMarks, 'dark', rand)
     }
   })
 
-  // the words are rare now: a picture is signed only when its composition says
-  // so, and then in one corner
-  if (drawing.sign) signs(drawing.title, w, h, text, spendText, rand)
+  // words only on a sign subject, small and written on the thing itself
+  if (signOn) signOnThing(drawing.title, drawing.shapes, w, h, text, spendText, rand)
 
   const dabs: Dab[] = []
   paperDabs(w, h, dabs, rand)

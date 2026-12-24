@@ -1775,7 +1775,16 @@ export function perform(args: ActArgs): ActionResult {
         .map((m) => paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')))
         .filter(Boolean),
     )
-    if (retryNo === 0 && !personAsked && recentSubjectKeys.has(paintSubjectKey(subject))) {
+    // A judge note on this subject asks for the next picture of the SAME
+    // subject, so an asked repeat stays and follows the note.
+    const subjectKeyForNote = paintSubjectKey(subject)
+    const hasJudgeSteer = earlier.some(
+      (m) =>
+        m.kind === 'painting' &&
+        paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')) === subjectKeyForNote &&
+        Boolean(m.note && (m.note.weak || m.note.next || (m.note.fixes && m.note.fixes.length))),
+    )
+    if (retryNo === 0 && !personAsked && !hasJudgeSteer && recentSubjectKeys.has(paintSubjectKey(subject))) {
       const alt = chooseSubject(state, soul, now)
       const altKey = paintSubjectKey(alt.subject)
       const altBlocked = !alt.subject || !altKey || recentSubjectKeys.has(altKey) || paintBlockedToday(state, alt.subject, alt.look, now)
@@ -1819,13 +1828,26 @@ export function perform(args: ActArgs): ActionResult {
     // picture makes it: three colours when he said the picture carried too many,
     // the thing off the middle when he said it sat there, a bigger thing when he
     // said it did not read. The numbers either side are kept with the picture.
-    const before = earlier[earlier.length - 1]
+    // His judge steers the next picture of the SAME subject: find the latest
+    // picture of this subject that carries a judge note, even when other
+    // subjects were painted in between.
+    const subjectKeyNow = paintSubjectKey(subject)
+    const lastOverall = earlier[earlier.length - 1]
+    const steered = [...earlier]
+      .reverse()
+      .find(
+        (m) =>
+          m.kind === 'painting' &&
+          paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')) === subjectKeyNow &&
+          Boolean(m.note && (m.note.weak || m.note.next || (m.note.fixes && m.note.fixes.length))),
+      )
+    const before = steered ?? lastOverall
     // a redraw in the same sitting follows the judge's note for this subject
     const guide = String(params.paintGuide ?? '').replace(/\s+/g, ' ').trim().slice(0, 180)
     const redraw = retryNo > 0
     const order = redraw
       ? nextOrder({ next: guide, weak: guide, fixes: [] })
-      : nextOrder(before?.note)
+      : nextOrder(steered?.note)
     const lastComp = before?.drawing?.composition ?? null
     const lastPick = redraw ? null : lastComp
     const avoidCentre = order?.rule === 'light in a corner'
@@ -1845,7 +1867,8 @@ export function perform(args: ActArgs): ActionResult {
     // what a reader makes of the picture, from the picture alone
     const seen = lookCore ? readingOf(drawing, lookCore) : { key: null, ok: false, why: 'imagined', read: false }
     const after = measure(drawing)
-    const was = before?.drawing ? measure(before.drawing) : null
+    const steeredFrom = redraw ? lastOverall : steered
+    const was = steeredFrom?.drawing ? measure(steeredFrom.drawing) : null
     const key = figureKey(drawing)
     if (!redraw && earlier.slice(-4).some((m) => m.drawing && figureKey(m.drawing) === key))
       return no(`That would be the picture you already have of ${subject}, the same blocks in the same place. Change the view or the light and paint it again.`)
@@ -1887,7 +1910,7 @@ export function perform(args: ActArgs): ActionResult {
       day: state.day,
       ...(order ? { followed: { rule: order.rule, because: order.because, before: was, after } } : {}),
     }
-    const colours = new Set(drawing.shapes.map((s) => s.color))
+    const colours = new Set(drawing.shapes.filter((s) => s.color !== 'dark').map((s) => s.color))
     drift(state, { making: -0.14, curiosity: -0.03, quiet: 0.01 }, -0.012)
     state.mood = clamp01(state.mood + 0.02)
     const drewShape = lookCore

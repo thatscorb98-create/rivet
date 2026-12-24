@@ -237,6 +237,10 @@ export type Drawing = {
   shapes: Shape[]
   composition?: Composition
   sign?: boolean
+  /** true only for a sign subject: the title is written small on the board itself */
+  signThing?: boolean
+  /** 2 marks the picture layout with thick outlines and 2 to 4 flat bold colours */
+  drawingVersion?: number
   /** the shapes that are the thing he painted, so its wax can be laid strong */
   hero?: { from: number; to: number }
   /** the plan he made before drawing: what it is and the three to five shapes */

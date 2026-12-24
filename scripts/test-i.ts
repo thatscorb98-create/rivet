@@ -787,8 +787,8 @@ export const run = async (): Promise<void> => {
       const c = pickComposition(i, last)
       if (c.colors.length < 2 || c.colors.length > 3) return `picture ${i} is made of ${c.colors.length} colours`
       if (new Set(c.colors).size !== c.colors.length) return `picture ${i} names one colour twice`
-      if (!['top-left', 'top-right', 'bottom-left', 'bottom-right', 'high', 'low'].includes(c.light))
-        return `picture ${i} has no real light`
+      if (!['top-left', 'top-right', 'bottom-left', 'bottom-right'].includes(c.light))
+        return `picture ${i} has no light in a corner`
       if (last && sameComposition(c, last)) return `picture ${i} is the same composition as the one before`
       last = c
     }
@@ -797,36 +797,41 @@ export const run = async (): Promise<void> => {
       const d = compose('pond', `still water ${i}`, { hour: 12, day: 1, count: i })
       const comp = d.composition as Composition
       const h = horizonOf(comp.horizon)
-      const sun = d.shapes.find((s) => s.color === 'glow' && s.w < 0.2)
-      if (!sun) return `picture ${i} has no light`
+      const sun = d.shapes.find((s) => s.k === 'circ' && s.outline !== false && s.w < 0.25 && Math.min(s.x, 1 - s.x) < 0.3 && s.y < h)
+      if (!sun) return `picture ${i} has no light in a corner`
       if (Math.abs(sun.x - 0.5) < 0.03) return `picture ${i} puts the light in the middle`
       if (sun.y > h) return `picture ${i} puts the light under the ground`
     }
     return null
   })
 
-  /* 65 - every picture carries a hand-written title on the grey card under it */
-  check(65, 'every picture has a hand-written title on the grey card strip under it', () => {
+  /* 65 - no bottom title band; only a sign subject writes its title small on the thing */
+  check(65, 'no full-width title band by default; only a sign subject writes its title small on the board itself', () => {
     const base = compose('pond', 'still water', { hour: 12, day: 1, count: 7 })
-    if (!base.sign) return 'a picture has no title strip'
+    if (base.sign) return 'a pond carries a sign title by default'
     const quiet = crayonPicture({ ...base, sign: false }, 320, 240)
-    const signed = crayonPicture({ ...base, sign: true }, 320, 240)
-    if (signed.dabs.length <= 100) return 'the titled picture has almost no marks'
-    const bandTop = 240 * 0.885
-    const letters = signed.dabs.filter((b) => b.color === 'dark' && b.y >= bandTop - 4)
-    if (letters.length < 100) return 'the title strip has no dark hand-written letters'
-    const minX = Math.min(...letters.map((b) => b.x))
-    const maxX = Math.max(...letters.map((b) => b.x))
-    if (maxX - minX < 320 * 0.2) return 'the title is only a small mark, not a row of letters'
-    const card = signed.dabs.filter((b) => b.color === 'wall' && b.y >= bandTop - 4)
-    if (card.length < 100) return 'the strip under the picture is not filled with card grey'
-    for (const b of signed.dabs.filter((x) => x.color === 'dark' && x.y >= bandTop - 4)) if (b.x < -4 || b.x > 324) return 'a title mark sits outside the card'
-    // and the picture without its title still draws all its wax
-    if (quiet.dabs.length < 500) return 'the untitled picture has almost no marks'
-    // every composed picture carries its title now
-    let signedCount = 0
-    for (let i = 0; i < 12; i++) if (compose('pond', `still water ${i}`, { hour: 12, day: 1, count: i }).sign) signedCount += 1
-    if (signedCount !== 12) return `${signedCount} of 12 pictures carry a title, not all 12`
+    const signed = crayonPicture({ ...base, sign: true, signThing: false }, 320, 240)
+    if (signed.dabs.length !== quiet.dabs.length) return 'a non-sign picture added a title band'
+    if (signed.dabs.length <= 100) return 'the picture has almost no marks'
+    const board = compose('the park notice board', 'the park notice', { hour: 12, day: 1, count: 7 })
+    if (!board.sign || !board.signThing) return 'a notice board has no title written on the thing'
+    const shown = crayonPicture(board, 320, 240)
+    const paper = board.shapes.find((s) => s.color === 'paper' && s.outline !== false)
+    if (!paper) return 'the notice board has no paper to write on'
+    const x0 = (paper.x - paper.w / 2) * 320
+    const x1 = (paper.x + paper.w / 2) * 320
+    const y0 = (paper.y - paper.h / 2) * 240
+    const y1 = (paper.y + paper.h / 2) * 240
+    const bare = crayonPicture({ ...board, sign: false, signThing: false }, 320, 240)
+    const extra = shown.dabs.slice(bare.dabs.length)
+    if (extra.length < 20) return 'the notice board has no small hand-written title on its paper'
+    if (x1 - x0 >= 320 * 0.75) return 'the sign title is as wide as the picture, not small on the thing'
+    for (const b of extra) {
+      if (b.color !== 'dark' || b.x < x0 || b.x > x1 || b.y < y0 || b.y > y1) return 'a sign title mark sits outside the paper board'
+    }
+    let signCount = 0
+    for (let i = 0; i < 12; i++) if (compose('pond', `still water ${i}`, { hour: 12, day: 1, count: i }).sign) signCount += 1
+    if (signCount !== 0) return `${signCount} of 12 ordinary pictures still carry a title band`
     return null
   })
 

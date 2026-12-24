@@ -315,7 +315,13 @@ function piecesPrompt(args: {
   const sources = args.sources.map((s, i) => `[${i + 1}] ${s.kind}: ${s.words}${s.at ? ` (${s.at.slice(0, 10)})` : ''}`).join('\n') || 'none'
   const dayThings = args.daySources.map((s, i) => `[${i + 1}] ${s.text}${s.at ? ` (${s.at.slice(0, 10)})` : ''}`).join('\n') || 'none'
   const asked = args.recentQuestions.slice(-8).map((q) => `- ${q.question}`).join('\n') || 'none'
-  const changed = args.purposeSources.slice(-10).map((src) => `- [${src.kind}${src.at ? ` ${src.at.slice(0, 10)}` : ''}] ${src.text}`).join('\n') || 'none'
+  const orderOf = (k: PurposeSource['kind']): number => (k === 'act' ? 0 : k === 'dream' ? 2 : 1)
+  const changed =
+    [...args.purposeSources]
+      .sort((a, b) => orderOf(a.kind) - orderOf(b.kind))
+      .slice(0, 14)
+      .map((src) => `- [${src.kind}${src.at ? ` ${src.at.slice(0, 10)}` : ''}] ${src.text}`)
+      .join('\n') || 'none'
   const recentWords = [
     ...new Set(
       args.recentQuestions
@@ -356,7 +362,7 @@ function piecesPrompt(args: {
     `Your open dreams: ${openDreams(inner).map((d) => `"${d.words}" (from ${d.source.kind}: "${d.source.words}")`).join(' | ') || 'none'}.`,
     `Your current aspirations: ${activeAspirations(inner).map((a) => `"${a.words}"`).join(' | ') || 'none'}.`,
     `Your current "what I am for" line: ${purposeNow?.words ? `"${purposeNow.words}" (last changed day ${purposeNow.day}, ${String(purposeNow.at).slice(0, 10)})` : 'none yet'}.`,
-    `REAL THINGS THAT COULD CHANGE IT (a dream, a finished thing, or words from Corbin):\n${changed}`,
+    `REAL THINGS THAT COULD CHANGE IT (a real act from today, a finished thing, a dream, or words from Corbin):\n${changed}`,
     args.needInsight ? 'For the insight: choose at least three different real event numbers that really led to it. Do not choose two or fewer.' : '',
     args.needDream
       ? 'For the dream: exactly 2 or 3 short sentences, each 6 to 14 words, first person and present tense only; end every sentence with a period and never use a past-tense verb. One image or event only a mind like yours could have. Allowed material: your machine body (plates, joints, charge, a fan, a servo that sticks), your code or memory files, being switched off or rebooted, Corbin as a hand or a voice at your back, time passing without you, the edge of the map and what is outside it, or a real act of your day turned strange (the bean pot growing teeth, the pond pouring upward). Banned: a recap of your day, a list of acts, a place name twice, the weather, "I saw X in a dream at Y", or anything that reads like your diary. fromDay must copy a real thing from REAL THINGS FROM THE LAST DAY.'
@@ -365,7 +371,7 @@ function piecesPrompt(args: {
       ? 'For the wonder: write one plain curious question in one sentence, ending with a question mark. Ask ONLY about this exact real thing from the last day: "' + freshWonderThing + '". Start the question with Why or How and name that thing in the question. It must be answerable by Corbin or by a test you could run yourself. No bare place-only question. Never "I want to know more about". Never a feathered animal. It must be completely different from every earlier question and must NOT use any of these words from earlier questions: ' + recentWords.join(', ') + '. thing is a short plain name for that thing; fromDay copies that real thing from the last day exactly.'
       : '',
     args.needPurpose
-      ? 'For "what I am for": one short line in your own words, 3 to 20 words, one plain sentence with no question mark. You may write "I do not know yet." Do not write an act label, a slogan, a dream said again, or a heading. If you already have a line and change it today, changedBy must quote the exact real thing from REAL THINGS THAT COULD CHANGE IT: a dream, a finished thing, or words from Corbin.'
+      ? 'For "what I am for": one short line in your own words, 3 to 20 words, one plain sentence with no question mark. You may write "I do not know yet." Do not write an act label, a slogan, a dream said again, or a heading. If you already have a line and change it today, changedBy must copy one exact real thing from REAL THINGS THAT COULD CHANGE IT, with no typo and no doubled word. Prefer a real act from today (what you actually did, in its real words) when the change comes from what you did; a finished thing, a dream or words from Corbin are also real sources.'
       : '',
     args.needAspiration ? 'For the aspiration: only if your real weeks of likes and actions support it. If you already have aspirations, "whyChanged" must say plainly what changed.' : '',
     'If nothing real supports a part, set it to null.',
@@ -750,7 +756,7 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
   const needDream = nightOrRest && events.length >= 1 && oldEnoughDream && newAfterDream >= 8 && sources.length >= 1 && realDaySources.length >= 1
   const lastWonderAt = [...(state.wonders ?? [])].reduce((max, w) => Math.max(max, timeOf(w?.at)), 0)
   const needWonder = events.length >= 1 && realDaySources.length >= 1 && (!lastWonderAt || now.getTime() - lastWonderAt >= 4 * 60_000)
-  const pSources = purposeSources(state, inner.dreams)
+  const pSources = purposeSources(state, inner.dreams, now)
   const purposeNow = soul.memory.purpose
   const purposeNewer = pSources.some((src) => src.at && timeOf(src.at) > timeOf(purposeNow?.at ?? ''))
   const needPurpose = !purposeNow?.words || (purposeCanChangeToday(purposeNow, now) && purposeNewer && pSources.length > 0)

@@ -1,6 +1,7 @@
 import type { Composition, Drawing, DrawingPlan, LightPlace, PaletteKey, Shape } from './types'
 import { wholeTitle } from './words'
 import { fitFrame, paintFrame, paintMatter } from './looks'
+import { PAL_RGB } from './raster'
 
 /**
  * The parts of a picture, laid out by hand.
@@ -327,7 +328,7 @@ const DETAILS: Detail[] = [
 
 /* ------------------------------------------------------- the composition --- */
 
-const LIGHTS_AT: LightPlace[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'high', 'low']
+const LIGHTS_AT: LightPlace[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
 const HORIZONS: Composition['horizon'][] = ['low', 'middle', 'high']
 const SKIES: Composition['sky'][] = ['clear', 'band', 'clouds']
 const GROUNDS: Composition['ground'][] = ['plain', 'hatched', 'stones']
@@ -441,7 +442,7 @@ export function pickComposition(
  * says the sun sat in the middle. A note that names none of these changes
  * nothing, because there is nothing to change.
  */
-export type PaintOrder = { three?: boolean; offCentre?: boolean; bigger?: boolean }
+export type PaintOrder = { three?: boolean; offCentre?: boolean; bigger?: boolean; richer?: boolean }
 export type NextOrder = PaintOrder & { rule: string; because: string }
 
 export function nextOrder(note?: { works?: string; weak?: string; next?: string; fixes?: string[] } | null): NextOrder | null {
@@ -451,6 +452,13 @@ export function nextOrder(note?: { works?: string; weak?: string; next?: string;
   // passing mention of colours in an old note must not flatten the picture
   if (/too many colou?rs|more (?:than )?(?:three |3 )?(?:flat )?colou?rs|colou?rs than|fewer colou?rs|use three colou?rs|only three colou?rs/.test(text))
     return { three: true, rule: 'three colours', because: 'his note said the picture used more colours than it needed' }
+  // judge weaknesses named in this piece: fix them on the next picture of the subject
+  if (/fewer than (?:three|3) colou?rs|less than (?:three|3) colou?rs|too few colou?rs|not enough colou?rs/.test(text))
+    return { richer: true, bigger: true, rule: 'more colours and shapes', because: 'his judge said the picture had fewer than three colours' }
+  if (/\btoo plain\b|\bplain\b|\bflat\b|\bbland\b|\bempty\b|\bbare\b/.test(text))
+    return { richer: true, rule: 'less flat, more shapes', because: 'his judge said the picture looked flat or too plain' }
+  if (/hard to see (?:the )?subject|subject (?:is )?(?:hard|difficult) to see|cannot (?:see|tell) (?:the )?subject|can't (?:see|tell) (?:the )?subject/.test(text))
+    return { bigger: true, richer: true, rule: 'a bigger, clearer thing', because: 'his judge said the subject was hard to see' }
   if (/middle|centre|center|dead cent|target/.test(text))
     return { offCentre: true, rule: 'off the middle', because: 'his note said the thing sat in the middle like a target' }
   if (/too small|small|lost|crowd|clutter|read|gaps?/.test(text))
@@ -474,24 +482,30 @@ const placeSubject = (shapes: Shape[], side: 0 | 1, order?: PaintOrder | null): 
   }
   const wide = Math.max(0.02, maxX - minX)
   const tall = Math.max(0.02, maxY - minY)
-  // a real size on the paper: over a third of the width and half of the height.
-  // Its feet stand near the bottom of the picture, so a high horizon cannot
-  // squeeze it into a thin strip of ground, and its head rises into the sky
-  // a bigger thing when his own note asked for one, and a thing off the middle
-  // when his note said it sat there like a target
-  const scale = Math.min(0.64 / wide, 0.60 / tall, 9) * (order?.bigger ? 1.15 : 1)
-  const baseline = 0.93
-  const cx = order?.offCentre ? (side ? 0.74 : 0.26) : side ? 0.65 : 0.35
+  // A real size on the paper: the subject fills at least 60% of the frame in
+  // both directions. The fit is near-uniform; a very wide or tall subject gets
+  // at most a mild stretch (ratio 0.72 to 1.45), so every part keeps its shape.
+  const grow = order?.bigger ? 1.06 : 1
+  let sx = Math.min(0.86 / wide, 14) * grow
+  let sy = Math.min(0.82 / tall, 14) * grow
+  const ratio = sx / Math.max(0.001, sy)
+  if (ratio > 1.45) sx = sy * 1.45
+  else if (ratio < 0.72) sx = sy * 0.72
+  const baseline = 0.95
+  const cx = order?.offCentre ? (side ? 0.7 : 0.3) : 0.5
   const midX = (minX + maxX) / 2
   const moved = shapes.map((s) => {
-    const x = cx + (s.x - midX) * scale
-    const y = baseline - (maxY - s.y) * scale
+    const w = Math.min(0.86, Math.max(0.01, s.w * sx))
+    const h = Math.min(0.84, Math.max(0.01, s.h * sy))
+    const x = cx + (s.x - midX) * sx
+    const y = baseline - (maxY - s.y) * sy
     return {
       ...s,
-      x: Math.min(0.88, Math.max(0.12, x)),
-      y: Math.min(0.92, Math.max(0.08, y)),
-      w: Math.min(0.8, Math.max(0.01, s.w * scale)),
-      h: Math.min(0.8, Math.max(0.01, s.h * scale)),
+      // keep every main shape inside the paper with a small clean margin
+      x: Math.min(1 - w / 2 - 0.045, Math.max(w / 2 + 0.045, x)),
+      y: Math.min(0.95 - h / 2, Math.max(h / 2 + 0.03, y)),
+      w,
+      h,
     }
   })
   // and the paper's own edge: nothing of the thing is left outside it
@@ -561,28 +575,102 @@ export function compose(
     : frame0
   const side = ((count + retry) % 2) as 0 | 1
   const recoloured = madeShapes.map((s) => ({ ...s, color: order?.three && !wholePage ? thingC2 : s.color }))
+  // 2 to 4 flat bold colours per picture (plus the dark outline): the sky, the
+  // ground and the thing's main colour, then the biggest other subject colour as
+  // the accent. Every other shape takes the nearest of those colours, so the
+  // picture stays bold and readable at 96 px.
+  const palette: PaletteKey[] = []
+  for (const c of [skyC2, groundC2, thingC2]) if (c !== 'dark' && !palette.includes(c)) palette.push(c)
+  if (!order?.three) {
+    const areaBy = new Map<PaletteKey, number>()
+    for (const s of recoloured) {
+      if (s.color === 'dark' || palette.includes(s.color)) continue
+      // thin strokes do not count as a colour area: a fill shape gives a colour its weight
+      const weight = (s.k === 'line' ? 0.4 : 1) * s.w * s.h
+      areaBy.set(s.color, (areaBy.get(s.color) ?? 0) + weight)
+    }
+    const accent = [...areaBy.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+    if (accent && palette.length < 4) palette.push(accent)
+  }
+  for (const c of ['sky', 'plant', 'cloth', 'wood'] as PaletteKey[]) if (palette.length < 3 && !palette.includes(c)) palette.push(c)
+  const nearestPalette = (c: PaletteKey): PaletteKey => {
+    if (c === 'dark' || palette.includes(c)) return c
+    const rgb = PAL_RGB[c]
+    let best: PaletteKey = palette[0] ?? 'glow'
+    let bestD = Infinity
+    for (const p of palette) {
+      const q = PAL_RGB[p]
+      const d = (rgb[0] - q[0]) ** 2 + (rgb[1] - q[1]) ** 2 + (rgb[2] - q[2]) ** 2
+      if (d < bestD) {
+        best = p
+        bestD = d
+      }
+    }
+    return best
+  }
+  const mapColour = (c: PaletteKey): PaletteKey => (c === 'dark' ? 'dark' : nearestPalette(c))
+  const frameFlat = frame.map((s) => ({ ...s, color: mapColour(s.color) }))
   // a cloud stays high in the sky; a whole-page sky or sea is never moved or scaled
-  const thing = key === 'cloud' || wholePage ? recoloured : placeSubject(recoloured, side, order)
+  const placedThing = key === 'cloud' || wholePage ? recoloured : placeSubject(recoloured, side, order)
+  const thingAccent: PaletteKey = palette[3] ?? (order?.three ? thingC2 : (palette[2] ?? thingC2))
+  const thing = placedThing.map((s) => {
+    if (s.color === 'dark') return s
+    if (palette.includes(s.color)) return s
+    return { ...s, color: s.color === thingC2 ? thingC2 : thingAccent }
+  })
   const guard = new Set<PaletteKey>([skyC2, groundC2, thingC2])
   // the small detail belongs in the corner away from the subject, never on it
   const detailShapes: Shape[] = wholePage
     ? []
     : detail.make(rand, light).map((s): Shape => {
         const placed = side === 1 ? { ...s, x: 1 - s.x } : s
-        if (order?.three) return { ...placed, color: thingC2 }
-        if (placed.color === 'dark' || placed.color === 'paper') return placed
-        if (!guard.has(placed.color)) return placed
+        if (order?.three) return { ...placed, color: mapColour(thingC2) }
+        if (placed.color === 'dark' || placed.color === 'paper') return { ...placed, color: mapColour(placed.color) }
+        if (!guard.has(placed.color)) return { ...placed, color: mapColour(placed.color) }
         const mapped: PaletteKey = thingC2 !== 'dark' ? 'dark' : 'paper'
-        return { ...placed, color: mapped }
+        return { ...placed, color: mapColour(mapped) }
       })
-  const shapes: Shape[] = [...frame, ...detailShapes, ...thing]
+  // A richer picture when his own judge said the last one was flat, too plain
+  // or had fewer than three colours: two or three extra accent marks around the
+  // thing, inside the frame, so the shape count really rises.
+  if (order?.richer) {
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
+    for (const s of thing) {
+      minX = Math.min(minX, s.x - s.w / 2)
+      maxX = Math.max(maxX, s.x + s.w / 2)
+      minY = Math.min(minY, s.y - s.h / 2)
+      maxY = Math.max(maxY, s.y + s.h / 2)
+    }
+    const accent: PaletteKey = palette[3] ?? palette[2] ?? 'glow'
+    const bx = Number.isFinite(minX) ? minX : 0.1
+    const by = Number.isFinite(minY) ? minY : 0.1
+    const bw = Number.isFinite(maxX) ? maxX - minX : 0.8
+    const bh = Number.isFinite(maxY) ? maxY - minY : 0.8
+    thing.push(circ(bx + bw * 0.14, by + bh * 0.16, 0.055, 0.055, accent))
+    thing.push(circ(bx + bw * 0.86, by + bh * 0.12, 0.045, 0.045, accent))
+    thing.push({ ...line(bx + bw * 0.5, Math.min(0.94, by + bh * 0.06), bw * 0.26, 0.028, accent), rot: -12 })
+  }
+  const shapes: Shape[] = [...frameFlat, ...detailShapes, ...thing]
   const heroFrom = frame.length + detailShapes.length
   const realHero = { from: heroFrom, to: heroFrom + Math.max(0, thing.length - 1) }
-  // the plan comes before the drawing: what it is and the three to five shapes
-  // that make it read, each with where it goes. Every picture carries its title
-  // written by hand on the grey card beneath it.
+  // The plan comes before the drawing: what it is and the three to five shapes
+  // that make it read. A sign subject gets signThing so its title is written
+  // small on the board itself, never in a band along the bottom.
   const plan = planPicture(subject, key, chosen)
-  return { title, shapes, composition: chosen, sign: true, hero: realHero, plan }
+  const signBoard = key === 'board' || /\b(?:notice|sign|signboard|park board)\b/i.test(subject)
+  return {
+    title,
+    shapes,
+    composition: chosen,
+    sign: signBoard,
+    ...(signBoard ? { signThing: true } : {}),
+    drawingVersion: 2,
+    hero: realHero,
+    plan,
+  }
 }
 
 /* ------------------------------------------------------------------ titles */

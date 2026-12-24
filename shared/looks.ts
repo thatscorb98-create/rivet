@@ -80,7 +80,7 @@ const MAIN: Record<string, PaletteKey> = {
   board: 'wood',
   mountain: 'wall',
   flower: 'glow',
-  seed: 'plant',
+  seed: 'wood',
   fire: 'glow',
   book: 'paper',
   lamp: 'wood',
@@ -104,16 +104,17 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
   switch (look) {
     case 'pond':
       return [
-        circ(0.50, 0.80, 0.70, 0.22, 'sea'),
-        circ(0.66, 0.78, 0.14, 0.06, 'plant'),
-        line(0.16, 0.62, 0.035, 0.34, 'plant'),
-        line(0.22, 0.60, 0.035, 0.30, 'plant'),
-        line(0.10, 0.66, 0.035, 0.28, 'plant'),
-        circ(0.16, 0.47, 0.055, 0.09, 'wood'),
-        circ(0.22, 0.46, 0.055, 0.09, 'wood'),
-        circ(0.10, 0.53, 0.05, 0.08, 'wood'),
-        line(0.44, 0.74, 0.24, 0.02, 'paper'),
-        line(0.62, 0.86, 0.20, 0.02, 'paper'),
+        circ(0.50, 0.82, 0.70, 0.22, 'sea'),
+        circ(0.66, 0.80, 0.14, 0.06, 'plant'),
+        // tall reeds at the left edge, so the pond fills the frame
+        line(0.16, 0.58, 0.035, 0.48, 'plant'),
+        line(0.22, 0.56, 0.035, 0.44, 'plant'),
+        line(0.10, 0.62, 0.035, 0.40, 'plant'),
+        circ(0.16, 0.37, 0.055, 0.10, 'wood'),
+        circ(0.22, 0.36, 0.055, 0.10, 'wood'),
+        circ(0.10, 0.44, 0.05, 0.09, 'wood'),
+        line(0.44, 0.76, 0.24, 0.02, 'paper'),
+        line(0.62, 0.88, 0.20, 0.02, 'paper'),
       ]
     case 'tree':
       return [
@@ -366,12 +367,12 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
       ]
     case 'board':
       return [
-        line(0.50, 0.75, 0.06, 0.36, 'wood'),
-        rect(0.50, 0.42, 0.58, 0.34, 'wood'),
-        rect(0.50, 0.42, 0.44, 0.22, 'paper'),
-        circ(0.50, 0.32, 0.045, 0.045, 'dark'),
-        line(0.38, 0.46, 0.16, 0.018, 'iron'),
-        line(0.34, 0.40, 0.10, 0.018, 'iron'),
+        // a tall wooden post with a wide rounded board and a pinned paper notice
+        rect(0.50, 0.82, 0.12, 0.40, 'wood'),
+        line(0.36, 0.98, 0.30, 0.035, 'wood'),
+        rect(0.50, 0.44, 0.74, 0.48, 'wood'),
+        rect(0.50, 0.44, 0.58, 0.34, 'paper'),
+        rect(0.50, 0.29, 0.055, 0.055, 'wood'),
       ]
     case 'mountain':
       return [
@@ -392,14 +393,22 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         circ(0.50, 0.42, 0.13, 0.12, 'wood'),
       ]
     case 'seed':
-      // a seed still under wet dark soil: the soil band, the buried seed, and rain
+      // the soil condition: a big rounded patch of dark soil with one large
+      // pale seed buried low in it, a root reaching down, and small pebbles
+      // scattered low inside the dirt. Nothing looks back at the viewer.
       return [
-        rect(0.50, 0.88, 0.64, 0.24, 'wood'),
-        circ(0.50, 0.88, 0.20, 0.11, 'cloth'),
-        line(0.50, 0.88, 0.08, 0.024, 'paper'),
-        line(0.32, 0.62, 0.035, 0.13, 'sea', 15),
-        line(0.50, 0.58, 0.035, 0.13, 'sea', -10),
-        line(0.68, 0.62, 0.035, 0.13, 'sea', 10),
+        circ(0.50, 0.72, 0.90, 0.80, 'wood'),
+        // one large seed buried low and a little left of centre
+        circ(0.44, 0.70, 0.34, 0.22, 'cloth'),
+        line(0.44, 0.70, 0.14, 0.032, 'wood'),
+        // a single root running down from the seed, with two side roots
+        line(0.46, 0.85, 0.035, 0.20, 'dark', 6),
+        line(0.38, 0.92, 0.16, 0.03, 'dark', -28),
+        line(0.54, 0.94, 0.16, 0.03, 'dark', 28),
+        // small pebbles low in the dirt, uneven and not paired like eyes
+        circ(0.22, 0.92, 0.10, 0.06, 'cloth'),
+        circ(0.74, 0.88, 0.11, 0.065, 'cloth'),
+        circ(0.68, 0.97, 0.07, 0.04, 'dark'),
       ]
     case 'fire':
       // a fire pit: a full ring of stones on the ground, crossed logs inside the
@@ -545,31 +554,29 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         { ...rect(0.50, 0.10, 1.06, 0.22, 'glow'), outline: false },
       ]
     case 'rope': {
-      // a thick coiled mooring rope on a wooden jetty, a post tied with rope,
-      // and a blue water band behind the planks
+      // a thick coiled mooring rope: two big rope rings, a short wooden post
+      // wrapped with rope, and a loose tail on the ground. No wide slabs.
       const flip = rand() < 0.5
       const fx = (x: number): number => (flip ? 1 - x : x)
       return [
-        rect(0.50, 0.88, 0.98, 0.24, 'sea'),
-        line(fx(0.28), 0.84, 0.20, 0.022, 'paper'),
-        line(fx(0.68), 0.94, 0.22, 0.022, 'paper'),
-        rect(0.50, 0.70, 0.82, 0.08, 'wood'),
-        rect(0.30, 0.65, 0.22, 0.055, 'wood'),
-        rect(0.50, 0.65, 0.22, 0.055, 'wood'),
-        rect(0.70, 0.65, 0.22, 0.055, 'wood'),
-        line(0.38, 0.70, 0.015, 0.10, 'dark'),
-        line(0.62, 0.70, 0.015, 0.10, 'dark'),
-        rect(fx(0.84), 0.54, 0.11, 0.42, 'wood'),
-        rect(fx(0.84), 0.32, 0.15, 0.07, 'dark'),
-        rect(fx(0.84), 0.59, 0.12, 0.09, 'cloth'),
-        rect(fx(0.84), 0.69, 0.12, 0.07, 'cloth'),
-        rect(fx(0.13), 0.62, 0.075, 0.28, 'wood'),
-        circ(fx(0.44), 0.58, 0.50, 0.28, 'cloth'),
-        circ(fx(0.44), 0.58, 0.37, 0.19, 'dark'),
-        circ(fx(0.44), 0.58, 0.27, 0.13, 'cloth'),
-        circ(fx(0.44), 0.58, 0.15, 0.07, 'dark'),
-        line(fx(0.64), 0.57, 0.22, 0.055, 'cloth', flip ? -18 : 18),
-        line(fx(0.75), 0.52, 0.14, 0.045, 'cloth', flip ? 8 : -8),
+        // the wooden mooring post at one side, tall enough to hold the rope
+        rect(fx(0.83), 0.56, 0.13, 0.78, 'wood'),
+        rect(fx(0.83), 0.18, 0.17, 0.06, 'wood'),
+        // three rope wraps round the post
+        rect(fx(0.83), 0.52, 0.16, 0.065, 'cloth'),
+        rect(fx(0.83), 0.62, 0.16, 0.065, 'cloth'),
+        rect(fx(0.83), 0.72, 0.16, 0.065, 'cloth'),
+        // the big coiled rope: ring, dark gap, inner ring, dark hole
+        circ(fx(0.42), 0.58, 0.66, 0.62, 'cloth'),
+        circ(fx(0.42), 0.58, 0.48, 0.45, 'dark'),
+        circ(fx(0.42), 0.58, 0.28, 0.26, 'cloth'),
+        circ(fx(0.42), 0.58, 0.12, 0.11, 'dark'),
+        // a thick rope wrap lying across the coil
+        line(fx(0.25), 0.78, 0.34, 0.055, 'cloth', -20),
+        line(fx(0.60), 0.82, 0.30, 0.055, 'cloth', 16),
+        // the loose tail curling away on the ground
+        line(fx(0.20), 0.90, 0.30, 0.05, 'cloth', 8),
+        line(fx(0.06), 0.88, 0.18, 0.05, 'cloth', -14),
       ]
     }
     case 'porch':
@@ -657,17 +664,15 @@ const GROUND_ALL: PaletteKey[] = ['plant', 'wall', 'iron', 'wood']
 const lightAt = (place: Composition['light'], horizon: number): { x: number; y: number } => {
   switch (place) {
     case 'top-left':
-      return { x: 0.17, y: horizon * 0.26 }
-    case 'top-right':
-      return { x: 0.83, y: horizon * 0.24 }
-    case 'bottom-left':
-      return { x: 0.13, y: horizon * 0.78 }
-    case 'bottom-right':
-      return { x: 0.87, y: horizon * 0.8 }
     case 'high':
-      return { x: 0.63, y: horizon * 0.1 }
+      return { x: 0.14, y: horizon * 0.18 }
+    case 'top-right':
+      return { x: 0.86, y: horizon * 0.18 }
+    case 'bottom-left':
+    case 'low':
+      return { x: 0.14, y: horizon * 0.78 }
     default:
-      return { x: 0.36, y: horizon * 0.88 }
+      return { x: 0.86, y: horizon * 0.78 }
   }
 }
 

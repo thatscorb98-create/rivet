@@ -45,8 +45,8 @@ export type Made = {
   followed?: {
     rule: string
     because: string
-    before: { colours: number; heroWidth: number; offCentre: number; groundGap: number; light: string } | null
-    after: { colours: number; heroWidth: number; offCentre: number; groundGap: number; light: string }
+    before: { colours: number; shapes?: number; heroWidth: number; offCentre: number; groundGap: number; light: string } | null
+    after: { colours: number; shapes?: number; heroWidth: number; offCentre: number; groundGap: number; light: string }
   }
 }
 
