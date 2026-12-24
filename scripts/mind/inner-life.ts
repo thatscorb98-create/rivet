@@ -646,7 +646,7 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
   const newDreams = inner.dreams.filter((d) => d && d.own === true && Boolean(d.fromDay))
   const lastDreamAt = newDreams.length ? newDreams[newDreams.length - 1].at : ''
   const newAfterDream = lastDreamAt ? realEventsAfter(state, soul, lastDreamAt) : events.length
-  const oldEnoughDream = !lastDreamAt || now.getTime() - timeOf(lastDreamAt) >= 8 * 60_000
+  const oldEnoughDream = !lastDreamAt || now.getTime() - timeOf(lastDreamAt) >= 4 * 60_000
   const hour = Number(state.hour)
   const nightOrRest =
     (Number.isFinite(hour) && (hour >= 21 || hour < 5)) ||
@@ -655,7 +655,7 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
   const realDaySources = daySources.filter((src) => src.kind !== 'world')
   const needDream = nightOrRest && events.length >= 1 && oldEnoughDream && newAfterDream >= 8 && sources.length >= 1 && realDaySources.length >= 1
   const lastWonderAt = [...(state.wonders ?? [])].reduce((max, w) => Math.max(max, timeOf(w?.at)), 0)
-  const needWonder = events.length >= 1 && realDaySources.length >= 1 && (!lastWonderAt || now.getTime() - lastWonderAt >= 8 * 60_000)
+  const needWonder = events.length >= 1 && realDaySources.length >= 1 && (!lastWonderAt || now.getTime() - lastWonderAt >= 4 * 60_000)
   const pSources = purposeSources(state, inner.dreams)
   const purposeNow = soul.memory.purpose
   const purposeNewer = pSources.some((src) => src.at && timeOf(src.at) > timeOf(purposeNow?.at ?? ''))
