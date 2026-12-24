@@ -749,11 +749,11 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
           } else console.log('inner life: wonder refused.')
         }
       }
-      if (needPurpose && got.purpose && typeof got.purpose === 'object') {
-        const raw = got.purpose as Record<string, unknown>
+      if (needPurpose && got.purpose) {
+        const raw = typeof got.purpose === 'string' ? { words: got.purpose } : (got.purpose as Record<string, unknown>)
         const res = addPurpose(
           soul.memory.purpose,
-          { words: flat(raw.words), changedBy: flat(raw.changedBy ?? ''), day: state.day, at: now.toISOString() },
+          { words: flat(raw.words ?? raw.line ?? ''), changedBy: flat(raw.changedBy ?? got.changedBy ?? ''), day: state.day, at: now.toISOString() },
           pSources,
           now,
         )

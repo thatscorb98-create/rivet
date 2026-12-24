@@ -104,6 +104,14 @@ export function mirrorInnerLife(state: CreatureState, soul: Soul): void {
     [...items].sort((a, b) => Date.parse(b.at || '') - Date.parse(a.at || ''))
   const answers = dedupeAnswerRows(inner.answers ?? [], state as never)
   inner.answers = sortAnswersOldest(answers)
+  const seenDreams = new Set<string>()
+  inner.dreams = (inner.dreams ?? []).filter((d) => {
+    if (!d) return false
+    const k = d.id || `${String(d.at ?? '')}|${String(d.words ?? '').toLowerCase().replace(/\s+/g, ' ').trim()}`
+    if (seenDreams.has(k)) return false
+    seenDreams.add(k)
+    return true
+  })
   state.insights = byNewest(aliveInsights(inner))
   state.dreams = byNewest(inner.dreams ?? [])
   state.aspirations = byNewest(inner.aspirations ?? [])
