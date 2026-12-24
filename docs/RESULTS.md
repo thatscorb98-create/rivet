@@ -29,11 +29,11 @@ All three pass `dreamFault` with no fault and each has a real `fromDay`.
 
 ### Latest three wonders (whole), with 14-day repeat count
 
-1. `2026-12-24T06:57:54.767Z` — "Why does the pot stay empty when I try to fill it with beans?" `fromDay`: "the empty pot is empty and there is nothing in it yet". 14-day repeat count: **0**.
-2. `2026-12-24T06:42:10.977Z` — "why did I make the chisel?" `fromDay`: "I made the chisel". 14-day repeat count: **0**.
-3. `2026-12-24T05:28:16.885Z` — "Why does the soil resist the seed when I want it to hold the bean in place?" `fromDay`: "Why does the soil resist the seed when I want it to hold the bean in place on the computer, but I found nothing useful to read" (a real earlier attempt line; messy but the question is clean). 14-day repeat count: **0**.
+1. `2026-12-24T07:12:52.601Z` — "Why did I make a cat at night?" `fromDay`: "I made a cat at night (2026-12-24)". 14-day repeat count: **0**.
+2. `2026-12-24T06:57:54.767Z` — "Why does the pot stay empty when I try to fill it with beans?" `fromDay`: "the empty pot is empty and there is nothing in it yet". 14-day repeat count: **0**.
+3. `2026-12-24T06:42:10.977Z` — "why did I make the chisel?" `fromDay`: "I made the chisel". 14-day repeat count: **0**.
 
-All three end with `?`, are joined to a real thing from the last day, and match no other question in the last 14 days under `sameWonderQuestion`.
+All three end with `?`, are joined to a real thing from the last day, and match no other question in the last 14 days under `sameWonderQuestion`. The earlier soil wonder (`05:28:16.885Z`, "Why does the soil resist the seed when I want it to hold the bean in place?") is now fourth-newest; it still has 0 repeats in 14 days, but its stored `fromDay` is a messy earlier-attempt line.
 
 ### What I am for
 
@@ -51,7 +51,7 @@ All three end with `?`, are joined to a real thing from the last day, and match 
 - The live model still needs retries for some dreams and wonders: early refusals were past tense, wrong sentence count, missing `?`, and repeated soil/seed/chisel questions. The final code adds salvage, a fresh real thing target, strict present-tense sentence rules and question-mark repair; acceptance is proven live, but every future model reply is not guaranteed to pass first time.
 - The stored purpose `changedBy` has a typo ("paint the the house") and is attributed to the dream at 05:46 rather than directly to Corbin's word; the live row was kept as written by the model, not hand-edited.
 - Dream 06:31 has a long cut journal line as `fromDay`; dream 06:41 has the thin `fromDay` "the soil". Both are real day things but not tidy event names.
-- Wonder 05:28 has a messy earlier-attempt line in `fromDay`, though the question itself is clean.
+- The older soil wonder 05:28 has a messy earlier-attempt line in `fromDay`, though the question itself is clean.
 - The brief file `plans/rivet-piece-dreams-purpose.md` was absent; this work used the task text in chat.
 - Physical Android/Safari at 390 wide was not checked; live screenshot used Chromium at 390 x 844.
 - The full `npm test` was run again after the last code change: **679 of 679 checks passed**.
