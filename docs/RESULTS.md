@@ -1,4 +1,87 @@
 # What the loop really did, measured
+# A purpose line that lasts across days, with history and one live line, 2026-12-24 (piece 40)
+
+Backup branch `backup-before-p40` was made from live `main` before edits. Code landed on `main` in commits `93c6c1ba8` and `a7f5ee691`; the live tick repaired state. Paint work and the bean row scene were not touched.
+
+## 1. What changed
+
+- **One live purpose line** (`shared/purpose.ts`, `scripts/tick.ts`, `scripts/mind/inner-life.ts`): `repairPurpose` is the new tick-start repair and also runs at the end of `refreshInnerLife`. It keeps `soul.memory.purpose` as the one live line, closes any extra `alive: true` rows in `soul.memory.innerLife.aspirations` and `state.aspirations`, keeps the matching row alive, and adds that row if missing. The live state now has **1 live line** in both lists, not 2.
+- **History of last 5 past lines** (`shared/purpose.ts`, `shared/soul.ts`): `purpose.history` holds up to 5 entries, oldest first, each with `words`, `day` (day started), `at`, `endedDay`, `endedAt`, and `whyChanged`. `wholeSentence` makes every old cut `whyChanged` a whole sentence (for example the old cut ending "... my attention on what" becomes "... I have kept my attention."), never cutting on a word or dangling joining word. The migration fills history from the recent closed aspiration lines; `mergeSoul` keeps history and all new source kinds.
+- **At most one revision per day** (`shared/purpose.ts`): `addPurpose` returns `{changed: false, purpose: current, why: 'the purpose already changed today'}` on a second same-day attempt and changes nothing; history and words stay byte-identical. The first line still gets its one quoted revision the same day it is first written.
+- **Revision cites a real event from that day** (`shared/purpose.ts`, `scripts/mind/inner-life.ts`): `purposeSources` now reads today's paintings in `made[]`, acts in `trace`, `dayReflections` entries, real answers from Corbin in `chat`/`hisAsks`, and `wishes`, plus today's acts/journal and words. Old events from earlier days are not offered. `purposeQuoteFault` refuses an invented quote or an old-only quote. `repairPurposeSource` only repoints a source to an event at or before the purpose change time.
+- **Phone page** (`src/enclosure.ts`, `src/zoo.css`): the diary tab's existing "What I am for" row now shows the line, then `since day 18, Dec 24`, then a small native fold `Past lines (5)` with each past line, `day 17, Dec 23 → day 18, Dec 24`, and its whole-sentence why. It is inside the existing story card; no new permanent panel, no new tab, layout unchanged. The fold is closed by default and opens on tap.
+- **Checks** (`scripts/test-t.ts`): check 680 updated for the new diary row and fold; new checks **695** (one live line repair, 5 history entries with days and whole sentences, cut reason fixed, idempotent), **696** (same-day second ask writes nothing; next-day revision cites a real painting and adds the old line to history), **697** (today-only sources from painting, trace act, dayReflection, Corbin answer, wish; invented and old quotes refused), **698** (`mergeSoul` keeps history and trace/wish/reflection kinds; `wholeSentence`; future source not used).
+
+## 2. Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **697 of 697 checks passed**, `EXIT:0` (`out/p40-test2.log`).
+- `npm run build`: exit 0 (`out/p40-build.log`, `built in 656ms`).
+
+## 3. Live proof at 2026-12-24T14:04Z
+
+### One live line in live state
+
+Live `state/soul.json` `memory.purpose`:
+
+```json
+{
+  "words": "I tend the bean row and greens because something in me keeps returning to the doing",
+  "at": "2026-12-24T06:08:34.042Z",
+  "day": 18,
+  "changedBy": "paint the house",
+  "sourceKind": "corbin",
+  "sourceAt": "2026-12-24T04:28:16.173339+00:00",
+  "history": [ 5 entries, listed below ]
+}
+```
+
+- Live `state/creature.json` `aspirations`: **1 row with `alive: true`** (`a-1798092719150-24`, the bean-row line); the second live line `a-1798084093862-23` is now `alive: false`, `replacedAt: 2026-12-24T06:08:34.042Z`, with whole-sentence `whyChanged: "It changed after \"paint the house\" on day 18."`.
+- Live `state/soul.json` `memory.innerLife.aspirations`: **1 row with `alive: true`**, the same bean-row line. All older rows are `alive: false`.
+- Repair result from live state: 1 extra live line closed and 5 past lines kept in history; `repairPurpose` returns `closed: 1` on the same pre-repair snapshot (check 695).
+
+### History list with days (live state)
+
+`purpose.history` has exactly 5 past lines:
+
+| started | ended | past line | why it changed |
+|---|---|---|---|
+| day 17, Dec 23 | day 17, Dec 23 | I will stand at the big tree and do nothing at all for a while. | I have walked the paths and stood at the bed; the wanting is now a step I can take. |
+| day 17, Dec 23 | day 17, Dec 23 | I will walk to the garden bed and plant beans in the dark soil. | the day changed it: I looked out from the porch over the yard. |
+| day 17, Dec 23 | day 17, Dec 23 | I want to keep making paint the mound in my own way, and let each day at the porch show me what matters. | I have been moving through the yard wondering at the big tree and the seed pot and the bench in the open park. |
+| day 17, Dec 23 | day 17, Dec 23 | I keep returning to the easel and the pots because they are the only places where I stop wondering and start doing. | I have been circling the same questions without finding answers, and in doing so I have kept my attention. |
+| day 17, Dec 23 | day 18, Dec 24 | I keep returning to paint the soil and sit at the water seat because it is where the doing happens. | It changed after "paint the house" on day 18. |
+
+Every `whyChanged` is now a whole sentence ending in `.`; the old cut (`... on what`) is fixed. Each entry also has `words`, `day`, `at`, `endedDay`, `endedAt`, `whyChanged` in `state/soul.json`.
+
+### Phone page at 390 x 844
+
+![diary purpose with past lines open](docs/shots/p40/diary-purpose-open-390.png)
+
+Shot: `docs/shots/p40/diary-purpose-open-390.png` (real live page, Chromium 390 x 844). The page shows the current line, `since day 18, Dec 24`, and the opened `Past lines (5)` fold with days and whole-sentence reasons. Fit at 390 wide: the fold sits inside the diary story card, text wraps, no overlap with the bottom tabs.
+
+### Same-day second ask: state before and after
+
+Real log: `docs/p40-purpose-proof.json` (input: live `state/soul.json` and `state/creature.json` at 14:04Z; now `2026-12-24T14:05:00Z`, day 18). The ask offered the real painting **"the cat at morning"** from live `made[]` (`2026-12-24T13:01:40.917Z`) as the quoted event, with a new line "I keep the yard and its small works close.":
+
+- Result: `changed: false`, `why: "the purpose already changed today"`, `historyBefore: 5`, `historyAfter: 5`.
+- **State before** and **state after** are byte-identical (`unchanged: true`). Both are the same purpose object shown above: words `I tend the bean row and greens because something in me keeps returning to the doing`, `at 2026-12-24T06:08:34.042Z`, `day 18`, `changedBy "paint the house"`, `sourceKind corbin`, `sourceAt 2026-12-24T04:28:16.173339+00:00`, and the same 5 history entries. The full before and after JSON strings are in `docs/p40-purpose-proof.json` under `sameDay.before` and `sameDay.after`.
+
+### Revision citing a real event, event named
+
+Same log, next local day (`2026-12-25T14:05:00Z`, day 19) on the live snapshot with a real painting from that day in `made[]`: **`the cat at morning`** at `2026-12-25T10:00:00.000Z`.
+
+- Result: `changed: true`; new line `I keep the yard and its small works close.`; `changedBy: "the cat at morning"`; **`sourceKind: "made"`**, **`sourceAt: "2026-12-25T10:00:00.000Z"`** naming the painting event.
+- The old live line was pushed into history with a whole-sentence why: `I painted the cat at morning and it stayed with me.` (`day 18` to `endedDay 19`, ended at `2026-12-25T14:05:00Z`); history stays capped at 5 entries.
+- Check 697 also proves the other allowed real sources today: trace act `I mended the gate latch`, dayReflection `I looked at the white sky and stayed.`, Corbin answer `You can rest by the porch.`, and wish `make a shelf for the brushes`; yesterday-only quotes and an invented quote are refused.
+
+## 4. Still unverified and notes
+
+- The next-day revision was exercised with `addPurpose` on the real live snapshot (saved in `docs/p40-purpose-proof.json`), not by a real next-day tick because today is still day 18 in live state. The live tick has not yet written a real revised purpose line.
+- The same-day second ask was exercised through `addPurpose` on the live snapshot, not by sending a live chat message. The model may still ask for a revision; `addPurpose` refuses it and the refusal is logged.
+- The live tick repaired the source fields of the existing line (`paint the house`) to a real event before its change time; no live purpose words were changed by this piece.
+- Physical Android/Safari was not checked; the live shot used Chromium at 390 x 844.
+- The 3 `page` rows and 1 `bag` row and all paint work are unchanged.
 
 # Bean row reads at 96 px, guess words name it, retry stop, drawing and title guards, 2026-12-24 (piece 39)
 
