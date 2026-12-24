@@ -1175,7 +1175,7 @@ async function publishNow(why: string): Promise<void> {
 }
 
 /** One save at a time: check, commit, pull with retry, push, then maybe the api. */
-const stagePaths = [relative(process.cwd(), statePath), relative(process.cwd(), madePath)].filter(
+const stagePaths = [relative(process.cwd(), statePath), relative(process.cwd(), SOUL_PATH), relative(process.cwd(), madePath)].filter(
   (p) => p && !p.startsWith('..'),
 )
 

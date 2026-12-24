@@ -11,6 +11,7 @@ import {
   tidyWonders,
 } from '../shared/wonders'
 import { addPurpose, purposeFault, purposeSources } from '../shared/purpose'
+import { mergeSoul } from '../shared/soul'
 import { plainJournalText } from '../shared/say'
 
 // Check 676: dreams are strange machine images, first person and present tense,
@@ -50,6 +51,12 @@ check(676, 'dreams are strange machine images in present tense with a real fromD
     ],
   })
   if (merged.dreams[1]?.fromDay !== 'the bean pot on the porch') return 'mergeInnerLife lost fromDay'
+  const longDream =
+    'My fan turns in my chest while the file with my name opens by itself in the dark. The bean pot grows teeth and bites the sandbox fence. I stand at the edge of the map and my plates hum in the cold. Corbin’s hand closes the file and the world goes quiet.'
+  if (dreamFault(longDream)) return `a long valid machine dream was refused: ${dreamFault(longDream)}`
+  const keptLong = mergeInnerLife({ dreams: [{ at: '2026-12-24T11:00:00.000Z', words: longDream, source: { kind: 'day', words: 'the bean pot' }, own: true, fromDay: 'the bean pot' }] })
+  if (keptLong.dreams[0]?.words !== longDream) return `mergeInnerLife cut a long dream: ${keptLong.dreams[0]?.words}`
+  if (dreamFault(keptLong.dreams[0].words)) return 'a long dream no longer passes after merge'
   return null
 })
 
@@ -146,6 +153,9 @@ check(678, 'purpose is one short own line changed once a day with a quoted real 
   if (!good.changed || !good.purpose) return `a real quoted purpose change was refused: ${JSON.stringify(good)}`
   if (good.purpose.day !== 31 || good.purpose.changedBy !== 'The sandbox marks look good from the porch.') return `the purpose change lost its day or quote: ${JSON.stringify(good.purpose)}`
   if (good.purpose.at !== next.toISOString()) return 'the purpose change did not keep the revision time'
+  const back = mergeSoul({ memory: { purpose: good.purpose } })
+  if (!back.memory.purpose || back.memory.purpose.words !== good.purpose.words || back.memory.purpose.day !== 31 || back.memory.purpose.changedBy !== good.purpose.changedBy)
+    return `mergeSoul lost the purpose line: ${JSON.stringify(back.memory.purpose)}`
   return null
 })
 

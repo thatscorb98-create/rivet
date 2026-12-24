@@ -176,6 +176,7 @@ export function mergeSoul(raw: unknown): Soul {
       interestSeeds?: unknown
       interestMarks?: unknown
       innerLife?: unknown
+      purpose?: unknown
     }
     art?: Partial<Soul['art']>
     runs?: Partial<Runs>
@@ -222,6 +223,18 @@ export function mergeSoul(raw: unknown): Soul {
   const marks = Array.isArray(r.memory?.interestMarks)
     ? (r.memory.interestMarks as unknown[]).filter((m): m is string => typeof m === 'string').slice(-200)
     : []
+  const pRaw = r.memory?.purpose && typeof r.memory.purpose === 'object' ? (r.memory.purpose as Partial<Purpose>) : null
+  const purpose: Purpose | undefined =
+    pRaw && typeof pRaw.words === 'string' && pRaw.words.trim() && typeof pRaw.at === 'string' && typeof pRaw.day === 'number'
+      ? {
+          words: pRaw.words.trim(),
+          at: pRaw.at,
+          day: pRaw.day,
+          ...(typeof pRaw.changedBy === 'string' && pRaw.changedBy.trim() ? { changedBy: pRaw.changedBy.trim() } : {}),
+          ...(pRaw.sourceKind === 'dream' || pRaw.sourceKind === 'made' || pRaw.sourceKind === 'corbin' ? { sourceKind: pRaw.sourceKind } : {}),
+          ...(typeof pRaw.sourceAt === 'string' ? { sourceAt: pRaw.sourceAt } : {}),
+        }
+      : undefined
   return {
     version: 1,
     memory: {
@@ -232,12 +245,13 @@ export function mergeSoul(raw: unknown): Soul {
       interestSeeds: seeds,
       interestMarks: marks,
       innerLife: mergeInnerLife(r.memory?.innerLife),
+      ...(purpose ? { purpose } : {}),
     },
     art: {
-      rules: (r.art?.rules ?? base.art.rules).length ? r.art!.rules! : base.art.rules,
-      notes: Array.isArray(r.art?.notes) ? r.art!.notes! : base.art.notes,
-      noticed: Array.isArray(r.art?.noticed) ? r.art!.noticed! : base.art.noticed,
-      painted: Array.isArray(r.art?.painted) ? r.art!.painted! : base.art.painted,
+      rules: Array.isArray(r.art?.rules) && r.art.rules.length ? r.art.rules : base.art.rules,
+      notes: Array.isArray(r.art?.notes) ? r.art.notes : base.art.notes,
+      noticed: Array.isArray(r.art?.noticed) ? r.art.noticed : base.art.noticed,
+      painted: Array.isArray(r.art?.painted) ? r.art.painted : base.art.painted,
     },
     runs: { ...base.runs, ...(r.runs ?? {}) },
   }
