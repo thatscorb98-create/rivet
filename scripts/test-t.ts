@@ -1315,7 +1315,7 @@ check(709, 'the cat head overlaps the body with no gap at every face direction, 
     for (const eye of eyes) {
       if (eye.x <= hb.left || eye.x >= hb.right || eye.y <= hb.top || eye.y >= hb.bottom) return `face ${face}: an eye left the head`
     }
-    const nose = shapes.find((s) => s.k === 'tri' && s.color === 'dark' && s.w < 0.1 && s.h < 0.1)
+    const nose = shapes.find((s) => s.k === 'tri' && s.color === 'dark' && s.w < 0.05 && s.h < 0.04)
     if (!nose) return `face ${face}: no nose`
     if (nose.x <= hb.left || nose.x >= hb.right || nose.y <= hb.top || nose.y >= hb.bottom) return `face ${face}: the nose left the head`
     const outerEars = catEars(face).filter((s) => s.k === 'tri' && s.color === 'wood')
