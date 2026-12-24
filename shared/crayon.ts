@@ -510,8 +510,11 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
     const poly = polys[i]
     // a bold child's outline: thick, dark and wobbly on every edge
     const line = 7.8 + rand() * 2.4
+    // a soft curved leg is tucked under the body: its dark edge goes into the
+    // fill layer before the body fill, so the body fill hides the leg top
+    const edgeOut = s.k === 'line' && s.curve ? fills : marks
     for (let k = 0; k < poly.length; k++) {
-      edge(poly[k], poly[(k + 1) % poly.length], line, marks, spendMarks, 'dark', rand)
+      edge(poly[k], poly[(k + 1) % poly.length], line, edgeOut, spendMarks, 'dark', rand)
     }
   })
 
