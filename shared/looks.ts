@@ -61,24 +61,38 @@ const faceX = (face: boolean, x: number): number => (face ? x : 1 - x)
 const faceRot = (face: boolean, rot: number): number => (face ? rot : -rot)
 
 /**
- * The cat's tail as a tapered curved whip: overlapping dark crayon dabs along
- * a cubic curve that leaves the rump, swings out and curls up at the tip.
- * Shared with the tests so a straight bar cannot come back.
+ * The cat's tail as one tapered curved stroke: narrow at the rump, swinging
+ * out from the body and thinning to a sharp tip. Short dark crayon strokes
+ * overlap along a cubic curve, with no round knob at the end.
+ * Shared with the tests so a straight bar or a club cannot come back.
  */
 export const catTail = (face: boolean): Shape[] => {
   const p0 = { x: 0.335, y: 0.735 }
   const p1 = { x: 0.195, y: 0.795 }
   const p2 = { x: 0.055, y: 0.625 }
   const p3 = { x: 0.115, y: 0.435 }
-  const out: Shape[] = []
-  const count = 20
-  for (let i = 0; i < count; i++) {
-    const t = i / (count - 1)
+  const count = 16
+  const pts: { x: number; y: number }[] = []
+  for (let i = 0; i <= count; i++) {
+    const t = i / count
     const u = 1 - t
-    const x = u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x
-    const y = u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y
-    const size = 0.072 - t * 0.028
-    out.push(circ(faceX(face, x), y, size, size, 'dark'))
+    pts.push({
+      x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
+      y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y,
+    })
+  }
+  const out: Shape[] = []
+  for (let i = 0; i < count; i++) {
+    const a = pts[i]!
+    const b = pts[i + 1]!
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const len = Math.hypot(dx, dy)
+    const t = i / (count - 1)
+    // thickness falls from a narrow base to a thin point, never a club
+    const width = 0.034 - t * 0.027
+    const rot = (Math.atan2(dx, -dy) * 180) / Math.PI
+    out.push(line(faceX(face, (a.x + b.x) / 2), (a.y + b.y) / 2, width, len * 1.18, 'dark', faceRot(face, rot)))
   }
   return out
 }

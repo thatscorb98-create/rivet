@@ -12,7 +12,7 @@ import {
 } from '../shared/wonders'
 import { addPurpose, PURPOSE_HISTORY_MAX, purposeFault, purposeQuoteFault, purposeSources, repairPurpose, repairPurposeSource, wholeSentence } from '../shared/purpose'
 import { mergeSoul } from '../shared/soul'
-import { plainJournalText } from '../shared/say'
+import { dropDoubledArticle, plainActPhrase, plainBecauseFor, plainJournalText, repairDoubledArticleRows } from '../shared/say'
 import { blindMissStreak, blindOrder, compose, guessMatchesTitle, nextOrder } from '../shared/subjects'
 import { VOCAB_DEFS, VOCABULARY, vocabFor, vocabParts, vocabShapes, type VocabName } from '../shared/vocabulary'
 import { cleanBlindGuess } from './mind/art'
@@ -945,35 +945,46 @@ check(698, 'mergeSoul keeps purpose history and new event source kinds, and whol
   return null
 })
 
-// Check 699: the cat's tail is a smooth curved dark whip, not straight bars:
-// overlapping dabs along a curve that swings away from the rump and curls up.
-check(699, 'the cat tail is a smooth curved whip away from the body, not a straight bar or a chain of dots', () => {
+// Check 699: the cat's tail is a tapered curved stroke: narrow at the rump,
+// thinner to a sharp point, no club and no standalone round knob at the tip.
+check(699, 'the cat tail is a narrow tapered curved stroke with a thin tip, not a club or a round knob', () => {
   for (const face of [true, false]) {
     const tail = catTail(face)
-    if (tail.length < 12) return `face ${face}: only ${tail.length} tail marks, so the curve has gaps`
-    if (tail.some((s) => s.k !== 'circ' || s.color !== 'dark')) return `face ${face}: a tail shape is not a dark curved dab`
-    const pts = tail.map((s) => ({ x: s.x, y: s.y, w: s.w }))
-    const a = pts[0]!
-    const b = pts[pts.length - 1]!
+    if (tail.length < 12) return `face ${face}: only ${tail.length} tail strokes, so the curve has gaps`
+    if (tail.some((s) => s.k !== 'line' || s.color !== 'dark')) return `face ${face}: a tail mark is not a dark stroke`
+    if (tail.some((s) => s.k === 'circ')) return `face ${face}: the tail has a standalone round shape at the tip`
+    const base = tail[0]!
+    const tip = tail[tail.length - 1]!
+    if (!(tip.w < base.w * 0.5)) return `face ${face}: the tail tip is not thinner than the base (${tip.w.toFixed(3)} vs ${base.w.toFixed(3)})`
+    if (base.w > 0.04) return `face ${face}: the tail base is club thick (${base.w.toFixed(3)})`
+    for (let i = 1; i < tail.length; i++) {
+      if (tail[i]!.w > tail[i - 1]!.w + 1e-9) return `face ${face}: the tail gets thicker again at stroke ${i} (${tail[i - 1]!.w.toFixed(3)} -> ${tail[i]!.w.toFixed(3)})`
+    }
+    // neighbouring strokes overlap, so the curve is one stroke and not dots
+    for (let i = 1; i < tail.length; i++) {
+      const a = tail[i - 1]!
+      const b = tail[i]!
+      const step = Math.hypot(b.x - a.x, b.y - a.y)
+      if (step > (a.h + b.h) * 0.55) return `face ${face}: the tail has a gap at stroke ${i}`
+    }
+    const a = tail[0]!
+    const b = tail[tail.length - 1]!
     const dx = b.x - a.x
     const dy = b.y - a.y
     const len = Math.hypot(dx, dy)
     if (len < 0.25) return `face ${face}: the tail is too short (${len.toFixed(2)})`
     let dev = 0
-    for (const p of pts) dev = Math.max(dev, Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / len)
+    for (const p of tail) dev = Math.max(dev, Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / len)
     if (dev < 0.06) return `face ${face}: the tail is almost a straight bar (bend ${dev.toFixed(3)})`
-    // every neighbouring dab overlaps the next, so the tail is one stroke and not dots
-    for (let i = 1; i < pts.length; i++) {
-      const q = pts[i - 1]!
-      const r = pts[i]!
-      const step = Math.hypot(r.x - q.x, r.y - q.y)
-      if (step > (q.w + r.w) * 0.42) return `face ${face}: the tail has a gap at dab ${i} (${step.toFixed(3)})`
-    }
     if (a.y < 0.70 || b.y > 0.48) return `face ${face}: the tail does not leave the rump low and curl up (${a.y.toFixed(2)} -> ${b.y.toFixed(2)})`
     const rumpX = face ? 0.26 : 0.74
     const tipSide = face ? b.x < 0.2 : b.x > 0.8
     if (!tipSide) return `face ${face}: the tail does not swing away from the body`
     if (face ? a.x < rumpX : a.x > rumpX) return `face ${face}: the tail does not start at the rump`
+    const shapes = catShapes(face)
+    const headSide = face ? 0.55 : 0.45
+    const stray = shapes.find((s) => s.k === 'circ' && s.color === 'dark' && (face ? s.x < headSide : s.x > headSide))
+    if (stray) return `face ${face}: a standalone round shape sits past the tail tip (${stray.x.toFixed(2)}, ${stray.y.toFixed(2)})`
   }
   const mirrored = catTail(false)
   const right = catTail(true)
@@ -1014,10 +1025,49 @@ check(700, 'cat legs bend at the knee with paws, and the head has two tall point
   }
   const shapes = catShapes(true)
   if (shapes.filter((s) => s.k === 'tri' && s.color === 'wood').length !== 2) return 'the full cat drawing lost its two pointed ears'
-  if (shapes.filter((s) => s.k === 'circ' && s.color === 'dark').length < 20) return 'the full cat drawing has no continuous curved tail'
+  if (shapes.filter((s) => s.k === 'line' && s.color === 'dark').length < 16) return 'the full cat drawing has no continuous tapered line tail'
   if (shapes.filter((s) => s.k === 'line' && s.color === 'wood').length !== 8) return 'the full cat drawing lost its bent two-part legs'
   const d = compose('the cat', 'the cat at morning', { hour: 8, day: 18, count: 0 }, undefined, null, { look: 'cat' })
   const m = measure(d)
   if (m.heroWidth < 0.6 || m.heroHeight < 0.6) return `the cat no longer fills the frame (${m.heroWidth.toFixed(2)} x ${m.heroHeight.toFixed(2)})`
+  return null
+})
+
+// Check 701: subjects that already start with an article keep that article,
+// never "the a cat"; other subjects keep the same output, and the live repair
+// fixes the stored decision fields and ongoing line without touching anything else.
+check(701, 'no doubled article in act phrases, and the repair fixes the three decision fields and the ongoing line once', () => {
+  if (plainActPhrase('examine', { at: 'a cat' }) !== 'look closely at a cat') return `examine a cat gave: ${plainActPhrase('examine', { at: 'a cat' })}`
+  if (plainActPhrase('look', { at: 'a cat' }) !== 'look at a cat') return `look a cat gave: ${plainActPhrase('look', { at: 'a cat' })}`
+  if (plainActPhrase('examine', { at: 'an apple' }) !== 'look closely at an apple') return 'an apple lost its article'
+  if (plainActPhrase('examine', { at: 'the pond' }) !== 'look closely at the pond') return 'the pond output changed'
+  if (plainActPhrase('examine', { at: 'pond' }) !== 'look closely at the pond') return 'a bare subject did not get the'
+  if (plainActPhrase('look', { what: 'the statue' }) !== 'look at the statue') return 'the statue output changed'
+  if (plainActPhrase('water', { at: 'a seed pot' }) !== 'water a seed pot') return 'water a seed pot output changed'
+  if (plainBecauseFor('examine', { at: 'a cat' }) !== 'I want to look closely at a cat') return `because gave: ${plainBecauseFor('examine', { at: 'a cat' })}`
+  if (dropDoubledArticle('I look closely at the a cat') !== 'I look closely at a cat') return 'the doubled article was not removed'
+  if (dropDoubledArticle('I look at the the pond') !== 'I look at the pond') return 'the doubled the was not removed'
+  if (dropDoubledArticle('I look closely at the cat') !== 'I look closely at the cat') return 'a clean line changed'
+
+  const soul = { memory: { ongoing: 'I am at the art studio, standing after looking closely at the a cat, waiting on an answer from Corbin about a small garden trowel by the workbench corner.', purpose: { words: 'I tend the bean row.' } } }
+  const state: any = {
+    decisions: [
+      { action: 'walk', because: 'I want to walk to the pond', say: 'I walk to the pond', planWhy: 'I walk to the pond' },
+      { action: 'examine', because: 'I want to look closely at the a cat', say: 'I look closely at the a cat', planWhy: 'I look closely at the a cat', planPart: 'the a cat stays' },
+    ],
+    trace: [{ at: '2026-12-24T14:29:57.104Z', action: 'examine' }],
+  }
+  const fixed = repairDoubledArticleRows(state, soul)
+  if (fixed.fields.length !== 4) return `the repair changed ${fixed.fields.length} fields: ${fixed.fields.join(', ')}`
+  if (fixed.decisions !== 3 || !fixed.ongoing) return `wrong repair counts: ${JSON.stringify(fixed)}`
+  if (state.decisions[1].because !== 'I want to look closely at a cat') return `because stayed doubled: ${state.decisions[1].because}`
+  if (state.decisions[1].say !== 'I look closely at a cat') return `say stayed doubled: ${state.decisions[1].say}`
+  if (state.decisions[1].planWhy !== 'I look closely at a cat') return `planWhy stayed doubled: ${state.decisions[1].planWhy}`
+  if (!soul.memory.ongoing.includes('looking closely at a cat,')) return `ongoing stayed doubled: ${soul.memory.ongoing}`
+  if (state.decisions[0].say !== 'I walk to the pond') return 'the repair changed an already clean row'
+  if (state.decisions[1].planPart !== 'the a cat stays') return 'the repair touched a field outside the three decision fields'
+  if (soul.memory.purpose.words !== 'I tend the bean row.') return 'the repair touched the purpose line'
+  const again = repairDoubledArticleRows(state, soul)
+  if (again.fields.length !== 0) return 'the article repair is not idempotent'
   return null
 })

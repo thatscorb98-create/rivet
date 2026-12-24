@@ -33,7 +33,7 @@ import { mergeOpenAsks, reconcileAsks, repairAskNotes } from '../shared/asks'
 import { repairMadePages } from './mind/brief'
 import { tidyPlainText } from './mind/tidy'
 import { currentPlanPartWhat, tidyDayPlan } from './mind/dayplan'
-import { journalHasPlanWord, plainJournalBlock, plainJournalText } from '../shared/say'
+import { journalHasPlanWord, plainJournalBlock, plainJournalText, repairDoubledArticleRows } from '../shared/say'
 import { tidyWonders } from '../shared/wonders'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
@@ -378,6 +378,14 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       saveSoul(soul)
       console.log(`story: repaired the story-so-far line from "${before}" to "${repaired}"`)
     }
+  }
+  // Repair old rows that stored a doubled article in his own lines: the three
+  // decision text fields and the story-so-far line. Idempotent.
+  const articleFix = repairDoubledArticleRows(state, soul)
+  if (articleFix.fields.length) {
+    write(state)
+    saveSoul(soul)
+    console.log(`articles: removed doubled article in ${articleFix.fields.join(', ')}`)
   }
   // Repair an old purpose quote: drop a doubled word and point sourceKind at
   // the real act, never a dream, when the real act words match.

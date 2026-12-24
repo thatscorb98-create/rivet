@@ -383,11 +383,57 @@ const PLAIN_PLACE_KEY: Record<string, string> = {
 }
 
 const placeLabel = (value: unknown): string => {
-  let raw = clean(value).replace(/^the\s+/i, '')
+  const cleaned = clean(value)
+  if (!cleaned) return 'somewhere real'
+  // A name that already starts with an article keeps that article; never
+  // produce "the a cat" or "the the pond".
+  if (/^(?:a|an)\s+/i.test(cleaned)) return cleaned
+  let raw = cleaned.replace(/^the\s+/i, '')
   if (!raw) return 'somewhere real'
   const key = placeInText(raw)
   if (key && PLAIN_PLACE_KEY[key] && raw.toLowerCase() === key) raw = PLAIN_PLACE_KEY[key]!
   return `the ${raw}`
+}
+
+/** Remove a doubled article, keeping the second one: "the a cat" -> "a cat". */
+export function dropDoubledArticle(value: unknown): string {
+  return String(value ?? '').replace(/\b(?:a|an|the)\s+((?:a|an|the)\b)/gi, '$1')
+}
+
+/**
+ * One-off live-state pass for the old rows that stored a doubled article:
+ * the three decision text fields and the story-so-far line. Idempotent.
+ */
+export function repairDoubledArticleRows(
+  state: { decisions?: Record<string, unknown>[] },
+  soul: { memory?: { ongoing?: string } },
+): { fields: string[]; decisions: number; ongoing: boolean } {
+  const fields: string[] = []
+  const decisions = Array.isArray(state?.decisions) ? state.decisions : []
+  for (let i = 0; i < decisions.length; i++) {
+    const d = decisions[i]
+    if (!d || typeof d !== 'object') continue
+    for (const key of ['because', 'say', 'planWhy'] as const) {
+      const before = String(d[key] ?? '')
+      if (!before) continue
+      const fixed = dropDoubledArticle(before)
+      if (fixed !== before) {
+        d[key] = fixed
+        fields.push(`decisions[${i}].${key}`)
+      }
+    }
+  }
+  let ongoing = false
+  const beforeOngoing = String(soul?.memory?.ongoing ?? '')
+  if (beforeOngoing) {
+    const fixed = dropDoubledArticle(beforeOngoing)
+    if (fixed !== beforeOngoing && soul.memory) {
+      soul.memory.ongoing = fixed
+      ongoing = true
+      fields.push('memory.ongoing')
+    }
+  }
+  return { fields, decisions: fields.filter((f) => f.startsWith('decisions')).length, ongoing }
 }
 
 /**
