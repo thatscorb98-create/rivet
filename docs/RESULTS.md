@@ -1,5 +1,69 @@
 # What the loop really did, measured
 
+# Bean row reads at 96 px, guess words name it, retry stop, drawing and title guards, 2026-12-24 (piece 39)
+
+Backup branch `backup-before-p39` was made from live `main` before edits. Code landed on `main` in commits `9c5eb4d7c`, `70c6318c4` and `18282afb9`; live ticks then repaired state.
+
+## 1. What changed
+
+- **Bean row drawing** (`shared/vocabulary.ts`, `shared/subjects.ts`): bean row is now a direct-placed wide, low scene with a thin sky band (height 0.20 of the frame), one long dark soil strip (0.94 x 0.36), four parallel dark planting lines, four low leafy green tufts, three tall vertical bean stalks and three pod ovals (15 main shapes, all thick-outlined, 3 flat fills: sky, wood soil, plant green). The bean-row look bypasses `placeSubject` and draws its own 3-shape frame (sky band, brown soil ground, dark horizon) with no sun glow ball, no `tri` mountain shapes, no `paper` plate and no `sea` seaweed colour. Its retry fix adds 3 shapes (18 total).
+- **Guess words** (`shared/vocabulary.ts`): added `guessNames` to vocab and phrase matching in `guessMatchesTitle`. Bean row guess keys/aliases now include **"a row of bean plants"**, **"a vegetable garden row"**, **"garden beds"**, **"rows in soil"** (and `row of bean plants`, `vegetable garden row`, `garden bed`, `row in soil`). Every one of the 25 vocabulary definitions now has its first key checked to map to its own vocabulary name in check 685; all 25 still name a drawable thing.
+- **Retry stop cause and fix** (`scripts/mind/act.ts`, `shared/painting.ts`, `shared/zoo.ts`, `shared/types.ts`): the blind-stop branch required `!personAsked`, so a subject Corbin asked for never stopped; `failedToday` also skipped when a person asked; and `chooseSubject` / the alternative pick did not exclude blind-stopped subjects. The branch now records the stop for any 3 same-day blind misses, even when asked, chooses a different subject, and records `instead` when it does. `state.paintStops` keeps the readable record (`subject`, `date`, `misses`, `lastGuess`, `lastTitle`, `reason`, `at`, `day`). `repairPaintStops` runs at tick start so existing 3+ miss rows get a record too; `chooseSubject` excludes blind-stopped subjects for today.
+- **No painting without a drawing** (`scripts/mind/act.ts`, `scripts/mind/easel.ts`, `scripts/tick.ts`): `addMade` refuses a painting with no non-empty `drawing.shapes`. New `repairMissingBlindGuesses` runs at tick start and fills `drawing.guess` and `drawing.named` (with the real blind guess, newest first, up to 32 rows per tick) on old painting rows that have a real drawing but no stored guess; it updates the paired paint try too.
+- **No duplicate recent titles** (`scripts/mind/act.ts`, `shared/paint-repair.ts`, `scripts/tick.ts`): the duplicate-title guard in act prevents a new painting from reusing an existing recent title even after a time tail is stripped. New `repairDuplicatePaintTitles` renames stored duplicates chronologically with a view tail that says which one it is and updates the paired try and drawing title.
+
+## 2. Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **693 of 693 checks passed**, `EXIT:0` (`out/p39-test3.log`).
+- `npm run build`: exit 0 (`out/p39-build.log`, `built in 1.44s`).
+- New checks: **690** bean row drawing spec (thin sky, no glow/tri/paper/sea, soil strip, 4 parallel planting lines, 4 tufts, 3 stalks, 3 pods, 3 flat fills, outlines, fixed shapes and a changed retry), **691** three misses stop a subject even when asked, paint another subject, and store `paintStop` (plus tick repair), **692** a painting with no drawing is not saved and missing blind guess is filled on an old row, **693** two paintings of one subject never get the same title, **694** stored duplicate bean-row titles are renamed to distinct titles that say which one it is.
+- Updated checks 685 and 686 for the bean-row shape count exception (9 to 18 hero shapes; other 24 defs stay 3 to 6) and 685 now checks all 25 vocabulary names.
+
+## 3. Live proof at 2026-12-24T13:25Z
+
+### Newest bean-row painting (390 wide live page)
+
+![newest live bean-row painting](docs/shots/p39/newest-bean-row-390.png)
+
+- Shot: `docs/shots/p39/newest-bean-row-390.png` (390 x 844, real live page, Chromium at 390 CSS px).
+- Row: `painting-1798114533474`, at `2026-12-24T12:15:33.474Z`, title now **"a bean row from the right"** (renamed from the duplicate "a bean row"; the 12:00 row is now "a bean row from the left").
+- Stored blind guess: **"green sea weed"**; **named: false**.
+- **This newest live bean-row row is the old failed plate drawing, not the new bean-row scene.** The live stop record now makes "a bean row" out for the rest of the day after 8 blind misses, so no new live bean-row painting could be painted today without breaking the stop rule. The new bean-row drawing is proven locally: `docs/shots/p39/new-bean-row-local-390.png` (480 x 360) and `docs/shots/p39/new-bean-row-local-96.png` (96 x 96), plus check 690. It has not had a live blind guess yet.
+
+### Vocabulary items added
+
+Bean-row guess words added: **"a row of bean plants"**, **"a vegetable garden row"**, **"garden beds"**, **"rows in soil"**; they match title "a bean row" (and the other bean-row keys) in `guessMatchesTitle`. All 25 vocabulary items still name a real drawable thing (check 685).
+
+### Retry-stop record from live state
+
+Live `state/creature.json` `paintStops` at 13:25Z has these records:
+
+```json
+{"at":"2026-12-24T12:52:07.927Z","day":18,"date":"2026-12-24","subject":"a bag","subjectKey":"bag","misses":3,"lastGuess":"briefcase with handles","lastTitle":"a bag from the right","reason":"three blind misses in a row; a bag is out for the rest of the day"}
+{"at":"2026-12-24T12:52:07.927Z","day":18,"date":"2026-12-24","subject":"a bean row","subjectKey":"bean row","misses":8,"lastGuess":"green sea weed","lastTitle":"a bean row","reason":"three blind misses in a row; a bean row is out for the rest of the day"}
+{"at":"2026-12-24T13:01:40.917Z","day":18,"date":"2026-12-24","subject":"the sky","subjectKey":"sky","misses":3,"lastGuess":"bird eating seed","lastTitle":"the sky","reason":"three blind misses in a row; the sky is out for the rest of the day"}
+```
+
+The bean-row record shows **8 same-day misses** (the 8 live bean-row rows today, 10:51Z through 12:15Z), last guess "green sea weed"; it is now out for 2026-12-24.
+
+### made[] drawing and guess count
+
+- Live `made[]`: **40 rows**, **36 painting rows**.
+- **Painting rows missing a drawing: 0 of 36** (every painting row has `drawing.shapes` with shapes). The other 4 rows are 3 `page` rows and 1 `bag` row; they are not paintings and carry no drawing by design.
+- **Painting rows missing stored guess/named: 0 of 36** (all 16 old rows that lacked a guess were filled by tick blind repair).
+- **"the rim"** (`painting-1798114530951`): was guess `null`, named `null`; now stored guess **"crayon abstract shapes"**, named **false**, drawing has 16 shapes.
+- All 36 painting titles are unique (**36 of 36**). The two old "a bean row" rows are now **"a bean row from the left"** (12:00:21.791Z) and **"a bean row from the right"** (12:15:33.474Z).
+
+## 4. Still unverified and notes
+
+- **The new bean-row scene has no live blind guess yet.** It cannot be painted live today because the corrected 3-miss stop now blocks bean row for the rest of 2026-12-24. It is verified by local render at 96 px and 390 px and by check 690; check 690/691 and `guessMatchesTitle` verify the added guess words name it. The first allowed next-day live bean-row attempt is the real blind check.
+- No local live vision call was made (no local vision keys); the stored guesses above come from the live GitHub tick runs.
+- The screenshot shows the old newest live bean-row drawing with stored guess "green sea weed", named false; the live page title is "a bean row from the right".
+- The 3 `page` rows and 1 `bag` row are not paintings and carry no drawing or blind guess; the 0 count is for painting rows in `made[]`.
+- Physical Android/Safari was not checked; the live shot used Chromium at 390 x 844.
+
+
 # Paintings that read as their own title: fixed drawn vocabulary, blind guess, steering and a real bag row, 2026-12-24 (piece 38)
 
 ## 1. What changed
