@@ -915,10 +915,12 @@ export function titleSubjectBase(raw: unknown): string {
 
 /** The first whole view phrase in a title, or '' when it has none. */
 export function viewPhraseOf(raw: unknown): string {
-  const m = tidy(String(raw ?? '')).match(/\b(?:in a wide view|in a small view|from the left|from the right|from above|from low down|from low|close up)\b/i)
+  const m = tidy(String(raw ?? '')).match(/\b(?:in a wide view|in a small view|from the left|from the right|from above|from low down|from low|close up|in a wide|in a small)\b/i)
   if (!m) return ''
   const v = m[0].toLowerCase()
   if (v === 'from low') return 'from low down'
+  if (v === 'in a wide') return 'in a wide view'
+  if (v === 'in a small') return 'in a small view'
   return v
 }
 
@@ -933,7 +935,7 @@ export function freshTitle(subject: unknown, view = ''): string {
   const hits = tail.match(/\b(?:in a wide view|in a small view|from the left|from the right|from above|from low down|from low|close up)\b/gi) ?? []
   if (hits.length > 1 || /(\b[a-z]+\b)\s+\1\b/i.test(tail)) tail = viewPhraseOf(tail)
   const text = tail ? `${base} ${tail}` : base
-  return capWholeWords(wholeTitle(text, 7), 40)
+  return capWholeWords(wholeTitle(text, 99), 40)
 }
 
 /**
@@ -943,7 +945,7 @@ export function freshTitle(subject: unknown, view = ''): string {
  * onto a stacked title.
  */
 export function uniqueTitle(suggested: string, last: string[] = [], when: ComposeWhen = {}): string {
-  const base = wholeTitle(titleSubjectBase(suggested) || tidy(suggested), 4) || 'a picture'
+  const base = capWholeWords(wholeTitle(titleSubjectBase(suggested) || tidy(suggested), 99), 40) || 'a picture'
   const seen = new Set(last.map((t) => tidy(t).toLowerCase()).filter(Boolean))
   if (!seen.has(base.toLowerCase())) return base
   const hour = Number.isFinite(when.hour) ? (when.hour as number) : 12

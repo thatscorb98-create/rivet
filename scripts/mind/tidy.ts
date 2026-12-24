@@ -79,7 +79,7 @@ export function tidyTitles(state: CreatureState): string[] {
     if (typeof item.title !== 'string') continue
     // a picture of himself keeps its own title, never renamed by the tidy
     if (isSelfPicture(item as Made)) continue
-    const fixed = wholeTitle(item.title, 4)
+    const fixed = wholeTitle(item.title, 99)
     if (fixed && fixed !== item.title) {
       item.title = fixed
       changed.push(fixed)
