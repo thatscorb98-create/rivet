@@ -13,7 +13,7 @@
     "quiet": 0.01
   },
   "wearing": "scarf",
-  "activity": "looking at the porch and the pot",
+  "activity": "finding that it cannot be done just now",
   "place": "house",
   "spot": {
     "x": -9.5,
@@ -153,10 +153,10 @@
     }
   ],
   "facing": 1.24,
-  "hour": 10,
+  "hour": 10.02,
   "localDate": "2026-12-24",
   "lastAction": "house",
-  "lastResult": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+  "lastResult": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
   "thought": "I am walking to the pond.",
   "thoughtAt": "2026-12-24T15:00:24.299Z",
   "resting": false,
@@ -215,7 +215,7 @@
       "step": 1,
       "of": 3
     },
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-24",
     "parts": [
       {
@@ -281,9 +281,9 @@
         "startHour": 11,
         "endHour": 14,
         "what": "walk to the greenhouse and pick the empty pot",
-        "why": "I want to see the greenhouse and pick the empty pot up close",
+        "why": "Because yesterday I wrote: \"I paint the soil condition at night.\"",
         "status": "planned",
-        "note": "I want to see the greenhouse and pick the empty pot up close",
+        "note": "I stand and look around at the firepit. | want: paint what I see here now",
         "key": "midday",
         "acts": [
           "lookup",
@@ -685,11 +685,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-24T14:38:19.818Z",
-      "kind": "act",
-      "text": "You sat at the porch of the house and looked out over the yard in the morning."
-    },
-    {
       "at": "2026-12-24T14:39:02.098Z",
       "kind": "act",
       "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 1 old piece remain out of place."
@@ -763,6 +758,11 @@
       "at": "2026-12-24T15:00:44.438Z",
       "kind": "act",
       "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2026-12-24T15:01:05.170Z",
+      "kind": "act",
+      "text": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "letters": [
@@ -13528,7 +13528,7 @@
     }
   ],
   "picture": "painting-1798124331056",
-  "signalsSeenId": 22341,
+  "signalsSeenId": 22342,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13720,45 +13720,9 @@
   ],
   "worker": {
     "run": "51609750654",
-    "at": "2026-12-24T15:00:44.444Z"
+    "at": "2026-12-24T15:01:05.184Z"
   },
   "events": [
-    {
-      "at": "2026-12-24T14:51:15.257Z",
-      "kind": "decide",
-      "text": "I had no answer in mind, so I did what the yard offered."
-    },
-    {
-      "at": "2026-12-24T14:51:15.263Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-24T14:51:15.267Z",
-      "kind": "decide",
-      "text": "examine: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-24T14:51:15.267Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-24T14:51:15.290Z",
-      "kind": "act",
-      "text": "look at the picture (20 s)"
-    },
-    {
-      "at": "2026-12-24T14:51:15.291Z",
-      "kind": "result",
-      "text": "You stood back from \"a cat at morning\". You painted a cat: a small cat standing on the grass, four legs, a low body, a round head, two pointed ears, a tail. The older painter said: works \"The tall triangular ears tell you right away what th"
-    },
-    {
-      "at": "2026-12-24T14:51:15.291Z",
-      "kind": "observe",
-      "text": "The note is about the picture in front of you, not about any other."
-    },
     {
       "at": "2026-12-24T14:51:15.291Z",
       "kind": "memory",
@@ -13929,6 +13893,42 @@
       "at": "2026-12-24T15:00:44.444Z",
       "kind": "memory",
       "text": "kept: You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2026-12-24T15:01:05.158Z",
+      "kind": "observe",
+      "text": "It is day 18, 10:01. The light is morning light, low and clean. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it."
+    },
+    {
+      "at": "2026-12-24T15:01:05.158Z",
+      "kind": "recall",
+      "text": "walk: 8 words or fewer"
+    },
+    {
+      "at": "2026-12-24T15:01:05.167Z",
+      "kind": "decide",
+      "text": "wonder: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-24T15:01:05.168Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-24T15:01:05.170Z",
+      "kind": "decide",
+      "text": "wonder: my curiosity is up and I want to look closer",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-24T15:01:05.170Z",
+      "kind": "validate",
+      "text": "wonder is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-24T15:01:05.180Z",
+      "kind": "error",
+      "text": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "lastCall": {
@@ -13940,15 +13940,13 @@
     "response": "{\"consider\":\"pond reeds move slow in morning light\",\"notice\":\"easel has cat from the left painting\",\"interest\":\"water reeds and their movement\",\"action\":{\"name\":\"walk\",\"params\":{\"at\":\"the pond\"}},\"doing\":\"walking to the pond edge\",\"because\":\"the reeds are moving and I want to see them\",\"narration\":\"the reeds are moving slow in the morning light\",\"think\":\"why do reeds move slow in the morning light\",\"next_intention\":\"look at the reeds\",\"intention\":\"keep\",\"task\":{\"title\":\"pond reeds\",\"step\":1,\"of\":3},\"liked\":{\"kind\":\"sight\",\"words\":\"reeds moving in the light\",\"8 words or fewer\":null},\"plan_choice\":\"follow\",\"plan_why\":\"follow the current rhythm\",\"plan_part\":{\"at\":\"the pond\",\"what\":\"look at reeds\",\"why\":\"they move in the light\"},\"want\":{\"text\":\"see what the reeds are doing now\",\"why\":\"I am at the pond and the reeds are here\",\"ask\":\"\"},\"project\":{\"name\":\"pond reeds\",\"line\":\"look at reeds in the morning light\",\"steps\":[\"walk to the pond\",\"look at reeds\"]},\"project_drop\":\"\",\"pace\":\"keep\"}"
   },
   "last": {
-    "success": true,
-    "action": "examine",
-    "message": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
-    "changes": {
-      "examined": "the porch"
-    },
+    "success": false,
+    "action": "wonder",
+    "message": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
+    "changes": {},
     "observations": [],
-    "timestamp": "2026-12-24T15:00:44.438Z",
-    "secs": 20
+    "timestamp": "2026-12-24T15:01:05.170Z",
+    "secs": 32
   },
   "intention": {
     "title": "look at the reeds",
@@ -13961,55 +13959,6 @@
     "target": "the reeds at the pond"
   },
   "decisions": [
-    {
-      "at": "2026-12-24T13:30:27.816Z",
-      "startedAt": "2026-12-24T13:30:27.816Z",
-      "endedAt": "2026-12-24T13:30:27.816Z",
-      "changes": {
-        "examined": "the garden bed",
-        "place": "garden"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I want to look closely at the garden bed",
-      "say": "I look closely at the garden bed",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, grown 70 of 100, and the soil is still dark.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look closely at the garden bed",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "At the workbench I plane a board. I saw a board.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the new reeds",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "step off the porch rail into the yard",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-24T13:30:48.267Z",
       "startedAt": "2026-12-24T13:30:48.267Z",
@@ -18269,6 +18218,55 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-24T15:01:05.170Z",
+      "startedAt": "2026-12-24T15:01:05.170Z",
+      "endedAt": "2026-12-24T15:01:05.170Z",
+      "changes": {
+        "place": "house"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "wonder",
+      "params": {
+        "what": "the pond"
+      },
+      "because": "my curiosity is up and I want to look closer",
+      "say": "I wonder about what is in the yard",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at what is in front of me",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "the house",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "stood and thought about the house",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "an act",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -20209,14 +20207,6 @@
     "scrapes": 305
   },
   "trace": [
-    {
-      "at": "2026-12-24T02:58:46.316Z",
-      "action": "page",
-      "place": "journal",
-      "room": "the journaling place",
-      "station": "the desk",
-      "indoors": true
-    },
     {
       "at": "2026-12-24T02:59:38.809Z",
       "action": "examine",
@@ -25878,6 +25868,13 @@
       "action": "examine",
       "place": "house",
       "intention": "look at the reeds"
+    },
+    {
+      "at": "2026-12-24T15:01:05.170Z",
+      "action": "wonder",
+      "place": "house",
+      "refused": true,
+      "why": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "sitting": null,
@@ -43932,6 +43929,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-24T15:01:05.181Z",
+      "sentence": "I look at what is in front of me"
+    },
+    {
       "at": "2026-12-24T15:00:44.438Z",
       "sentence": "I look closely at the house"
     },
@@ -44166,10 +44167,6 @@
     {
       "at": "2026-12-24T08:23:48.817Z",
       "sentence": "Rings spread under the tree by the pond."
-    },
-    {
-      "at": "2026-12-24T08:23:48.817Z",
-      "sentence": "The empty pot was carried from the greenhouse to the open park bench."
     }
   ],
   "existenceBeats": {
