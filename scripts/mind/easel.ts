@@ -1383,7 +1383,7 @@ export async function repairMissingBlindGuesses(args: {
   const before = missing()
   if (!blind || !before.length) return { filled: 0, remaining: before.length, ids: [] }
   const ids: string[] = []
-  const limit = Math.max(1, Math.floor(args.max ?? 4))
+  const limit = Math.max(1, Math.floor(args.max ?? 32))
   // newest first: the newest rows are the ones the proof and the page read first
   for (const row of [...before].reverse().slice(0, limit)) {
     try {

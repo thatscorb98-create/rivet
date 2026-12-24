@@ -431,7 +431,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   }
   // Every painting row needs its stored blind guess; old queued drawings never
   // had one. Fill the newest missing rows with the real blind guess now.
-  const blindRepair = await repairMissingBlindGuesses({ state, now, blind: blindGuess, max: 4, log: (line) => console.log(`  ${line}`) })
+  const blindRepair = await repairMissingBlindGuesses({ state, now, blind: blindGuess, max: 32, log: (line) => console.log(`  ${line}`) })
   if (blindRepair.filled > 0) {
     write(state)
     console.log(`blind repair: stored guesses on ${blindRepair.filled} painting row(s); ${blindRepair.remaining} still missing`)
