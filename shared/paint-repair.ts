@@ -601,7 +601,7 @@ export function repairDuplicatePaintTitles(state: CreatureState): { changed: num
     .sort((a, b) => safeStr(a.row.at).localeCompare(safeStr(b.row.at)) || a.index - b.index)
   const seen = new Set<string>()
   const viewTails = ['from the left', 'from the right', 'from above', 'from low down', 'close up', 'in a wide view', 'in a small view']
-  const tails = [...viewTails, 'again', 'with a bird', 'with a bush', 'with a pail', 'with a stone']
+  const tails = [...viewTails, 'again', 'with a bush', 'with a pail', 'with a stone', 'with a flower']
   const renamed: { id?: string; from: string; to: string }[] = []
   for (const { row } of rows) {
     const from = safeStr(row.title).trim()

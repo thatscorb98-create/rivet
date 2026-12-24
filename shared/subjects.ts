@@ -967,14 +967,14 @@ export function uniqueTitle(suggested: string, last: string[] = [], when: Compos
     `another view of ${bare}`,
   ].filter((t) => t.toLowerCase() !== base.toLowerCase())
   for (const t of tries) {
-    const made = wholeTitle(t, 5)
+    const made = capWholeWords(wholeTitle(t, 99), 40)
     if (!seen.has(made.toLowerCase())) return made
   }
   for (let n = 0; n < 40; n++) {
     const v = VIEWS[n % VIEWS.length]!
     const d = DETAILS[(n + Math.floor(when.count ?? 0) + Math.floor(when.day ?? 1)) % DETAILS.length]!
     const vp = v.word === 'wide' ? 'in a wide view' : v.word
-    const made = wholeTitle(`${bare} ${vp} with ${d.word}`, 5)
+    const made = capWholeWords(wholeTitle(`${bare} ${vp} with ${d.word}`, 99), 40)
     if (!seen.has(made.toLowerCase())) return made
   }
   return `${base} again`
