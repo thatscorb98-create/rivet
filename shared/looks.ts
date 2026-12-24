@@ -121,26 +121,33 @@ export const catLegs = (face: boolean): Shape[] => [
   ...catLeg(face, 0.645, -1),
 ]
 
+/** The head group moved down and in by a few points so the head bottom sits
+ * well inside the body fill with no gap. Ears, eyes, nose and whiskers move by
+ * the same amount, so their sizes and relative positions do not change. */
+const CAT_HEAD_DX = -0.06
+const CAT_HEAD_DY = 0.03
+
 /** A round head with two tall pointed ears and a dark inner ear in each. */
 export const catEars = (face: boolean): Shape[] => [
-  tri(faceX(face, 0.648), 0.445, 0.100, 0.155, 'wood'),
-  tri(faceX(face, 0.782), 0.438, 0.100, 0.155, 'wood'),
-  tri(faceX(face, 0.655), 0.478, 0.052, 0.082, 'dark'),
-  tri(faceX(face, 0.776), 0.472, 0.052, 0.082, 'dark'),
+  tri(faceX(face, 0.648 + CAT_HEAD_DX), 0.445 + CAT_HEAD_DY, 0.100, 0.155, 'wood'),
+  tri(faceX(face, 0.782 + CAT_HEAD_DX), 0.438 + CAT_HEAD_DY, 0.100, 0.155, 'wood'),
+  tri(faceX(face, 0.655 + CAT_HEAD_DX), 0.478 + CAT_HEAD_DY, 0.052, 0.082, 'dark'),
+  tri(faceX(face, 0.776 + CAT_HEAD_DX), 0.472 + CAT_HEAD_DY, 0.052, 0.082, 'dark'),
 ]
 
 /** Whiskers on both cheeks: each one starts inside the head fill at an inner
- * anchor and fans out to a free end, so no whisker floats in the air. */
+ * anchor and fans out to a free end, so no whisker floats in the air. They move
+ * with the head group, so every inner end still sits inside the head. */
 export const catWhiskers = (face: boolean): Shape[] => {
   const whisker = (ix: number, iy: number, ox: number, oy: number): Shape => {
-    const x1 = faceX(face, ix)
-    const x2 = faceX(face, ox)
+    const x1 = faceX(face, ix + CAT_HEAD_DX)
+    const x2 = faceX(face, ox + CAT_HEAD_DX)
     const dx = x2 - x1
     const dy = oy - iy
     let rot = (Math.atan2(dy, dx) * 180) / Math.PI
     if (rot > 90) rot -= 180
     if (rot < -90) rot += 180
-    return line((x1 + x2) / 2, (iy + oy) / 2, Math.hypot(dx, dy), 0.009, 'dark', rot)
+    return line((x1 + x2) / 2, (iy + oy) / 2 + CAT_HEAD_DY, Math.hypot(dx, dy), 0.009, 'dark', rot)
   }
   return [
     whisker(0.665, 0.602, 0.53, 0.58),
@@ -150,17 +157,19 @@ export const catWhiskers = (face: boolean): Shape[] => {
   ]
 }
 
-/** All the parts of the cat, in drawing order from the legs up. The tail is
- * drawn last as solid dark strokes; its first stroke starts well inside the
- * body fill at the rear end so the join has no gap at either face direction. */
+/** All the parts of the cat, in drawing order from the legs up. The head group
+ * overlaps the body top by a real margin, so the head joins the body with no
+ * gap. The tail is drawn last as solid dark strokes; its first stroke starts
+ * well inside the body fill at the rear end so the join has no gap at either
+ * face direction. */
 export const catShapes = (face: boolean): Shape[] => [
   ...catLegs(face),
   circ(0.50, 0.73, 0.38, 0.23, 'wood'),
-  circ(faceX(face, 0.705), 0.59, 0.23, 0.205, 'wood'),
+  circ(faceX(face, 0.705 + CAT_HEAD_DX), 0.59 + CAT_HEAD_DY, 0.23, 0.205, 'wood'),
   ...catEars(face),
-  circ(faceX(face, 0.682), 0.588, 0.034, 0.034, 'dark'),
-  circ(faceX(face, 0.746), 0.588, 0.034, 0.034, 'dark'),
-  tri(faceX(face, 0.714), 0.632, 0.044, 0.032, 'dark'),
+  circ(faceX(face, 0.682 + CAT_HEAD_DX), 0.588 + CAT_HEAD_DY, 0.034, 0.034, 'dark'),
+  circ(faceX(face, 0.746 + CAT_HEAD_DX), 0.588 + CAT_HEAD_DY, 0.034, 0.034, 'dark'),
+  tri(faceX(face, 0.714 + CAT_HEAD_DX), 0.632 + CAT_HEAD_DY, 0.044, 0.032, 'dark'),
   ...catWhiskers(face),
   ...catTail(face),
 ]

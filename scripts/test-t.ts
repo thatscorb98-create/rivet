@@ -1285,3 +1285,60 @@ check(708, 'the whole cat tail stays below the horizon line and clear of the bod
   if (!sawLeft || !sawRight) return 'the tail horizon test did not cover both tail sides'
   return null
 })
+
+// Check 709: the head overlaps the body at every face direction. The bottom of
+// the head sits inside the body fill by a real margin, the head keeps its size
+// and stays clear of the picture edge, and the ears, eyes, nose and whiskers sit
+// on the moved head as one group with every whisker inner end inside the head.
+check(709, 'the cat head overlaps the body with no gap at every face direction, keeps its size and stays clear of the picture edge', () => {
+  for (const face of [true, false]) {
+    const shapes = catShapes(face)
+    const body = shapes.find((s) => s.k === 'circ' && s.color === 'wood' && s.w >= 0.35)
+    const head = shapes.find((s) => s.k === 'circ' && s.color === 'wood' && s.w > 0.2 && s.w < 0.3)
+    if (!body || !head) return `face ${face}: no body or head shape`
+    if (Math.abs(head.w - 0.23) > 1e-9 || Math.abs(head.h - 0.205) > 1e-9) {
+      return `face ${face}: the head size changed (${head.w} x ${head.h})`
+    }
+    const hb = { left: head.x - head.w / 2, right: head.x + head.w / 2, top: head.y - head.h / 2, bottom: head.y + head.h / 2 }
+    const bb = { left: body.x - body.w / 2, right: body.x + body.w / 2, top: body.y - body.h / 2, bottom: body.y + body.h / 2 }
+    if (hb.left < 0.02 || hb.right > 0.98 || hb.top < 0.02 || hb.bottom > 0.98) {
+      return `face ${face}: the head is too close to the picture edge (${hb.left.toFixed(3)}..${hb.right.toFixed(3)}, ${hb.top.toFixed(3)}..${hb.bottom.toFixed(3)})`
+    }
+    if (head.x <= bb.left || head.x >= bb.right) return `face ${face}: the head bottom is outside the body width`
+    if (hb.bottom <= bb.top + 0.04) return `face ${face}: the head bottom is not inside the body top by a real margin (${hb.bottom.toFixed(3)} vs ${bb.top.toFixed(3)})`
+    if (hb.bottom >= bb.bottom - 0.02) return `face ${face}: the head bottom goes past the body bottom`
+    const ux = (head.x - body.x) / (body.w / 2)
+    const uy = (hb.bottom - body.y) / (body.h / 2)
+    if (ux * ux + uy * uy > 0.75) return `face ${face}: the head bottom is not safely inside the body fill (${(ux * ux + uy * uy).toFixed(2)})`
+    const eyes = shapes.filter((s) => s.k === 'circ' && s.color === 'dark')
+    if (eyes.length !== 2) return `face ${face}: expected 2 eyes, got ${eyes.length}`
+    for (const eye of eyes) {
+      if (eye.x <= hb.left || eye.x >= hb.right || eye.y <= hb.top || eye.y >= hb.bottom) return `face ${face}: an eye left the head`
+    }
+    const nose = shapes.find((s) => s.k === 'tri' && s.color === 'dark' && s.w < 0.1 && s.h < 0.1)
+    if (!nose) return `face ${face}: no nose`
+    if (nose.x <= hb.left || nose.x >= hb.right || nose.y <= hb.top || nose.y >= hb.bottom) return `face ${face}: the nose left the head`
+    const outerEars = catEars(face).filter((s) => s.k === 'tri' && s.color === 'wood')
+    if (outerEars.length !== 2) return `face ${face}: expected 2 outer ears, got ${outerEars.length}`
+    for (const ear of outerEars) {
+      if (ear.x <= hb.left || ear.x >= hb.right || ear.y >= head.y) return `face ${face}: an ear left the head group`
+    }
+    for (const w of catWhiskers(face)) {
+      const a = ((w.rot ?? 0) * Math.PI) / 180
+      const dx = (w.w / 2) * Math.cos(a)
+      const dy = (w.w / 2) * Math.sin(a)
+      const p1 = { x: w.x - dx, y: w.y - dy }
+      const p2 = { x: w.x + dx, y: w.y + dy }
+      const d1 = Math.hypot(p1.x - head.x, p1.y - head.y)
+      const d2 = Math.hypot(p2.x - head.x, p2.y - head.y)
+      const inner = d1 < d2 ? p1 : p2
+      if (inner.x <= hb.left || inner.x >= hb.right || inner.y <= hb.top || inner.y >= hb.bottom) {
+        return `face ${face}: a whisker inner end left the moved head (${inner.x.toFixed(3)}, ${inner.y.toFixed(3)})`
+      }
+      const wx = (inner.x - head.x) / (head.w / 2)
+      const wy = (inner.y - head.y) / (head.h / 2)
+      if (wx * wx + wy * wy >= 0.8) return `face ${face}: a whisker inner end no longer sits well inside the moved head fill`
+    }
+  }
+  return null
+})
