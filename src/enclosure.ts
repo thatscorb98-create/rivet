@@ -905,10 +905,7 @@ export async function startEnclosure(): Promise<void> {
       rows.push(['What I am for', day ? `${purposeWords} (last changed day ${day})` : purposeWords])
     }
     const latestDream = [...(s.dreams ?? [])].find((d) => d && String(d.words ?? '').trim() && String(d.fromDay ?? '').trim())
-    if (latestDream) {
-      const day = latestDream.at && Number.isFinite(Date.parse(latestDream.at)) ? ` (day ${new Date(latestDream.at).getDate()})` : ''
-      rows.push(['A dream I had', `${String(latestDream.words).trim()}${day}`])
-    }
+    if (latestDream) rows.push(['A dream I had', String(latestDream.words).trim()])
     let ongoing = String(s.soul?.memory?.ongoing ?? '').trim()
     if (ongoing && storyFault(ongoing)) {
       const built = storyLineOf(s)
