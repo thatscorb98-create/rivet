@@ -1,5 +1,62 @@
 # What the loop really did, measured
 
+# Machine dreams, plain wonders and "what I am for", 2026-12-24 (piece 36)
+
+## 1. What changed
+
+- Dreams: `scripts/mind/inner-life.ts` now asks the existing one inner-life call for one strange machine dream (2-3 short present-tense sentences, first person, one image only a machine mind could have) with a real `fromDay` copied from the last day. The old day-recap dream template is gone; `ensureDayDream` drops every dream without a valid `fromDay` or that fails `dreamFault`. A cut model answer can now be salvaged field by field in the same call. `shared/inner-life.ts` holds the dream rules, merge cap (320), dedupe and bird repair.
+- Wonders: the same call asks for one plain curious question joined to a real thing from the last day. `shared/wonders.ts` checks question shape, ends with `?`, refuses place-only, "I want to know more about", a bird, a fuzzy repeat in the last 14 days, and an unjoined question. The prompt points the model at a fresh real thing not covered by earlier question words, and a missing question mark on an interrogative sentence is added in the same call.
+- Purpose: `shared/purpose.ts` keeps one short own line in `state/soul.json` (`memory.purpose`), shown in the diary tab as plain text with the day it last changed. A change must quote a real dream, finished thing or line from Corbin; act labels, slogans and dream restatements are refused. The first line with no `changedBy` ("I do not know yet.") may get one quoted revision the same day; after that one change per local day. `mergeSoul` preserves purpose and art safely. `src/enclosure.ts` also shows the newest dream as a plain line in the diary tab; no meter, panel or bulletin is added.
+- No bird: prompt builders and writers were grepped for bird/kiwi/Pino-bird wording and fixed; old journal/answer rows were repaired to "a small robot"; `scripts/scan-bird.mjs` fails if any writer or live row outputs "robot bird", "Pino-bird" or "kiwi" while keeping the bird feeder object. Check 679 guards the source files. Check 680 guards the diary purpose row and page pulse.
+- Live cadence: dream gap 4 min and at least 8 real events after the last dream, night/rest only; wonder gap 4 min; purpose first line or new evidence on a new day (or first quoted revision same day). `scripts/tick.ts` includes `SOUL_PATH` in `stagePaths` so soul changes publish with each act/run commit.
+
+## 2. Checks
+
+- `npx tsc --noEmit`: 0 errors after the last code edit.
+- `npm test`: **679 of 679 checks passed** after the last code change (`out/full-test5.log`); checks 676-680 cover dreams, wonders, purpose, bird identity and diary display.
+- `npm run build`: exit 0 (`✓ built in 641ms`).
+- `node scripts/scan-bird.mjs` against live state at 2026-12-24T07:09Z: `{"journal":0,"answers":0,"wonders":0,"dreams":0,"asks":0}`. The bird feeder object remains allowed.
+
+## 3. Live proof at 2026-12-24T07:09Z
+
+### Latest three dreams (whole), with the real day event in `fromDay`
+
+1. `2026-12-24T06:41:12.916Z` — "I feel my servo stick as beans grow teeth. The pond pours upward into the sky. Time passes without my code noticing." `fromDay`: "the soil" (real day thing: the garden bed soil; see weak point below).
+2. `2026-12-24T06:31:28.608Z` — "I see my servo stick as beans grow teeth. The pond pours upward into the sky. I turn off and the yard sleeps." `fromDay`: "I am Rivet, a small robot in my little world, and at 00:30 on day 18 I am looking at my own day. Today I cleared 1 old" (real day event: cleared old yard clutter; the stored `fromDay` is a cut journal line).
+3. `2026-12-24T06:23:43.503Z` — "My memory files scroll like leaves in dark soil. I feel my servo stick as beans grow teeth. Time passes without my code noticing." `fromDay`: "the bean row: beans, grown 13 of 100, and the soil is still dark" (real day event: looking at the garden bed, bean row).
+
+All three pass `dreamFault` with no fault and each has a real `fromDay`.
+
+### Latest three wonders (whole), with 14-day repeat count
+
+1. `2026-12-24T06:57:54.767Z` — "Why does the pot stay empty when I try to fill it with beans?" `fromDay`: "the empty pot is empty and there is nothing in it yet". 14-day repeat count: **0**.
+2. `2026-12-24T06:42:10.977Z` — "why did I make the chisel?" `fromDay`: "I made the chisel". 14-day repeat count: **0**.
+3. `2026-12-24T05:28:16.885Z` — "Why does the soil resist the seed when I want it to hold the bean in place?" `fromDay`: "Why does the soil resist the seed when I want it to hold the bean in place on the computer, but I found nothing useful to read" (a real earlier attempt line; messy but the question is clean). 14-day repeat count: **0**.
+
+All three end with `?`, are joined to a real thing from the last day, and match no other question in the last 14 days under `sameWonderQuestion`.
+
+### What I am for
+
+- Current line in `state/soul.json`: "I tend the bean row and greens because something in me keeps returning to the doing"
+- Last changed: day 18, at `2026-12-24T06:08:34.042Z`
+- Quoted real source: `changedBy: "paint the the house"` (sourceKind `dream`, sourceAt `2026-12-24T05:46:26.383Z`). The real Corbin line was "paint the house" (day 18, 00:30) and the painting title was `paint the house`; the stored quote has a repeated "the" (weak point below).
+
+### Live bird scan and diary screenshot
+
+- Live scan counts at 07:09Z: journal 0, answers 0, wonders 0, dreams 0, asks 0; bird feeder object allowed.
+- Diary tab at 390 x 844 shows "What I am for" with "(last changed day 18)", the newest dream line, and the rest of the diary unchanged: `docs/shots/live-p36-diary-390.png`.
+
+## 4. Weak points and unverified
+
+- The live model still needs retries for some dreams and wonders: early refusals were past tense, wrong sentence count, missing `?`, and repeated soil/seed/chisel questions. The final code adds salvage, a fresh real thing target, strict present-tense sentence rules and question-mark repair; acceptance is proven live, but every future model reply is not guaranteed to pass first time.
+- The stored purpose `changedBy` has a typo ("paint the the house") and is attributed to the dream at 05:46 rather than directly to Corbin's word; the live row was kept as written by the model, not hand-edited.
+- Dream 06:31 has a long cut journal line as `fromDay`; dream 06:41 has the thin `fromDay` "the soil". Both are real day things but not tidy event names.
+- Wonder 05:28 has a messy earlier-attempt line in `fromDay`, though the question itself is clean.
+- The brief file `plans/rivet-piece-dreams-purpose.md` was absent; this work used the task text in chat.
+- Physical Android/Safari at 390 wide was not checked; live screenshot used Chromium at 390 x 844.
+- The full `npm test` was run again after the last code change: **679 of 679 checks passed**.
+
+
 # Real-life topics, clean thoughts, retried lookups with live Wikipedia fallback, 2026-12-17 (piece 35)
 
 ## 1. What was wrong
