@@ -145,13 +145,16 @@ check(678, 'purpose is one short own line changed once a day with a quoted real 
   if (!first.changed || !first.purpose || first.purpose.changedBy) return `the first purpose line was not kept clean: ${JSON.stringify(first)}`
   const p1 = first.purpose!
   if (p1.day !== 30 || p1.at !== now.toISOString()) return `the purpose day or date is wrong: ${JSON.stringify(p1)}`
-  const sameDay = addPurpose(p1, { words: 'I keep the sandbox marks for whoever reads them.', changedBy: 'The sandbox marks look good from the porch.', day: 30 }, sources, new Date('2026-12-24T12:00:00.000Z'))
-  if (sameDay.changed) return 'purpose changed twice in one day'
-  const badQuote = addPurpose(p1, { words: 'I keep the sandbox marks for whoever reads them.', changedBy: 'a thing I made up', day: 31 }, sources, next)
+  const badQuote = addPurpose(p1, { words: 'I keep the sandbox marks for whoever reads them.', changedBy: 'a thing I made up', day: 30 }, sources, new Date('2026-12-24T12:00:00.000Z'))
   if (badQuote.changed) return `a purpose change with an invented quote was accepted: ${JSON.stringify(badQuote)}`
-  const good = addPurpose(p1, { words: 'I keep the sandbox marks for whoever reads them.', changedBy: 'The sandbox marks look good from the porch.', day: 31 }, sources, next)
-  if (!good.changed || !good.purpose) return `a real quoted purpose change was refused: ${JSON.stringify(good)}`
-  if (good.purpose.day !== 31 || good.purpose.changedBy !== 'The sandbox marks look good from the porch.') return `the purpose change lost its day or quote: ${JSON.stringify(good.purpose)}`
+  const firstRevision = addPurpose(p1, { words: 'I keep the sandbox marks for whoever reads them.', changedBy: 'The sandbox marks look good from the porch.', day: 30 }, sources, new Date('2026-12-24T12:00:00.000Z'))
+  if (!firstRevision.changed || !firstRevision.purpose) return `the first quoted revision of the initial line was refused: ${JSON.stringify(firstRevision)}`
+  if (firstRevision.purpose.day !== 30 || firstRevision.purpose.changedBy !== 'The sandbox marks look good from the porch.') return `the first revision lost its day or quote: ${JSON.stringify(firstRevision.purpose)}`
+  const sameDay = addPurpose(firstRevision.purpose, { words: 'I keep the sandbox clear for the quiet.', changedBy: 'The sandbox marks look good from the porch.', day: 30 }, sources, new Date('2026-12-24T18:00:00.000Z'))
+  if (sameDay.changed) return 'purpose changed twice in one day after a quoted revision'
+  const good = addPurpose(firstRevision.purpose, { words: 'I keep the sandbox clear for the quiet.', changedBy: 'I keep the sandbox marks for whoever reads them.', day: 31 }, sources, next)
+  if (!good.changed || !good.purpose) return `a next-day quoted purpose change was refused: ${JSON.stringify(good)}`
+  if (good.purpose.day !== 31) return `the purpose change lost its day: ${JSON.stringify(good.purpose)}`
   if (good.purpose.at !== next.toISOString()) return 'the purpose change did not keep the revision time'
   const back = mergeSoul({ memory: { purpose: good.purpose } })
   if (!back.memory.purpose || back.memory.purpose.words !== good.purpose.words || back.memory.purpose.day !== 31 || back.memory.purpose.changedBy !== good.purpose.changedBy)

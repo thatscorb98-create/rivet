@@ -168,6 +168,9 @@ export function purposeSources(
 /** True while today's purpose change is already spent. */
 export function purposeCanChangeToday(current: Purpose | undefined | null, now: Date): boolean {
   if (!current?.at) return true
+  // the first line is not a revision: it can get its one quoted revision the
+  // same day it was first written; after that, one change per local day
+  if (!current.changedBy) return true
   const was = Date.parse(current.at)
   if (!Number.isFinite(was)) return true
   return carryLocalDateKey(new Date(was)) !== carryLocalDateKey(now)
