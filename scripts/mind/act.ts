@@ -1757,7 +1757,7 @@ export function perform(args: ActArgs): ActionResult {
     // today with the same look is also left alone.
     const genericMap = look === 'generic' && isMapSceneSubject(subject)
     const failedToday = paintBlockedToday(state, subject, look, now)
-    if (!subject || genericMap || (failedToday && (retryNo === 0 || look === 'generic' || isMapSceneSubject(subject)))) {
+    if (!subject || genericMap || (!personAsked && failedToday && (retryNo === 0 || look === 'generic' || isMapSceneSubject(subject)))) {
       const alt = chooseSubject(state, soul, now)
       const same = paintSubjectKey(alt.subject) === paintSubjectKey(subject) && alt.look === look
       const altGenericMap = alt.look === 'generic' && isMapSceneSubject(alt.subject)
