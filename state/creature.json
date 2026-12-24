@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 8.12,
+  "hour": 8.13,
   "localDate": "2026-12-24",
   "lastAction": "seat",
   "lastResult": "You sat at the seat by the water and looked out over the yard in the morning.",
@@ -161,8 +161,8 @@
   "thoughtAt": "2026-12-24T13:07:49.414Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-24T13:00:58.789Z",
-  "ticks": 11629,
+  "lastTick": "2026-12-24T13:10:32.695Z",
+  "ticks": 11630,
   "plan": {
     "goal": "walk to the greenhouse and pick the empty pot",
     "steps": [
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-24T13:06:07.631Z",
-    "endsAt": "2026-12-24T13:11:07.631Z",
-    "outcome": "running",
+    "endsAt": "2026-12-24T13:08:31.414Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "4 acts over 124 of 300 seconds: walking to the house; moving something to a new place; walk to the seat by the water; sit down. It stopped because every act here is in cool-down. The goal was done: try sit.",
     "acts": [
       {
         "at": "house",
@@ -286,9 +286,9 @@
         "startHour": 11,
         "endHour": 14,
         "what": "walk to the greenhouse and pick the empty pot",
-        "why": "I want to see the greenhouse and pick the empty pot up close",
+        "why": "Because yesterday I wrote: \"I paint the soil condition at night.\"",
         "status": "planned",
-        "note": "I want to see the greenhouse and pick the empty pot up close",
+        "note": "I stand and look around at the firepit. | want: paint what I see here now",
         "key": "midday",
         "acts": [
           "lookup",
@@ -681,7 +681,8 @@
       ]
     },
     "openTime": true,
-    "sideIntention": "try sit"
+    "sideIntention": "try sit",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -867,13 +868,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-23T16:33:03.554Z",
-      "day": 17,
-      "block": "reflection at 11:30",
-      "text": "I am Rivet, a small robot in my little world, and at 11:30 on day 17 I am looking at my own day. Today I sat at the bench in the park and looked out over the yard in the midday, and I stayed sitting on the park bench and turned the park notice board over until it settled. I want to see what the tools can do. What stays on my mind is the porch of the house. Right now fullness is the strongest of what I feel. Ahead of me is my work on bean row and greens.",
-      "source": "own"
-    },
-    {
       "at": "2026-12-23T17:32:55.962Z",
       "day": 17,
       "block": "reflection at 12:30",
@@ -1032,6 +1026,13 @@
       "day": 18,
       "block": "reflection at 07:30",
       "text": "I am Rivet, a small robot in my little world, and at 07:30 on day 18 I am looking at my own day. Today I walked to the flat stone path, and I swept the flat stone path clean and left one neat pile of leaves at its edge. Right now I am at the flat stone path and sweeping the flat stone path. What stays on my mind is the cat. Right now wonder is the strongest of what I feel. Ahead of me is my work on bean row painting.",
+      "source": "own"
+    },
+    {
+      "at": "2026-12-24T13:09:49.064Z",
+      "day": 18,
+      "block": "walk to the greenhouse and pick the empty pot",
+      "text": "At the greenhouse I sow a seed tray. I water the seedlings.",
       "source": "own"
     }
   ],
@@ -12689,7 +12690,7 @@
     }
   ],
   "picture": "painting-1798114530951",
-  "signalsSeenId": 22223,
+  "signalsSeenId": 22224,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12878,27 +12879,8 @@
     "The person wrote to you in the chat: \"paint the house\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the mooring rope\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51590311264",
-    "at": "2026-12-24T13:07:49.419Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-24T13:06:08.774Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-24T13:06:08.775Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-24T13:06:08.776Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-24T13:06:08.776Z",
       "kind": "validate",
@@ -13089,6 +13071,21 @@
       "at": "2026-12-24T13:07:49.419Z",
       "kind": "memory",
       "text": "kept: You sat at the seat by the water and looked out over the yard in the morning."
+    },
+    {
+      "at": "2026-12-24T13:08:33.172Z",
+      "kind": "observe",
+      "text": "It is day 18, 08:07. The light is morning light, low and clean. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it."
+    },
+    {
+      "at": "2026-12-24T13:08:33.965Z",
+      "kind": "decide",
+      "text": "walk: a real thing to do in this block"
+    },
+    {
+      "at": "2026-12-24T13:08:33.982Z",
+      "kind": "decide",
+      "text": "every act here is in cool-down"
     }
   ],
   "lastCall": {
@@ -19348,15 +19345,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-24T01:12:48.105Z",
-      "action": "sit",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "sitting": true
-    },
-    {
       "at": "2026-12-24T01:13:31.204Z",
       "action": "picklegacy",
       "place": "porch"
@@ -24954,6 +24942,13 @@
       "station": "the seed trays"
     },
     {
+      "at": "2026-12-24T13:01:40.917Z",
+      "action": "answer",
+      "place": "seat",
+      "words": "I planted bean seeds in the warm greenhouse and watered them until dark. I sawed a board at the workbench corner. I sat by the water and watched rings spread.",
+      "datedAt": "2026-12-24T13:01:40.917Z"
+    },
+    {
       "at": "2026-12-24T13:06:08.776Z",
       "action": "walk",
       "place": "house",
@@ -25933,6 +25928,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798117300917-1728",
+      "at": "2026-12-24T13:01:40.917Z",
+      "words": "I planted bean seeds in the warm greenhouse and watered them until dark. I sawed a board at the workbench corner. I sat by the water and watched rings spread."
+    },
     {
       "id": "ans-1798116727927-1727",
       "at": "2026-12-24T12:52:07.927Z",
@@ -43714,20 +43714,16 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-24T13:07:49.414Z",
-      "sentence": "I sit down at the seat"
+      "at": "2026-12-24T13:01:40.917Z",
+      "sentence": "I sat by the water and watched rings spread."
     },
     {
-      "at": "2026-12-24T13:07:29.280Z",
-      "sentence": "I walk to the seat"
+      "at": "2026-12-24T13:01:40.917Z",
+      "sentence": "I sawed a board at the workbench corner."
     },
     {
-      "at": "2026-12-24T13:06:28.910Z",
-      "sentence": "I move something to a new place"
-    },
-    {
-      "at": "2026-12-24T13:06:08.776Z",
-      "sentence": "I walk to the house this time"
+      "at": "2026-12-24T13:01:40.917Z",
+      "sentence": "I planted bean seeds in the warm greenhouse and watered them until dark."
     },
     {
       "at": "2026-12-24T12:52:07.927Z",
@@ -43952,6 +43948,10 @@
     {
       "at": "2026-12-24T06:57:54.767Z",
       "sentence": "I scraped marks into the sandbox stone that stayed."
+    },
+    {
+      "at": "2026-12-24T06:57:54.767Z",
+      "sentence": "I bailed rainwater off the jetty until the planks were walkable."
     }
   ],
   "existenceBeats": {
@@ -44703,12 +44703,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-24T08:51:40.116Z",
-      "kind": "worker",
-      "text": "the block closed: 1 acts over 300 of 300 seconds: standing quietly",
-      "internal": true
-    },
-    {
       "at": "2026-12-24T08:52:47.251Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
@@ -45180,6 +45174,12 @@
       "at": "2026-12-24T13:06:07.697Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T13:08:33.982Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 124 of 300 seconds: walking to the house; moving something to a new place; walk to the seat by the water; sit down",
       "internal": true
     }
   ],
