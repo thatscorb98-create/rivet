@@ -1,4 +1,116 @@
 # What the loop really did, measured
+# Piece 42: the cat tail tapers to a point, and his own lines have no doubled article, 2026-12-24
+
+Backup branch `backup-before-p42` was pushed from live `main` at `890586726` before any edit. The code landed in `6caf39956`. Purpose code, the bean row scene, the judge prompt rules and the chat conversation code were not touched.
+
+## 1. Defect 1, the cat tail
+
+**Before:** live row `painting-1798122489439` (`a cat`, 54 shapes, day 18) used 20 overlapping dark dabs that piled into a club, with a round knob sitting off the tail tip. Its live note said:
+
+```json
+{
+  "works": "The tall pointed ears clearly look like cat ears.",
+  "weak": "The tail is far too thick and looks like a heavy club.",
+  "next": "Draw a thin, tapering tail that connects naturally to the back."
+}
+```
+
+**Change:** `catTail` in `shared/looks.ts` now draws the tail as **16 overlapping dark `line` strokes** along the same cubic curve from the rump, out and up. Stroke width shrinks monotonically from `0.034` at the base to `0.007` at the tip. The strokes have flat ends, so there is no round knob, and the dark circles in the cat are only the two eyes. The rest of the cat (body, bent legs with paws, pointed ears with dark inner ears, eyes, nose, whiskers, crayon outlines, flat fill, composition) is unchanged, and no other subject's drawing code was touched.
+
+**After, live:** the live tick painted `painting-1798124331056` at `2026-12-24T14:58:51.056Z`: title `a cat from the left`, subject `a cat`, `subjectKey: "cat"`, look `cat`, source words `paint the cat`, day 18, **50 shapes**. In the stored drawing there are **16 dark tail `line` strokes** with thickness shrinking from `0.0403` at the rump to `0.0100` at the tip; the only 2 dark circles are the eyes, and none sits past the tip. The new live note no longer names the tail:
+
+```json
+{
+  "works": "The tall pointed ears clearly establish the animal's head.",
+  "weak": "The legs look like jointed segments or pipe rather than soft paws.",
+  "next": "Draw the legs as single softer curved shapes instead of segmented tubes.",
+  "verdict": "good",
+  "reads": "yes"
+}
+```
+
+- **Check 699 (rewritten):** the tail is a curved tapered stroke, the tip is thinner than half the base, widths shrink monotonically, there is no standalone round shape past the tip, the tail bends at least `0.06` away from its chord, and it mirrors for both face directions.
+- **Check 700 (kept and extended):** the full cat still has four bent legs with paws, two pointed ears with dark inner ears, and at least 16 dark continuous tail lines, and still fills the frame.
+
+## 2. Defect 2, the doubled article
+
+**Cause:** `placeLabel` in `shared/say.ts` always prepended `the` unless the subject was already `the ...`. A subject that already began with `a` or `an` became `the a cat` / `the an apple`.
+
+**Change:** `placeLabel` now leaves a leading `a` / `an` / `the` unchanged. Bare subjects still get `the` and `the ...` subjects are unchanged, so every other subject keeps its old output. `dropDoubledArticle` and `repairDoubledArticleRows` in `shared/say.ts` repair stored `decisions[].because`, `.say`, `.planWhy` and `soul.memory.ongoing`; `scripts/tick.ts` calls the repair once at tick start. Purpose, bean row, judge rules and chat code are not involved.
+
+**Before, live snapshot at 14:42Z:**
+
+```json
+{
+  "index": 69,
+  "because": "I want to look closely at the a cat",
+  "say": "I look closely at the a cat",
+  "planWhy": "I look closely at the a cat"
+}
+```
+
+`state/soul.json` `memory.ongoing`:
+
+```text
+I am at the art studio, standing after looking closely at the a cat, waiting on an answer from Corbin about a small garden trowel by the workbench corner.
+```
+
+**After, live:** the real live tick at `2026-12-24T14:50:50Z` logged:
+
+```text
+articles: removed doubled article in decisions[62].because, decisions[62].say, decisions[62].planWhy
+```
+
+(The live row index had shifted from 69 to 62 as newer decisions arrived; the repair scans all decision fields, not a fixed index.) The repaired live decision is now at index 53 after more acts, with fields:
+
+```json
+{
+  "because": "I want to look closely at a cat",
+  "say": "I look closely at a cat",
+  "planWhy": "I look closely at a cat"
+}
+```
+
+A scan of the current live `state/creature.json` finds **0** doubled-article fields across all decisions. New examine rows generated after the fix also read `I want to look closely at a cat` / `I look closely at a cat` (index 71), never `the a cat`.
+
+The old doubled `soul.memory.ongoing` line was already replaced by newer live activity before the repair pass ran (live ticks write ongoing as Rivet moves). The current live ongoing line is:
+
+```text
+I am at the art studio, painting a cat, waiting on an answer from Corbin about a small garden trowel by the workbench corner.
+```
+
+It has no doubled article. `repairDoubledArticleRows` does fix a doubled ongoing line when present, and **check 701** repairs the exact old ongoing sentence and all 3 decision fields in one pass, leaves `planPart`, purpose and unrelated decisions untouched, and is idempotent.
+
+## 3. Real live blind judge path, before and after
+
+Full machine-readable proof: `docs/p42-proof.json`.
+
+**Blind guess before (piece 41 row `painting-1798122489439`):** `brown cat drawing`, `named: true`.
+
+**Blind guess after (piece 42 row `painting-1798124331056`):** `brown cat drawing`, `named: true`. The first blind call during the paint returned blank (`guess: ""`, `named: false`); the live tick's `repairMissingBlindGuesses` retry on the saved PNG returned the real answer `brown cat drawing`. It contains `cat`, so the live blind path passes.
+
+The new cat row's live critic note also dropped the tail complaint; it now names the segmented legs as the remaining weakness. Raw live PNG: `docs/shots/p42/cat-live-480.png`.
+
+## 4. Live page at 390 x 844
+
+![live a cat from the left painting at 390x844](docs/shots/p42/live-cat-1798124331056-390x844.png)
+
+Shot: `docs/shots/p42/live-cat-1798124331056-390x844.png` (live page, Chromium, 390 x 844, DPR 1). It shows the live `a cat from the left` painting on the page, with the narrow tail that starts at the rump and thins to a point, pointed ears, eyes, nose, both cheek whiskers, four bent legs with paws, and the live critic note below.
+
+## 5. Checks and tests
+
+- `npx tsc --noEmit`: **0 errors** (`TSC:0`).
+- `npm test`: **700 of 700 checks passed**, `EXIT:0` (`out/p42-test.log`; check 701 is the new article/phrase and repair check).
+- `npm run build`: **exit 0**, `built in 668ms` (`out/p42-build.log`).
+
+## 6. Files and unverified notes
+
+Changed code: `shared/looks.ts`, `shared/say.ts`, `scripts/tick.ts`, `scripts/test-t.ts`. Docs and proof: `docs/RESULTS.md`, `docs/p42-proof.json`, `docs/shots/p42/live-cat-1798124331056-390x844.png`, `docs/shots/p42/cat-live-480.png`.
+
+- The old doubled ongoing sentence was no longer live when the repair pass ran because live activity had already replaced it; the repair code and check 701 prove that exact sentence is fixed by the one-off pass.
+- The new blind answer came from the live repair retry after the first paint call stored a blank guess.
+- Physical phone/Safari was not checked; the live shot used Chromium at 390 x 844.
+- The new live note still calls the legs jointed segments; legs were left as piece 41 required, only the tail was changed.
 # Piece 41: the cat painting reads as a cat, 2026-12-24
 
 Backup branch `backup-before-p41` was pushed from live `main` at `39443a271` before any edit. The cat fix landed in `bc165f121`; the blank blind-guess retry landed in `0abf88594`. Purpose code, the bean row scene, and the judge prompt rules were not touched.

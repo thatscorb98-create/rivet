@@ -1,0 +1,111 @@
+{
+  "piece": 42,
+  "backupBranch": "backup-before-p42",
+  "codeCommit": "6caf39956",
+  "tail": {
+    "before": {
+      "id": "painting-1798122489439",
+      "at": "2026-12-24T14:28:09.439Z",
+      "day": 18,
+      "title": "a cat",
+      "subject": "a cat",
+      "subjectKey": "cat",
+      "shapes": 54,
+      "guess": "brown cat drawing",
+      "named": true,
+      "note": {
+        "works": "The tall pointed ears clearly look like cat ears.",
+        "weak": "The tail is far too thick and looks like a heavy club.",
+        "next": "Draw a thin, tapering tail that connects naturally to the back.",
+        "verdict": "good",
+        "reads": "yes",
+        "fixes": [
+          "The tail is thicker than the body and ends in a floating circle."
+        ]
+      }
+    },
+    "after": {
+      "id": "painting-1798124331056",
+      "at": "2026-12-24T14:58:51.056Z",
+      "day": 18,
+      "title": "a cat from the left",
+      "subject": "a cat",
+      "subjectKey": "cat",
+      "look": "cat",
+      "words": "paint the cat",
+      "shapes": 50,
+      "tail": {
+        "kind": "16 overlapping dark line strokes along one cubic curve from the rump",
+        "baseThickness": 0.04025010912763584,
+        "tipThickness": 0.01,
+        "tailStrokes": 16,
+        "darkCircCircles": 2,
+        "darkCircCirclesPastTip": 0,
+        "note": "the only dark circles are the two eyes"
+      },
+      "guess": "brown cat drawing",
+      "named": true,
+      "note": {
+        "works": "The tall pointed ears clearly establish the animal's head.",
+        "weak": "The legs look like jointed segments or pipe rather than soft paws.",
+        "next": "Draw the legs as single softer curved shapes instead of segmented tubes.",
+        "verdict": "good",
+        "reads": "yes",
+        "fixes": [
+          "The legs are drawn as stiff segmented tubes instead of natural limbs."
+        ]
+      }
+    },
+    "liveBlindPath": {
+      "firstCall": {
+        "guess": "",
+        "named": false,
+        "why": "the blind call returned blank when the new cat was painted"
+      },
+      "repair": {
+        "function": "repairMissingBlindGuesses",
+        "guess": "brown cat drawing",
+        "named": true,
+        "containsCat": true
+      }
+    },
+    "liveShot390x844": "docs/shots/p42/live-cat-1798124331056-390x844.png",
+    "liveRawPng": "docs/shots/p42/cat-live-480.png"
+  },
+  "article": {
+    "before": {
+      "decisionIndex": 69,
+      "because": "I want to look closely at the a cat",
+      "say": "I look closely at the a cat",
+      "planWhy": "I look closely at the a cat",
+      "ongoing": "I am at the art studio, standing after looking closely at the a cat, waiting on an answer from Corbin about a small garden trowel by the workbench corner."
+    },
+    "repairLog": "2026-12-24T14:50:50Z live tick: articles: removed doubled article in decisions[62].because, decisions[62].say, decisions[62].planWhy",
+    "after": {
+      "decisionIndex": 53,
+      "because": "I want to look closely at a cat",
+      "say": "I look closely at a cat",
+      "planWhy": "I look closely at a cat",
+      "doubledDecisionFields": 0,
+      "ongoing": "I am at the art studio, painting a cat, waiting on an answer from Corbin about a small garden trowel by the workbench corner.",
+      "doubledOngoing": false,
+      "ongoingNote": "the old doubled ongoing line was already replaced by newer live activity before the repair pass ran; repairDoubledArticleRows fixes a doubled ongoing when present and check 701 covers it"
+    }
+  },
+  "checks": {
+    "tsc": "TSC:0",
+    "tests": "700 of 700 checks passed, EXIT:0",
+    "build": "exit 0, built in 668ms",
+    "changedTests": {
+      "699": "cat tail is a narrow tapered curved stroke with a thin tip, not a club or a round knob",
+      "700": "cat legs bend at the knee with paws, and the head has two tall pointed ears with dark inner ears",
+      "701": "no doubled article in act phrases, and the repair fixes the three decision fields and the ongoing line once"
+    }
+  },
+  "notTouched": [
+    "purpose code",
+    "bean row scene",
+    "judge prompt rules",
+    "chat conversation code"
+  ]
+}
