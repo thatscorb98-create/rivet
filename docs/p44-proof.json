@@ -1,0 +1,175 @@
+{
+  "piece": 44,
+  "backupBranch": {
+    "name": "backup-before-p44",
+    "fromCommit": "e81832327"
+  },
+  "codeCommit": "0e006107a",
+  "before": {
+    "id": "painting-1798126228743",
+    "at": "2026-12-24T15:30:28.743Z",
+    "title": "a cat from above",
+    "shapes": 42,
+    "guess": "brown cat drawing",
+    "named": true,
+    "note": {
+      "works": "the tall pointed ears and dark eyes make the head read clearly",
+      "weak": "the body shape is too flat like a potato instead of soft",
+      "next": "connect the tail to the back end of the body shape",
+      "verdict": "good",
+      "reads": "yes",
+      "fixes": [
+        "the tail starts from the middle of the back instead of the rear end"
+      ]
+    },
+    "bodyLocal": { "x": 0.5, "y": 0.73, "w": 0.38, "h": 0.18 },
+    "tail": "first stroke sat at the body edge (the base was not buried under the body fill)",
+    "sun": { "x": 0.14, "y": 0.1188, "w": 0.13, "h": 0.15 },
+    "lightProblem": "top-left light sat above the left ear and read as a mushroom growing out of the head"
+  },
+  "after": {
+    "id": "painting-1798127860899",
+    "at": "2026-12-24T15:57:40.899Z",
+    "day": 18,
+    "title": "a cat from low",
+    "subject": "a cat",
+    "subjectKey": "cat",
+    "shapes": 44,
+    "composition": {
+      "light": "top-right",
+      "horizon": "low",
+      "sky": "clear",
+      "ground": "plain",
+      "colors": ["sky", "iron", "wood"],
+      "sign": false
+    },
+    "blindGuess": {
+      "value": "orange cat drawing",
+      "named": true,
+      "containsCat": true
+    },
+    "noteRaw": {
+      "works": "The two pointed triangle ears are cleanly drawn and instantly look like a cat.",
+      "weak": "The four legs are straight vertical tubes attached directly to the bottom of the oval body.",
+      "next": "Attach the legs to the underside of the body more naturally and stop the tail below the horizon line.",
+      "verdict": "good",
+      "reads": "yes",
+      "fixes": [
+        "The tail cuts straight through the horizon line.",
+        "The whiskers are drawn as separate straight lines floating off the face."
+      ]
+    },
+    "noteStillNames": {
+      "tailJoin": false,
+      "light": false,
+      "flatBody": false
+    },
+    "tail": {
+      "count": 16,
+      "firstStroke": {
+        "k": "line",
+        "color": "dark",
+        "x": 0.6407717657011509,
+        "y": 0.6581372132646276,
+        "w": 0.03807316720153843,
+        "h": 0.04694084823754523,
+        "rot": 105.84528336100445
+      },
+      "lastStroke": {
+        "k": "line",
+        "color": "dark",
+        "x": 0.9157936979705645,
+        "y": 0.25860700216090415,
+        "w": 0.01,
+        "h": 0.059820531735715506,
+        "rot": -13.723798008313919
+      },
+      "bodyBounds": {
+        "left": 0.2670846302197283,
+        "right": 0.6926082636486872,
+        "top": 0.4852170212765957,
+        "bottom": 0.8062382978723405
+      },
+      "baseInsideBodyNorm": {
+        "ux": 0.7563637181332238,
+        "uy": 0.07731296705162997,
+        "r2": 0.5780633689826412
+      },
+      "join": "first stroke center is inside the body fill at the rear end (right side, 0.052 inside the rear body edge); the rear end is right because the cat faces left; no gap"
+    },
+    "light": {
+      "sun": { "x": 0.79, "y": 0.09, "w": 0.13, "h": 0.15, "color": "wood" },
+      "sunRadius": 0.075,
+      "insidePicture": {
+        "left": 0.725,
+        "right": 0.855,
+        "top": 0.015,
+        "bottom": 0.165
+      },
+      "minimumMarginEveryCreatureShape": {
+        "edgeGap": 0.10503718322610812,
+        "requiredAtLeast": 0.075,
+        "nearestCreatureShape": {
+          "index": 40,
+          "k": "line",
+          "color": "dark",
+          "x": 0.9157936979705645,
+          "y": 0.25860700216090415
+        },
+        "measure": "conservative bounding circle for each of the 33 cat shapes (legs, body, head, ears, eyes, nose, whiskers, 16 tail strokes): center distance minus shape half-diagonal minus sun radius"
+      },
+      "note": "cat-only compose() picks the corner and offset from the placed cat shapes, choosing top-right at (0.79, 0.09) for this face direction, with at least one sun radius of clear paper to every creature shape"
+    },
+    "body": {
+      "local": { "x": 0.5, "y": 0.73, "w": 0.38, "h": 0.23 },
+      "live": {
+        "x": 0.47984644693420775,
+        "y": 0.6457276595744681,
+        "w": 0.4255236334289589,
+        "h": 0.32102127659574475
+      },
+      "aspectLocal": 1.6521739130434783,
+      "topBottomCurveSagLocal": 0.092,
+      "shape": "one wood rounded circle shape with the same wobbly dark outline and width footprint; height raised from 0.18 to 0.23 so the top and bottom curve is soft and rounder, not a flat potato"
+    }
+  },
+  "testChecks": {
+    "699": "cat tail is a narrow tapered curved stroke with a thin tip, not a club or a round knob; unchanged, passing",
+    "700": "cat legs are four soft curved single shapes, and the head has two tall pointed ears with dark inner ears; unchanged, passing",
+    "701": "no doubled article in act phrases, and the repair fixes the three decision fields and the ongoing line once; unchanged, passing",
+    "702": "each cat leg is one soft curved shape with no knee joint and no separate paw circle; unchanged, passing",
+    "703": "updated: the cat corner light stays inside the picture and clear of every cat shape by at least its own radius, over low/middle/high horizons, eight counts and both tail sides; passing",
+    "704": "new: the cat tail base overlaps the body fill at the rear end with no gap at either face direction; checks tail follows body, first stroke is at the rear end, inside body bounds and inside 0.9 of the body ellipse; passing",
+    "705": "new: the cat body is one soft rounded shape with a curved top and bottom, not a flat potato; checks one wood round shape, same width footprint, center, height >= 0.21, aspect <= 1.85 and top/bottom sag >= 0.08; passing"
+  },
+  "gates": {
+    "tsc": "TSC:0",
+    "tests": "704 of 704 checks passed, EXIT:0",
+    "build": "EXIT:0, built in 667ms"
+  },
+  "shots": {
+    "before390x844": "docs/shots/p44/before-cat-1798126228743-390x844.png",
+    "after390x844": "docs/shots/p44/after-cat-1798127860899-390x844.png"
+  },
+  "notTouched": [
+    "purpose",
+    "bean row scene",
+    "diary",
+    "judge prompt rules",
+    "day number",
+    "painting rules",
+    "chat conversation code",
+    "legs",
+    "ears",
+    "head",
+    "eyes",
+    "whiskers",
+    "tail taper",
+    "other subjects"
+  ],
+  "unverified": [
+    "No physical phone or Safari test was run; the before/after shots are Chromium at 390 x 844.",
+    "The live row has 3 richer accent marks added around the cat (the live run used the existing richer-picture rule). The small accent circle at (0.8096, 0.2284) is not a creature shape and sits near the corner light (conservative gap 0.033); every creature shape clears the light by at least 0.105, greater than the 0.075 light radius.",
+    "The live critic note still names legs and the tail crossing the horizon, but it no longer names the tail join, the light, or the flat body; legs were left untouched as required."
+  ]
+}

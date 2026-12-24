@@ -1,3 +1,91 @@
+# Piece 44: cat tail join, clear corner light, and soft body, 2026-12-24
+
+Backup branch `backup-before-p44` was pushed from live `main` at `e81832327` before any edit. The code landed in `0e006107a`. Purpose, the bean row scene, the diary, the judge prompt rules, the day number, the painting rules, the chat conversation code, legs, ears, head, eyes, whiskers, the tail taper and every other subject were not touched.
+
+## 1. Defect 1, the detached tail
+
+**Before:** live row `painting-1798126228743` (`a cat from above`, 42 shapes) had its first tail stroke at the body edge, so the tail read as floating beside the body. The body local shape was `circ(0.50, 0.73, 0.38, 0.18, 'wood')`, spanning x `0.31..0.69`, and the first tail stroke started almost on that edge.
+
+**Change:** in `shared/looks.ts`, `catTail` now starts its cubic at `p0 = { x: 0.37, y: 0.735 }` (was `0.335, 0.735`) and `p1 = { x: 0.225, y: 0.79 }` (was `0.195, 0.795`). The first dark stroke now starts inside the body fill at the rear end, with overlap, and the tail strokes stay in the same last-to-draw order so they read as solid dark wax joined to the body. The 16 strokes, taper, widths, tip and curve shape are unchanged.
+
+**After, live:** live row `painting-1798127860899` at `2026-12-24T15:57:40.899Z` is `a cat from low`, subject `a cat`, `subjectKey: "cat"`, day 18, **44 shapes** (33 cat shapes plus 3 existing richer accent marks). The cat faces left, so the rear is the right side. Body bounds are x `0.2671..0.6926`, y `0.4852..0.8062`. First tail stroke: `{ x: 0.6408, y: 0.6581, w: 0.0381, h: 0.0469, rot: 105.85 }`. In body-normalized coordinates `ux = 0.756, uy = 0.077`, `r2 = 0.578`; it is inside the body fill at the rear end, `0.052` inside the rear body edge. No gap at either face direction.
+
+## 2. Defect 2, the corner light touching the ear
+
+**Before:** the top-left light at `(0.14, 0.1188)` sat above the left ear (the cat faced left, tail right) and read as a mushroom on the head.
+
+**Change:** in `shared/subjects.ts`, the old cat rule that flipped the light to the side away from the tail was replaced by `pickCatLight`. For the cat only, it takes the placed cat shapes, tests corner offsets that stay inside the paper and in a corner, and picks the position with the largest clear space from every cat shape using a conservative bounding circle. The cat's compose light is updated to the chosen corner and the frame sun is moved to the chosen offset. Painting rules and `paintFrame` are unchanged.
+
+**After, live:** sun `{ x: 0.79, y: 0.09, w: 0.13, h: 0.15 }`, radius `0.075`, top-right. Inside the picture: x `0.725..0.855`, y `0.015..0.165`. Nearest creature shape is the tail tip stroke at `(0.9158, 0.2586)`; conservative edge gap is `0.105`, at least the light radius `0.075`. Every one of the 33 cat shapes clears the light by at least its radius. The top-left ear is far from the light.
+
+## 3. Defect 3, the flat potato body
+
+**Before:** body `circ(0.50, 0.73, 0.38, 0.18, 'wood')`, aspect `2.11`, which the live critic called too flat like a potato.
+
+**Change:** `shared/looks.ts` now uses `circ(0.50, 0.73, 0.38, 0.23, 'wood')`: the same one filled wood round shape, same centre and width footprint, same wobbly dark outline, with height raised from `0.18` to `0.23`. Aspect is `1.65`; top/bottom curve sag at 0.6 half-width is `0.092`. Head, ears, eyes, whiskers, legs and tail anchor stay in place.
+
+**After, live:** the live body is `{ x: 0.4798, y: 0.6457, w: 0.4255, h: 0.3210 }`, reading as a soft rounded body. The live critic no longer calls the body flat.
+
+## 4. Real live blind judge path and raw critic note
+
+Full proof: `docs/p44-proof.json`.
+
+**Blind guess before:** `brown cat drawing`, `named: true`.
+**Blind guess after:** `orange cat drawing`, `named: true`; it contains `cat`.
+
+**Raw new live critic note on `painting-1798127860899`:**
+
+```json
+{
+  "works": "The two pointed triangle ears are cleanly drawn and instantly look like a cat.",
+  "weak": "The four legs are straight vertical tubes attached directly to the bottom of the oval body.",
+  "next": "Attach the legs to the underside of the body more naturally and stop the tail below the horizon line.",
+  "verdict": "good",
+  "reads": "yes",
+  "fixes": [
+    "The tail cuts straight through the horizon line.",
+    "The whiskers are drawn as separate straight lines floating off the face."
+  ]
+}
+```
+
+The new note does not name the tail join, the light, or the flat body. It still names legs (left untouched as required) and the tail crossing the horizon in this low-horizon picture.
+
+## 5. Live page at 390 x 844, before and after
+
+Before (piece 43 live page: detached tail, light on the ear, flat body):
+
+![before: a cat from above at 390x844](docs/shots/p44/before-cat-1798126228743-390x844.png)
+
+After (piece 44 live page: joined tail, clear corner light, soft rounded body):
+
+![after: a cat from low at 390x844](docs/shots/p44/after-cat-1798127860899-390x844.png)
+
+Shots: `docs/shots/p44/before-cat-1798126228743-390x844.png` and `docs/shots/p44/after-cat-1798127860899-390x844.png` (live page, Chromium, 390 x 844).
+
+## 6. Checks, tests and gates
+
+- **Check 699** (tail taper): unchanged, passes.
+- **Check 700** (curved single-shape legs and pointed ears): unchanged, passes.
+- **Check 701** (no doubled article and repair): unchanged, passes.
+- **Check 702** (legs one shape, no paw circle): unchanged, passes.
+- **Check 703 (updated):** the cat corner light stays inside the picture and clear of every cat shape by at least its own radius, over low/middle/high horizons, eight counts and both tail sides. Passes.
+- **Check 704 (new):** the cat tail base overlaps the body fill at the rear end with no gap at either face direction; checks first stroke coordinates match, tail follows body, first stroke is inside body bounds and inside `0.9` of the body ellipse, and on the rear half. Passes.
+- **Check 705 (new):** the cat body is one soft rounded shape with a curved top and bottom; checks one wood round shape, outline, width footprint, centre, height `>= 0.21`, aspect `<= 1.85`, and top/bottom sag `>= 0.08`. Passes.
+
+Gates:
+- `npx tsc --noEmit`: **TSC:0**.
+- `npm test`: **704 of 704 checks passed**, **EXIT:0** (`out/p44-test.log`).
+- `npm run build`: **EXIT:0**, `built in 667ms` (`out/p44-build.log`).
+
+## 7. Files and unverified notes
+
+Changed code: `shared/looks.ts`, `shared/subjects.ts`, `scripts/test-t.ts`. Docs and proof: `docs/RESULTS.md`, `docs/p44-proof.json`, `docs/shots/p44/*`.
+
+- No physical phone or Safari test was run; the shots are Chromium at 390 x 844.
+- The live row includes 3 existing richer accent marks. The small accent circle at `(0.8096, 0.2284)` is not a creature shape and sits near the sun (conservative gap `0.033`). Every creature shape clears the sun by at least `0.105`, more than the `0.075` radius; the accent mark was left untouched because painting rules and richer-picture code were not changed.
+- The new live critic note still names the legs as straight tubes and the tail crossing the horizon, but it no longer names the tail join, the light, or the flat body. Legs and horizon placement were left untouched as required.
+
 # What the loop really did, measured
 # Piece 43: soft curved cat legs, and the corner light kept clear of the tail tip, 2026-12-24
 
