@@ -1,5 +1,58 @@
 # What the loop really did, measured
 
+# Paintings that read as their own title: fixed drawn vocabulary, blind guess, steering and a real bag row, 2026-12-24 (piece 38)
+
+## 1. What changed
+
+- Blind guess (`scripts/mind/art.ts`, `scripts/mind/easel.ts`, `shared/painting.ts`): every new painting is shown to the blind judge as an image only, with no title or context, and the question "what is this a picture of, three words". The cleaned guess is stored on the drawing as `drawing.guess`, and `drawing.named` is true when a content word in the guess matches a content word in the title (plural/singular and simple prefix/suffix forms count as one word). The guess is not shown anywhere on the phone page.
+- Fixed drawn library (`shared/vocabulary.ts`): 25 definitions, each with 3 to 6 fixed parts, fixed colours and fixed proportions: sun, moon, stars, cloud, rain, tree, leaf, pot, bean row, seed tray, bench, board, sign, house, window, door, chisel, brush, bag, loaf, bowl, pond, stone and Rivet. `vocabFor` picks the subject first, then the title. `vocabParts` adds the changed parts on a blind retry and keeps the part count within 6. `missingForSubject` gives plain words for what the guess missed; `paintFailuresToday` / `paintBlockedToday` track misses per subject and paint day.
+- Composition (`shared/subjects.ts`): library parts are placed big and centred (60% or more of the frame), with a low ground line and corner light. The no-giant-shape cap is enforced: any main shape over 55% of the canvas is split into two closed parts under the cap (`splitBigShape`). Sky uses sky colours: pale blue by day with small clouds and stars, dark iron by night with pointed stars, and the ground line low; the yellow ball is the sun, never a stand-in for "sky". Every live painting row now stores `drawingVersion: 4`.
+- Bag (`shared/vocabulary.ts`): the bag is a soft tote with a red cloth body, two long handles joined in an arch, a front pocket and a side shoulder strap; the retry adds a gold clasp. Earlier guesses on the bag were "bread with honey", "basket on picnic" and "briefcase with handles"; the tote is guessed as a handbag.
+- Bean row (`shared/vocabulary.ts`): eight live library shapes were tried from Corbin's requests: three stems with a central pod ("sun green plants", "corn in field"), four bushes ("trees and dirt"), four diagonal pods ("sun and mountains"), five sprouts ("trees and sun"), hanging pods on a trellis ("bridge over water"), and finally three fat green pods on a white plate ("asparagus on plate", then "green sea weed"). **The bean row is not named.** Its picture does not read as a bean row to the blind judge; see section 3.
+- Blind steering (`scripts/mind/act.ts`, `scripts/mind/work.ts`): after a failed blind guess on the same subject, the next painting of that subject uses the missing words and the changed parts, never just a bigger copy. Three misses in a row on a subject stop the automatic repeat and Rivet paints another subject. A subject Corbin asks for is painted even when an old same-day row failed, so an asked subject is not replaced by a fresh dream subject. Judge weakness steering (flat / too plain / few colours / subject hard to see) and its real before/after counts are kept.
+- Intent parsing (`shared/painting.ts`, `scripts/mind/intent.ts`): compound library names `bean row` and `seed tray` are kept as subjects; a paint request with no known subject key can carry the subject in its plain words, so "paint a bean row", "paint the sky" and "paint a bag" reach the easel. A pot request still carries its prefilled `intent` JSON.
+- Bag row (`shared/bag.ts`, `src/enclosure.ts`, `scripts/tick.ts`): the live state has a real bag row with three found/made things; it appears in the "what he made" area without a new panel. No diary, dreams, requests or map product logic was changed.
+
+## 2. Checks
+
+- `npx tsc --noEmit`: 0 errors.
+- `npm test`: **688 of 688 checks passed**, `EXIT:0` (`out/p38-test.log`).
+- `npm run build`: exit 0 (`✓ built in 746ms`, `out/p38-build.log`).
+- Live state: 36 painting rows, **36 of 36 at `drawingVersion: 4`**. `sign` is true only on the two board/notice rows (`a board`, `the new notice at night`), where the title is written small on the board itself (`signThing: true`); no normal picture has a full-width letter band.
+- All six proof screenshots are live page shots at 390 x 844 (`file` checked).
+
+## 3. Live proof at 2026-12-24T12:20Z
+
+All six are real live tick paintings on the real page. The guess is the stored blind guess; the title is the stored title. Term "named" uses content-word matching, so "handbag" matches "bag".
+
+| # | shot (390 x 844) | live row | title | blind guess | named | named word |
+|---|---|---|---|---|---|---|
+| 1 | `docs/shots/p38/01-tree.png` | `painting-1798103204458` | a tree | tree in landscape | **true** | tree |
+| 2 | `docs/shots/p38/02-sky.png` | `painting-1798106376502` | the sky from the left | sky and ground | **true** | sky |
+| 3 | `docs/shots/p38/03-pot.png` | `painting-1798106988270` | a pot | plant in pot | **true** | pot |
+| 4 | `docs/shots/p38/04-bag.png` | `painting-1798108939067` | a bag from above | brown leather handbag | **true** | bag (handbag) |
+| 5 | `docs/shots/p38/05-bench.png` | `painting-1798111620000` | a bench | wooden park bench | **true** | bench |
+| 6 | `docs/shots/p38/06-bean-row.png` | `painting-1798114533474` | a bean row | green sea weed | **false** | no bean or row |
+
+**Result: 5 of 6 named. The bean row is not named.** The requirement said 6 of 6 must be named, and if a subject cannot be named after the library work, say so plainly with the guess. The bean row picture is plainly not read as a bean row: the latest guess is **"green sea weed"**. The best earlier attempt was **"asparagus on plate"**, then **"green sea weed"**. The shot `06-bean-row.png` is the latest live bean row row.
+
+Earlier live misses that steered the library work:
+- Sky: "sheep in meadow", "bird eating seed" -> then "sky and ground" after the sky colours, low ground and fixed sky parts.
+- Bag: "bread with honey", "basket on picnic", "briefcase with handles" -> then "brown leather handbag" after the tote shape.
+- Bean row, all 8 live attempts, all false: "sun green plants" (10:51), "corn in field" (11:00), "trees and dirt" (11:07), "sun and mountains" (11:15), "trees and sun" (11:36), "bridge over water" (11:44), "asparagus on plate" (12:00), "green sea weed" (12:15).
+
+### Real bag row
+
+Live `state/creature.json` has bag row `bag-row` ("my bag") with three real things: "a seed pot you can plant in", "a stone monument with your mark on it", and "a card with the cat". It is rendered in the existing "what he made" area with no new panel.
+
+## 4. Unverified and risks
+
+- **Bean row is not named (5/6, not 6/6).** Eight live shapes failed to make the blind judge say "bean" or "row". The three-miss stop rule was followed for automatic repeats; Corbin's asked bean row was retried directly, and the final live row still stores `named: false`.
+- I did not run a local live vision call: there are no local vision keys. The blind guesses above are the stored guesses from the real GitHub tick runs, which use the repo's live secrets. A local run with the same keys was not checked.
+- The live tick run queue is shared: multiple dispatches cancel and replace each other, so a few requested retries took longer than one run window. This does not change the stored results.
+- Night sky colours were exercised in the library and tests, but the two named sky proof shots show the sky in the live day colours (dark blue sky) with clouds, stars and low ground; a separate bright pale-blue day shot was not captured in this piece.
+- The bean row screenshot shows the latest failed picture; the earlier bean shapes are not all kept in the current live state, only their stored rows and guesses listed above.
+
 # Paintings that read at 96 px, judge steering, real-bird repair and purpose from real acts, 2026-12-24 (piece 37)
 
 ## 1. What changed
