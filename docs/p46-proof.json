@@ -1,0 +1,145 @@
+{
+  "piece": 46,
+  "date": "2026-12-24",
+  "scope": "cat scene only: overlap the head onto the body so the head bottom sits inside the body fill with no gap",
+  "backup": {
+    "branch": "backup-before-p46",
+    "pushedFromLiveMain": "ebc94c50b41cef33ee146c37fb7c33d41707a84b"
+  },
+  "codeCommits": [
+    "9cbaae969 join cat head onto body with overlap",
+    "2beaf01c2 fix head overlap check nose lookup (test file only)"
+  ],
+  "codeFiles": [
+    "shared/looks.ts",
+    "scripts/test-t.ts"
+  ],
+  "changes": {
+    "headGroup": "shared/looks.ts: the head, ears, eyes, nose and whiskers move as one group by dx -0.06 and dy +0.03. Head size stays 0.23 x 0.205; body stays circ(0.50, 0.73, 0.38, 0.23, wood). Ears, eyes, nose and whiskers keep their sizes and relative positions.",
+    "movedAnchors": {
+      "head": {"x": 0.645, "y": 0.62, "w": 0.23, "h": 0.205},
+      "eyes": [{"x": 0.622, "y": 0.618, "w": 0.034, "h": 0.034}, {"x": 0.686, "y": 0.618, "w": 0.034, "h": 0.034}],
+      "nose": {"x": 0.654, "y": 0.662, "w": 0.044, "h": 0.032},
+      "outerEars": [{"x": 0.588, "y": 0.475, "w": 0.100, "h": 0.155}, {"x": 0.722, "y": 0.468, "w": 0.100, "h": 0.155}],
+      "whiskerInnerAnchors": [{"x": 0.605, "y": 0.632}, {"x": 0.605, "y": 0.66}, {"x": 0.685, "y": 0.632}, {"x": 0.685, "y": 0.66}],
+      "whiskerOuterAnchors": [{"x": 0.47, "y": 0.61}, {"x": 0.47, "y": 0.682}, {"x": 0.82, "y": 0.61}, {"x": 0.82, "y": 0.682}]
+    },
+    "untouched": "legs, tail, light, body size, head size, ear/eye/nose/whisker sizes and relative positions, painting rules, other subjects"
+  },
+  "faceDirections": {
+    "true": {
+      "headBounds": {"left": 0.53, "right": 0.76, "top": 0.5175, "bottom": 0.7225},
+      "bodyBounds": {"left": 0.31, "right": 0.69, "top": 0.615, "bottom": 0.845},
+      "overlap": {"xLeft": 0.53, "xRight": 0.69, "xWidth": 0.16, "yTop": 0.615, "yBottom": 0.7225, "yHeight": 0.1075},
+      "headBottomPoint": {"x": 0.645, "y": 0.7225, "bodyFillR2": 0.5867, "insideBodyFill": true},
+      "headClearOfPictureEdge": true,
+      "whiskerInnerEnds": [
+        {"x": 0.605, "y": 0.632, "insideHead": true, "headFillR2": 0.135},
+        {"x": 0.605, "y": 0.66, "insideHead": true, "headFillR2": 0.273},
+        {"x": 0.685, "y": 0.632, "insideHead": true, "headFillR2": 0.135},
+        {"x": 0.685, "y": 0.66, "insideHead": true, "headFillR2": 0.273}
+      ]
+    },
+    "false": {
+      "headBounds": {"left": 0.24, "right": 0.47, "top": 0.5175, "bottom": 0.7225},
+      "bodyBounds": {"left": 0.31, "right": 0.69, "top": 0.615, "bottom": 0.845},
+      "overlap": {"xLeft": 0.31, "xRight": 0.47, "xWidth": 0.16, "yTop": 0.615, "yBottom": 0.7225, "yHeight": 0.1075},
+      "headBottomPoint": {"x": 0.355, "y": 0.7225, "bodyFillR2": 0.5867, "insideBodyFill": true},
+      "headClearOfPictureEdge": true,
+      "whiskerInnerEnds": [
+        {"x": 0.395, "y": 0.632, "insideHead": true, "headFillR2": 0.135},
+        {"x": 0.395, "y": 0.66, "insideHead": true, "headFillR2": 0.273},
+        {"x": 0.315, "y": 0.632, "insideHead": true, "headFillR2": 0.135},
+        {"x": 0.315, "y": 0.66, "insideHead": true, "headFillR2": 0.273}
+      ]
+    }
+  },
+  "liveRow": {
+    "id": "painting-1798133831888",
+    "at": "2026-12-24T17:37:11.888Z",
+    "title": "a cat from low down",
+    "titleNote": "title shown on the live page at capture; the stored state title is later rewritten by existing automatic title repair while live ticks run; row id is stable",
+    "subject": "a cat",
+    "subjectKey": "cat",
+    "day": 18,
+    "shapes": 48,
+    "heroShapeRange": "15..47",
+    "rawBlindGuess": "cat and mouse",
+    "named": true,
+    "composition": {
+      "light": "top-right",
+      "horizon": "middle",
+      "sky": "clouds",
+      "ground": "hatched",
+      "colors": ["sea", "iron", "wood"],
+      "sign": false
+    },
+    "madeWithCode": "run 51634756494 on head 61d02d2d5, which contains drawing code commit 9cbaae969; final commit 2beaf01c2 changes only scripts/test-t.ts and does not change drawing code",
+    "rawCriticNote": {
+      "works": "The tall pointy ears set the head right away.",
+      "weak": "The body shape is a bit like a potato sack.",
+      "next": "Attach the tail higher up on the back of the body.",
+      "verdict": "good",
+      "reads": "yes",
+      "fixes": [
+        "The tail starts weirdly low down on the back leg."
+      ]
+    },
+    "noteStillNamesFloatingOrSeparateHead": false,
+    "headBounds": {"left": 0.14114616057361612, "right": 0.40988492183409037, "top": 0.31679820627802696, "bottom": 0.6183228699551568},
+    "bodyBounds": {"left": 0.22293621834854305, "right": 0.6669393891267179, "top": 0.4602062780269057, "bottom": 0.7985022421524662},
+    "overlap": {
+      "xLeft": 0.22293621834854305,
+      "xRight": 0.40988492183409037,
+      "xWidth": 0.18694870348554732,
+      "yTop": 0.4602062780269057,
+      "yBottom": 0.6183228699551568,
+      "yHeight": 0.15811659192825112,
+      "headBottomPoint": {"x": 0.27551554120385324, "y": 0.6183228699551568, "bodyFillR2": 0.5866632804277133, "insideBodyFill": true}
+    },
+    "whiskerInnerEnds": [
+      {"x": 0.3223, "y": 0.4819, "insideHead": true, "headFillR2": 0.130},
+      {"x": 0.3223, "y": 0.5297, "insideHead": true, "headFillR2": 0.291},
+      {"x": 0.2288, "y": 0.4819, "insideHead": true, "headFillR2": 0.130},
+      {"x": 0.2288, "y": 0.5297, "insideHead": true, "headFillR2": 0.291}
+    ]
+  },
+  "testChecks": {
+    "699_to_708": "unchanged, all pass",
+    "709": "new: the cat head overlaps the body with no gap at every face direction, keeps its size and stays clear of the picture edge; checks head size 0.23 x 0.205, head bounds inside picture with margin, bottom point inside body bounds and inside 0.75 of body fill, eyes and nose inside head, outer ears on head group below head center, and all four whisker inner ends inside moved head with r2 < 0.8. Passes."
+  },
+  "gates": {
+    "tsc": "TSC:0",
+    "tests": "708 of 708 checks passed, EXIT:0",
+    "build": "BUILD_EXIT:0, built in 848ms"
+  },
+  "shots": {
+    "before390x844": "docs/shots/p46/before-cat-1798132619571-390x844.png",
+    "after390x844": "docs/shots/p46/after-cat-1798133831888-390x844.png",
+    "beforeNote": "piece 45 live page painting-1798132619571, head floating just above body, 390 x 844",
+    "afterNote": "piece 46 live page painting-1798133831888 at 390 x 844; viewed live: head overlaps onto body with no gap, whiskers attached, legs tucked, tail low below horizon"
+  },
+  "notTouched": [
+    "purpose",
+    "bean row scene",
+    "diary",
+    "judge prompt rules",
+    "day number",
+    "painting rules",
+    "head size",
+    "ears size and relative position",
+    "eyes size and relative position",
+    "nose size and relative position",
+    "whiskers size and relative position",
+    "legs",
+    "tail",
+    "light rule",
+    "other subjects"
+  ],
+  "unverified": [
+    "No physical phone or Safari test was run; before and after shots are Chromium at 390 x 844 from the live page.",
+    "The chosen live row was made with drawing code commit 9cbaae969; final commit 2beaf01c2 changes only scripts/test-t.ts (the new check nose lookup) and does not change drawing code.",
+    "The live critic note still names the body shape and the low tail, but it no longer names a floating or separate head.",
+    "The row's stored title is later rewritten by existing automatic title repair while live ticks run; the id is stable and the after shot shows the title at capture time."
+  ]
+}

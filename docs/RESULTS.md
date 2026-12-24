@@ -1,3 +1,68 @@
+# Piece 46: cat head joined onto the body with no gap, 2026-12-24
+
+Backup branch `backup-before-p46` was pushed from live `main` at `ebc94c50b41cef33ee146c37fb7c33d41707a84b` before any edit. Code commits: `9cbaae969` (head overlap), `2beaf01c2` (test-only fix for the new check nose lookup). Files changed: `shared/looks.ts`, `scripts/test-t.ts`. Purpose, the bean row scene, the diary, the judge prompt rules, the day number, every other subject, the painting rules, head size, ears, eyes, nose, whiskers, legs, tail and the light rule were not touched.
+
+## 1. Change, move the head group onto the body
+
+**Before:** head centre was local `(0.705, 0.59)` with size `0.23 x 0.205`; at face true the head bottom was at `(0.705, 0.6925)`, body-normalized `r2 = 1.27`, outside the body fill. The head read as a separate oval floating just above the body.
+
+**Change:** in `shared/looks.ts`, the head, ears, eyes, nose and whiskers move together by `dx = -0.06`, `dy = +0.03`. Head size stays `0.23 x 0.205`; the ears, eyes, nose and whiskers keep their sizes and relative positions. New anchors: head `(0.645, 0.62)`; eyes `(0.622, 0.618)` and `(0.686, 0.618)`; nose `(0.654, 0.662)`; outer ears `(0.588, 0.475)` and `(0.722, 0.468)`; whisker inner anchors `(0.605, 0.632)`, `(0.605, 0.66)`, `(0.685, 0.632)`, `(0.685, 0.66)` with outer ends `(0.47, 0.61)`, `(0.47, 0.682)`, `(0.82, 0.61)`, `(0.82, 0.682)`. Body, legs, tail and light are unchanged.
+
+**Local overlap at both face directions:** body bounds are x `0.31..0.69`, y `0.615..0.845`. Face true head bounds are x `0.53..0.76`, y `0.5175..0.7225`; face false head bounds are x `0.24..0.47`, y `0.5175..0.7225`. At both faces the overlap is x width `0.16`, y height `0.1075`; the head bottom point is `(0.645, 0.7225)` or `(0.355, 0.7225)`, with body-normalized `r2 = 0.5867`, inside the body fill. Head bounds stay clear of the picture edge, and all four whisker inner ends stay inside the moved head (`r2` 0.135 or 0.273, below 0.8).
+
+## 2. New live cat row and raw critic note
+
+Full proof: `docs/p46-proof.json`.
+
+New live row: id `painting-1798133831888`, at `2026-12-24T17:37:11.888Z`, live page title `a cat from low down`, subject `a cat`, `subjectKey: "cat"`, day 18, **48 shapes** (hero shapes 15-47), composition light top-right, horizon middle, sky clouds, ground hatched, colours sea/iron/wood, sign false. Made by run `51634756494` on head `61d02d2d5`, which contains drawing code commit `9cbaae969`; final commit `2beaf01c2` changes only `scripts/test-t.ts` and does not change drawing code. The stored title is later rewritten by existing automatic title repair while live ticks run; the row id is stable.
+
+**Raw blind guess:** `cat and mouse`, `named: true`; it contains `cat`.
+
+**Live geometry on `painting-1798133831888`:** head bounds x `0.1411..0.4099`, y `0.3168..0.6183`; body bounds x `0.2229..0.6669`, y `0.4602..0.7985`. Overlap: x `0.2229..0.4099` (width `0.1869`), y `0.4602..0.6183` (height `0.1581`); head bottom point `(0.2755, 0.6183)` has body-normalized `r2 = 0.5867`, inside the body fill. Whisker inner ends `(0.3223, 0.4819)`, `(0.3223, 0.5297)`, `(0.2288, 0.4819)`, `(0.2288, 0.5297)` are all inside the head bounds and head fill (`r2` 0.130 or 0.291).
+
+**Raw new live critic note on `painting-1798133831888`:**
+
+```json
+{
+  "works": "The tall pointy ears set the head right away.",
+  "weak": "The body shape is a bit like a potato sack.",
+  "next": "Attach the tail higher up on the back of the body.",
+  "verdict": "good",
+  "reads": "yes",
+  "fixes": [
+    "The tail starts weirdly low down on the back leg."
+  ]
+}
+```
+
+The note no longer names a floating or separate head. It still names the body shape and the low tail; those were left alone as required.
+
+## 3. Live page at 390 x 844, before and after
+
+Before (piece 45 live page `painting-1798132619571`, head floating just above body):
+
+![before: cat from low at 390x844](docs/shots/p46/before-cat-1798132619571-390x844.png)
+
+After (piece 46 live page `painting-1798133831888`, head sits on body with no gap):
+
+![after: cat from low down at 390x844](docs/shots/p46/after-cat-1798133831888-390x844.png)
+
+Shots: `docs/shots/p46/before-cat-1798132619571-390x844.png` and `docs/shots/p46/after-cat-1798133831888-390x844.png` (live page, Chromium, 390 x 844).
+
+## 4. Checks, tests and gates
+
+- **Checks 699-708 (unchanged):** all pass.
+- **Check 709 (new):** the cat head overlaps the body with no gap at every face direction, keeps its size and stays clear of the picture edge. Checks head size `0.23 x 0.205`, head bounds inside the picture with margin, head bottom inside body bounds by at least `0.04` from the body top and within `0.02` of the body bottom, bottom point body-normalized `r2 <= 0.75`, eyes and nose inside head, outer ears on the head group below head centre, and all four whisker inner ends inside the moved head with `r2 < 0.8`. Passes.
+- **Full test run:** **708 of 708 checks passed**, `EXIT:0`.
+- **Gates:** `npx tsc --noEmit` `TSC:0`; `npm test` `708 of 708 checks passed, EXIT:0`; `npm run build` `BUILD_EXIT:0` (built in 848ms).
+
+## 5. Unverified and limits
+
+- No physical phone or Safari test was run; before and after shots are Chromium at 390 x 844 from the live page.
+- The chosen live row was made with drawing code commit `9cbaae969`; final commit `2beaf01c2` changes only the test file `scripts/test-t.ts`.
+- The live critic note still names the body shape and the low tail, but it no longer names a floating or separate head.
+- The row's stored title is later rewritten by existing automatic title repair while live ticks run; the row id is stable and the after shot shows the title at capture time.
+
 # Piece 45: cat whiskers attached, legs tucked under the body, tail below the horizon, 2026-12-24
 
 Backup branch `backup-before-p45` was pushed from live `main` at `440477857181ab95319464701103aec57c37a980` before any edit. Code commits: `e80f13932`, `a235ee297`, `c35bb4014`, `4d2c51f88`. Files changed: `shared/looks.ts`, `shared/crayon.ts`, `scripts/test-t.ts`. Purpose, the bean row scene, the diary, the judge prompt rules, the day number, every other subject, the head shape, ears, eyes, nose, body shape, tail taper and length, and the light rule were not touched. In `shared/crayon.ts` only the dark edges of soft curved leg lines (cat legs) are placed in the fill layer before the body fill, so the body fill hides the tucked leg top; no other shape or subject takes that path.
