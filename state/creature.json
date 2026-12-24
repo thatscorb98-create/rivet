@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 18,
   "mood": 1,
-  "energy": 0.922,
+  "energy": 0.879,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
     "making": 0,
-    "quiet": 0
+    "quiet": 0.01
   },
   "wearing": "scarf",
-  "activity": "planing a board at the workbench",
-  "place": "workbench",
+  "activity": "waiting for the judge to see a board (unjudged: network error)",
+  "place": "studio",
   "spot": {
-    "x": 4.5,
-    "z": 3.95
+    "x": 5.8,
+    "z": -14.5
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -153,10 +153,10 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 3.02,
+  "hour": 3.07,
   "localDate": "2026-12-24",
-  "lastAction": "workbench",
-  "lastResult": "You ran the plane along the plank clamped on the workbench until the shavings curled. 221 boards are smoother at the corner.",
+  "lastAction": "easel",
+  "lastResult": "You drew a board at the easel. It is waiting for the judge (unjudged: network error). It is kept in the paint queue and is not added to what you made yet.",
   "thought": "plane a board",
   "thoughtAt": "2026-12-24T08:01:05.448Z",
   "resting": false,
@@ -165,62 +165,16 @@
   "ticks": 11599,
   "plan": {
     "goal": "walk to the greenhouse and pick the empty pot",
-    "steps": [
-      "walk to the pond",
-      "moving something to a new place",
-      "walk to the workbench corner to stand and think",
-      "plane a board"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "pond",
-    "startedAt": "2026-12-24T07:58:12.403Z",
-    "endsAt": "2026-12-24T08:01:42.448Z",
-    "outcome": "partly",
+    "move": "",
+    "startedAt": "2026-12-24T08:04:09.734Z",
+    "endsAt": "2026-12-24T08:09:09.734Z",
+    "outcome": "running",
     "after": "",
-    "note": "4 acts over 119 of 300 seconds: walk to the pond; moving something to a new place; walk to the workbench corner to stand and think; plane a board. It stopped because empty time: nothing in his state asks for another act. The goal was done: try planeboard.",
-    "acts": [
-      {
-        "at": "pond",
-        "do": "walk to the pond",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the pond",
-        "startedAt": "2026-12-24T07:59:40.007Z",
-        "endedAt": "2026-12-24T08:00:00.007Z"
-      },
-      {
-        "at": "pond",
-        "do": "moving something to a new place",
-        "secs": 42,
-        "anim": "reach",
-        "tool": "",
-        "look": "the thing you are moving",
-        "startedAt": "2026-12-24T08:00:00.539Z",
-        "endedAt": "2026-12-24T08:00:42.539Z"
-      },
-      {
-        "at": "workbench",
-        "do": "walk to the workbench corner to stand and think",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the workbench corner",
-        "startedAt": "2026-12-24T08:00:44.932Z",
-        "endedAt": "2026-12-24T08:01:04.932Z"
-      },
-      {
-        "at": "workbench",
-        "do": "plane a board",
-        "secs": 37,
-        "anim": "reach",
-        "tool": "a hammer",
-        "look": "the workbench and the board",
-        "startedAt": "2026-12-24T08:01:05.448Z",
-        "endedAt": "2026-12-24T08:01:42.448Z"
-      }
-    ],
-    "decided": 4,
+    "note": "",
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-24",
     "parts": [
       {
@@ -371,7 +325,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I plane a board at the workbench",
+    "partNote": "",
     "daySource": "model",
     "dayMadeAt": "2026-12-24T05:01:13.736Z",
     "carry": {
@@ -650,9 +604,7 @@
           "atHour": 21.12
         }
       ]
-    },
-    "sideIntention": "try planeboard",
-    "partial": true
+    }
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -660,11 +612,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-24T07:43:04.209Z",
-      "kind": "act",
-      "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
-    },
     {
       "at": "2026-12-24T07:44:29.197Z",
       "kind": "act",
@@ -739,6 +686,11 @@
       "at": "2026-12-24T08:01:05.448Z",
       "kind": "act",
       "text": "You ran the plane along the plank clamped on the workbench until the shavings curled. 221 boards are smoother at the corner."
+    },
+    {
+      "at": "2026-12-24T08:04:08.439Z",
+      "kind": "act",
+      "text": "You drew a board at the easel in the art studio. It is on the canvas, waiting for the judge. 14 shapes in 7 colours."
     }
   ],
   "letters": [
@@ -1133,24 +1085,14 @@
       "lastAt": "2026-12-24T05:34:35.195Z",
       "lastText": "walked to the street bench",
       "count": 368
-    },
-    "pond": {
-      "lastAt": "2026-12-24T07:59:40.007Z",
-      "lastText": "walked to the pond",
-      "count": 1
-    },
-    "workbench": {
-      "lastAt": "2026-12-24T08:00:44.932Z",
-      "lastText": "walked to the workbench corner",
-      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.967,
-    "energy": 0.922,
-    "wonder": 0.925,
-    "joy": 0.941,
-    "calm": 0.632
+    "fullness": 0.948,
+    "energy": 0.879,
+    "wonder": 0.949,
+    "joy": 0.999,
+    "calm": 0.622
   },
   "frustration": 0,
   "project": {
@@ -1196,7 +1138,7 @@
         "place": "middle"
       }
     ],
-    "last": "You ran the plane along the plank clamped on the workbench until the shavings curled. 221 boards are smoother at the corner.",
+    "last": "You drew a board at the easel in the art studio. It is on the canvas, waiting for the judge. 14 shapes in 7 colours.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1214,11 +1156,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-24T05:55:20.153Z",
-        "growth": 0.3892354583333331,
-        "hoursGrown": 2.595915277777776,
+        "growth": 0.3968600833333331,
+        "hoursGrown": 2.646746111111109,
         "waterings": 1,
         "lastWateredAt": "2026-12-24T05:55:20.153Z",
-        "at": "2026-12-24T08:01:05.448Z",
+        "at": "2026-12-24T08:04:08.439Z",
         "picked": 26,
         "pickedAt": "2026-12-24T05:54:09.680Z",
         "tends": 1,
@@ -1366,10 +1308,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-23T07:37:29.778Z",
         "growth": 1,
-        "hoursGrown": 24.428514166666634,
+        "hoursGrown": 24.479344999999967,
         "waterings": 2,
         "lastWateredAt": "2026-12-24T06:24:35.642Z",
-        "at": "2026-12-24T08:01:05.448Z",
+        "at": "2026-12-24T08:04:08.439Z",
         "picked": 20,
         "pickedAt": "2026-12-23T07:29:17.012Z",
         "tends": 0,
@@ -1489,7 +1431,7 @@
         "picked": 13
       }
     ],
-    "at": "2026-12-24T08:01:05.448Z",
+    "at": "2026-12-24T08:04:08.439Z",
     "work": [
       {
         "at": "2026-12-23T04:40:32.474Z",
@@ -1783,18 +1725,27 @@
       "sweptAt": "2026-12-15T19:18:53.824Z",
       "lastAt": "2026-12-24T07:51:49.990Z",
       "job": {
-        "active": false,
+        "active": true,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
-        "startedAt": "2026-12-24T07:44:26.952Z",
-        "doneAt": "2026-12-24T07:51:49.990Z",
-        "acts": 1,
-        "blocks": 1,
-        "block": "2026-12-24T07:50:16.311Z"
+        "startedAt": "2026-12-24T08:04:08.439Z",
+        "doneAt": null,
+        "acts": 0,
+        "blocks": 0,
+        "block": ""
       },
-      "legacy": [],
+      "legacy": [
+        {
+          "id": "c-1798099200539-1",
+          "kind": "move",
+          "what": "stone",
+          "label": "the stone, carried to a new place",
+          "x": 8.92,
+          "z": 14.25
+        }
+      ],
       "legacyBefore": 70,
-      "legacyCleared": 70
+      "legacyCleared": 69
     },
     "sandbox": {
       "holes": [
@@ -10094,7 +10045,10 @@
     "The person wrote to you in the chat: \"paint the house\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the mooring rope\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": null,
+  "worker": {
+    "run": "51541662666",
+    "at": "2026-12-24T08:04:09.793Z"
+  },
   "events": [
     {
       "at": "2026-12-24T07:59:40.000Z",
@@ -10307,18 +10261,22 @@
   },
   "last": {
     "success": true,
-    "action": "planeboard",
-    "message": "You ran the plane along the plank clamped on the workbench until the shavings curled. 221 boards are smoother at the corner.",
+    "action": "paint",
+    "message": "You drew a board at the easel. It is waiting for the judge (unjudged: network error). It is kept in the paint queue and is not added to what you made yet.",
     "changes": {
-      "planed": 221,
-      "place": "workbench",
-      "station": "the workbench"
+      "place": "studio",
+      "station": "the easel",
+      "pending": false,
+      "waiting": true,
+      "unjudged": true,
+      "queued": true,
+      "queue": 1
     },
     "observations": [
-      "The shavings lie in curls by your feet and the board is flat under your hand."
+      "The judge did not answer (network error). The drawing waits in the paint queue and is not lost."
     ],
-    "timestamp": "2026-12-24T08:01:05.448Z",
-    "secs": 37
+    "timestamp": "2026-12-24T08:04:08.439Z",
+    "secs": 60
   },
   "intention": null,
   "decisions": [
@@ -14635,8 +14593,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 66444,
-  "actionsAt": "2026-12-24T07:55:45.273Z",
+  "actions": 66448,
+  "actionsAt": "2026-12-24T08:01:05.448Z",
   "thoughtLog": [
     {
       "at": "2026-12-23T16:09:57.667Z",
@@ -15400,7 +15358,7 @@
     {
       "at": "2026-12-24T07:59:40.007Z",
       "action": "walk",
-      "what": "walk to the pond",
+      "what": "an act",
       "place": "pond",
       "felt": {
         "fullness": 98,
@@ -15409,7 +15367,7 @@
         "joy": 92,
         "calm": 66
       },
-      "said": "walk to the pond"
+      "said": ""
     },
     {
       "at": "2026-12-24T08:00:00.539Z",
@@ -15428,7 +15386,7 @@
     {
       "at": "2026-12-24T08:00:44.932Z",
       "action": "walk",
-      "what": "walk to the workbench corner to stand and think",
+      "what": "an act",
       "place": "workbench",
       "felt": {
         "fullness": 98,
@@ -15437,7 +15395,7 @@
         "joy": 95,
         "calm": 64
       },
-      "said": "walk to the workbench corner to stand and think"
+      "said": ""
     },
     {
       "at": "2026-12-24T08:01:05.448Z",
@@ -15881,7 +15839,7 @@
       "text": "I walked to the art studio and drew the mooring rope at the easel. I am still at the art studio."
     }
   ],
-  "activityAt": "2026-12-24T08:01:05.448Z",
+  "activityAt": "2026-12-24T08:04:08.439Z",
   "ask": {
     "at": "2026-12-22T13:56:03.398Z",
     "text": "how does stating 'You are not free' change my understanding of making choices?",
@@ -16038,11 +15996,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-24T05:55:20.153Z",
-      "growth": 0.3892354583333331,
-      "hoursGrown": 2.595915277777776,
+      "growth": 0.3968600833333331,
+      "hoursGrown": 2.646746111111109,
       "waterings": 1,
       "lastWateredAt": "2026-12-24T05:55:20.153Z",
-      "at": "2026-12-24T08:01:05.448Z",
+      "at": "2026-12-24T08:04:08.439Z",
       "picked": 26,
       "pickedAt": "2026-12-24T05:54:09.680Z",
       "tends": 1,
@@ -16190,10 +16148,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-23T07:37:29.778Z",
       "growth": 1,
-      "hoursGrown": 24.428514166666634,
+      "hoursGrown": 24.479344999999967,
       "waterings": 2,
       "lastWateredAt": "2026-12-24T06:24:35.642Z",
-      "at": "2026-12-24T08:01:05.448Z",
+      "at": "2026-12-24T08:04:08.439Z",
       "picked": 20,
       "pickedAt": "2026-12-23T07:29:17.012Z",
       "tends": 0,
@@ -21850,7 +21808,7 @@
     }
   ],
   "sitting": null,
-  "room": null,
+  "room": "the art studio",
   "interests": [
     {
       "thing": "the street bench",
@@ -44677,7 +44635,210 @@
   ],
   "topTopic": "questions about his own world",
   "paintWaitUntil": null,
-  "paintQueue": [],
+  "paintQueue": [
+    {
+      "id": "painting-1798099448439",
+      "at": "2026-12-24T08:04:08.439Z",
+      "kind": "painting",
+      "title": "a board",
+      "drawing": {
+        "title": "a board",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.17,
+            "w": 1.06,
+            "h": 0.38,
+            "color": "sea",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.17,
+            "y": 0.0884,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "paper"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.67,
+            "w": 1.06,
+            "h": 0.7,
+            "color": "plant",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.34,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.15,
+            "y": 0.9,
+            "w": 0.02,
+            "h": 0.05,
+            "color": "iron"
+          },
+          {
+            "k": "circ",
+            "x": 0.155,
+            "y": 0.85,
+            "w": 0.08,
+            "h": 0.06,
+            "color": "cloth"
+          },
+          {
+            "k": "circ",
+            "x": 0.19,
+            "y": 0.82,
+            "w": 0.045,
+            "h": 0.04,
+            "color": "cloth"
+          },
+          {
+            "k": "tri",
+            "x": 0.215,
+            "y": 0.825,
+            "w": 0.035,
+            "h": 0.02,
+            "color": "dark"
+          },
+          {
+            "k": "line",
+            "x": 0.35,
+            "y": 0.7711764705882354,
+            "w": 0.05294117647058824,
+            "h": 0.31764705882352945,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.35,
+            "y": 0.48,
+            "w": 0.511764705882353,
+            "h": 0.30000000000000004,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.35,
+            "y": 0.48,
+            "w": 0.3882352941176471,
+            "h": 0.19411764705882356,
+            "color": "paper"
+          },
+          {
+            "k": "circ",
+            "x": 0.35,
+            "y": 0.391764705882353,
+            "w": 0.03970588235294118,
+            "h": 0.03970588235294118,
+            "color": "dark"
+          },
+          {
+            "k": "line",
+            "x": 0.2441176470588235,
+            "y": 0.5152941176470589,
+            "w": 0.14117647058823532,
+            "h": 0.015882352941176472,
+            "color": "iron"
+          },
+          {
+            "k": "line",
+            "x": 0.20882352941176469,
+            "y": 0.4623529411764707,
+            "w": 0.08823529411764708,
+            "h": 0.015882352941176472,
+            "color": "iron"
+          }
+        ],
+        "composition": {
+          "light": "top-left",
+          "horizon": "low",
+          "sky": "clear",
+          "ground": "plain",
+          "colors": [
+            "sea",
+            "plant",
+            "wood"
+          ],
+          "sign": false
+        },
+        "sign": true,
+        "hero": {
+          "from": 8,
+          "to": 13
+        },
+        "plan": {
+          "subject": "a board",
+          "horizon": 0.34,
+          "shapes": [
+            {
+              "name": "a post with a flat board",
+              "where": "around the middle of the picture, joined to the rest",
+              "color": "wood"
+            },
+            {
+              "name": "a pinned paper and three marks on it",
+              "where": "around the middle of the picture, joined to the rest",
+              "color": "wood"
+            }
+          ]
+        }
+      },
+      "subject": "a board",
+      "subjectKey": "board",
+      "place": "studio",
+      "source": {
+        "shelf": "thought",
+        "words": "plane a board",
+        "why": "from my reflection at 03:00",
+        "imagined": true,
+        "subject": "a board",
+        "look": "board",
+        "seeing": "I picture a board in the middle as a flat board in brown wood. I see sea blue across the top and leaf green along the ground, with small shapes along the edge.",
+        "plan": [
+          "a post with a flat board (around the middle of the picture, joined to the rest)",
+          "a pinned paper and three marks on it (around the middle of the picture, joined to the rest)"
+        ],
+        "at": "2026-12-24T08:01:05.448Z",
+        "mood": "quiet",
+        "feeling": "fullness"
+      },
+      "day": 18,
+      "followed": {
+        "rule": "light in a corner",
+        "because": "his note said the light sat in the middle of the sky",
+        "before": {
+          "colours": 8,
+          "heroWidth": 0.64,
+          "offCentre": 0.15,
+          "groundGap": 0,
+          "light": "top-left"
+        },
+        "after": {
+          "colours": 7,
+          "heroWidth": 0.51,
+          "offCentre": 0.15,
+          "groundGap": 0,
+          "light": "top-left"
+        }
+      },
+      "lastError": "network error",
+      "attempts": 0,
+      "queuedAt": "2026-12-24T08:04:08.439Z",
+      "gapMs": 1200000,
+      "nextTryAt": "2026-12-24T08:24:08.439Z"
+    }
+  ],
   "dayReflection": {
     "day": "2026-12-24",
     "text": "I paint the new notice at night. I look closely at the house.",
@@ -46618,18 +46779,21 @@
         "at": "2026-12-24T07:35:03.396Z",
         "status": "done",
         "journalAt": "2026-12-24T07:35:03.396Z"
+      },
+      {
+        "slot": "2026-12-24T03:00",
+        "index": 998944,
+        "kind": "painting",
+        "at": "2026-12-24T08:04:08.439Z",
+        "status": "done",
+        "paintingId": "painting-1798099448439",
+        "subject": "a board"
       }
     ],
-    "lastSlot": "2026-12-24T02:30",
-    "lastIndex": 998943
+    "lastSlot": "2026-12-24T03:00",
+    "lastIndex": 998944
   },
   "internalEvents": [
-    {
-      "at": "2026-12-24T06:30:51.621Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
     {
       "at": "2026-12-24T06:31:14.249Z",
       "kind": "worker",
@@ -47102,6 +47266,12 @@
       "at": "2026-12-24T08:01:42.665Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 119 of 300 seconds: walk to the pond; moving something to a new place; walk to the workbench corner to stand and think; plane a board",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T08:04:09.792Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds",
       "internal": true
     }
   ],
