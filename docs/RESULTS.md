@@ -1,5 +1,80 @@
 # What the loop really did, measured
 
+# Paintings that read at 96 px, judge steering, real-bird repair and purpose from real acts, 2026-12-24 (piece 37)
+
+## 1. What changed
+
+- Paintings (`shared/crayon.ts`, `shared/subjects.ts`, `shared/looks.ts`): every main shape now gets a thick, wobbly, hand-drawn dark outline (line width 7.8-10.2, wobble up to 12, corner jitter). Each picture is clamped to **2 to 4 flat bold colours** plus the dark outline (sky, ground, main colour, largest accent); the judge order `three` keeps exactly 3 fills. `placeSubject` scales the subject to fill **86% wide / 82% tall** (at least 60% of the frame), centred on the ground line, with a small clean margin. Light sits only in one of four corners. New subject looks: `seed` (big rounded soil patch with buried seed, roots and pebbles), `rope` (big coil, post with rope wraps, loose tail, no flat sea slabs), `board` (wide wooden board, paper notice, pin) and `sky` (big outlined sun behind a cloud bank on a ground line, small far cloud).
+- Title letter band removed: `crayonPicture` no longer draws a grey bottom card or a full-width title band. Normal pictures have `sign: false`. Only a sign subject (`board`, e.g. the park notice board) sets `sign`/`signThing`; `signOnThing` writes the title small inside the biggest paper shape. Check 65 builds the same picture with `sign: false` and confirms the normal picture has no extra title dabs.
+- Judge steering (`scripts/mind/act.ts`, `shared/subjects.ts`): `nextOrder` reads the latest judge note on the **same subject**; `flat`, `too plain` or `fewer than three colours` produce a `richer` order, and `hard to see the subject` / `too small` produces a `bigger` order. `hasJudgeSteer` keeps an asked same-subject repeat when a judge note exists. The record stores `followed` with `rule`, `because`, and real `before`/`after` counts from `measure` (`shapes`, `colours`, `heroWidth`, `heroHeight`, `offCentre`, `groundGap`, `light`).
+- Self-as-bird repair (`shared/words.ts`, `shared/paint-repair.ts`): `noBirdIdentity` repairs "bird-body", "bird body", "self-bird" and "I am a bird" to a robot body / robot self; old made and paintTry rows are repaired at tick start. Real birds stay: the `the birds` row keeps title `the birds` and `source.look: 'bird'`.
+- Purpose line (`shared/purpose.ts`, `scripts/mind/inner-life.ts`, `scripts/tick.ts`): purpose sources add `kind: 'act'` from the real act words stored on made rows and from today's journal lines. `sourceForQuote` ranks a real act above Corbin's words and a dream on ties. `flat()` uses `plainWriting` to drop a doubled article ("paint the the house" -> "paint the house"). `repairPurposeSource` repairs an old dream-sourced quote to the real act. The prompt lists real acts today first and says not to invent a typo; the line still changes once per local day and stays plain in the diary tab.
+- Old drawings (`shared/paint-repair.ts`, `scripts/tick.ts`): `repairOldPaintings` recomposes stored drawings with `drawingVersion` below 3 from their old composition (light high/low mapped to corners), keeps old `followed.before` and updates `followed.after`. Tick start also runs `repairPurposeSource` and saves soul/state.
+- Sky exception removed: the old whole-page two-band sky is now a normal framed picture with outlined sun and cloud bank, 4 flat fills, ground line and corner light; check 306 and the sky look check were updated to the new painting rules.
+- Layout/style of the "what he made" section was not changed (`src/` has no edits).
+
+## 2. Checks
+
+- `npx tsc --noEmit`: 0 errors after the last code edit (`out/tsc.log`).
+- `npm test`: **683 of 683 checks passed** after the sky fix (`out/full-test3.log`); new checks 681-684 cover painting rules, judge steering with real before/after counts, self-bird repair with real birds kept, and purpose act words/repair/once-per-day. Check 306 and the sky-look check were updated to outlined sky shapes on a ground line.
+- `npm run build`: exit 0 (`✓ built in 596ms`, `out/build.log`).
+
+## 3. Live proof at 2026-12-24T08:27Z
+
+### Live page at 390 x 844: before and after
+
+- Before: `docs/shots/live-p37-made-before-390.png` (old page: flat rectangle soil, flat blue slabs, full-width letter bands on the thumbnails).
+- After: `docs/shots/live-p37-made-after-390.png` (live page after deploy and tick repair, 390 x 844 viewport; the before shot is 816 px wide at 2x DPR for the same 390 CSS px viewport). The same "what he made" layout is kept: heading row, park notice board card, "his pictures and pages, newest first" row, thumb list and bottom tabs. The newest thumbs now show outlined bold shapes, no bottom letter band, and the small title only on the board's paper.
+
+### One subject before and after (real shape and colour counts)
+
+`the soil condition` (row `painting-1798095951749`), old live drawing vs the repaired drawing now served live:
+
+| | shapes | flat fill colours | with dark outline | hero width / height | off centre | light |
+|---|---|---|---|---|---|---|
+| before | 20 | 7 | 8 | 0.64 / 0.48 | 0.15 | top-left |
+| after | 23 | 4 | 5 | 0.86 / 0.82 | 0 | top-left |
+
+Thumbs: `docs/shots/p37-soil-before.png` and `docs/shots/p37-soil-after.png`. The old flat brown rectangle with floating blue bars is now a large outlined soil patch with a pink seed, dark roots and pink pebbles, on the ground line with the moon in the top-left corner and no title band. The counts come from `measure` on the stored drawings; `followed.after` on the live row records `{colours: 4, shapes: 23, heroWidth: 0.86, heroHeight: 0.82, offCentre: 0, groundGap: 0, light: 'top-left'}`.
+
+Also repaired with the same rules: `the mooring rope` (`painting-1798086747927`): 33 shapes / 6 fills -> 26 shapes / 4 fills, hero 0.64 x 0.47 -> 0.86 x 0.82, no flat blue slab (`docs/shots/p37-rope-before.png`, `docs/shots/p37-rope-after.png`); `the new notice at night` (`painting-1798088473736`): 14 shapes / 6 fills -> 13 shapes / 4 fills, hero 0.51 x 0.6 -> 0.86 x 0.82, `sign: true` and `signThing: true` so its title is small on the paper (`docs/shots/p37-notice-before.png`, `docs/shots/p37-notice-after.png`).
+
+### Judge steering
+
+- Check 682 drives a real paint flow: a judge note on a subject names `flat` / `too plain` / `fewer than three colours` / `hard to see the subject`; the next painting of the **same** subject gets a `richer` or `bigger` order, and the stored record reports the rule and real `before`/`after` shape and colour counts.
+- Live repaired rows keep `followed` records with real shape/colour counts: `the soil condition` has `before {colours: 7, heroWidth: 0.64, offCentre: 0.15, groundGap: 0, light: "top-left"}` and `after {colours: 4, shapes: 23, heroWidth: 0.86, heroHeight: 0.82, offCentre: 0, groundGap: 0, light: "top-left"}`; `the workbench corner` has `before {colours: 7, heroWidth: 0.74}` and `after {colours: 4, shapes: 14, heroWidth: 0.86, heroHeight: 0.82}`.
+- No fresh live judge-weakness -> next-painting-of-the-same-subject pair happened during the short deploy window; the live proof of steering is the stored steered rows and check 682. This is listed under unverified.
+
+### Purpose line from a real act
+
+Live `state/soul.json` `memory.purpose` after tick repair:
+
+- words: "I tend the bean row and greens because something in me keeps returning to the doing" (unchanged)
+- changedBy: **"paint the house"** (was "paint the the house" with a doubled "the")
+- sourceKind: **`act`** (was `dream`), sourceAt: **`2026-12-24T04:28:39.230Z`** matching the live made row `a house` (`painting-1798086519230`) whose `source.words` is "paint the house"
+- at/day unchanged (`06:08:34.042Z`, day 18): once-per-day is kept.
+
+The diary tab at 390 wide shows the same plain line with `(last changed day 18)`: `docs/shots/live-p37-diary-390.png`.
+
+### Self-as-bird repaired, real birds kept
+
+- Live state scan after repair: `bird-body`, `bird body`, `self-bird` and `I am a bird` produce **0** matches in all of `state/creature.json` (made and paintTries).
+- Row `painting-1798045442861` (`the birds`, subject `the birds`, `source.look: 'bird'`) now reads: "the shape of my robot body and how I see the world". Its title, subject and bird look are kept, so real birds and the bird feeder stay real birds.
+
+### Old drawings upgraded live
+
+- All 30 live painting rows (40 made items including pages) now carry `drawingVersion: 3`; tick runs upgraded the old stored drawings from their old composition (30 rows in the first run, then the sky row to v3) and repaired 2 self-bird rows.
+- After repair, `sign` is `true` only on the three board/notice rows (`the new notice`, `the new notice at night`, `a board`); the other 27 paintings have `sign: false`, so no full-width title band is drawn by default. The live `the sky` thumbnail after the v3 upgrade shows an outlined sun, outlined cloud bank and green ground line (`13` shapes, `4` flat fills).
+
+## 4. Unverified and risks
+
+- Live page was checked in Chromium at 390 x 844 (2x DPR image); a physical Android phone or Safari was not checked.
+- No live judge-weakness -> next same-subject painting pair happened in the deploy window. Steering and the stored "fixed" record are proven by check 682 and by the repaired rows' `followed` counts, not by a new live pair.
+- The live model still writes the judge notes and subjects; `nextOrder` only reacts to the named weaknesses (`flat`, `too plain`, `fewer than three colours`, `hard to see the subject`, too small/lost/reads). A note that names a weakness in other words will not trigger a richer/bigger order.
+- Old repaired drawings are recomposed from their old composition, so a few old subjects keep only a few shapes or odd details; all now meet the new outline/colour/placement rules, and new paintings use the new looks.
+- The brief file `plans/rivet-piece-paintings.md` was absent; this work used the task text in chat.
+
+
 # Machine dreams, plain wonders and "what I am for", 2026-12-24 (piece 36)
 
 ## 1. What changed
