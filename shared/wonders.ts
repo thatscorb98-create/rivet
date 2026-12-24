@@ -723,11 +723,25 @@ export function wonderDaySources(state: CreatureState, now: Date = new Date()): 
     made?: { at?: string; title?: string; subject?: string; words?: string }[]
     journal?: { at?: string; text?: string }[]
     chat?: { at?: string; from?: string; text?: string }[]
+    thought?: string
+    thoughtLog?: { at?: string; text?: string }[]
+    lookups?: { at?: string; title?: string; learned?: string; question?: string }[]
     ask?: { at?: string; text?: string; answer?: string }
     parkboard?: { at?: string; text?: string; by?: string }
     hisAsks?: { at?: string; text?: string; answer?: string; status?: string }[]
   }
   const out: WonderDaySource[] = []
+  const placeNow = plainWriting(String(state.place ?? ''))
+  if (placeNow) out.push({ kind: 'act', text: `I am at the ${placeNow} today` })
+  const thoughtNow = plainWriting(host.thought ?? '')
+  if (thoughtNow) out.push({ kind: 'act', text: `I keep thinking: ${thoughtNow}` })
+  for (const th of (host.thoughtLog ?? []).filter((x) => x && x.text && withinDay(x.at, now)).slice(-5)) {
+    out.push({ kind: 'act', ...(th.at ? { at: th.at } : {}), text: plainWriting(th.text) })
+  }
+  for (const lk of (host.lookups ?? []).filter((x) => x && withinDay(x.at, now)).slice(-3)) {
+    const t = plainWriting([lk.title, lk.learned, lk.question].filter(Boolean).join(' '))
+    if (t) out.push({ kind: 'act', ...(lk.at ? { at: lk.at } : {}), text: t })
+  }
   const traceRecent = (host.trace ?? []).filter((e) => e && withinDay(e.at, now)).slice(-10)
   const traceList = traceRecent.length ? traceRecent : (host.trace ?? []).filter(Boolean).slice(-6)
   for (const e of traceList) {

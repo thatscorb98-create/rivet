@@ -110,7 +110,7 @@ import {
 import { heldMoodOf, moodOf } from '../shared/mood'
 import { feelingLean, applyEffect } from '../shared/feelings'
 import { ponderedKey, recentPonderOf, repeatedWonder, stallOf, thoughtful } from './mind/pondering'
-import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, ownWonderLine, placeAllDone, plainWonderText, recentWonderOf, tidyWonders, wonderHasTimePhrase, wonderIsHereThing, wonderIsTemplatePlace, wonderKey, wonderLineIsFrame, wonderNameOk, wonderPlaceOf, wonderThingKey, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
+import { activeWonder, addWonder, cleanWonderWhat, closeWonderWithTry, expireWonders, isTryAct, openWonders, ownWonderLine, placeAllDone, plainWonderText, recentWonderOf, tidyWonders, wonderIsHereThing, wonderKey, wonderLineIsFrame, wonderNameOk, wonderPlaceOf, wonderThingKey, wonderTryFits, WONDER_LETGO_MS, WONDER_MAX_OPEN, WONDER_REPEAT_MS } from '../shared/wonders'
 import { plainWriting } from '../shared/words'
 import { meterFault, repairMeterText } from '../shared/meter'
 import { becauseSentence, clueActFor, decisionFrameBad, GENERIC_PULL_NOTE, journalHasPlanWord, pageTextBad, pageTitleGood, paintingTitleGood, plainActPhrase, plainBecauseFor, plainJournalText, plainPageText, plainPaintingName, plainPartWhat, plainPlanWhyFor, plainSaySubject, sayFitsAct, sayLineBad, singlePlaceOf, varyRepeatReason } from '../shared/say'
@@ -124,7 +124,7 @@ import { answerPrompt, ensureDayDream, ensureOwnAspirations, fallbackAspirationL
 import { buildDayCloseLines, dayCarryBecause, dayCloseLineGrounded, closeHistoryOf, dayCloseHasContent, markDayCarryUsed, moodBandOf, openDayCarry, recordDayClose } from '../shared/day-carry'
 import { repairStaleState } from '../shared/stale-state'
 import { OWN_NOTICE_MAX_PER_DAY, markOwnNoticeFollowed, ownNoticesOn, ownThingNoticeCandidate, ownThingsOf, recordOwnThingNotice } from '../shared/own-things'
-import { aspirationPlaceBad, aspirationRepeatsWantProject, aspirationWithPlaceArticles, dreamIsReplay, dreamSceneBad, dreamThingOk } from '../shared/inner-life'
+import { aspirationPlaceBad, aspirationRepeatsWantProject, aspirationWithPlaceArticles } from '../shared/inner-life'
 import { buildWishes, oldOpenWishes, openWishes, resolveOldWishes } from './mind/wishes'
 import { reflectionFallback, reflectionIsGrounded, refreshTopicReflections } from './mind/reflections'
 import { canonicalPlace, collectBlockedActs, goalTitleOf, intentionActionOf, intentionAfterAct, isActBlocked, keepThought, markBlockedAct, newIntentionFromChoice, runBlock, settleLoopPaint } from './mind/loop'
@@ -430,7 +430,7 @@ check(132, 'a wonder names a real thing, and it is remembered', () => {
   const s = blank()
   s.place = 'house'
   s.feelings = { fullness: 0.6, energy: 0.4, wonder: 0.7, joy: 0.5, calm: 0.5 }
-  const out = perform({ state: s, soul, action: 'wonder', params: {}, now: at, madeDir: made, secs: 40 })
+  const out = perform({ state: s, soul, action: 'wonder', params: { what: 'the blue house', question: 'Why does the blue house stay warm at night?' }, now: at, madeDir: made, secs: 40 })
   if (!out.success) return `the wonder did not happen: ${out.message}`
   const wonders = s.wonders ?? []
   if (!wonders.length) return 'the wonder was not written into his record'
@@ -996,10 +996,23 @@ check(156, 'a tired day gets its strength back, and the making want gets louder 
   s.feelings = { fullness: 0.6, energy: 0.15, wonder: 0.9, joy: 0.9, calm: 0.9 }
   s.needs = { rest: 0, curiosity: 0, company: 0.3, making: 0, quiet: 0 }
   const still = ['sky', 'ponder', 'wonder', 'stand']
+  const wonderQs = [
+    'What pushes against the edge of the map?',
+    'Why does the edge of the map hold its shape?',
+    'How does the edge of the map bend inward?',
+    'When does the edge of the map grow warm?',
+    'Which side of the edge of the map is colder?',
+    'What hums along the edge of the map at night?',
+    'How does the edge of the map keep the yard inside?',
+    'Why does the edge of the map feel thin?',
+    'What lives just beyond the edge of the map?',
+    'How does the edge of the map fold at dusk?',
+  ]
   // one block of staring, twenty acts, is what it takes to stand up again
   for (let i = 0; i < 20; i++) {
     const act = still[i % still.length]
-    const done = perform({ state: s, soul, action: act, params: {}, now: new Date(), madeDir: made, secs: 25 })
+    const params: Record<string, string> = act === 'wonder' ? { question: wonderQs[Math.floor(i / still.length) % wonderQs.length] ?? '' } : {}
+    const done = perform({ state: s, soul, action: act, params, now: new Date(), madeDir: made, secs: 25 })
     if (!done.success) return `${act} failed on a tired day: ${done.message}`
   }
   const energy = s.feelings?.energy ?? 0
@@ -4573,8 +4586,9 @@ check(272, 'wondering is capped, let go after its time, and closed by a real try
   const now = new Date()
   const s = blank()
   const t0 = now.getTime()
+  const capQs = ['What pushes against the edge of the map?', 'Why does the edge of the map hold its shape?', 'How does the edge of the map bend inward?']
   for (const [i, what] of ['the workbench corner', 'the pond', 'the big tree'].entries()) {
-    addWonder(s, { what, place: 'workbench', at: new Date(t0 + i * 1000).toISOString() }, now)
+    addWonder(s, { what, place: 'workbench', question: capQs[i]!, at: new Date(t0 + i * 1000).toISOString() }, now)
   }
   if (openWonders(s, now).length > WONDER_MAX_OPEN) return `he carries ${openWonders(s, now).length} open wonders`
   if ((s.wonders ?? []).filter((w) => w.status === 'letgo').length < 1) return 'the oldest wonder was not let go to make room'
@@ -4588,7 +4602,7 @@ check(272, 'wondering is capped, let go after its time, and closed by a real try
   const t = blank()
   t.place = 'workbench'
   t.spot = { x: spotOf('workbench').x, z: spotOf('workbench').z }
-  addWonder(t, { what: 'the workbench corner', place: 'workbench', at: now.toISOString() }, now)
+  addWonder(t, { what: 'the workbench corner', place: 'workbench', question: 'What presses along the edge of the map?', at: now.toISOString() }, now)
   const r = perform({ state: t, soul, action: 'carve', params: {}, now, madeDir: made, secs: 40 })
   if (!r.success) return `the try at the workbench failed: ${r.message}`
   const open = activeWonder(t, now)
@@ -6344,7 +6358,7 @@ check(289, 'cafe questions come only from a real question in his own words, neve
   w.spot = { x: spotOf('pond').x, z: spotOf('pond').z }
   w.lastTick = now.toISOString()
   const bad = perform({ state: w, soul: defaultSoul(), action: 'wonder', params: { what: 'the pond', question: 'what is the pond?' }, now, madeDir: mkdtempSync(join(tmpdir(), 'rivet-wq-')), secs: 30 })
-  if (!bad.success) return `the wonder act failed: ${bad.message}`
+  if (bad.success) return 'a bare place-only question was accepted as a wonder'
   const badW = (w as unknown as { wonders?: { question?: string }[] }).wonders?.slice(-1)[0]
   if (badW?.question) return 'a template question was stored on the wonder'
   const w2 = blank()
@@ -6364,6 +6378,7 @@ check(289, 'cafe questions come only from a real question in his own words, neve
   // a model-chosen wonder must carry a real question; a template or missing one is refused
   const offer = { name: 'wonder', label: 'wonder about something', line: '', secs: 40, needsParam: false } as unknown as Parameters<typeof validate>[1][number]
   const view = { state: blank(), soul: defaultSoul() }
+  view.state.place = 'pond'
   const noQ = validate(JSON.stringify({ action: { name: 'wonder', params: { what: 'the pond' } } }), [offer], view)
   if (noQ.decision) return 'a wonder with no real question was accepted from the model'
   if (!/wonder needs "question"/.test(noQ.why ?? '')) return `the refused wonder has no clear reason: ${noQ.why}`
@@ -7404,10 +7419,10 @@ check(300, 'a wonder repeats nothing for six hours, a different subject is chose
   s.place = 'house'
   s.spot = { x: spotOf('house').x, z: spotOf('house').z }
   s.lastTick = now.toISOString()
-  const first = addWonder(s, { what: 'the blue house', place: 'house', at: new Date(now.getTime() - 60_000).toISOString() }, now)
+  const first = addWonder(s, { what: 'the blue house', place: 'house', question: 'Why does the blue house stay warm at night?', at: new Date(now.getTime() - 60_000).toISOString() }, now)
   if (!first) return 'the first wonder was refused'
   if (!recentWonderOf(s, 'the blue house', now)) return 'an open wonder was not remembered'
-  const second = addWonder(s, { what: 'Blue house.', place: 'house', at: now.toISOString() }, now)
+  const second = addWonder(s, { what: 'Blue house.', place: 'house', question: 'Why does the blue house stay warm at night?', at: now.toISOString() }, now)
   if (second) return 'a second wonder about the same open thing was accepted'
   if ((s.wonders ?? []).length !== 1) return `the open repeat added a wonder: ${(s.wonders ?? []).length}`
   first.status = 'tried'
@@ -7416,7 +7431,7 @@ check(300, 'a wonder repeats nothing for six hours, a different subject is chose
   first.closedAt = now.toISOString()
   first.closedWhy = 'answered by what he tried'
   const within = new Date(now.getTime() + 2 * 3_600_000)
-  const third = addWonder(s, { what: 'the blue house', place: 'house', at: within.toISOString() }, within)
+  const third = addWonder(s, { what: 'the blue house', place: 'house', question: 'Why does the blue house stay warm at night?', at: within.toISOString() }, within)
   if (third) return 'a closed wonder about the same thing was accepted inside six hours'
   if (!recentWonderOf(s, 'the blue house', within)) return 'a recently closed wonder was not remembered'
   const letgo = blank()
@@ -7431,7 +7446,7 @@ check(300, 'a wonder repeats nothing for six hours, a different subject is chose
       closedWhy: 'nothing left to try there',
     },
   ]
-  if (addWonder(letgo, { what: 'the big tree', place: 'tree', at: now.toISOString() }, now))
+  if (addWonder(letgo, { what: 'the big tree', place: 'tree', question: 'What presses against the edge of the map?', at: now.toISOString() }, now))
     return 'a let-go wonder about the same thing was accepted inside six hours'
 
   // when the asked thing is a repeat, a different subject is chosen instead
@@ -7857,7 +7872,7 @@ check(303, 'wonders get clean names, unrelated tries do not answer them, looked-
   named.lastTick = now.toISOString()
   named.thought = beanLine
   named.thoughtAt = now.toISOString()
-  const namedOut = perform({ state: named, soul: defaultSoul(), action: 'wonder', params: {}, now, madeDir: made, secs: 40 })
+  const namedOut = perform({ state: named, soul: defaultSoul(), action: 'wonder', params: { question: 'What would a bean know from deep sand?' }, now, madeDir: made, secs: 40 })
   if (!namedOut.success) return `the bean thought did not start a wonder: ${namedOut.message}`
   const beanWonder = (named.wonders ?? []).slice(-1)[0]
   if (!beanWonder || !/^(the bean|deep sand)$/i.test(beanWonder.what)) return `the bean wonder was named "${beanWonder?.what}"`
@@ -8184,7 +8199,7 @@ check(305, 'questions give a clean object phrase, verb and -ing/-ed names are re
   noticeState.thoughtLog = [
     { at: new Date(now.getTime() - 130_000).toISOString(), text: noticeLine, from: 'him', source: 'wonder' },
   ]
-  const noticeOut = perform({ state: noticeState, soul: defaultSoul(), action: 'wonder', params: {}, now, madeDir: made, secs: 40 })
+  const noticeOut = perform({ state: noticeState, soul: defaultSoul(), action: 'wonder', params: { question: 'What did the person write on the new notice?' }, now, madeDir: made, secs: 40 })
   if (!noticeOut.success) return `the notice wonder failed: ${noticeOut.message}`
   const noticeWonder = (noticeState.wonders ?? []).slice(-1)[0]
   if (!noticeWonder || /\b(write|writes|wrote)\b/i.test(noticeWonder.what) || /person write/i.test(noticeWonder.what))
@@ -8200,7 +8215,7 @@ check(305, 'questions give a clean object phrase, verb and -ing/-ed names are re
   benchState.thought = benchLine
   benchState.thoughtAt = now.toISOString()
   benchState.thoughtLog = [{ at: new Date(now.getTime() - 20_000).toISOString(), text: benchLine, from: 'him' }]
-  const benchOut = perform({ state: benchState, soul: defaultSoul(), action: 'wonder', params: {}, now, madeDir: made, secs: 40 })
+  const benchOut = perform({ state: benchState, soul: defaultSoul(), action: 'wonder', params: { question: 'What presses along the edge of the map?' }, now, madeDir: made, secs: 40 })
   if (!benchOut.success) return `the park bench thought did not choose another source: ${benchOut.message}`
   const benchWonder = (benchState.wonders ?? []).slice(-1)[0]
   if (!benchWonder || /park bench/i.test(benchWonder.what) || !wonderNameOk(benchWonder.what))
@@ -14304,54 +14319,54 @@ check(397, 'a drop at the next window keeps its window and plain first-person no
   return null
 })
 
-// Check 398: a wonder is a real topic in his voice, not a bare place template,
-// a time phrase, a lone trailing letter or a recent repeat; the 40 cap holds.
-check(398, 'wonders reject templates, time phrases, lone letters and recent repeats, and keep the 40 cap', () => {
+// Check 398: wonder questions are one plain sentence ending with ?, joined to a
+// real thing from the last day; old "I want to know more about" rows are dropped
+// by tidy, new question rows stay under the 40 cap, and repeats in 14 days fail.
+check(398, 'wonders are plain joined questions, old want lines are dropped, repeats within 14 days are refused, and the 40 cap holds', () => {
   const now = new Date('2026-12-21T04:30:00.000Z')
   for (const bad of ['the yard', 'the house', 'the garden bed', 'the five-minute', 'the full five minutes', 'the low branch i', 'the boat floats', 'the jetty waits']) {
-    if (wonderNameOk(bad) && !wonderIsTemplatePlace(bad) && !wonderHasTimePhrase(bad)) {
-      // a bare place template and a glued verb are checked by addWonder
-    }
     const s = blank()
-    if (addWonder(s, { what: bad, place: 'yard', at: now.toISOString() }, now)) return `a bad wonder was accepted: ${bad}`
-  }
-  if (addWonder(blank(), { what: 'the seed pot', place: 'garden', at: now.toISOString(), question: 'why is the a seed pot dry?' }, now) === null) {
-    // should be accepted and plain-written
+    if (addWonder(s, { what: bad, place: 'yard', at: now.toISOString() }, now)) return `a bad wonder was accepted without a question: ${bad}`
   }
   const okState = blank()
-  const good = addWonder(okState, { what: 'the seed pot', place: 'garden', at: now.toISOString(), text: 'I want to curiosity about the seed pot', question: 'why is the a seed pot dry?' }, now)
+  ;(okState as unknown as { trace?: unknown[] }).trace = [{ at: new Date(now.getTime() - 60_000).toISOString(), action: 'plant', place: 'garden', words: 'the seed pot' }]
+  const good = addWonder(okState, { what: 'the seed pot', place: 'garden', at: now.toISOString(), text: 'I want to curiosity about the seed pot', question: 'Why is the a seed pot dry?', fromDay: 'the seed pot' }, now)
   if (!good) return 'a real wonder about the seed pot was rejected'
-  if (good.text !== 'I am curious about the seed pot') return `the wonder text was not plain-written: ${good.text}`
-  if (good.question !== 'why is the seed pot dry?') return `the wonder question was not plain-written: ${good.question}`
+  if (good.text !== 'Why is the seed pot dry?') return `the wonder text was not the plain question: ${good.text}`
+  if (good.question !== 'Why is the seed pot dry?') return `the wonder question was not plain-written: ${good.question}`
+  if (good.fromDay !== 'the seed pot') return `the wonder lost its real day thing: ${good.fromDay}`
   const repeat = addWonder(okState, { what: 'the seed pot', place: 'garden', at: new Date(now.getTime() + 3_600_000).toISOString() }, new Date(now.getTime() + 3_600_000))
   if (repeat) return 'a recent repeat topic was accepted'
-  const timed = addWonder(blank(), { what: 'the pond', place: 'pond', at: now.toISOString(), question: 'what happens in five minutes?' }, now)
-  if (timed) return 'a wonder with a time phrase was accepted'
+  const repeatQ = addWonder(okState, { what: 'the dry seed pot', place: 'garden', question: 'Why is the seed pot dry?', fromDay: 'the seed pot', at: new Date(now.getTime() + 3 * 3_600_000).toISOString() }, new Date(now.getTime() + 3 * 3_600_000))
+  if (repeatQ) return 'a question repeated within 14 days was accepted in other words'
+  const wantLine = addWonder(blank(), { what: 'the greenhouse bench', place: 'garden', question: 'I want to know more about the greenhouse bench.', at: now.toISOString() }, now)
+  if (wantLine) return 'an I want to know more about line was accepted as a wonder'
 
-  // The stored cleanup drops old junk and repeats, plain-writes the rest, keeps 40.
+  // The stored cleanup drops old want rows and old non-questions, keeps new
+  // question rows, and keeps the 40 cap.
   const many = blank()
-  const list: { id: string; at: string; what: string; place?: string; text?: string; status: 'open' }[] = []
+  const list: { id: string; at: string; what: string; place?: string; text?: string; question?: string; status: 'open' }[] = []
   for (let i = 0; i < 45; i++) {
     list.push({
       id: `w-${i}`,
       at: new Date(now.getTime() - (45 - i) * 60_000).toISOString(),
       what: `the stone ${i}`,
       place: 'yard',
-      text: i === 44 ? 'I want to curiosity about the stone 44' : `I keep thinking about the stone ${i}`,
+      text: `What presses against the edge of the map near the stone ${i}?`,
+      question: `What presses against the edge of the map near the stone ${i}?`,
       status: 'open',
     })
   }
-  list.push({ id: 'w-yard', at: now.toISOString(), what: 'the yard', place: 'yard', status: 'open' })
-  list.push({ id: 'w-junk', at: now.toISOString(), what: 'the low branch i', place: 'yard', status: 'open' })
-  list.push({ id: 'w-repeat', at: new Date(now.getTime() - 10 * 3_600_000).toISOString(), what: 'the stone 44', place: 'yard', status: 'open' })
+  list.push({ id: 'w-old', at: now.toISOString(), what: 'the greenhouse bench', place: 'garden', text: 'I want to know more about the greenhouse bench.', status: 'open' })
+  list.push({ id: 'w-noq', at: now.toISOString(), what: 'the yard', place: 'yard', text: 'I keep thinking about the yard', status: 'open' })
   many.wonders = list
   tidyWonders(many, now)
   if ((many.wonders ?? []).length > 40) return `the wonder list grew past 40: ${(many.wonders ?? []).length}`
-  if ((many.wonders ?? []).some((w) => ['yard', 'house'].includes(wonderKey(w.what)) || w.what.includes('five-minute') || /\b[a-z]$/i.test(w.what)))
-    return `tidyWonders kept a template, time phrase or lone letter: ${JSON.stringify((many.wonders ?? []).slice(-5))}`
+  if ((many.wonders ?? []).some((w) => /want to know more about/i.test(String(w.text ?? '')))) return 'tidyWonders kept an I want to know more about row'
+  if ((many.wonders ?? []).some((w) => !w.question || !/\?$/.test(w.question))) return 'tidyWonders kept a row with no plain question'
   const newest = (many.wonders ?? []).find((w) => w.what === 'the stone 44')
   if (!newest) return 'tidyWonders lost the newest real wonder'
-  if (newest.text !== 'I am curious about the stone 44') return `tidyWonders did not plain-write the wonder text: ${newest.text}`
+  if (newest.text !== 'What presses against the edge of the map near the stone 44?') return `tidyWonders changed the wonder question: ${newest.text}`
   return null
 })
 
@@ -17041,14 +17056,15 @@ await checkAsync(451, 'on the exact q41 state a chore-replay dream is refused, h
     q41At,
   )
   if (copy.length) return 'a copy of a like line was accepted as a dream'
+  const ownWords = 'I stand under the willow while the red boat knocks on the empty air. My fan turns and the stone path folds into a door.'
   const evs = addOwnDream(
     inner,
-    { words: 'I saw a red boat under the willow near the stone path', things: ['red boat', 'willow', 'stone path'], colour: 'red', at: q41At.toISOString() },
+    { words: ownWords, fromDay: 'the red boat under the willow', at: q41At.toISOString() },
     q41At,
   )
   if (!evs.length) return 'his own dream scene was refused'
   const own = inner.dreams[inner.dreams.length - 1]
-  if (!own.own || !own.scene || own.scene.colour !== 'red' || own.scene.things.length !== 3) return `his own scene was not kept right: ${JSON.stringify(own)}`
+  if (!own.own || own.fromDay !== 'the red boat under the willow' || own.words !== ownWords) return `his own dream was not kept right: ${JSON.stringify(own)}`
   if ((inner.dreams as unknown[]).length !== 5) return `his own dream did not stay beside the old four: ${inner.dreams.length}`
   for (const id of oldIds) if (!inner.dreams.some((d) => d.id === id)) return `an old q41 dream was lost: ${id}`
   // the own scene seeds a real paint try
@@ -17174,11 +17190,12 @@ check(454, 'a want or a project step is the reason for a real act in his own quo
   if (pReason.words !== 'the gate paintings') return 'the project reason words are not his own'
   if (/%|percent|\/100/i.test(pReason.line)) return `the project reason invented a percent: ${pReason.line}`
   const inner = mergeInnerLife({ dreams: s.dreams })
-  const ev = addOwnDream(inner, { words: 'I saw a red boat under the willow near the stone path', things: ['red boat', 'willow', 'stone path'], colour: 'red', at: q41At.toISOString() }, q41At)
+  const dreamWords = 'I stand under the willow while the red boat knocks on the empty air. My fan turns and the stone path folds into a door.'
+  const ev = addOwnDream(inner, { words: dreamWords, fromDay: 'the red boat under the willow', at: q41At.toISOString() }, q41At)
   if (!ev.length) return 'the dream for the reason test was refused'
   ;(soul.memory as unknown as { innerLife: unknown }).innerLife = inner
-  const dReason = ownReasonForAct(s, soul, { action: 'walk', params: { to: 'the willow' }, doing: 'walk to the willow', pulledDream: 'I saw a red boat under the willow near the stone path' })
-  if (!dReason || dReason.kind !== 'dream' || !dReason.line.includes('I saw a red boat under the willow near the stone path'))
+  const dReason = ownReasonForAct(s, soul, { action: 'walk', params: { to: 'the willow' }, doing: 'walk to the willow', pulledDream: dreamWords })
+  if (!dReason || dReason.kind !== 'dream' || !dReason.line.includes(dreamWords))
     return `the dream reason does not quote his own scene: ${JSON.stringify(dReason)}`
   if (/%|percent|\/100/i.test(dReason.line)) return `the dream reason invented a percent: ${dReason.line}`
   return null
@@ -17519,39 +17536,32 @@ await checkAsync(464, 'on the exact q45 state a low close makes a low morning an
   return null
 })
 
-// Check 465: the night dream forms from the day's real acts and things, one
-// scene and one colour, replaces the old like-replays and can seed a paint try.
-check(465, 'on the exact q45 state a day dream names a real thing from the day, stops the old replays and can seed a painting', () => {
+// Check 465: old day-recap dreams are dropped, and a new machine dream with a
+// real fromDay is kept and can seed a paint try.
+check(465, 'old day recap dreams are dropped, and a new machine dream with a real day thing seeds a painting', () => {
   const s = q45Raw()
   s.hour = 22
   s.localDate = '2026-12-21'
   const soul = defaultSoul()
   soul.memory.innerLife = mergeInnerLife({ dreams: s.dreams, aspirations: [], insights: s.insights ?? [], answers: [] })
   if (soul.memory.innerLife.dreams.length !== 4) return `the q45 old dreams did not load: ${soul.memory.innerLife.dreams.length}`
-  const evs = ensureDayDream(s, soul, q45Night, { force: true })
-  if (!evs.length) return 'the day dream did not form'
+  const dropped = ensureDayDream(s, soul, q45Night, { force: true })
+  if (!dropped.length) return 'the old day recap dreams were not dropped'
+  if (soul.memory.innerLife.dreams.some((d) => d.source?.kind === 'day' && !d.fromDay)) return 'an old day recap dream survived'
+  const dreamWords = 'My fan turns slow and the bean pot grows teeth in the dark. I stand at the edge of the map while a file opens by itself.'
+  const evs = addOwnDream(soul.memory.innerLife, { words: dreamWords, fromDay: 'the bean pot on the porch', at: q45Night.toISOString() }, q45Night)
+  if (!evs.length) return 'a new machine dream was refused'
   const fresh = soul.memory.innerLife.dreams[soul.memory.innerLife.dreams.length - 1]
-  if (!fresh || !fresh.own || !fresh.scene) return `the day dream is not his own scene: ${JSON.stringify(fresh)}`
-  if (fresh.scene.things.length < 2 || fresh.scene.things.length > 3) return `the dream does not have two or three real things: ${JSON.stringify(fresh.scene.things)}`
-  if (!fresh.scene.colour || !fresh.words.toLowerCase().includes(fresh.scene.colour.toLowerCase())) return `the dream has no one colour: ${fresh.words}`
-  const madeList = ((s as unknown as { made?: { title?: string; subject?: string }[] }).made ?? [])
-  const corpus = (s.decisions ?? []).filter((d) => d && d.ok !== false).map((d) => d.result ?? '').join(' ') + ' ' + madeList.map((m) => `${m.title ?? ''} ${m.subject ?? ''}`).join(' ') + ' ' + String(s.place ?? '')
-  for (const thing of fresh.scene.things) {
-    if (!corpus.toLowerCase().includes(thing.toLowerCase())) return `a dream thing is not a real thing from the day: ${thing}`
-  }
-  if (!/porch|pot|house|board|table|door|page|water|notice/i.test(fresh.words)) return `the dream names no real day thing: ${fresh.words}`
-  const left = soul.memory.innerLife.dreams
-  if (left.some((d) => d.source.kind === 'like' || dreamIsReplay(d.words))) return `an old like-replay survived the day dream: ${JSON.stringify(left.map((d) => d.words))}`
-  if ((s.dreams ?? []).some((d) => d.source.kind === 'like' || dreamIsReplay(d.words))) return 'the state still holds an old like-replay'
-  if (left.length > 12) return `the dream cap broke: ${left.length}`
-  // the day dream still seeds a real paint try
+  if (!fresh || fresh.words !== dreamWords || fresh.fromDay !== 'the bean pot on the porch') return `the new dream is wrong: ${JSON.stringify(fresh)}`
+  if ((soul.memory.innerLife.dreams.length as number) > 12) return 'the dream cap broke'
+  // the dream still seeds a real paint try
   const studio = q45Raw()
   studio.place = 'studio'
   studio.spot = { x: spotOf('studio').x, z: spotOf('studio').z }
   studio.hour = 10.12
   studio.thought = ''
   studio.thoughtLog = []
-  studio.dreams = [...(s.dreams ?? [])] as unknown as CreatureState['dreams']
+  studio.dreams = [...(soul.memory.innerLife.dreams ?? [])].reverse() as unknown as CreatureState['dreams']
   const studioAny = studio as unknown as { made?: unknown[]; paintTries?: unknown[]; soul?: { art?: unknown } }
   studioAny.made = []
   studioAny.paintTries = []
@@ -17559,7 +17569,7 @@ check(465, 'on the exact q45 state a day dream names a real thing from the day, 
   studio.sleeping = false
   const hints = subjectHints(studio, soul, q45Night)
   const dreamHint = hints.find((h) => h.shelf === 'dream')
-  if (!dreamHint) return `the day dream did not seed a paint subject hint: ${JSON.stringify(hints.map((h) => h.shelf))}`
+  if (!dreamHint) return `the new dream did not seed a paint subject hint: ${JSON.stringify(hints.map((h) => h.shelf))}`
   const bareThing = dreamHint.subject.replace(/^(?:a|an|the)\s+/i, '').toLowerCase()
   if (!dreamHint.words.toLowerCase().includes(bareThing)) return `the dream paint hint does not name its real thing: ${dreamHint.words}`
   return null
@@ -17842,30 +17852,21 @@ check(472, 'on the exact q47 state duplicate aspirations collapse to one want wi
   return null
 })
 
-// Check 473: on the exact q47 state the glued-fragment dream is rebuilt from
-// the real porch he looked at, as one whole scene with one place.
-check(473, 'on the exact q47 state the glued-fragment dream is rebuilt from the real thing he looked at with one place', () => {
+// Check 473: on the exact q47 state old glued-fragment day dreams are dropped,
+// the old template cannot be added again, and a new machine dream passes.
+check(473, 'on the exact q47 state old glued day dreams are dropped and only a real machine dream is kept', () => {
   const s = q47Raw()
   const soul = q47Soul(s)
   const bad = (s.dreams ?? []).find((d) => /porch over|chair faces|path lies below/i.test(String(d.words ?? '')))
   if (!bad) return 'the q47 glued-fragment dream did not load'
   const evs = ensureDayDream(s, soul, q47Now)
-  if (!evs.length) return 'the q47 fragment dream was not repaired in the daytime'
-  const dreams = s.dreams ?? []
-  if (dreams.some((d) => /porch over|chair faces|path lies below/i.test(String(d.words ?? '')))) return 'the glued-fragment dream stayed in state'
-  const own = dreams.filter((d) => d.own === true && d.source?.kind === 'day')
-  if (own.length !== 1) return `the q47 repair left ${own.length} own day dreams, not one`
-  const d = own[0]!
-  if (dreamSceneBad(d as never)) return `the rebuilt dream is still not one whole scene: ${JSON.stringify(d)}`
-  if (!(d.scene?.things ?? []).every((t) => dreamThingOk(t))) return `the rebuilt dream has a fragment thing: ${JSON.stringify(d.scene?.things)}`
-  if (!/porch/i.test(d.words)) return `the rebuilt dream did not use the real porch he looked at: ${d.words}`
-  const atCount = (String(d.words).match(/\bat\s+(?:the\s+)?[a-z]/gi) ?? []).length
-  if (atCount !== 1) return `the rebuilt dream must say one place once, not ${atCount}: ${d.words}`
-  if (/porch over|chair faces|path lies below/i.test(String(d.source?.words ?? ''))) return `the rebuilt dream source still has fragments: ${d.source?.words}`
-  if (!evs.length) return 'the rebuilt dream produced no event'
+  if (!evs.length) return 'the q47 fragment dream was not dropped in the daytime'
+  if ((s.dreams ?? []).some((d) => /porch over|chair faces|path lies below/i.test(String(d.words ?? '')))) return 'the glued-fragment dream stayed in state'
+  const oldTemplate = addOwnDream(mergeInnerLife({}), { words: 'I saw the porch in a blue dream at porch', fromDay: 'the porch', at: q47Now.toISOString() }, q47Now)
+  if (oldTemplate.length) return 'the old I saw the porch day template was accepted'
+  const fresh = addOwnDream(mergeInnerLife({}), { words: 'My plates hum while the porch floor turns to water. Corbin’s hand closes the file and the chair grows teeth.', fromDay: 'the porch he looked at', at: q47Now.toISOString() }, q47Now)
+  if (!fresh.length) return 'a new machine dream was refused on the q47 date'
   if (ensureDayDream(s, soul, q47Now).length) return 'the q47 dream repair is not idempotent'
-  if (addOwnDream(mergeInnerLife({}), { words: 'I saw porch over, chair faces and path lies below in a blue dream at porch', things: ['porch over', 'chair faces', 'path lies below'], colour: 'blue', sourceKind: 'day', sourceWords: 'porch over, chair faces, path lies below', at: q47Now.toISOString() }, q47Now).length)
-    return 'a glued-fragment dream was accepted as a new dream'
   return null
 })
 
@@ -17915,27 +17916,20 @@ check(475, 'on the exact q47 state the walk say line is repaired to match the ac
   return null
 })
 
-// Check 476: on the exact q47 state quoted fragments are not wonders, and each
-// wonder is a plain thing he wonders about.
-check(476, 'on the exact q47 state quoted fragments are repaired into plain wonders with no quote', () => {
+// Check 476: on the exact q47 state old quoted and non-question wonders are
+// dropped by tidy, while a new plain joined question is kept.
+check(476, 'on the exact q47 state old quoted non-question wonders are dropped and a new plain question is kept', () => {
   const s = q47Raw()
   const quoted = (s.wonders ?? []).filter((w) => /["\u201c\u201d]|^I was thinking\b|^I remember\b|^Corbin said\b/i.test(String(w.text ?? '')))
   if (quoted.length < 2) return `the q47 quoted wonders did not load: ${quoted.length}`
-  tidyWonders(s, q47Now)
-  for (const w of s.wonders ?? []) {
-    const text = String(w.text ?? '')
-    if (/["\u201c\u201d]/.test(text)) return `a q47 wonder text still has quotes: ${text}`
-    if (/^I was thinking\b/i.test(text) || /^I remember\b/i.test(text) || /^Corbin said\b/i.test(text)) return `a q47 wonder still quotes memory or speech: ${text}`
-  }
-  const notebook = (s.wonders ?? []).find((w) => /notebook/i.test(String(w.what ?? '')))
-  if (!notebook || /^I was thinking\b/i.test(String(notebook.text ?? ''))) return `the notebook wonder is not plain: ${JSON.stringify(notebook)}`
-  const point = (s.wonders ?? []).find((w) => /^the point$/i.test(String(w.what ?? '')))
-  if (point) return `the q47 point wonder was kept though the point is not a real thing: ${JSON.stringify(point)}`
+  const fixes = tidyWonders(s, q47Now)
+  if (!fixes.length) return 'tidyWonders made no repair on the q47 state'
+  if ((s.wonders ?? []).length) return `old non-question q47 wonders stayed: ${JSON.stringify((s.wonders ?? []).slice(-2))}`
+  const added = addWonder(s, { what: 'the notebook', place: 'journal', question: 'Why does the notebook page press on the edge of the map?', fromDay: 'the edge of the map and what is outside it', at: q47Now.toISOString() }, q47Now)
+  if (!added || added.question !== 'Why does the notebook page press on the edge of the map?') return `a new plain question was not kept: ${JSON.stringify(added)}`
+  if (tidyWonders(s, q47Now).length) return 'the q47 wonder repair is not idempotent'
   if (plainWonderText('the notebook', 'I was thinking "looking at the notebook"') !== 'I wonder about the notebook.')
     return `plainWonderText did not make a plain wonder: ${plainWonderText('the notebook', 'I was thinking "looking at the notebook"')}`
-  if (plainWonderText('the seed pot', 'I am curious about the seed pot') !== 'I am curious about the seed pot')
-    return 'plainWonderText changed a good plain wonder'
-  if (tidyWonders(s, q47Now).length) return 'the q47 wonder repair is not idempotent'
   return null
 })
 
@@ -18032,26 +18026,17 @@ check(478, 'on the exact q48 state the quoted made page becomes his real day wit
   return null
 })
 
-// Check 479: on the exact q48 state the source-list dream becomes one real
-// thing in whole words with one place, never joined with "and".
-check(479, 'on the exact q48 state the source-list dream names one real thing with one place and no joining and', () => {
+// Check 479: on the exact q48 state old joined source-list day dreams are
+// dropped, and a joined source-list line cannot become a new dream.
+check(479, 'on the exact q48 state old source-list day dreams are dropped and a joined source-list dream is refused', () => {
   const s = q48Raw()
   const soul = q48Soul(s)
   const old = (s.dreams ?? []).find((d) => /porch and yard/i.test(String(d.words ?? '')))
   if (!old) return 'the q48 source-list dream did not load'
   const evs = ensureDayDream(s, soul, q48Now)
-  if (!evs.length) return 'the q48 source-list dream was not repaired in the daytime'
-  const own = (s.dreams ?? []).filter((d) => d.own === true && d.source?.kind === 'day')
-  if (own.length !== 1) return `the q48 repair left ${own.length} own day dreams`
-  const d = own[0]!
-  if (/porch and yard/i.test(String(d.words ?? ''))) return `the joined source-list dream stayed: ${d.words}`
-  if (!/^I saw the porch in a [a-z]+ dream at porch$/i.test(String(d.words ?? ''))) return `the repaired dream does not name one real thing: ${d.words}`
-  if (dreamSceneBad(d as never)) return `the repaired dream is still bad: ${JSON.stringify(d)}`
-  const sawPart = String(d.words).split(/\bin a\b/i)[0] ?? ''
-  if (/\band\b|,/.test(sawPart)) return `the dream still joins source words: ${d.words}`
-  if ((String(d.words).match(/\bat\s+(?:the\s+)?[a-z]/gi) ?? []).length !== 1) return `the dream does not name one place once: ${d.words}`
-  if (/\band\b|,/.test(String(d.source?.words ?? ''))) return `the dream source still joins words: ${d.source?.words}`
-  if (addOwnDream(mergeInnerLife({}), { words: 'I saw the porch and yard in a blue dream at porch', things: ['porch', 'yard'], colour: 'blue', sourceKind: 'day', sourceWords: 'porch, yard', at: q48Now.toISOString() }, q48Now).length)
+  if (!evs.length) return 'the q48 source-list dream was not dropped in the daytime'
+  if ((s.dreams ?? []).some((d) => /porch and yard/i.test(String(d.words ?? '')))) return 'the joined source-list dream stayed in state'
+  if (addOwnDream(mergeInnerLife({}), { words: 'I saw the porch and yard in a blue dream at porch', fromDay: 'porch, yard', at: q48Now.toISOString() }, q48Now).length)
     return 'a joined source-list dream was accepted as a new dream'
   if (ensureDayDream(s, soul, q48Now).length) return 'the q48 dream repair is not idempotent'
   return null
@@ -19352,22 +19337,23 @@ check(512, 'a wonder names a real drawable thing, varies its own line, and treat
   if (wonderThingKey('the new notice') !== wonderThingKey('the newest notice')) return 'new notice and newest notice are not one thing'
   if (wonderThingKey('the new notice') !== wonderThingKey('the notice board')) return 'the notice board is not the same notice thing'
   const s = blank()
-  const one = addWonder(s, { what: 'the new notice', place: 'parkboard', at: now.toISOString(), text: 'I saw the new notice on the park board.' }, now)
+  ;(s as unknown as { trace?: unknown[] }).trace = [{ at: new Date(now.getTime() - 60_000).toISOString(), action: 'readnotice', place: 'parkboard', words: 'the new notice on the park board' }]
+  const one = addWonder(s, { what: 'the new notice', place: 'parkboard', question: 'Why is the new notice curled at one corner?', fromDay: 'the new notice on the park board', at: now.toISOString() }, now)
   if (!one) return 'a real notice wonder was refused'
-  if (addWonder(s, { what: 'the newest notice', place: 'parkboard', at: new Date(now.getTime() + 60_000).toISOString() }, new Date(now.getTime() + 60_000)))
+  if (addWonder(s, { what: 'the newest notice', place: 'parkboard', question: 'Why is the newest notice curled at one corner?', fromDay: 'the new notice on the park board', at: new Date(now.getTime() + 60_000).toISOString() }, new Date(now.getTime() + 60_000)))
     return 'the newest notice was added as a second wonder'
   if (s.wonders?.length !== 1) return `the duplicate notice made ${s.wonders?.length} wonders`
-  const added = addWonder(s, { what: 'the newest notice', place: 'parkboard', at: new Date(now.getTime() + 120_000).toISOString(), text: 'I saw the newest notice curl at one corner in the wind.' }, new Date(now.getTime() + 120_000))
-  if (added && !/curl|wind/i.test(String(added.text ?? ''))) return `a repeat with a new detail lost the detail: ${added.text}`
-  if (s.wonders?.length !== 1) return 'a repeat with a new detail added a second notice wonder'
+  const added = addWonder(s, { what: 'the newest notice', place: 'parkboard', question: 'Why does the newest notice curl in the wind?', fromDay: 'the new notice on the park board', at: new Date(now.getTime() + 120_000).toISOString() }, new Date(now.getTime() + 120_000))
+  if (added) return 'a second notice wonder was accepted inside the repeat window'
+  if (s.wonders?.length !== 1) return 'a repeat notice added a second notice wonder'
   const thoughtState = blank()
-  const thoughtLine = ownWonderLine('the pot', '', { seed: 0, detail: 'you were thinking: \"the pot is warm in the sun\"' })
-  const thoughtRec = addWonder(thoughtState, { what: 'the pot', place: 'greenhouse', at: now.toISOString(), text: thoughtLine }, now)
+  thoughtState.place = 'greenhouse'
+  thoughtState.thought = 'the pot is warm in the sun'
+  const thoughtRec = addWonder(thoughtState, { what: 'the pot', place: 'greenhouse', question: 'Why is the pot warm in the sun?', fromDay: 'the pot is warm in the sun', at: now.toISOString() }, now)
   if (!thoughtRec) return 'a thought-led wonder with a real detail was refused'
   tidyWonders(thoughtState, now)
   const thoughtAfter = thoughtState.wonders?.[0]?.text ?? ''
-  if (!/warm in the sun/i.test(thoughtAfter) || /^I was thinking\b/i.test(thoughtAfter))
-    return `a thought-led wonder lost its new detail on tidy: ${thoughtAfter}`
+  if (thoughtAfter !== 'Why is the pot warm in the sun?') return `a thought-led wonder lost its plain question on tidy: ${thoughtAfter}`
   // varied own-voice lines: frame is now and then, never every, never twice in a row
   const lines: string[] = []
   let prevFrame = false
@@ -19398,32 +19384,34 @@ check(512, 'a wonder names a real drawable thing, varies its own line, and treat
   return null
 })
 
-// Check 513: a question for Corbin goes to hisAsks and is never stored as a
-// wonder, while a real wondering question about a thing stays on the wonder.
-check(513, 'a question for Corbin goes to his asks and is never stored as a wonder', () => {
+// Check 513: a wonder question may be about Corbin not answering, but a bare
+// question with no join and no question mark is refused, and no question-only
+// wonder is stored as a plain topic line.
+check(513, 'a wonder may ask why Corbin has not answered when it is joined to a real ask, and a bare question is refused', () => {
   const s = blank()
   s.place = 'house'
   s.feelings = { fullness: 0.6, energy: 0.4, wonder: 0.7, joy: 0.5, calm: 0.5 }
   const now = new Date('2026-12-21T23:43:38.827Z')
-  const q = 'how do I get brushes that do not leave streaks?'
-  const out = perform({ state: s, soul: defaultSoul(), action: 'wonder', params: { what: q, question: q }, now, madeDir: made, secs: 40 })
-  if (!out.success) return `the ask-like wonder failed: ${out.message}`
-  const host = s as unknown as { wonders?: unknown[]; hisAsks?: { text: string }[] }
-  if ((host.wonders ?? []).length) return `a question for Corbin was stored as a wonder: ${JSON.stringify(host.wonders)}`
-  if (!(host.hisAsks ?? []).some((a) => a.text === q)) return `the question did not go to hisAsks: ${JSON.stringify(host.hisAsks)}`
+  const q = 'Why has Corbin not answered my question about the brushes?'
+  ;(s as unknown as { hisAsks?: unknown[] }).hisAsks = [{ id: 'a-brush', text: 'how do I get brushes that do not leave streaks?', at: new Date(now.getTime() - 3_600_000).toISOString(), status: 'waiting' }]
+  const out = perform({ state: s, soul: defaultSoul(), action: 'wonder', params: { what: 'the brushes', question: q, fromDay: 'Corbin has not answered my question about the brushes' }, now, madeDir: made, secs: 40 })
+  if (!out.success) return `the Corbin question wonder failed: ${out.message}`
+  const host = s as unknown as { wonders?: { question?: string; what?: string }[] }
+  const stored = (host.wonders ?? []).slice(-1)[0]
+  if (!stored || stored.question !== q) return `the Corbin question was not kept as the wonder question: ${JSON.stringify(stored)}`
   const s2 = blank()
   s2.place = 'house'
   s2.feelings = { fullness: 0.6, energy: 0.4, wonder: 0.7, joy: 0.5, calm: 0.5 }
-  const bad = perform({ state: s2, soul: defaultSoul(), action: 'wonder', params: { what: 'What would you like to paint?' }, now, madeDir: made, secs: 40 })
-  if (((s2 as unknown as { wonders?: unknown[] }).wonders ?? []).length) return `a Corbin question without an ask mark still became a wonder: ${JSON.stringify((s2 as unknown as { wonders?: unknown[] }).wonders)}`
-  if (bad.success && !/ask/i.test(bad.message)) return `the refused Corbin question did not say it belongs in asks: ${bad.message}`
+  const bad = perform({ state: s2, soul: defaultSoul(), action: 'wonder', params: { what: 'What would you like to paint?', question: 'What would you like to paint?' }, now, madeDir: made, secs: 40 })
+  if (bad.success) return 'a bare question with no real day thing was accepted as a wonder'
+  if (((s2 as unknown as { wonders?: unknown[] }).wonders ?? []).length) return 'a refused bare question was stored as a wonder'
   return null
 })
 
-// Check 514: on the exact q56 state stored wonders drop the broken ones, merge
-// duplicate notices, clear every empty None slot and keep the good rows with
-// varied own lines; the 23:08 journal row becomes a real day line at its time.
-check(514, 'on the exact q56 state wonders are repaired and the 23:08 journal row becomes a real day line at its time', () => {
+// Check 514: on the exact q56 state old non-question wonders are dropped,
+// including the old "I want to know more about" rows; the 23:08 journal row
+// still becomes a real day line at its time.
+check(514, 'on the exact q56 state old non-question wonders are dropped and the 23:08 journal row becomes a real day line at its time', () => {
   const s = q56Raw()
   const now = new Date('2026-12-21T23:43:38.827Z')
   const before = {
@@ -19440,34 +19428,9 @@ check(514, 'on the exact q56 state wonders are repaired and the 23:08 journal ro
   if (wonderFixes.length < 1) return 'tidyWonders made no repair on the q56 state'
   if (journalFixes.length < 1) return 'tidyJournal made no repair on the q56 journal row'
   const list = s.wonders ?? []
-  if (list.some((w) => /^the point$/i.test(String(w.what ?? '')) || /you like/i.test(String(w.what ?? ''))))
-    return `a broken q56 wonder stayed: ${JSON.stringify(list.filter((w) => /point|you like/i.test(String(w.what ?? ''))))}`
-  const notices = list.filter((w) => wonderThingKey(String(w.what ?? '')) === 'notice')
-  if (notices.length !== 1) return `the duplicate notices did not merge to one: ${JSON.stringify(notices.map((w) => w.what))}`
-  if (notices[0]?.at !== '2026-12-21T09:57:36.368Z') return `the merged notice did not keep the newest row: ${notices[0]?.at}`
-  for (const pair of ['the new notice', 'the newest notice', 'the notice board']) {
-    if (list.some((w) => String(w.what ?? '').toLowerCase() === pair) && pair !== 'the new notice')
-      return `a duplicate notice name stayed: ${pair}`
-  }
-  if (list.length < 20) return `too many good q56 wonders were dropped: ${list.length}`
-  for (const kept of ['the pot', 'the cat', 'the art studio', 'the chisel', 'the jetty', 'the sky', 'the notebook', 'the wind', 'the easel', 'the board', 'the bucket', 'the seed', 'the reeds', 'the sand'])
-    if (!list.some((w) => String(w.what ?? '').toLowerCase() === kept)) return `a good q56 wonder was lost: ${kept}`
-  for (const w of list) {
-    const text = String(w.text ?? '').trim()
-    if (!text || text === 'None') return `a q56 wonder still has an empty None text slot: ${w.what}`
-    if (!journalSentenceGood(text) && !/[.!?]$/.test(text)) return `a q56 wonder has no whole sentence: ${text}`
-    if (/^I wonder about\b/i.test(text) && !/^I wonder about the [a-z].*\.$/.test(text))
-      return `a q56 wonder line is malformed: ${text}`
-  }
-  const frames = list.filter((w) => wonderLineIsFrame(w.text))
-  if (frames.length === list.length || frames.length > list.length / 2)
-    return `the fixed frame is used for too many q56 wonders: ${frames.length} of ${list.length}`
-  for (let i = 1; i < list.length; i++) {
-    if (wonderLineIsFrame(list[i - 1]?.text) && wonderLineIsFrame(list[i]?.text))
-      return `the fixed frame appears twice in a row in q56 wonders: ${list[i - 1]?.text} / ${list[i]?.text}`
-  }
-  if (new Set(list.map((w) => String(w.text ?? '').toLowerCase())).size < list.length)
-    return 'two q56 wonder lines are the same sentence'
+  if (list.some((w) => !w.question || !/\?$/.test(w.question) || /want to know more about/i.test(String(w.text ?? ''))))
+    return `an old non-question q56 wonder stayed: ${JSON.stringify(list.slice(-2))}`
+  if (list.length > 0) return `old q56 wonders were not dropped: ${list.length}`
   // journal row at 23:08: kept its time and became a real day line, never a wonder copy
   const row = (s.journal ?? []).find((j) => j.at === '2026-12-21T23:08:31.353Z')
   if (!row) return 'the q56 23:08 journal row lost its time or vanished'
@@ -19477,21 +19440,14 @@ check(514, 'on the exact q56 state wonders are repaired and the 23:08 journal ro
   if (/I wonder about/i.test(String(row.text ?? '')) || journalCopiesWonder(String(row.text ?? ''), list))
     return `the q56 journal row still copies a wonder line: ${row.text}`
   if (!journalSentenceGood(row.text)) return `the repaired q56 journal row is not a whole day sentence: ${row.text}`
-  if (!/\bI\b/.test(String(row.text ?? '')) || /\b(?:block|part|window|plan)\b/i.test(String(row.text ?? '')))
-    return `the repaired q56 journal row is not a plain day line: ${row.text}`
-  for (const w of list) {
-    if (journalEntryAllowed({ journal: [], plan: s.plan, wonders: list }, String(w.text ?? ''), now.toISOString()))
-      return `the journal still allows a wonder line: ${w.text}`
-  }
   if (tidyWonders(s, now).length) return 'the q56 wonder repair is not idempotent'
   if (tidyJournal(s).length) return 'the q56 journal repair is not idempotent'
-  if (JSON.stringify(s.project ?? null) !== before.project) return 'the q56 wonder/journal repair rewrote the project'
-  if (((s as unknown as { made?: unknown[] }).made ?? []).length !== before.made) return 'the q56 repair added or removed a painting'
-  if (JSON.stringify((s as unknown as { made?: unknown[] }).made ?? []) !== before.madeRows) return 'the q56 repair changed a painting row'
-  if (JSON.stringify(s.feelings ?? null) !== before.feelings) return 'the q56 repair touched his feelings'
-  if (JSON.stringify((s as unknown as { aspirations?: unknown[] }).aspirations ?? null) !== before.aspirations) return 'the q56 repair touched his aspirations'
-  if (JSON.stringify(s.ownNotices ?? null) !== before.ownNotices) return 'the q56 repair touched ownNotices'
-  if (JSON.stringify(s.dayCloses ?? null) !== before.dayCloses) return 'the q56 repair touched the day-close carry'
+  if (JSON.stringify(s.project ?? null) !== before.project) return 'the q56 wonder repair rewrote the project'
+  if (JSON.stringify((s as unknown as { made?: unknown[] }).made ?? []) !== before.madeRows) return 'the q56 wonder repair changed made rows'
+  if (JSON.stringify(s.feelings ?? null) !== before.feelings) return 'the q56 wonder repair touched feelings'
+  if (JSON.stringify((s as unknown as { aspirations?: unknown[] }).aspirations ?? null) !== before.aspirations) return 'the q56 wonder repair touched aspirations'
+  if (JSON.stringify(s.ownNotices ?? null) !== before.ownNotices) return 'the q56 wonder repair touched own notices'
+  if (JSON.stringify(s.dayCloses ?? null) !== before.dayCloses) return 'the q56 wonder repair touched day closes'
   return null
 })
 
@@ -25127,7 +25083,9 @@ check(667, 'the stale creature soul copy is removed while soul.json keeps the go
   const view = readFileSync('src/mind-view.ts', 'utf8')
   if (!view.includes('state/soul.json') || !/async function readSoul\(/.test(view) || !/\.soul = soul/.test(view))
     return 'the page does not load state/soul.json as the soul source'
-  if (!/soul\?\.memory\?\.ongoing/.test(view)) return 'the page pulse does not watch the soul story line'
+  if (!/soulMem\?\.ongoing/.test(view)) return 'the page pulse does not watch the soul story line'
+  if (!/soulMem\?\.purpose/.test(view)) return 'the page pulse does not watch the purpose line'
+  if (!/\.dreams/.test(view)) return 'the page pulse does not watch dreams'
   return null
 })
 

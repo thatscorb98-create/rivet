@@ -33,6 +33,7 @@ import { run as p } from './test-p'
 import { run as q } from './test-q'
 import { run as r } from './test-r'
 import { run as s } from './test-s'
+import './test-t'
 
 await a()
 await b()

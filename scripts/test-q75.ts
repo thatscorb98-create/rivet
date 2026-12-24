@@ -255,6 +255,7 @@ export function runQ75Checks(): void {
     const what = String(chosen.params.what ?? '').trim()
     if (!what) return 'wonder chooser had no fresh what'
     if (recentWonderOf(s, what, now)) return `wonder chooser chose a recent thing: ${what}`
+    ;(chosen as any).params = { what, question: 'What pushes against the edge of the map?', fromDay: 'the edge of the map and what is outside it' }
     const res = perform({ ...(chosen as any), state: s, soul, now, secs: 40 } as any)
     if (!res.success) return `fresh wonder was refused: ${res.message}`
     const used = clone(st)

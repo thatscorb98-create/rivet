@@ -851,6 +851,8 @@ export type CreatureState = {
     text?: string
     /** a real question about the world, when the wondering is one */
     question?: string
+    /** the real thing from his last day that started the question */
+    fromDay?: string
     topic?: string
     place?: string
     status?: 'open' | 'tried' | 'letgo'

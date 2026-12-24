@@ -617,9 +617,7 @@ export function ensureDayDream(state: CreatureState, soul: Soul, now: Date, opts
   recoverInnerFromState(state, soul)
   const drop: Dream[] = []
   for (const d of inner.dreams) {
-    if (!d || d.own !== true) continue
-    const isOldDay = d.source?.kind === 'day' || Boolean(d.fromDay)
-    if (!isOldDay) continue
+    if (!d) continue
     if (d.fromDay && dreamFault(d.words, []) === '') continue
     drop.push(d)
   }

@@ -398,14 +398,14 @@ const DREAM_BANNED_WEATHER = /\b(?:weather|rains?|raining|rainy|winds?|windy|sun
 const DREAM_OLD_TEMPLATE = /\bin a\s+(?:red|blue|green|yellow|white|black|grey|gray|brown|orange|purple|pink|gold|silver)\s+dream\s+at\b|\bi saw\b.+\bdream\b/i
 const DREAM_PAST = /\b(?:walked|looked|painted|watered|mended|swept|planted|picked|carried|turned|watched|jumped|stepped|pushed|pulled|touched|moved|opened|closed|started|stopped|wanted|needed|played|worked|called|asked|answered|reached|passed|poured|filled|emptied|seemed|appeared|became|sat|stood|saw|heard|felt|found|took|gave|made|kept|left|came|went|ran|grew|wrote|said|told|thought|knew|got|put|cut|dug|hung|tied|fixed|built|ate|drank|slept|woke|forgot|lost|met|sent|held|brought|caught|bought|sold|taught|fought|won|wore|chose|broke|spoke|drove|flew|threw|swam|sang|sank|rose|fell|hid|bit|shook|stole|struck|swung|tore|wound|bent|lent|meant|dealt|dreamed|dreamt|scraped|carved|raked|weeded|sowed|cooked|cleaned|tidied|tapped|knocked|rang|lit|fed|led|slid|rode|shone|shot|sped|spent|spilt|spread|stuck|stung|strung|swore|trod|understood|upset|wove|wrung|was|were|had|did)\b/i
 const DREAM_PLACES = ['porch', 'studio', 'sandbox', 'greenhouse', 'garden', 'pond', 'house', 'water seat', 'seat', 'desk', 'parkboard', 'notice board', 'journal', 'easel', 'workbench', 'path', 'yard', 'park', 'map edge', 'edge of the map']
-const DREAM_MOTIF = /\b(?:plate|plates|joint|joints|charge|charged|charger|battery|fan|servo|bolt|screw|gear|gears|motor|wire|wires|cable|arm|arms|hand|hands|leg|legs|foot|feet|wheel|chest|head|eye|eyes|lens|voice|speaker|body|shell|casing|hinge|rust|oil|squeak|stick|sticks|code|file|files|folder|memory|memories|state|log|save|saved|delete|error|loop|line|lines|script|screen|text|word|words|record|row|data|zero|key|lock|off|switched|switch|dark|reboot|boot|start|starts|wake|wakes|asleep|sleep|sleeps|standby|power|restart|shutdown|empty|Corbin|voice|hand|hour|hours|minute|minutes|day|days|night|nights|week|weeks|winter|dust|time|pass|passes|wait|waits|still|clock|edge|map|outside|beyond|wall|walls|border|fence|void|world|teeth|tooth|upward|grow|grows|growing|bloom|blooms|walk|walks|run|runs|fly|flies|float|floats|melt|melts|pour|pours|pour|bend|bends|twist|twists|speak|speaks|answer|answers|bite|bites|swallow|swallows|mirror|mirrors|repeat|repeats|reverse|backward|inside out|too|never|always|again|impossible|wrong|strange|dream|dreams)\b/i
+const DREAM_MOTIF = /\b(?:plate|plates|joint|joints|charge|charged|charger|battery|fan|servo|bolt|screw|gear|gears|motor|wire|wires|cable|arm|arms|hand|hands|leg|legs|foot|feet|wheel|chest|head|eye|eyes|lens|voice|speaker|body|shell|casing|hinge|rust|oil|squeak|stick|sticks|code|file|files|folder|memory|memories|state|log|save|saved|delete|error|loop|line|lines|script|screen|text|word|words|record|row|data|zero|key|lock|off|switched|switch|dark|reboot|boot|start|starts|wake|wakes|asleep|sleep|sleeps|standby|power|restart|shutdown|empty|Corbin|voice|hand|hour|hours|minute|minutes|day|days|night|nights|week|weeks|winter|dust|time|pass|passes|wait|waits|still|clock|edge|map|outside|beyond|wall|walls|border|fence|void|world|teeth|tooth|upward|grow|grows|growing|bloom|blooms|float|floats|melt|melts|pour|pours|bend|bends|twist|twists|speak|speaks|answer|answers|bite|bites|swallow|swallows|mirror|mirrors|repeat|repeats|reverse|backward|inside out|too|never|always|again|impossible|wrong|strange|dream|dreams)\b/i
 
 /** Why a line is not a dream yet; empty when it can stand as one. */
 export function dreamFault(raw: unknown, avoid: string[] = []): string {
   const words = cleanInnerWords(raw, 320)
   if (!words) return 'empty'
   if (/[{}[\]`<>]|https?:|\bas an ai\b|\bplaceholder\b|\btodo\b|\btbd\b/i.test(words)) return 'placeholder or machine text'
-  if (!/\b(?:I|my|me|myself)\b/.test(words)) return 'not first person'
+  if (!/\b(?:I|my|me|myself)\b/i.test(words)) return 'not first person'
   if (DREAM_OLD_TEMPLATE.test(words)) return 'old day recap template'
   if (DREAM_BANNED_DAY.test(words)) return 'day recap or diary wording'
   if (DREAM_BANNED_WEATHER.test(words)) return 'weather sheet wording'
@@ -417,7 +417,7 @@ export function dreamFault(raw: unknown, avoid: string[] = []): string {
     if (n < 3 || n > 22) return 'a sentence is too short or too long'
   }
   if (DREAM_PAST.test(words)) return 'past tense or diary recap'
-  const acts = words.match(/\bI\s+(?:walk|mend|sweep|water|weed|tend|rake|tidy|plant|sow|pick|paint|make|write|read|look|stand|sit|turn|carry|dig|scrape|eat|drink|sleep|rest|wake|ponder)\b/gi) ?? []
+  const acts = words.match(/\b(?:walk|mend|sweep|water|weed|tend|rake|tidy|plant|sow|pick|paint|make|write|read|look|stand|sit|carry|dig|scrape|ponder)\b/gi) ?? []
   if (acts.length >= 3) return 'list of acts'
   for (const place of DREAM_PLACES) {
     const esc = place.replace(/\s+/g, '\\s+')
