@@ -20,7 +20,7 @@ import { repairMissingBlindGuesses, settlePendingPainting } from './mind/easel'
 import { BAG_MAX, bagOf, bagLine, syncBag } from '../shared/bag'
 import { measure } from '../shared/reads'
 import { noBirdIdentity } from '../shared/words'
-import { repairOldPaintings } from '../shared/paint-repair'
+import { repairDuplicatePaintTitles, repairOldPaintings } from '../shared/paint-repair'
 import { addMade, perform } from './mind/act'
 import { paintBlindMissesToday, paintStopToday, repairPaintStops } from '../shared/painting'
 import { defaultSoul } from '../shared/soul'
@@ -726,5 +726,28 @@ check(693, 'two paintings of one subject never get the same title in the recent 
   const titles = (s.made as Made[]).filter((m) => m.kind === 'painting').map((m) => String(m.title).toLowerCase())
   if (new Set(titles).size !== titles.length) return `duplicate titles: ${titles.join(' | ')}`
   if (!(s.made as Made[]).slice(-1)[0]?.drawing) return 'the new painting lost its drawing record'
+  return null
+})
+
+
+// Check 694: stored duplicate painting titles are renamed so the newest row
+// says which bean row it is, and a second pass changes nothing.
+check(694, 'two old rows named a bean row get different stored titles that say which one it is', () => {
+  const s = blank() as any
+  const row = (id: string, at: string, title: string) => ({
+    id, at, kind: 'painting', title, subject: 'a bean row',
+    drawing: { title, drawingVersion: 4, shapes: [{ k: 'rect', x: 0.5, y: 0.5, w: 0.2, h: 0.2, color: 'wood' }] },
+  })
+  s.made = [row('old-bean-1', '2026-12-24T12:00:21.791Z', 'a bean row'), row('old-bean-2', '2026-12-24T12:15:33.474Z', 'a bean row')]
+  s.paintTries = [{ id: 'old-bean-2', at: '2026-12-24T12:15:33.474Z', title: 'a bean row', drawing: s.made[1].drawing }]
+  const out = repairDuplicatePaintTitles(s)
+  if (out.changed !== 1) return `renamed ${out.changed} duplicate rows`
+  const titles = s.made.map((m: any) => String(m.title).toLowerCase())
+  if (new Set(titles).size !== titles.length) return `titles are still duplicated: ${titles.join(' | ')}`
+  if (s.made[1].title === 'a bean row' || !/from the|close|view/.test(s.made[1].title)) return `the second bean title did not say which one: ${s.made[1].title}`
+  if (s.made[1].drawing.title !== s.made[1].title) return 'the drawing title did not follow the renamed row'
+  if (s.paintTries[0].title !== s.made[1].title) return 'the paired paint try title did not follow the renamed row'
+  const again = repairDuplicatePaintTitles(s)
+  if (again.changed !== 0) return 'the duplicate title repair was not stable'
   return null
 })

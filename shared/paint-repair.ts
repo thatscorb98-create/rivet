@@ -560,3 +560,53 @@ export function repairOldPaintings(state: CreatureState, soul?: unknown): OldDra
   void soul
   return out
 }
+
+/** Give every painting in made a different title from the ones before it. */
+export function repairDuplicatePaintTitles(state: CreatureState): { changed: number; renamed: { id?: string; from: string; to: string }[] } {
+  const s = state as unknown as AnyRow
+  const made = Array.isArray(s.made) ? (s.made as AnyRow[]) : []
+  const tries = Array.isArray(s.paintTries) ? (s.paintTries as PaintTry[]) : []
+  const rows = made
+    .map((row, index) => ({ row, index }))
+    .filter(({ row }) => row && row.kind === 'painting' && safeStr(row.title).trim())
+    .sort((a, b) => safeStr(a.row.at).localeCompare(safeStr(b.row.at)) || a.index - b.index)
+  const seen = new Set<string>()
+  const tails = ['from the left', 'from the right', 'from above', 'from low down', 'close up', 'in a wide view', 'in a small view']
+  const renamed: { id?: string; from: string; to: string }[] = []
+  for (const { row } of rows) {
+    const from = safeStr(row.title).trim()
+    let title = from
+    let key = title.toLowerCase()
+    if (seen.has(key)) {
+      const base = from
+      let pick = ''
+      for (const tail of tails) {
+        const cand = `${base} ${tail}`
+        if (!seen.has(cand.toLowerCase())) {
+          pick = cand
+          break
+        }
+      }
+      for (let n = 2; !pick && n < 30; n += 1) {
+        const cand = `${base} ${n}`
+        if (!seen.has(cand.toLowerCase())) pick = cand
+      }
+      if (!pick) continue
+      title = pick
+      key = title.toLowerCase()
+      row.title = title
+      if (row.drawing && typeof row.drawing === 'object') (row.drawing as AnyRow).title = title
+      for (const t of tries as unknown as AnyRow[]) {
+        if (!t) continue
+        const sameId = row.id && t.id && String(t.id) === String(row.id)
+        const sameAt = row.at && t.at && String(t.at) === String(row.at)
+        if (!sameId && !sameAt) continue
+        if (safeStr(t.title) === from) t.title = title
+        if (t.drawing && typeof t.drawing === 'object' && safeStr((t.drawing as AnyRow).title) === from) (t.drawing as AnyRow).title = title
+      }
+      renamed.push({ id: row.id ? String(row.id) : undefined, from, to: title })
+    }
+    seen.add(key)
+  }
+  return { changed: renamed.length, renamed }
+}

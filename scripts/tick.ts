@@ -65,7 +65,7 @@ import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
-import { repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
+import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
 import { syncBag } from '../shared/bag'
 import { repairPaintStops } from '../shared/painting'
 import { purposeSources, repairPurposeSource } from '../shared/purpose'
@@ -646,6 +646,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     if (oldPaintRepair.changedMade || oldPaintRepair.birdRows) {
       fixed = true
       console.log(`paintings: upgraded ${oldPaintRepair.changedMade} old drawing(s); repaired ${oldPaintRepair.birdRows} self-bird row(s)`)
+    }
+    const dupTitles = repairDuplicatePaintTitles(st)
+    if (dupTitles.changed) {
+      fixed = true
+      for (const d of dupTitles.renamed) console.log(`paint titles: duplicate "${d.from}" renamed to "${d.to}"`)
     }
     const paintRepair = repairStoredPaintTitles(st, soul)
     if (
