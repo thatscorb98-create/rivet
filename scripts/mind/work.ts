@@ -298,15 +298,19 @@ export function takeLines(state: CreatureState, at: string): { taken: Ask | null
   if (!newest.takenAt) {
     newest.takenAt = at
     taken = newest
-    // A command says nothing here, even when the yard has no act for it: the
-    // honest line is written by obey after it checks the yard, so one order gets
-    // exactly one reply and never a refusal twice.
-    const reply = kindOf(newest.text) === 'command' ? '' : lineReply(newest.text, state)
-    if (reply) {
-      chat.push({ at, from: 'him', text: reply })
-      // The answer is marked on the line itself, so the act that obeys it does not
-      // answer it a second time. Corbin saw the same sentence twice in a row.
-      newest.replied = reply
+    // A line that the chat already answered keeps its one reply: the same line is
+    // never answered twice when the act takes it.
+    if (!newest.replied) {
+      // A command says nothing here, even when the yard has no act for it: the
+      // honest line is written by obey after it checks the yard, so one order gets
+      // exactly one reply and never a refusal twice.
+      const reply = kindOf(newest.text) === 'command' ? '' : lineReply(newest.text, state)
+      if (reply) {
+        chat.push({ at, from: 'him', text: reply })
+        // The answer is marked on the line itself, so the act that obeys it does not
+        // answer it a second time. Corbin saw the same sentence twice in a row.
+        newest.replied = reply
+      }
     }
   }
   return { taken, chat }

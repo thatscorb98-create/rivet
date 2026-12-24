@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { blank, check, checkAsync, modeFile } from './testkit'
+import { blank, check, checkAsync, modeFile, root } from './testkit'
 import { defaultSoul } from '../shared/soul'
 import {
   addRealLike,
@@ -177,8 +177,10 @@ import {
 } from '../shared/asks'
 import { madePageHrefOk, repairMadePages } from './mind/brief'
 import { applySignals } from './signals'
+import { chatPrompt } from './mind/prompt'
+import { processPendingChat } from './mind/chat'
 import { repairRequestAnswerLeaks, repairSelfAnsweredRequests, requestRows, smallRequest, waitingRequest } from '../shared/requests'
-import { lineReply, readWork, workOf } from './mind/work'
+import { lineReply, readWork, takeLines, workOf } from './mind/work'
 import { fixIntent, localIntent, parseIntent } from './mind/intent'
 import { placeInText, placeLabelOf, placeNamesFromState, worldObjects } from '../shared/places'
 import { isSelfPicture, orderGallery, paintedNote, type Made, type PaintQueueItem, type PaintTry } from '../shared/zoo'
@@ -25333,4 +25335,154 @@ await checkAsync(670, 'a 503 from NVIDIA falls back once to Gemini with the same
     if (oldGoogle === undefined) delete process.env.GOOGLE_GEMINI_API_KEY
     else process.env.GOOGLE_GEMINI_API_KEY = oldGoogle
   }
+})
+
+// Check 671: the chat prompt carries the last lines of the thread, the newest
+// line once, and the rules that answer only the newest line and never repeat.
+check(671, 'chat prompt carries the last lines of the thread and the answer rules', () => {
+  const s = blank()
+  s.chat = [
+    { at: '2026-12-24T03:00:00.000Z', from: 'person', text: 'I painted the fence today.' },
+    { at: '2026-12-24T03:00:05.000Z', from: 'him', text: 'It looks better from here.' },
+    { at: '2026-12-24T03:00:10.000Z', from: 'person', text: 'What are you doing now?' },
+  ]
+  const p = chatPrompt(s, 'What are you doing now?')
+  if (!/^CHAT TURN:/.test(p.user)) return 'the chat prompt has no chat turn marker'
+  if (!p.user.includes('Corbin: I painted the fence today.')) return 'the earlier person line is not in the thread'
+  if (!p.user.includes('You: It looks better from here.')) return 'his earlier line is not in the thread'
+  if ((p.user.match(/Corbin: What are you doing now\?/g) ?? []).length !== 0)
+    return 'the newest line is repeated in the earlier thread'
+  if (!p.user.includes('HE WROTE: "What are you doing now?"')) return 'the newest line is missing from the chat prompt'
+  if (!/Answer only his newest line/i.test(p.system)) return 'the rule to answer only the newest line is missing'
+  if (!/"command"/.test(p.system) || !/taken it/.test(p.system)) return 'the command rule is missing'
+  if (!/not a job to do later/i.test(p.system)) return 'the question rule is missing'
+  return null
+})
+
+// Check 672: a statement and a question each get a real reply in the chat from
+// Rivet, and neither becomes a request for a later act.
+await checkAsync(672, 'a chat statement and a question get his reply in chat and make no request', async () => {
+  const s = blank()
+  s.place = 'pond'
+  const sig = (id: number, at: string, text: string) => ({ id, at, kind: 'ask', target: '', text })
+  applySignals(s, [sig(1001, '2026-12-24T03:00:00.000Z', 'the light on the pond is nice today')])
+  if ((s.requests ?? []).some((r) => r.id === 'you-1001')) return 'the statement became a request before the chat read it'
+  if (!(s.pendingChat ?? []).some((p) => p.signalId === 1001)) return 'the statement was not queued for a chat reply'
+  const person = (s.chat ?? []).filter((c) => c.from === 'person' && c.signalId === 1001)
+  if (person.length !== 1) return `the statement person line is in chat ${person.length} times`
+  // the same signal read twice adds no second person line and no second pending line
+  applySignals(s, [sig(1001, '2026-12-24T03:00:00.000Z', 'the light on the pond is nice today')])
+  if ((s.chat ?? []).filter((c) => c.from === 'person' && c.signalId === 1001).length !== 1)
+    return 'the same signal added the person line twice'
+  if ((s.pendingChat ?? []).filter((p) => p.signalId === 1001).length !== 1) return 'the same signal queued the chat turn twice'
+  const logs = await processPendingChat(s, new Date('2026-12-24T03:00:05.000Z'))
+  if (!logs.length) return 'no chat reply was logged for the statement'
+  const him = (s.chat ?? []).find((c) => c.from === 'him' && c.signalId === 1001)
+  if (!him) return 'the statement got no line from him in the chat'
+  if (!/I hear you:/i.test(him.text)) return `the statement reply is not his own line: ${him.text}`
+  if ((s.requests ?? []).some((r) => r.id === 'you-1001')) return 'the statement made a request'
+  if ((s.pendingChat ?? []).length) return 'the pending statement stayed queued'
+
+  applySignals(s, [sig(1002, '2026-12-24T03:00:10.000Z', 'what are you doing?')])
+  await processPendingChat(s, new Date('2026-12-24T03:00:15.000Z'))
+  const qline = (s.chat ?? []).find((c) => c.from === 'him' && c.signalId === 1002)
+  if (!qline) return 'the question got no answer in the chat'
+  if (!/I hear your question:/i.test(qline.text)) return `the question answer is not his own line: ${qline.text}`
+  if ((s.requests ?? []).some((r) => r.id === 'you-1002')) return 'the question became a request to do later'
+  if ((s.pendingChat ?? []).length) return 'the pending question stayed queued'
+  return null
+})
+
+// Check 673: a command gets his own line that he has taken it, becomes a real
+// request, and obey really does the thing.
+await checkAsync(673, 'a chat command gets his acknowledgement, a real request, and obey does it', async () => {
+  const s = blank()
+  applySignals(s, [{ id: 1003, at: '2026-12-24T03:10:00.000Z', kind: 'ask', target: '', text: 'go to the pond' }])
+  if ((s.requests ?? []).some((r) => r.id === 'you-1003')) return 'the command became a request before the chat read it'
+  const logs = await processPendingChat(s, new Date('2026-12-24T03:10:05.000Z'))
+  if (!logs.length) return 'the command got no chat reply'
+  const ack = (s.chat ?? []).find((c) => c.from === 'him' && c.signalId === 1003)
+  if (!ack) return 'he did not say in the chat that he took the command'
+  if (!/I have taken that:/i.test(ack.text)) return `the acknowledgement is not his own line: ${ack.text}`
+  const req = (s.requests ?? []).find((r) => r.id === 'you-1003')
+  if (!req) return 'the command made no real request'
+  if (req.text !== 'go to the pond' || req.from !== 'person' || req.kind !== 'change') return `the request fields are wrong: ${JSON.stringify(req)}`
+  if (req.answer !== 'open') return `the request is not open: ${req.answer}`
+  if (req.replied !== ack.text) return 'his acknowledgement is not kept on the request'
+  if ((s.pendingChat ?? []).length) return 'the pending command stayed queued'
+  const took = takeLines(s, '2026-12-24T03:10:08.000Z')
+  if (took.taken?.id !== 'you-1003') return `the command was not taken as work: ${took.taken?.id}`
+  if (took.chat.length) return 'taking the command wrote a second reply'
+  const r = perform({
+    state: s,
+    soul: defaultSoul(),
+    action: 'obey',
+    params: { say: ack.text },
+    now: new Date('2026-12-24T03:10:10.000Z'),
+    madeDir: join(root, 'made'),
+    secs: 60,
+  })
+  if (!r.success) return `obey failed: ${r.message}`
+  const done = (s.requests ?? []).find((r2) => r2.id === 'you-1003')
+  if (!done || done.answer !== 'done') return `the request was not done: ${done?.answer}`
+  if (!/walk/i.test(done.did ?? '')) return `the did line does not show the walk: ${done?.did}`
+  return null
+})
+
+// Check 674: a rerun never answers the same line twice, and a stale reply is
+// never repeated word for word.
+await checkAsync(674, 'a tick rerun answers no line twice and a stale reply is not repeated', async () => {
+  const s = blank()
+  const sig = (id: number, at: string, text: string) => ({ id, at, kind: 'ask', target: '', text })
+  applySignals(s, [sig(2001, '2026-12-24T03:20:00.000Z', 'the light on the pond is nice today')])
+  await processPendingChat(s, new Date('2026-12-24T03:20:05.000Z'))
+  const before = JSON.stringify({ chat: s.chat, requests: s.requests, pending: s.pendingChat })
+  const again = await processPendingChat(s, new Date('2026-12-24T03:20:10.000Z'))
+  if (again.length) return 'a second pass answered a line that was already done'
+  if (JSON.stringify({ chat: s.chat, requests: s.requests, pending: s.pendingChat }) !== before)
+    return 'a second pass changed the chat or requests'
+  // the same signal id comes back as pending after an interrupted save
+  s.pendingChat = [{ signalId: 2001, at: '2026-12-24T03:20:00.000Z', text: 'the light on the pond is nice today' }]
+  await processPendingChat(s, new Date('2026-12-24T03:20:15.000Z'))
+  if ((s.chat ?? []).filter((c) => c.from === 'him' && c.signalId === 2001).length !== 1)
+    return 'the same signal got a second line from him'
+  if ((s.pendingChat ?? []).length) return 'the duplicate pending line was not cleared'
+
+  // stale guard: the model gives the same sentence as his last line
+  const t = blank()
+  const same = 'I hear you: the same old line'
+  t.chat = [{ at: '2026-12-24T03:21:00.000Z', from: 'him', text: same }]
+  applySignals(t, [sig(2002, '2026-12-24T03:21:05.000Z', 'the same old line')])
+  await processPendingChat(t, new Date('2026-12-24T03:21:10.000Z'))
+  const him = (t.chat ?? []).filter((c) => c.from === 'him')
+  if (him.length !== 2) return `the stale reply test wrote ${him.length} lines from him, not two`
+  const norm = (x: string): string => x.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (norm(him[1].text) === norm(him[0].text)) return 'the same reply was repeated word for word'
+  return null
+})
+
+// Check 675: request answers still route by id and settle the request; an answer
+// to his own ask still closes it; both still get his chat reply only when they
+// are plain chat lines.
+await checkAsync(675, 'request answer routing and closing his own ask still work beside chat replies', async () => {
+  const s = blank()
+  const host = s as unknown as { hisRequests?: unknown[] }
+  host.hisRequests = [{ id: 'q-chat', text: 'a light to see the bean in the dark', at: '2026-12-24T03:30:00.000Z', status: 'waiting' }]
+  const heard = applySignals(s, [{ id: 3001, at: '2026-12-24T03:30:05.000Z', kind: 'answer', target: 'q-chat', text: 'Use the small lantern by the bench.' }])
+  if (requestRows(s)[0]?.status !== 'answered') return 'the request answer did not settle the request'
+  if ((s.pendingChat ?? []).length) return 'a request answer was queued as plain chat'
+  if ((s.requests ?? []).some((r) => r.id === 'you-3001')) return 'a request answer made a work request'
+  if (!heard.some((l) => /request/i.test(l))) return 'Rivet did not hear the request answer'
+
+  const a = blank()
+  a.ask = { at: '2026-12-24T03:31:00.000Z', text: 'how would you keep the water in the yard?' }
+  a.chat = [{ at: '2026-12-24T03:31:00.000Z', from: 'him', text: a.ask.text, open: true }]
+  applySignals(a, [{ id: 3002, at: '2026-12-24T03:31:05.000Z', kind: 'answer', target: '', text: 'I would dig a channel to the sea' }])
+  if (a.ask.answer !== 'I would dig a channel to the sea') return `the answer to his ask did not close it: ${a.ask.answer}`
+  if (!(a.pendingChat ?? []).some((p) => p.signalId === 3002)) return 'the answer to his ask was not queued for a chat reply'
+  await processPendingChat(a, new Date('2026-12-24T03:31:10.000Z'))
+  if (!(a.chat ?? []).some((c) => c.from === 'him' && c.signalId === 3002)) return 'the answer to his ask got no chat reply'
+  if ((a.requests ?? []).some((r) => r.id === 'you-3002')) return 'the answer to his ask became a work request'
+  if (a.ask.answer !== 'I would dig a channel to the sea') return 'the chat reply reopened his ask'
+  return null
 })

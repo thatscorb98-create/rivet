@@ -131,6 +131,31 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
   const board = state.board ?? []
   const requests = state.requests ?? []
   let chat = state.chat ?? []
+  const pending = state.pendingChat ?? []
+
+  // one person line in the chat, at most once for the same signal
+  const addPerson = (s: Signal, text: string): void => {
+    const id = Number.isFinite(s.id) ? s.id : undefined
+    const already = chat.some(
+      (c) =>
+        c &&
+        c.from === 'person' &&
+        ((id !== undefined && c.signalId === id) ||
+          (c.text === text &&
+            (c.at === s.at || (Number.isFinite(Date.parse(c.at ?? '')) && Date.parse(c.at ?? '') === Date.parse(s.at))))),
+    )
+    if (!already) chat = [...chat, { at: s.at, from: 'person' as const, text, ...(id !== undefined ? { signalId: id } : {}) }]
+  }
+
+  // a plain line waits for Rivet to read it and reply in the chat
+  const queueChat = (s: Signal, text: string): void => {
+    const id = Math.trunc(Number(s.id))
+    if (!Number.isFinite(id) || !text) return
+    if (pending.some((p) => p.signalId === id || (p.at === s.at && p.text === text))) return
+    if (chat.some((c) => c && c.from === 'him' && c.signalId === id)) return
+    if (requests.some((r) => r.id === `you-${id}`)) return
+    pending.push({ signalId: id, at: s.at, text })
+  }
 
   for (const s of signals) {
     state.signalsSeenId = Math.max(state.signalsSeenId ?? 0, s.id)
@@ -182,7 +207,8 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
         // an answer aimed at an id that is not a waiting request is not a
         // request answer and must not close an open question by mistake
         if (said) {
-          chat = [...chat, { at: s.at, from: 'person' as const, text: said }]
+          addPerson(s, said)
+          queueChat(s, said)
           heard.push(`The person wrote to you: "${said}"`)
         }
         continue
@@ -210,27 +236,23 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
         heard.push(`The person wrote to you: "${said}". No question is open; this is a plain chat line.`)
       }
       if (said) {
-        const line = chat.find(
-          (c) =>
-            c &&
-            c.from === 'person' &&
-            c.text === said &&
-            (c.at === s.at || (Number.isFinite(Date.parse(c.at ?? '')) && Date.parse(c.at ?? '') === Date.parse(s.at))),
-        )
-        if (!line) chat = [...chat, { at: s.at, from: 'person' as const, text: said }]
+        addPerson(s, said)
+        queueChat(s, said)
       }
     } else if (s.kind === 'ask' && said) {
-      // The person's own words are a job for him, and they are open until he has
-      // done it. The next act does it first, or says why it cannot.
-      requests.push({ id: `you-${s.id}`, at: s.at, text: said, kind: 'change', answer: 'open', from: 'person' })
-      chat = [...chat, { at: s.at, from: 'person' as const, text: said }]
-      heard.push(`The person asked you himself: "${said}". It is waiting, and your next act does it.`)
+      // A plain chat line from the person. It is read once, and the kind of line
+      // decides what happens: talk or a question gets a reply in the chat;
+      // a command becomes a real request for his next act.
+      addPerson(s, said)
+      queueChat(s, said)
+      heard.push(`The person wrote to you in the chat: "${said}". Answer him there in your own words; a command becomes a request for your next act.`)
     }
   }
 
   // every line he put on his bulletin is kept; the page shows the newest few
   state.board = board
   state.chat = chat.slice(-80)
+  state.pendingChat = pending.slice(-20)
   state.requests = requests.slice(-40)
   reconcileAsks(state)
   state.heard = [...(state.heard ?? []), ...heard].slice(-8)

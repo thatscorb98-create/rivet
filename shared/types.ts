@@ -707,6 +707,8 @@ export type ChatLine = {
   at: string
   /** set when this person line is Corbin's answer to a world request, not a question */
   requestId?: string
+  /** the signal row this line came from, so a rerun never answers it twice */
+  signalId?: number
   from: 'person' | 'him'
   text: string
   /** his own question: true while it waits for an answer */
@@ -718,6 +720,13 @@ export type ChatLine = {
   expired?: boolean
   /** when that old chat question stopped waiting */
   expiredAt?: string
+}
+
+/** One person chat line waiting for Rivet to read it and reply. */
+export type PendingChat = {
+  signalId: number
+  at: string
+  text: string
 }
 
 /** His one open question, and the answer when it comes. */
@@ -900,6 +909,8 @@ export type CreatureState = {
   /** the things he has changed in his yard, newest last */
   /** the chat with the person: his questions and Corbin's words, in order */
   chat?: ChatLine[]
+  /** person chat lines that still need a reply from Rivet */
+  pendingChat?: PendingChat[]
   /** his one open question to the person, if he has one */
   ask?: AskLine | null
   /** every real ask he put to Corbin, in his own words, oldest first */

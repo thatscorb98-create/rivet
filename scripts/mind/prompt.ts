@@ -101,3 +101,33 @@ ${INTENT_RULES}`
   const user = `WHAT YOU HAVE BEEN DOING LATELY\n${recent || '- not much'}\n\nTRACE SINCE THE LAST MESSAGE (the only acts you may claim): ${traceLine}\n\nHE WROTE: "${message.trim()}"\n\nYour answer, JSON only:`
   return { system, user }
 }
+
+/**
+ * One turn of the ongoing chat with Corbin.
+ *
+ * Same voice and same JSON answer as `replyPrompt`, plus the last few lines of
+ * the thread and the rule that he answers only the newest line, in his own
+ * words, and never repeats an earlier reply.
+ */
+export function chatPrompt(state: CreatureState, message: string): { system: string; user: string } {
+  const base = replyPrompt(state, message)
+  const all = state.chat ?? []
+  const trimmed = message.replace(/\s+/g, ' ').trim()
+  const last = all[all.length - 1]
+  const prior = last && last.from === 'person' && last.text.replace(/\s+/g, ' ').trim() === trimmed ? all.slice(0, -1) : all
+  const thread =
+    prior
+      .slice(-8)
+      .map((c) => `${c.from === 'person' ? 'Corbin' : 'You'}: ${String(c.text ?? '').replace(/\s+/g, ' ').slice(0, 240)}`)
+      .join('\n') || '- no earlier lines'
+  const system = `${base.system}
+
+CHAT RULES
+This is one ongoing chat thread with Corbin, oldest line first, newest line last. Read the earlier lines and keep the thread. Answer only his newest line. Do not repeat an earlier reply word for word.
+- "talk": reply to what he said, in your own voice, short and aware of the last few lines.
+- "question": answer his question now, in the chat, from your real state. It is not a job to do later.
+- "command": your "reply" is one short line in your voice that you have taken it and will do it next. Never say it is done.
+- "mixed": answer the question part and say you have taken the command part.`
+  const user = `CHAT TURN:\nEARLIER IN THIS CHAT THREAD (oldest to newest)\n${thread}\n\n${base.user}`
+  return { system, user }
+}

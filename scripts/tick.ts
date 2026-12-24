@@ -48,7 +48,8 @@ import { daySummarySentence, entryFor, journalClaimsMissedRead, journalEntryAllo
 import { tidyAnswerLength, tidyMeter, tidyOwnBody, tidySpeech } from './mind/tidy'
 import { applySignals, readSignals, waitingMessage, writeLive } from './signals'
 import { buildWishes, closeAsks, growPots, resolveOldWishes, upkeepObsessions } from './mind/wishes'
-import { lineReply, takeLines, workOf } from './mind/work'
+import { lineReply, workOf } from './mind/work'
+import { processPendingChat } from './mind/chat'
 import { liveObsessions, readLowDay, setLowDay, thoughtLimitOf } from '../shared/mind'
 import { mailReady, sendMail } from './mail'
 import { readYardFile, saveYardFile } from './mind/yard-file'
@@ -199,6 +200,54 @@ const write = (state: CreatureState): void => {
   writeStateJson(statePath, state)
 }
 
+/**
+ * Read the waiting chat lines and answer them in the chat, off the block thread.
+ *
+ * One turn at a time: a statement or question gets his reply in state.chat, a
+ * command gets his own short line and a real request. The result is written at
+ * once, so the page shows it in seconds.
+ */
+let chatRun: Promise<void> | null = null
+function kickChat(st: CreatureState): void {
+  if (chatRun) return
+  chatRun = (async () => {
+    try {
+      if (!(st.pendingChat ?? []).length) return
+      const beforeIds = (st.pendingChat ?? []).map((p) => p.signalId)
+      const beforeHim = new Set((st.chat ?? []).filter((c) => c.from === 'him' && c.signalId != null).map((c) => c.signalId))
+      const beforeReq = new Set((st.requests ?? []).map((r) => r.id))
+      const logs = await processPendingChat(st)
+      for (const line of logs) console.log(`chat reply: ${line}`)
+      if (!logs.length) return
+      const doneIds = beforeIds.filter((id) => !(st.pendingChat ?? []).some((p) => p.signalId === id))
+      let target = st
+      // the pool of a worker moves on to a new state object at each block: put the
+      // reply into the newest one instead of writing an old copy over it
+      if (live && live !== st) {
+        target = live
+        const newHim = (st.chat ?? []).filter((c) => c.from === 'him' && c.signalId != null && !beforeHim.has(c.signalId))
+        for (const c of newHim) {
+          if (!(target.chat ?? []).some((x) => x.from === 'him' && x.signalId === c.signalId))
+            target.chat = [...(target.chat ?? []), c].slice(-80)
+        }
+        for (const r of st.requests ?? []) {
+          if (!beforeReq.has(r.id) && !(target.requests ?? []).some((x) => x.id === r.id))
+            target.requests = [...(target.requests ?? []), r].slice(-40)
+        }
+        target.pendingChat = (target.pendingChat ?? []).filter((p) => !doneIds.includes(p.signalId))
+      }
+      write(target)
+      void writeLive(target)
+    } catch (e) {
+      runLine(`chat reply: ${fail(e)}`)
+    } finally {
+      chatRun = null
+      const again = live ?? st
+      if ((again.pendingChat ?? []).length) kickChat(again)
+    }
+  })()
+}
+
 /** One line per run, so a restart leaves a trace and the night can be counted. */
 const runLine = (text: string): void => {
   try {
@@ -283,6 +332,8 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (movedInternal || droppedBlank) write(state)
   // a new block: the calls are free to run again
   clearStopForLine()
+  // a line of the person from the last block is already read and answered in the chat
+  personLine = 0
   const { soul, fresh } = loadSoul()
   const reset = Boolean(arg('reset', process.env.RESET ?? ''))
 
@@ -460,6 +511,14 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   const heard = signals.length ? applySignals(state, signals) : []
   if (signals.length)
     console.log(`signals from the person: ${signals.length}${heard.length ? ` | ${heard.join(' | ')}` : ''}`)
+  if ((state.pendingChat ?? []).length) {
+    const chatLogs = await processPendingChat(state)
+    for (const line of chatLogs) console.log(`chat reply: ${line}`)
+    if (chatLogs.length) {
+      write(state)
+      void writeLive(state)
+    }
+  }
 
   // what the person approved is built now, for real, before he starts
   const built = buildWishes(state, soul, now)
@@ -750,6 +809,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
         // and the words reach the page at once, so a chat line is on the strip
         // in seconds even when the block goes on for another minute
         void writeLive(state)
+        kickChat(state)
       }
     },
   })
@@ -791,6 +851,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     if (rows.length) {
       const said = applySignals(next, rows)
       for (const line of said) console.log(`the person is waiting: ${line}`)
+      if ((next.pendingChat ?? []).length) kickChat(next)
     }
     personLine = 0
     clearStopForLine()
@@ -1242,13 +1303,11 @@ function listenForPerson(): void {
         personLine += 1
         // a model call in flight is abandoned now, not finished first
         stopForLine()
-        // and his own line about it goes in the same breath: the person sees a
-        // result in the chat in seconds, with no model call and no git push
-        const took = takeLines(live!, new Date().toISOString())
-        if (took.chat.length) live!.chat = [...(live!.chat ?? []), ...took.chat].slice(-80)
-        for (const line of took.chat) console.log(`his reply: ${line.text}`)
+        // the person's line is saved at once; then Rivet reads it and answers in
+        // the chat, off this listener, so the reply lands in seconds
         write(live!)
         void writeLive(live!)
+        kickChat(live!)
       } catch (e) {
         runLine(`chat listener: ${fail(e)}`)
       } finally {

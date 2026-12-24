@@ -246,6 +246,46 @@ const server = createServer((req, res) => {
       )
       return
     }
+    if (/CHAT TURN:/.test(user)) {
+      const m = user.match(/HE WROTE: "([\s\S]*?)"/)
+      const line = (m ? m[1] : 'hello').replace(/\s+/g, ' ').trim().slice(0, 180)
+      const low = line.toLowerCase()
+      const asked = /^(what|why|how|where|when|who|which)\b/.test(low) || /\?$/.test(low)
+      if (asked) {
+        answer(
+          JSON.stringify({
+            kind: 'question',
+            act: 'answer',
+            steps: [],
+            reply: `I hear your question: ${line}`.slice(0, 180),
+            doing: 'answering him in the chat',
+          }),
+        )
+      } else if (/(go|goto|walk|sit|paint|water|plant|clean|tidy|lap|look|check|stop)\b/.test(low)) {
+        answer(
+          JSON.stringify({
+            kind: 'command',
+            act: 'walk',
+            steps: [{ act: 'walk', place: 'house' }],
+            place: 'house',
+            what: line.slice(0, 60),
+            reply: `I have taken that: ${line}`.slice(0, 180),
+            doing: 'doing what he asked',
+          }),
+        )
+      } else {
+        answer(
+          JSON.stringify({
+            kind: 'talk',
+            act: 'answer',
+            steps: [],
+            reply: `I hear you: ${line}`.slice(0, 180),
+            doing: 'answering him in the chat',
+          }),
+        )
+      }
+      return
+    }
     if (/HE WROTE:/.test(user)) {
       answer('Morning. The water is flat and the lamp is still on. I have not decided about today yet.')
       return
