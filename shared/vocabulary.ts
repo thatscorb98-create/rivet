@@ -168,7 +168,7 @@ const DEFS: Record<VocabName, VocabDef> = {
     missing: 'a wide rim, a pot body, dark soil and a green plant',
     parts: [
       p('a wide rim', rect(0.5, 0.42, 0.66, 0.11, 'cloth')),
-      p('a pot body', rect(0.5, 0.65, 0.48, 0.36, 'wood')),
+      p('a pot body', rect(0.5, 0.65, 0.48, 0.36, 'cloth')),
       p('dark soil in the rim', rect(0.5, 0.41, 0.48, 0.05, 'dark')),
       p('a green stem', line(0.5, 0.29, 0.015, 0.24, 'plant')),
       p('a green leaf', circ(0.38, 0.27, 0.20, 0.13, 'plant')),
