@@ -157,12 +157,12 @@
   "localDate": "2026-12-24",
   "lastAction": "house",
   "lastResult": "You stayed sitting on the porch chair and turned the clay pot over until it settled. Sitting on the porch chair, I turn the clay pot over and let it be.",
-  "thought": "Sitting on the porch chair, I turn the clay pot over and let it be.",
-  "thoughtAt": "2026-12-24T05:08:09.383Z",
+  "thought": "nothing to say",
+  "thoughtAt": "2026-12-24T05:06:41.239Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-24T05:06:41.084Z",
-  "ticks": 11545,
+  "lastTick": "2026-12-24T05:09:38.230Z",
+  "ticks": 11546,
   "plan": {
     "goal": "walk to the greenhouse and pick the empty pot",
     "steps": [
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-24T05:06:42.190Z",
-    "endsAt": "2026-12-24T05:11:42.190Z",
-    "outcome": "running",
+    "endsAt": "2026-12-24T05:08:46.383Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: the pot settled in my hands, no greenhouse visited I stayed on the porch instead of getting the pot I needed",
     "acts": [
       {
         "at": "house",
@@ -228,9 +228,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "walk to the greenhouse and pick the empty pot",
-        "why": "I want to see the greenhouse and pick the empty pot up close",
+        "why": "Because yesterday I wrote: \"I paint the soil condition at night.\"",
         "status": "planned",
-        "note": "I want to see the greenhouse and pick the empty pot up close",
+        "note": "I stand and look around at the firepit. | want: paint what I see here now",
         "key": "wake",
         "acts": [
           "sit",
@@ -651,7 +651,8 @@
         }
       ]
     },
-    "sideIntention": "do sit again"
+    "sideIntention": "do sit again",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -995,6 +996,13 @@
       "day": 17,
       "block": "open time",
       "text": "At the stones I add a stone to the cairn. In the house I mend what is worn.",
+      "source": "glm"
+    },
+    {
+      "at": "2026-12-24T05:09:35.145Z",
+      "day": 18,
+      "block": "walk to the greenhouse and pick the empty pot",
+      "text": "Day 18, early night. I walked to the house, went through the open door and stopped at the table. The porch boards were swept and bare, no pot yet. I sat on the porch chair, turned the clay pot over until it settled in my hands. I stayed there, looking out over the deep yard, and said nothing.",
       "source": "glm"
     }
   ],
@@ -6112,7 +6120,7 @@
       "id": "page-1798057957282",
       "at": "2026-12-23T20:32:37.282Z",
       "kind": "page",
-      "title": "paint the soil condition from the left",
+      "title": "paint the soil condition",
       "text": "I paint the soil condition from the left, sky blue at the top and leaf green at the ground. At the sandbox I scrape the stone. At the pond tree I touch the water. At the parkboard I straighten the park notices. At the workbench I whittle a small piece.",
       "href": "made/paint-the-soil-condition-fro-2612232032/index.html",
       "day": 17
@@ -9781,7 +9789,7 @@
     }
   ],
   "picture": "painting-1798088473736",
-  "signalsSeenId": 21771,
+  "signalsSeenId": 21772,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -9975,16 +9983,8 @@
     "The person wrote to you in the chat: \"paint the house\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the mooring rope\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51513921709-b2",
-    "at": "2026-12-24T05:08:09.388Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-24T05:06:42.944Z",
-      "kind": "observe",
-      "text": "It is day 18, 00:06. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
-    },
     {
       "at": "2026-12-24T05:06:42.944Z",
       "kind": "recall",
@@ -10186,6 +10186,11 @@
       "at": "2026-12-24T05:08:09.388Z",
       "kind": "memory",
       "text": "kept: You stayed sitting on the porch chair and turned the clay pot over until it settled. Sitting on the porch chair, I turn"
+    },
+    {
+      "at": "2026-12-24T05:08:47.053Z",
+      "kind": "observe",
+      "text": "You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You stayed sitting on"
     }
   ],
   "lastCall": {
@@ -16856,11 +16861,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-23T18:18:09.464Z",
-      "action": "picklegacy",
-      "place": "park"
-    },
-    {
       "at": "2026-12-23T18:18:51.962Z",
       "action": "walk",
       "place": "park",
@@ -22247,6 +22247,13 @@
       "place": "pondtree"
     },
     {
+      "at": "2026-12-24T05:06:41.239Z",
+      "action": "answer",
+      "place": "porch",
+      "words": "I kept the pot at the house and the bench at the big tree. I was these placed things and this sit.",
+      "datedAt": "2026-12-24T05:06:41.239Z"
+    },
+    {
       "at": "2026-12-24T05:06:46.908Z",
       "action": "walk",
       "place": "house",
@@ -23353,6 +23360,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798088801239-1687",
+      "at": "2026-12-24T05:06:41.239Z",
+      "words": "I kept the pot at the house and the bench at the big tree. I was these placed things and this sit."
+    },
     {
       "id": "ans-1798088473736-1686",
       "at": "2026-12-24T05:01:13.736Z",
@@ -46068,20 +46080,12 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-24T05:08:09.383Z",
-      "sentence": "I sit and think at the porch"
+      "at": "2026-12-24T05:06:41.239Z",
+      "sentence": "I was these placed things and this sit."
     },
     {
-      "at": "2026-12-24T05:07:27.220Z",
-      "sentence": "I sit down at the porch this time"
-    },
-    {
-      "at": "2026-12-24T05:07:07.041Z",
-      "sentence": "I look closely at the house"
-    },
-    {
-      "at": "2026-12-24T05:06:46.908Z",
-      "sentence": "I want to see the tree by the pond, leaves on the water"
+      "at": "2026-12-24T05:06:41.239Z",
+      "sentence": "I kept the pot at the house and the bench at the big tree."
     },
     {
       "at": "2026-12-24T05:01:13.736Z",
@@ -46306,6 +46310,14 @@
     {
       "at": "2026-12-23T23:24:33.369Z",
       "sentence": "I cleared yard clutter, moved a pot at the garden bed, and stood at the porch of the house in the dusk."
+    },
+    {
+      "at": "2026-12-23T23:16:30.932Z",
+      "sentence": "I cleared clutter and moved a pot at the garden bed and the house, then stood at the porch of the house and looked out over the yard in the dusk."
+    },
+    {
+      "at": "2026-12-23T23:08:45.848Z",
+      "sentence": "I stood still in the sun at the porch"
     }
   ],
   "existenceBeats": {
@@ -46921,18 +46933,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-24T03:10:00.646Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 77 of 300 seconds: walk to the garden bed; look at the garden bed; stand and think",
-      "internal": true
-    },
-    {
-      "at": "2026-12-24T03:11:31.613Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-24T03:14:07.921Z",
       "kind": "decide",
       "text": "empty time: nothing in his state asks for another act",
@@ -47398,6 +47398,18 @@
       "at": "2026-12-24T05:06:42.233Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T05:08:47.054Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-24T05:08:47.054Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 119 of 300 seconds: walking to the house; look at the porch; sit down; stand and think",
       "internal": true
     }
   ],
