@@ -735,7 +735,8 @@ export async function refreshInnerLife(state: CreatureState, soul: Soul, now: Da
       if (needWonder && got.wonder && typeof got.wonder === 'object') {
         const raw = got.wonder as Record<string, unknown>
         const question = flat(raw.question ?? raw.words ?? '')
-        const what = cleanWonderWhat(flat(raw.thing ?? raw.what ?? ''))
+        let what = cleanWonderWhat(flat(raw.thing ?? raw.what ?? ''))
+        if (!what) what = cleanWonderWhat(question)
         const fromDay = flat(raw.fromDay ?? '')
         const qFault = wonderQuestionFault(state, question, now, { what, fromDay })
         if (!what) console.log('inner life: wonder refused, it had no plain thing name.')
