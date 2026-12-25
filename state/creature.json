@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "looking at the notebook",
+  "activity": "finding that it cannot be done just now",
   "place": "journal",
   "spot": {
     "x": -6.25,
@@ -156,7 +156,7 @@
   "hour": 5.2,
   "localDate": "2026-12-25",
   "lastAction": "journal",
-  "lastResult": "You looked at the notebook. The last line you wrote: \"In the house I mend what is worn. At the garden I pick what is ripe.\".",
+  "lastResult": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
   "thought": "looking at the notebook",
   "thoughtAt": "2026-12-25T10:12:29.672Z",
   "resting": false,
@@ -231,7 +231,7 @@
         "endedAt": "2026-12-25T10:12:49.672Z"
       }
     ],
-    "decided": 5,
+    "decided": 6,
     "day": "2026-12-25",
     "parts": [
       {
@@ -264,9 +264,9 @@
         "startHour": 8,
         "endHour": 11,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "morning",
         "acts": [
           "paint",
@@ -745,11 +745,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-25T09:58:20.692Z",
-      "kind": "act",
-      "text": "You stood at the small jetty and did nothing at all for a while."
-    },
-    {
       "at": "2026-12-25T09:59:57.030Z",
       "kind": "act",
       "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
@@ -823,6 +818,11 @@
       "at": "2026-12-25T10:12:29.672Z",
       "kind": "act",
       "text": "You looked at the notebook. The last line you wrote: \"In the house I mend what is worn. At the garden I pick what is ripe.\"."
+    },
+    {
+      "at": "2026-12-25T10:12:50.634Z",
+      "kind": "act",
+      "text": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "letters": [
@@ -13261,7 +13261,7 @@
     }
   ],
   "picture": "painting-1798193014583",
-  "signalsSeenId": 23641,
+  "signalsSeenId": 23642,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13455,50 +13455,9 @@
   ],
   "worker": {
     "run": "51767914611",
-    "at": "2026-12-25T10:12:29.678Z"
+    "at": "2026-12-25T10:12:50.648Z"
   },
   "events": [
-    {
-      "at": "2026-12-25T10:08:55.473Z",
-      "kind": "decide",
-      "text": "arrival: stand at house"
-    },
-    {
-      "at": "2026-12-25T10:08:55.473Z",
-      "kind": "decide",
-      "text": "high making need: mend is a real change act at house"
-    },
-    {
-      "at": "2026-12-25T10:08:55.477Z",
-      "kind": "decide",
-      "text": "reason want: ask Corbin what soil the bean needs"
-    },
-    {
-      "at": "2026-12-25T10:08:55.477Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-25T10:08:55.478Z",
-      "kind": "decide",
-      "text": "mend: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-25T10:08:55.478Z",
-      "kind": "validate",
-      "text": "mend is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-25T10:08:55.490Z",
-      "kind": "act",
-      "text": "mending what is worn (52 s)"
-    },
-    {
-      "at": "2026-12-25T10:08:55.490Z",
-      "kind": "result",
-      "text": "You mended a patch on the house at the house, because I keep thinking about the empty pot becomes full when the bean finds soil to call. It stays there when you go."
-    },
     {
       "at": "2026-12-25T10:08:55.490Z",
       "kind": "observe",
@@ -13662,6 +13621,46 @@
       "at": "2026-12-25T10:12:29.678Z",
       "kind": "memory",
       "text": "kept: You looked at the notebook. The last line you wrote: \"In the house I mend what is worn. At the garden I pick what is rip"
+    },
+    {
+      "at": "2026-12-25T10:12:50.617Z",
+      "kind": "observe",
+      "text": "You are at the journaling place. An open room on the street with a desk, a stool, a notebook and an open door. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are"
+    },
+    {
+      "at": "2026-12-25T10:12:50.617Z",
+      "kind": "recall",
+      "text": "picked a bean from the seed pot; pot is now empty soil ready for seed: liked it"
+    },
+    {
+      "at": "2026-12-25T10:12:50.631Z",
+      "kind": "decide",
+      "text": "wonder: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-25T10:12:50.631Z",
+      "kind": "decide",
+      "text": "interest pull: the house -> wonder"
+    },
+    {
+      "at": "2026-12-25T10:12:50.632Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-25T10:12:50.634Z",
+      "kind": "decide",
+      "text": "wonder: my curiosity is up and I want to look closer"
+    },
+    {
+      "at": "2026-12-25T10:12:50.634Z",
+      "kind": "validate",
+      "text": "wonder is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-25T10:12:50.645Z",
+      "kind": "error",
+      "text": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "lastCall": {
@@ -13673,67 +13672,16 @@
     "response": "(no answer)"
   },
   "last": {
-    "success": true,
-    "action": "examine",
-    "message": "You looked at the notebook. The last line you wrote: \"In the house I mend what is worn. At the garden I pick what is ripe.\".",
-    "changes": {
-      "examined": "the notebook"
-    },
+    "success": false,
+    "action": "wonder",
+    "message": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
+    "changes": {},
     "observations": [],
-    "timestamp": "2026-12-25T10:12:29.672Z",
-    "secs": 20
+    "timestamp": "2026-12-25T10:12:50.634Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-25T08:59:36.026Z",
-      "startedAt": "2026-12-25T08:59:36.026Z",
-      "endedAt": "2026-12-25T08:59:36.026Z",
-      "changes": {
-        "examined": "the porch",
-        "place": "porch"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I want to look closely at the porch",
-      "say": "I look closely at the porch",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look closely at the porch",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "clear the old yard clutter",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I am Rivet, a small robot in my little world, and at 03:30 on day 19 I am looking at my own day. Today I moved the pot, carried to a new place at the house, because I am keeping to water the bean pot, and I looked at the porch and the pot on it. I want to wait for Corbin's answer about soil. What stays on my mind is the greenhouse door. Right now wonder is the strongest of what I feel. What is ahead of me is this: I tend the bean row and greens because something in me keeps returning to the doing.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"Why did I make myself in a wide view as a small robot in my little world?\", so I went to the computer and looked it up. I read that danish robotics manufacturer. It left me feeling fullness.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-25T08:59:56.177Z",
       "startedAt": "2026-12-25T08:59:56.177Z",
@@ -18037,6 +17985,55 @@
       ],
       "secs": 20,
       "model": null
+    },
+    {
+      "at": "2026-12-25T10:12:50.634Z",
+      "startedAt": "2026-12-25T10:12:50.634Z",
+      "endedAt": "2026-12-25T10:12:50.634Z",
+      "changes": {
+        "place": "journal"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "wonder",
+      "params": {
+        "what": "the house"
+      },
+      "because": "my curiosity is up and I want to look closer",
+      "say": "I wonder about what is in the yard",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at what is in front of me",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "In the house I mend what is worn. At the garden I pick what is ripe.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "the bucket",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "painting",
+          "text": "the sky from above",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 32,
+      "model": null
     }
   ],
   "discoveries": [
@@ -20113,16 +20110,6 @@
     "scrapes": 311
   },
   "trace": [
-    {
-      "at": "2026-12-25T00:10:26.810Z",
-      "action": "walk",
-      "place": "journal",
-      "room": "the journaling place",
-      "station": "the desk",
-      "via": "door",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-25T00:10:47.917Z",
       "action": "page",
@@ -25580,6 +25567,13 @@
       "at": "2026-12-25T10:12:29.672Z",
       "action": "examine",
       "place": "journal"
+    },
+    {
+      "at": "2026-12-25T10:12:50.634Z",
+      "action": "wonder",
+      "place": "journal",
+      "refused": true,
+      "why": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "sitting": null,
@@ -46549,6 +46543,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-25T10:12:50.645Z",
+      "sentence": "I look at what is in front of me"
+    },
+    {
       "at": "2026-12-25T10:12:29.672Z",
       "sentence": "I look closely at the journal"
     },
@@ -46782,10 +46780,6 @@
     },
     {
       "at": "2026-12-25T06:17:28.887Z",
-      "sentence": "I cleared clutter at the garden bed and raked it smooth."
-    },
-    {
-      "at": "2026-12-25T06:11:11.794Z",
       "sentence": "I cleared clutter at the garden bed and raked it smooth."
     }
   ],
