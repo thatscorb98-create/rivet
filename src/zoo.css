@@ -1312,6 +1312,62 @@ body {
   display: none;
 }
 
+.yardEvents[hidden],
+.yardEventsRule[hidden] {
+  display: none;
+}
+
+.yardEvents {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.yardEvent {
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 2px solid rgba(214, 150, 84, 0.35);
+}
+
+.yardEvent.isMeeting {
+  border-left-color: rgba(232, 167, 101, 0.8);
+}
+
+.yardEventHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.yardEventTitle {
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #f1e7d5;
+  overflow-wrap: anywhere;
+}
+
+.yardEventTime {
+  flex: none;
+  font-size: 9.5px;
+  color: #7d8b93;
+  white-space: nowrap;
+}
+
+.yardEventLine {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.36;
+  color: #cfd9dd;
+  overflow-wrap: anywhere;
+}
+
+.yardEventLine b {
+  font-weight: 600;
+  color: #e8a765;
+}
+
 .miniLabel {
   display: block;
   margin-bottom: 3px;

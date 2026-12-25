@@ -77,7 +77,7 @@ function shadowTexture(): THREE.Texture {
 const sphere = (r: number, mat: THREE.Material, seg = 16) =>
   new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(8, Math.round(seg * 0.7))), mat)
 
-export function makeRobot(): Robot {
+export function makeRobot(opts: { body?: number; dark?: number } = {}): Robot {
   const group = new THREE.Group()
   const body = new THREE.Group() // everything that breathes and bobs
   group.add(body)
@@ -569,6 +569,20 @@ export function makeRobot(): Robot {
   const headWorld = (out: THREE.Vector3) => {
     group.updateMatrixWorld()
     return out.setFromMatrixPosition(head.matrixWorld).add(headLift)
+  }
+
+  // A neighbour can have his own body colour without touching Rivet's metal.
+  if (opts.body !== undefined || opts.dark !== undefined) {
+    const ownMetal = metal.clone()
+    if (opts.body !== undefined) ownMetal.color.setHex(opts.body)
+    const ownDark = metalDark.clone()
+    if (opts.dark !== undefined) ownDark.color.setHex(opts.dark)
+    group.traverse((obj) => {
+      const mesh = obj as THREE.Mesh
+      if (!mesh.isMesh) return
+      if (mesh.material === metal) mesh.material = ownMetal
+      else if (mesh.material === metalDark) mesh.material = ownDark
+    })
   }
 
   return { group, head, headWorld, setState, setWorking, setPose, setTool, update }

@@ -108,6 +108,11 @@ const pulse = (s: Live): string => {
       .slice(0, 2)
       .map((d) => `${d.at ?? ''}:${d.words ?? ''}:${d.fromDay ?? ''}`)
       .join(','),
+    // Cog's real place and act, and the shared yard feed, newest last
+    s.neighbour
+      ? `${s.neighbour.name}:${s.neighbour.place}:${s.neighbour.activity}:${s.neighbour.thought}:${s.neighbour.shelves?.DID?.length ?? 0}:${s.neighbour.shelves?.LIKE?.length ?? 0}`
+      : '',
+    (s.robotEvents ?? []).map((e) => `${e.id}:${e.at}:${e.title}:${(e.lines ?? []).map((l) => `${l.who}=${l.text}`).join(';')}`).join(','),
   ].join('|')
 }
 

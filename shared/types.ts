@@ -75,6 +75,58 @@ export type MemoryEntry = {
   text: string
 }
 
+/** One line on one of Cog's own memory shelves: DID, LIKE, LEARNED, WANT or ME. */
+export type NeighbourShelfLine = {
+  at: string
+  text: string
+  /** the real thing a LIKE or WANT names */
+  thing?: string
+  done?: boolean
+}
+
+/** Cog, the second robot in the yard. His own body, voice and five shelves. */
+export type Neighbour = {
+  version: 1
+  id: string
+  name: string
+  colour: string
+  voice: string
+  place: string
+  spot: Spot
+  facing: number
+  activity: string
+  activityAt: string
+  lastAction: string
+  lastResult: string
+  thought: string
+  thoughtAt: string
+  lastActAt?: string
+  lastMeetingAt?: string
+  lastMoveTo?: string
+  shelves: {
+    DID: NeighbourShelfLine[]
+    LIKE: NeighbourShelfLine[]
+    LEARNED: NeighbourShelfLine[]
+    WANT: NeighbourShelfLine[]
+    ME: NeighbourShelfLine[]
+  }
+}
+
+/** One line in a shared yard event, with the robot who said it. */
+export type RobotEventLine = { who: string; text: string }
+
+/** One shared yard event on the page: a meeting with its lines, or a real act. */
+export type RobotEvent = {
+  id: string
+  at: string
+  kind: 'meeting' | 'act'
+  who: string[]
+  place: string
+  placeLabel: string
+  title: string
+  lines?: RobotEventLine[]
+}
+
 export type Letter = {
   at: string
   from: 'owner'
@@ -970,6 +1022,10 @@ export type CreatureState = {
   lastCall?: LastCall | null
   /** the last four exchanges, newest last, with keys taken out */
   calls?: LastCall[]
+  /** Cog, the other robot in the yard: his own place, memory shelves and lines */
+  neighbour?: Neighbour
+  /** the shared yard event feed, newest last: meetings and real robot acts */
+  robotEvents?: RobotEvent[]
 }
 
 export type Decision = {

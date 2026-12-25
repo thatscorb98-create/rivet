@@ -258,6 +258,14 @@ export async function startEnclosure(): Promise<void> {
   const start = spotOf('middle')
   bot.group.position.set(start.x, 0, start.z)
 
+  // Cog, the neighbour: same make and crayon look, his own brass body.
+  const cog = makeRobot({ body: 0xb07a45, dark: 0x6d4a2d })
+  cog.group.scale.setScalar(1.38)
+  cog.group.position.set(start.x + 0.9, 0, start.z + 0.4)
+  const cogTarget = new THREE.Vector3(start.x + 0.9, 0, start.z + 0.4)
+  let cogFace = 0
+  let cogPlaced = false
+
   // a label over his head while a new act starts, so the change is visible
   const lc = document.createElement('canvas')
   lc.width = 512
@@ -272,7 +280,7 @@ export async function startEnclosure(): Promise<void> {
   const world = new THREE.Group()
   world.scale.setScalar(YARD_SCALE)
   world.position.set(YARD_AT.x, 0, YARD_AT.z)
-  world.add(yard.group, bot.group, label, builtGroup)
+  world.add(yard.group, bot.group, cog.group, label, builtGroup)
   sc.add(world)
   world.updateMatrixWorld(true)
   let labelText = ''
@@ -881,6 +889,43 @@ export async function startEnclosure(): Promise<void> {
     }
   }
 
+  /** The small shared yard feed: who met whom, what was said, when. Newest first. */
+  function yardEventsDom(s: Live) {
+    const host = document.getElementById('yardEvents')
+    const rule = document.getElementById('yardEventsRule')
+    if (!host || !rule) return
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    const rows = [...(s.robotEvents ?? [])].filter(Boolean).reverse().slice(0, 3)
+    if (!rows.length) {
+      host.hidden = true
+      rule.hidden = true
+      host.innerHTML = ''
+      host.dataset.sig = ''
+      return
+    }
+    const sig = rows
+      .map((e) => `${e.id}:${e.at}:${e.title}:${(e.lines ?? []).map((l) => `${l.who}=${l.text}`).join(';')}`)
+      .join('|')
+    if (host.dataset.sig === sig) return
+    host.dataset.sig = sig
+    host.hidden = false
+    rule.hidden = false
+    const when = (at: string) => {
+      const d = new Date(at)
+      if (Number.isNaN(d.getTime())) return ''
+      return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    }
+    host.innerHTML = [
+      '<span class="miniLabel">in the yard</span>',
+      ...rows.map((e) => {
+        const lines = (e.lines ?? [])
+          .map((l) => `<p class="yardEventLine"><b>${esc(l.who)}</b> ${esc(l.text)}</p>`)
+          .join('')
+        return `<div class="yardEvent${e.kind === 'meeting' ? ' isMeeting' : ''}"><div class="yardEventHead"><span class="yardEventTitle">${esc(e.title)}</span><span class="yardEventTime" title="${esc(e.at)}">${esc(when(e.at))}</span></div>${lines}</div>`
+      }),
+    ].join('')
+  }
+
   /** The diary sheet: only the real records that exist, in the stories card. */
   function diaryDom(s: Live) {
     const host = document.getElementById('diaryStory')
@@ -1143,6 +1188,7 @@ export async function startEnclosure(): Promise<void> {
     if (!s || sheetDragging) return
     paintClock()
     mapDom(s)
+    yardEventsDom(s)
     galleryOf(s)
     boardDom(s)
     notesDom(s)
@@ -1191,6 +1237,23 @@ export async function startEnclosure(): Promise<void> {
     yard.setSandbox(next.sandbox ?? next.world?.sandbox ?? null)
     // the small keepsakes he made at the places he visits
     yard.setKeepsakes(next.world?.keepsakes ?? null)
+    // Cog stands at his own real place in the same yard and light
+    const neigh = next.neighbour
+    if (neigh && neigh.version === 1) {
+      cog.group.visible = true
+      const ns = spotOf(String(neigh.place ?? 'middle') as Parameters<typeof spotOf>[0])
+      const np = standAt(ns)
+      cogTarget.set(np.x, 0, np.z)
+      cogFace = Number.isFinite(neigh.facing) ? neigh.facing : ns.face
+      if (!cogPlaced) {
+        cogPlaced = true
+        cog.group.position.copy(cogTarget)
+        cog.group.rotation.y = cogFace
+      }
+      cog.setPose(neigh.lastAction === 'meet' ? 'talk' : 'stand', '')
+    } else {
+      cog.group.visible = false
+    }
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
     // his newest note shows on the paper in the journaling place
@@ -1345,6 +1408,7 @@ export async function startEnclosure(): Promise<void> {
     while (behind >= STEP && ran < 5) {
       t += STEP
       bot.update(t, STEP, target, faceHeld, viewer)
+      cog.update(t, STEP, cogTarget, cogFace, null)
       yard.animate(t, STEP)
       behind -= STEP
       ran += 1
