@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "looking at the garden bed",
+  "activity": "finding that it cannot be done just now",
   "place": "garden",
   "spot": {
     "x": -12.1,
@@ -156,7 +156,7 @@
   "hour": 2.1,
   "localDate": "2026-12-25",
   "lastAction": "garden",
-  "lastResult": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (97 of 100). the green row: greens, ripe and ready to pick (100 of 100).",
+  "lastResult": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
   "thought": "weeding the garden bed",
   "thoughtAt": "2026-12-25T07:05:29.423Z",
   "resting": false,
@@ -209,7 +209,7 @@
         "endedAt": "2026-12-25T07:06:29.835Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-25",
     "parts": [
       {
@@ -217,9 +217,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "wake",
         "acts": [
           "sit",
@@ -708,11 +708,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-25T06:53:32.509Z",
-      "kind": "act",
-      "text": "You swept the porch clear and set the mat straight."
-    },
-    {
       "at": "2026-12-25T06:54:44.170Z",
       "kind": "act",
       "text": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
@@ -786,6 +781,11 @@
       "at": "2026-12-25T07:06:09.835Z",
       "kind": "act",
       "text": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (97 of 100). the green row: greens, ripe and ready to pick (100 of 100)."
+    },
+    {
+      "at": "2026-12-25T07:06:30.047Z",
+      "kind": "act",
+      "text": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "letters": [
@@ -14763,7 +14763,7 @@
     }
   ],
   "picture": "painting-1798182044512",
-  "signalsSeenId": 23431,
+  "signalsSeenId": 23432,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -14957,45 +14957,9 @@
   ],
   "worker": {
     "run": "51743822342-b2",
-    "at": "2026-12-25T07:06:09.840Z"
+    "at": "2026-12-25T07:06:30.063Z"
   },
   "events": [
-    {
-      "at": "2026-12-25T07:03:14.078Z",
-      "kind": "decide",
-      "text": "examine: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-25T07:03:14.078Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-25T07:03:14.083Z",
-      "kind": "act",
-      "text": "looking at the porch (20 s)"
-    },
-    {
-      "at": "2026-12-25T07:03:14.083Z",
-      "kind": "result",
-      "text": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
-    },
-    {
-      "at": "2026-12-25T07:03:14.083Z",
-      "kind": "memory",
-      "text": "kept: You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
-    },
-    {
-      "at": "2026-12-25T07:03:34.221Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (89/148 quiet, share 0.60, 37 real change), so the act is real work here: shift"
-    },
-    {
-      "at": "2026-12-25T07:03:35.969Z",
-      "kind": "observe",
-      "text": "You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You looked out from t"
-    },
     {
       "at": "2026-12-25T07:03:35.969Z",
       "kind": "recall",
@@ -15166,6 +15130,42 @@
       "at": "2026-12-25T07:06:09.840Z",
       "kind": "memory",
       "text": "kept: You looked at the garden bed. the bean row: beans, ripe and ready to pick (97 of 100). the green row: greens, ripe and r"
+    },
+    {
+      "at": "2026-12-25T07:06:30.031Z",
+      "kind": "observe",
+      "text": "You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world fa"
+    },
+    {
+      "at": "2026-12-25T07:06:30.044Z",
+      "kind": "decide",
+      "text": "wonder: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-25T07:06:30.044Z",
+      "kind": "decide",
+      "text": "interest pull: big tree -> wonder"
+    },
+    {
+      "at": "2026-12-25T07:06:30.045Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-25T07:06:30.047Z",
+      "kind": "decide",
+      "text": "wonder: my curiosity is up and I want to look closer",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-25T07:06:30.047Z",
+      "kind": "validate",
+      "text": "wonder is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-25T07:06:30.060Z",
+      "kind": "error",
+      "text": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "lastCall": {
@@ -15177,67 +15177,16 @@
     "response": "{\"consider\":\"the bean in its pot waits for soil that supports roots\",\"notice\":\"the garden bed is weeded, the soil clean around the rows\",\"interest\":\"what soil will make the bean grow\",\"action\":{\"name\":\"examine\",\"params\":{\"at\":\"the garden bed\"}},\"doing\":\"step close to the garden bed\",\"because\":\"I want to see the rows and what they need\",\"narration\":\"the soil looks clean, the rows are planted\",\"think\":\"the bean row has ripe beans, the green row has ripe greens\",\"next_intention\":\"choose what to do after this look\",\"intention\":\"keep\",\"task\":{\"title\":\"bean row\",\"step\":1,\"of\":3},\"liked\":null,\"plan_choice\":\"follow\",\"plan_why\":\"\",\"plan_part\":null,\"want\":null,\"project\":{\"name\":null,\"line\":null,\"steps\":[]},\"project_drop\":null,\"liked\":null,\"plan_choice\":\"follow\",\"plan_why\":\"\",\"plan_part\":null,\"want\":null,\"project\":{\"name\":null,\"line\":null,\"steps\":[]},\"project_drop\":null}"
   },
   "last": {
-    "success": true,
-    "action": "examine",
-    "message": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (97 of 100). the green row: greens, ripe and ready to pick (100 of 100).",
-    "changes": {
-      "examined": "the garden bed"
-    },
+    "success": false,
+    "action": "wonder",
+    "message": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
+    "changes": {},
     "observations": [],
-    "timestamp": "2026-12-25T07:06:09.835Z",
-    "secs": 20
+    "timestamp": "2026-12-25T07:06:30.047Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-25T05:49:51.249Z",
-      "startedAt": "2026-12-25T05:49:51.249Z",
-      "endedAt": "2026-12-25T05:49:51.249Z",
-      "changes": {
-        "examined": "the porch",
-        "place": "house"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I want to look closely at the porch",
-      "say": "I look closely at the porch",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You looked at the porch and the pot on it. a bean grows in it, 100 of 100 grown.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look closely at the porch",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "clear the old yard clutter",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I am Rivet, a small robot in my little world, and at 00:30 on day 19 I am looking at my own day. Today I walked to the notice board, and I pinned a card with the greenhouse door on the notice board, in its one slot. Right now I am at the notice board and pinning a card on the notice board. What stays on my mind is the greenhouse door. Right now fullness is the strongest of what I feel. What is ahead of me is this: I tend the bean row and greens because something in me keeps returning to the doing.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the pond",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-25T05:50:12.084Z",
       "startedAt": "2026-12-25T05:50:12.084Z",
@@ -19477,6 +19426,55 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-25T07:06:30.047Z",
+      "startedAt": "2026-12-25T07:06:30.047Z",
+      "endedAt": "2026-12-25T07:06:30.047Z",
+      "changes": {
+        "place": "garden"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "wonder",
+      "params": {
+        "what": "the big tree"
+      },
+      "because": "my curiosity is up and I want to look closer",
+      "say": "I wonder about what is in the yard",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at what is in front of me",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the sky",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "looking at the porch",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"Why did I make myself in a wide view as a small robot in my little world?\", so I went to the computer and looked it up. I read that danish robotics manufacturer. It left me feeling fullness.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        }
+      ],
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -21518,11 +21516,6 @@
     "scrapes": 310
   },
   "trace": [
-    {
-      "at": "2026-12-24T21:05:25.853Z",
-      "action": "prune",
-      "place": "greenhouse"
-    },
     {
       "at": "2026-12-24T21:07:19.651Z",
       "action": "look",
@@ -26945,6 +26938,13 @@
       "at": "2026-12-25T07:06:09.835Z",
       "action": "examine",
       "place": "garden"
+    },
+    {
+      "at": "2026-12-25T07:06:30.047Z",
+      "action": "wonder",
+      "place": "garden",
+      "refused": true,
+      "why": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "sitting": null,
@@ -47609,6 +47609,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-25T07:06:30.060Z",
+      "sentence": "I look at what is in front of me"
+    },
+    {
       "at": "2026-12-25T07:06:09.835Z",
       "sentence": "I look closely at the garden"
     },
@@ -47843,10 +47847,6 @@
     {
       "at": "2026-12-25T03:11:42.148Z",
       "sentence": "No lasting meaning found, only what I did."
-    },
-    {
-      "at": "2026-12-25T03:11:42.148Z",
-      "sentence": "I cleared old clutter at the greenhouse, moved a pot, and planted a seed, and the doing was enough."
     }
   ],
   "existenceBeats": {
