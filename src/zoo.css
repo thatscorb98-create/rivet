@@ -1465,6 +1465,17 @@ body {
    the same dark card, line and text colours as the rest of the old sheet. */
 .panel:not(.open) {
   height: auto;
+  /* piece 54: the closed card never takes the map's room; it scrolls inside */
+  max-height: 46svh;
+}
+
+.panel:not(.open) .mapCard {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 
 .mapCard {
@@ -1718,14 +1729,6 @@ body {
 @media (min-width: 760px) {
   .panel:not(.open) {
     max-height: 34svh;
-  }
-  .panel:not(.open) .mapCard {
-    flex: 0 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
   }
 }
 
