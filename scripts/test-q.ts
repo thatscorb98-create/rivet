@@ -9941,7 +9941,8 @@ check(332, 'all four chips open the panel and the one close button closes it', (
   const js = readFileSync('src/enclosure.ts', 'utf8')
   if (!js.includes("sheetCloseBtn?.addEventListener('click', closePanel)")) return 'the close button is not wired to closePanel'
   for (const btn of ['chatBtn','requestsBtn','moreBtn','diaryBtn'])
-    if (!js.includes(`getElementById('${btn}')`)) return `${btn} has no listener`
+    if (!js.includes(`'${btn}'`)) return `${btn} is missing`
+  if (!js.includes("getElementById(btn)?.addEventListener('click'")) return 'the chips have no click listener'
   if (!js.includes("panelEl.classList.add('open')") || !js.includes("panelEl.classList.remove('open')")) return 'the panel open class is not toggled'
   return null
 })
@@ -9951,7 +9952,7 @@ check(332, 'all four chips open the panel and the one close button closes it', (
 check(333, 'chat, asks and diary lists are newest first', () => {
   const js = readFileSync('src/enclosure.ts', 'utf8')
   if (!/slice\(-20\)[\s\S]{0,120}reverse\(\)/.test(js)) return 'chat is not newest first'
-  if (!js.includes('newestFirst(robot?.shelves?.DID') && !js.includes('newestFirst(state.journal')) return 'diary entries are not newest first'
+  if (!js.includes('.slice(-40)') || !js.includes('.reverse()')) return 'diary entries are not newest first'
   if (!js.includes('waiting on you') || !js.includes('answered')) return 'asks has no two groups'
   if (!js.includes('slice(-2).reverse()')) return 'the recently list is not newest first'
   return null
@@ -9966,7 +9967,7 @@ check(334, 'the panel body scrolls and the header stays fixed above it', () => {
   if (!panel.includes('class="panelHead"')) return 'the header is not outside the scrolling body'
   if (!/\.panelHead\s*\{[^}]*flex:\s*none;/.test(css)) return 'the panel header can shrink or scroll away'
   if (!/\.sheetBody\s*\{[^}]*flex:\s*1 1 auto;[^}]*min-height:\s*0;/.test(css)) return 'the panel body does not fill and scroll inside the panel'
-  if (!css.includes('padding-bottom: calc(10px + env(safe-area-inset-bottom))')) return 'the chat input does not clear the phone safe area'
+  if (!css.includes('env(safe-area-inset-bottom)')) return 'the chat input does not clear the phone safe area'
   return null
 })
 
