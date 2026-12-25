@@ -285,14 +285,14 @@ export async function startEnclosure(): Promise<void> {
     const tex = new THREE.CanvasTexture(c)
     tex.colorSpace = THREE.SRGBColorSpace
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }))
-    sprite.scale.set(1.45, 0.41, 1)
-    sprite.position.set(0, 1.78, 0)
+    sprite.scale.set(2.0, 0.56, 1)
+    sprite.position.set(0, 1.5, 0)
     return sprite
   }
 
   // Cog, the neighbour: same make and crayon look, his own brass body.
   const cog = makeRobot({ body: 0xb07a45, dark: 0x6d4a2d })
-  cog.group.scale.setScalar(1.38)
+  cog.group.scale.setScalar(1.7)
   cog.group.position.set(start.x + 0.9, 0, start.z + 0.4)
   cog.group.add(makeTag('Cog', '#ffd08a'))
   const cogTarget = new THREE.Vector3(start.x + 0.9, 0, start.z + 0.4)
@@ -306,14 +306,14 @@ export async function startEnclosure(): Promise<void> {
     { id: 'ruby', name: 'Ruby', colour: '#ffb0a0', body: 0xd9664f, dark: 0x8a3a2e },
   ]
   const FRIEND_OFFSET: Record<string, [number, number]> = {
-    cog: [0.72, -0.36],
-    pip: [-0.72, -0.36],
-    moss: [0.72, 0.44],
-    ruby: [-0.72, 0.44],
+    cog: [1.65, -0.95],
+    pip: [-1.65, -0.95],
+    moss: [1.65, 1.05],
+    ruby: [-1.65, 1.05],
   }
   const extras = EXTRA_DEFS.map((def, i) => {
     const robot = makeRobot({ body: def.body, dark: def.dark })
-    robot.group.scale.setScalar(1.38)
+    robot.group.scale.setScalar(1.7)
     const target = new THREE.Vector3(start.x - 0.9 + i * 0.9, 0, start.z + 0.5 + (i % 2) * 0.5)
     robot.group.position.copy(target)
     robot.group.add(makeTag(def.name, def.colour))
@@ -949,7 +949,10 @@ export async function startEnclosure(): Promise<void> {
     const rule = document.getElementById('yardEventsRule')
     if (!host || !rule) return
     const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-    const rows = [...(s.robotEvents ?? [])].filter(Boolean).reverse().slice(0, 6)
+    const rows = [...(s.robotEvents ?? [])]
+      .filter((e) => e && (e.kind === 'meeting' || e.kind === 'work'))
+      .reverse()
+      .slice(0, 4)
     if (!rows.length) {
       host.hidden = true
       rule.hidden = true

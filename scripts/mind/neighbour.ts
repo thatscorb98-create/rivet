@@ -690,14 +690,14 @@ export function meetRobotPair(state: CreatureState, a: Neighbour, b: Neighbour, 
 /** A real job two robots do together at one real place. */
 const JOBS: Record<string, { task: string; fact: (f: YardFacts) => string }> = {
   garden: { task: 'checked the bean row', fact: (f) => f.gardenLine || f.weatherLine },
-  sandbox: { task: 'checked the edge of the sandbox', fact: (f) => f.sandboxLine },
-  greenhouse: { task: 'checked the pots in the greenhouse', fact: (f) => f.potLine || f.weatherLine },
-  pond: { task: 'checked for sticks beside the pond', fact: (f) => f.tidyLine || f.weatherLine },
-  workbench: { task: 'sorted the tools at the workbench', fact: (f) => f.tidyLine || f.weatherLine },
-  seat: { task: 'checked the seat by the water', fact: (f) => f.weatherLine },
-  park: { task: 'checked the open park', fact: (f) => f.weatherLine },
-  path: { task: 'checked the flat stone path', fact: (f) => f.weatherLine },
-  middle: { task: 'checked the middle of the yard', fact: (f) => f.tidyLine || f.weatherLine },
+  sandbox: { task: 'checked the sandbox edge', fact: (f) => f.sandboxLine },
+  greenhouse: { task: 'checked the pots', fact: (f) => f.potLine || f.weatherLine },
+  pond: { task: 'looked for sticks', fact: (f) => f.tidyLine || f.weatherLine },
+  workbench: { task: 'sorted the tools', fact: (f) => f.tidyLine || f.weatherLine },
+  seat: { task: 'checked the seat', fact: (f) => f.weatherLine },
+  park: { task: 'checked the paths', fact: (f) => f.weatherLine },
+  path: { task: 'checked the stones', fact: (f) => f.weatherLine },
+  middle: { task: 'looked around', fact: (f) => f.tidyLine || f.weatherLine },
 }
 
 const sharedJobRecent = (state: CreatureState, place: string, a: Neighbour, b: Neighbour, atMs: number): boolean =>
