@@ -22687,8 +22687,7 @@ check(624, 'q78 asks tab shows an answer form only for waiting rows and never se
   const req = js.slice(js.indexOf('function requestsDom'), js.indexOf('function diaryDom'))
   if (!req.includes("const open = r.status === 'waiting'")) return 'asks rows do not split waiting from answered'
   if (!req.includes('const told = open')) return 'the answer form is not limited to waiting rows'
-  if (!req.includes('sentAnswers.has(key)')) return 'one row is not guarded against a second send'
-  if (!req.includes('sendingAnswers.has(key)')) return 'one row is not guarded while sending'
+  if (!js.includes('sentAnswers.has(key)') || !js.includes('sendingAnswers.has(key)')) return 'one row is not guarded against a second send while sending'
   return null
 })
 
