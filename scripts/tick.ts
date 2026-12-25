@@ -63,7 +63,7 @@ import { ensureDayPlan, reflectOnDay } from './mind/dayplan'
 import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
-import { ensureNeighbour, runNeighbourBlock } from './mind/neighbour'
+import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
@@ -359,12 +359,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     return 'skipped'
   }
   state.worker = { run: runId, at: now.toISOString() }
-  // The second robot in the yard exists from the first block; his shelves are his own.
-  const hadNeighbour = Boolean(state.neighbour && state.neighbour.version === 1)
-  ensureNeighbour(state, now)
-  if (!hadNeighbour) {
+  // The four neighbours beside Rivet exist from the first block, each with own shelves.
+  const hadNeighbours = Array.isArray(state.neighbours) && state.neighbours.length >= 4
+  ensureNeighbours(state, now)
+  if (!hadNeighbours) {
     write(state)
-    console.log('neighbour: Cog arrived at the workbench corner with his own memory shelves')
+    console.log('neighbours: Cog, Pip, Moss and Ruby are in the yard, each with own memory shelves')
   }
   // Saved state source of truth: state/soul.json owns soul.memory, including
   // soul.memory.ongoing. state/creature.json owns dayCloses/dayReflections and
@@ -902,14 +902,16 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     },
   })
 
-  // Cog runs one real act in the same block, offset from Rivet's own block.
-  // A meeting lands in both memories and in the shared yard feed; a plain move
-  // costs no model call. One act, then the block closes as usual.
-  const neighbourOut = runNeighbourBlock(state, new Date())
-  if (neighbourOut.changed) {
+  // All four neighbours run one real act in the same block, offset from Rivet's
+  // block and one after another with their own timestamps. Meetings, shared jobs
+  // and walks all come from real state; no model call is made.
+  const yardOut = runYardRobotsBlock(state, new Date())
+  if (yardOut.changed) {
     write(state)
     void writeLive(state)
-    console.log(`  neighbour: ${neighbourOut.act} ${neighbourOut.event.placeLabel} (${neighbourOut.event.title})`)
+    for (const one of yardOut.acts) {
+      console.log(`  robot: ${one.act} ${one.event.placeLabel} (${one.event.title})`)
+    }
   }
 
   // nothing was decided: his clock still moves, and the file says what happened.

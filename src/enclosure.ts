@@ -258,13 +258,67 @@ export async function startEnclosure(): Promise<void> {
   const start = spotOf('middle')
   bot.group.position.set(start.x, 0, start.z)
 
+  /** A small name tag over a neighbour, in the yard's own warm look. */
+  const makeTag = (text: string, color: string): THREE.Sprite => {
+    const c = document.createElement('canvas')
+    c.width = 256
+    c.height = 72
+    const g = c.getContext('2d')!
+    g.clearRect(0, 0, 256, 72)
+    g.fillStyle = 'rgba(18,26,30,0.74)'
+    g.beginPath()
+    g.moveTo(26, 8)
+    g.lineTo(230, 8)
+    g.quadraticCurveTo(248, 8, 248, 26)
+    g.lineTo(248, 46)
+    g.quadraticCurveTo(248, 64, 230, 64)
+    g.lineTo(26, 64)
+    g.quadraticCurveTo(8, 64, 8, 46)
+    g.lineTo(8, 26)
+    g.quadraticCurveTo(8, 8, 26, 8)
+    g.fill()
+    g.fillStyle = color
+    g.font = '700 32px ui-sans-serif, system-ui, sans-serif'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText(text, 128, 37)
+    const tex = new THREE.CanvasTexture(c)
+    tex.colorSpace = THREE.SRGBColorSpace
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }))
+    sprite.scale.set(1.45, 0.41, 1)
+    sprite.position.set(0, 1.78, 0)
+    return sprite
+  }
+
   // Cog, the neighbour: same make and crayon look, his own brass body.
   const cog = makeRobot({ body: 0xb07a45, dark: 0x6d4a2d })
   cog.group.scale.setScalar(1.38)
   cog.group.position.set(start.x + 0.9, 0, start.z + 0.4)
+  cog.group.add(makeTag('Cog', '#ffd08a'))
   const cogTarget = new THREE.Vector3(start.x + 0.9, 0, start.z + 0.4)
   let cogFace = 0
   let cogPlaced = false
+
+  // The other three neighbours: blue Pip, green Moss and red Ruby.
+  const EXTRA_DEFS = [
+    { id: 'pip', name: 'Pip', colour: '#9ad4ff', body: 0x5b9bd5, dark: 0x2f5f8a },
+    { id: 'moss', name: 'Moss', colour: '#b6e59a', body: 0x6fa35a, dark: 0x3f6234 },
+    { id: 'ruby', name: 'Ruby', colour: '#ffb0a0', body: 0xd9664f, dark: 0x8a3a2e },
+  ]
+  const FRIEND_OFFSET: Record<string, [number, number]> = {
+    cog: [0.72, -0.36],
+    pip: [-0.72, -0.36],
+    moss: [0.72, 0.44],
+    ruby: [-0.72, 0.44],
+  }
+  const extras = EXTRA_DEFS.map((def, i) => {
+    const robot = makeRobot({ body: def.body, dark: def.dark })
+    robot.group.scale.setScalar(1.38)
+    const target = new THREE.Vector3(start.x - 0.9 + i * 0.9, 0, start.z + 0.5 + (i % 2) * 0.5)
+    robot.group.position.copy(target)
+    robot.group.add(makeTag(def.name, def.colour))
+    return { id: def.id, robot, target, face: 0, placed: false }
+  })
 
   // a label over his head while a new act starts, so the change is visible
   const lc = document.createElement('canvas')
@@ -280,7 +334,7 @@ export async function startEnclosure(): Promise<void> {
   const world = new THREE.Group()
   world.scale.setScalar(YARD_SCALE)
   world.position.set(YARD_AT.x, 0, YARD_AT.z)
-  world.add(yard.group, bot.group, cog.group, label, builtGroup)
+  world.add(yard.group, bot.group, cog.group, ...extras.map((e) => e.robot.group), label, builtGroup)
   sc.add(world)
   world.updateMatrixWorld(true)
   let labelText = ''
@@ -895,7 +949,7 @@ export async function startEnclosure(): Promise<void> {
     const rule = document.getElementById('yardEventsRule')
     if (!host || !rule) return
     const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-    const rows = [...(s.robotEvents ?? [])].filter(Boolean).reverse().slice(0, 3)
+    const rows = [...(s.robotEvents ?? [])].filter(Boolean).reverse().slice(0, 6)
     if (!rows.length) {
       host.hidden = true
       rule.hidden = true
@@ -921,7 +975,8 @@ export async function startEnclosure(): Promise<void> {
         const lines = (e.lines ?? [])
           .map((l) => `<p class="yardEventLine"><b>${esc(l.who)}</b> ${esc(l.text)}</p>`)
           .join('')
-        return `<div class="yardEvent${e.kind === 'meeting' ? ' isMeeting' : ''}"><div class="yardEventHead"><span class="yardEventTitle">${esc(e.title)}</span><span class="yardEventTime" title="${esc(e.at)}">${esc(when(e.at))}</span></div>${lines}</div>`
+        const kindClass = e.kind === 'meeting' ? ' isMeeting' : e.kind === 'work' ? ' isWork' : ''
+        return `<div class="yardEvent${kindClass}"><div class="yardEventHead"><span class="yardEventTitle">${esc(e.title)}</span><span class="yardEventTime" title="${esc(e.at)}">${esc(when(e.at))}</span></div>${lines}</div>`
       }),
     ].join('')
   }
@@ -1237,13 +1292,13 @@ export async function startEnclosure(): Promise<void> {
     yard.setSandbox(next.sandbox ?? next.world?.sandbox ?? null)
     // the small keepsakes he made at the places he visits
     yard.setKeepsakes(next.world?.keepsakes ?? null)
-    // Cog stands at his own real place in the same yard and light
+    // Cog and the other neighbours stand at their own real places in the same yard and light
     const neigh = next.neighbour
     if (neigh && neigh.version === 1) {
       cog.group.visible = true
       const ns = spotOf(String(neigh.place ?? 'middle') as Parameters<typeof spotOf>[0])
       const np = standAt(ns)
-      cogTarget.set(np.x, 0, np.z)
+      cogTarget.set(np.x + FRIEND_OFFSET.cog[0], 0, np.z + FRIEND_OFFSET.cog[1])
       cogFace = Number.isFinite(neigh.facing) ? neigh.facing : ns.face
       if (!cogPlaced) {
         cogPlaced = true
@@ -1253,6 +1308,27 @@ export async function startEnclosure(): Promise<void> {
       cog.setPose(neigh.lastAction === 'meet' ? 'talk' : 'stand', '')
     } else {
       cog.group.visible = false
+    }
+    const allNeighbours = Array.isArray(next.neighbours) ? next.neighbours : neigh ? [neigh] : []
+    for (const extra of extras) {
+      const rec = allNeighbours.find((r) => r && r.id === extra.id)
+      if (!rec) {
+        extra.robot.group.visible = false
+        continue
+      }
+      extra.robot.group.visible = true
+      const ns = spotOf(String(rec.place ?? 'middle') as Parameters<typeof spotOf>[0])
+      const np = standAt(ns)
+      const off = FRIEND_OFFSET[extra.id] ?? [0, 0]
+      extra.target.set(np.x + off[0], 0, np.z + off[1])
+      extra.face = Number.isFinite(rec.facing) ? rec.facing : ns.face
+      if (!extra.placed) {
+        extra.placed = true
+        extra.robot.group.position.copy(extra.target)
+        extra.robot.group.rotation.y = extra.face
+      }
+      extra.robot.setWorking(rec.lastAction === 'work')
+      extra.robot.setPose(rec.lastAction === 'meet' ? 'talk' : 'stand', '')
     }
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
@@ -1409,6 +1485,7 @@ export async function startEnclosure(): Promise<void> {
       t += STEP
       bot.update(t, STEP, target, faceHeld, viewer)
       cog.update(t, STEP, cogTarget, cogFace, null)
+      for (const extra of extras) extra.robot.update(t, STEP, extra.target, extra.face, null)
       yard.animate(t, STEP)
       behind -= STEP
       ran += 1

@@ -103,6 +103,8 @@ export type Neighbour = {
   lastActAt?: string
   lastMeetingAt?: string
   lastMoveTo?: string
+  /** names of the robots this one has already met */
+  metWith?: string[]
   shelves: {
     DID: NeighbourShelfLine[]
     LIKE: NeighbourShelfLine[]
@@ -119,12 +121,24 @@ export type RobotEventLine = { who: string; text: string }
 export type RobotEvent = {
   id: string
   at: string
-  kind: 'meeting' | 'act'
+  kind: 'meeting' | 'act' | 'work'
   who: string[]
   place: string
   placeLabel: string
   title: string
   lines?: RobotEventLine[]
+}
+
+/** One real job two robots did together, with both names on it. */
+export type SharedJob = {
+  id: string
+  at: string
+  place: string
+  placeLabel: string
+  task: string
+  workers: string[]
+  status: 'done'
+  result: string
 }
 
 export type Letter = {
@@ -1022,8 +1036,12 @@ export type CreatureState = {
   lastCall?: LastCall | null
   /** the last four exchanges, newest last, with keys taken out */
   calls?: LastCall[]
-  /** Cog, the other robot in the yard: his own place, memory shelves and lines */
+  /** Cog, the brass neighbour in the yard: his own place, memory shelves and lines */
   neighbour?: Neighbour
+  /** All four neighbours beside Rivet: Cog, Pip, Moss and Ruby, each with own shelves */
+  neighbours?: Neighbour[]
+  /** Shared jobs done by two robots together, with both names on each job */
+  sharedJobs?: SharedJob[]
   /** the shared yard event feed, newest last: meetings and real robot acts */
   robotEvents?: RobotEvent[]
 }
