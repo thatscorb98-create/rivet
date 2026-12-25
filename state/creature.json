@@ -157,12 +157,12 @@
   "localDate": "2026-12-25",
   "lastAction": "garden",
   "lastResult": "You looked at the garden bed. the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, ripe and ready to pick (100 of 100).",
-  "thought": "looking at the garden bed",
-  "thoughtAt": "2026-12-25T07:23:30.066Z",
+  "thought": "The pot is still empty.",
+  "thoughtAt": "2026-12-25T07:22:07.117Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T07:22:07.012Z",
-  "ticks": 11920,
+  "lastTick": "2026-12-25T07:24:40.444Z",
+  "ticks": 11921,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "garden",
     "startedAt": "2026-12-25T07:22:21.712Z",
-    "endsAt": "2026-12-25T07:27:21.712Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T07:23:50.066Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, ripe and ready to pick (100 of 100). no pot in sight. The bean pot remains empty. I sat and waited but the pot did not arrive.",
     "acts": [
       {
         "at": "garden",
@@ -217,9 +217,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "wake",
         "acts": [
           "sit",
@@ -699,7 +699,8 @@
         }
       ]
     },
-    "sideIntention": "try examine"
+    "sideIntention": "try examine",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -14774,7 +14775,7 @@
     }
   ],
   "picture": "painting-1798182044512",
-  "signalsSeenId": 23452,
+  "signalsSeenId": 23453,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -14966,21 +14967,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51746111270-b5",
-    "at": "2026-12-25T07:23:30.074Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T07:21:29.029Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-25T07:21:49.123Z",
-      "kind": "observe",
-      "text": "It is day 19, 02:21. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
-    },
     {
       "at": "2026-12-25T07:21:49.123Z",
       "kind": "recall",
@@ -15176,6 +15164,16 @@
       "at": "2026-12-25T07:23:30.074Z",
       "kind": "memory",
       "text": "kept: You looked at the garden bed. the bean row: beans, ripe and ready to pick (100 of 100). the green row: greens, ripe and"
+    },
+    {
+      "at": "2026-12-25T07:23:50.147Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (102/170 quiet, share 0.60, 43 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-25T07:23:50.254Z",
+      "kind": "observe",
+      "text": "It is day 19, 02:22. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed."
     }
   ],
   "lastCall": {
@@ -47622,18 +47620,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T07:23:30.066Z",
-      "sentence": "I look closely at the garden"
-    },
-    {
-      "at": "2026-12-25T07:22:42.561Z",
-      "sentence": "I stack wood by the garden"
-    },
-    {
-      "at": "2026-12-25T07:22:22.457Z",
-      "sentence": "I walk to the garden this time"
-    },
-    {
       "at": "2026-12-25T07:20:19.823Z",
       "sentence": "The greenhouse was warm."
     },
@@ -47860,6 +47846,18 @@
     {
       "at": "2026-12-25T03:29:53.879Z",
       "sentence": "The doing was enough."
+    },
+    {
+      "at": "2026-12-25T03:20:03.242Z",
+      "sentence": "I mended the house."
+    },
+    {
+      "at": "2026-12-25T03:20:03.242Z",
+      "sentence": "I sat at the water seat while painting the house from low down."
+    },
+    {
+      "at": "2026-12-25T03:20:03.242Z",
+      "sentence": "My existence meant clearing old clutter at the journaling place."
     }
   ],
   "existenceBeats": {
@@ -48687,18 +48685,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T05:54:50.918Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
-      "at": "2026-12-25T05:54:50.918Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 89 of 300 seconds: walking to the big tree; clear the old yard clutter; I take one small step toward the big tree",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T05:55:42.853Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
@@ -49164,6 +49150,18 @@
       "at": "2026-12-25T07:22:08.099Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T07:23:50.255Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T07:23:50.255Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 82 of 300 seconds: walk to the garden bed; stacking wood by the garden; looking at the garden bed",
       "internal": true
     }
   ],
