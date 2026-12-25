@@ -161,8 +161,8 @@
   "thoughtAt": "2026-12-25T15:21:25.830Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T15:19:42.986Z",
-  "ticks": 12027,
+  "lastTick": "2026-12-25T15:21:46.362Z",
+  "ticks": 12028,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "netcafe",
     "startedAt": "2026-12-25T15:20:11.071Z",
-    "endsAt": "2026-12-25T15:25:11.071Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T15:21:45.830Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "4 acts over 82 of 300 seconds: walking to the internet cafe to look up questions about his own world; rest quietly where he is; walk to the sandbox to digging a hole in the sand; walking to the internet cafe to look up questions about his own world. It stopped because every act here is in cool-down.",
     "acts": [
       {
         "at": "netcafe",
@@ -253,9 +253,9 @@
         "startHour": 8,
         "endHour": 11,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "morning",
         "acts": [
           "paint",
@@ -726,7 +726,8 @@
         }
       ]
     },
-    "openTime": false
+    "openTime": false,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -11905,7 +11906,7 @@
     }
   ],
   "picture": "painting-1798211073700",
-  "signalsSeenId": 24024,
+  "signalsSeenId": 24025,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12103,27 +12104,6 @@
   },
   "events": [
     {
-      "at": "2026-12-25T15:20:11.568Z",
-      "kind": "decide",
-      "text": "question pull: what kind of soil should the bean find at the greenhouse? -> walk"
-    },
-    {
-      "at": "2026-12-25T15:20:11.568Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-25T15:20:11.570Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-25T15:20:11.570Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
       "at": "2026-12-25T15:20:11.584Z",
       "kind": "act",
       "text": "walking to the internet cafe to look up questions about his own world (20 s)"
@@ -12308,6 +12288,26 @@
       "at": "2026-12-25T15:21:25.867Z",
       "kind": "memory",
       "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
+    },
+    {
+      "at": "2026-12-25T15:21:46.200Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-25T15:21:46.361Z",
+      "kind": "observe",
+      "text": "You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there. — You are Rivet, a small robot in a small computer world. This yard and its"
+    },
+    {
+      "at": "2026-12-25T15:21:46.361Z",
+      "kind": "recall",
+      "text": "walk: the greenhouse where the seed pot waits"
+    },
+    {
+      "at": "2026-12-25T15:21:46.362Z",
+      "kind": "decide",
+      "text": "every act here is in cool-down"
     }
   ],
   "lastCall": {
@@ -47568,12 +47568,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T12:45:48.121Z",
-      "kind": "worker",
-      "text": "the block closed: 4 acts over 82 of 300 seconds: walk to the footbridge to sweep the footbridge; walking to the internet cafe to look up questions about his own world; rest quietly where he is; walking to the house",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T12:46:42.229Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
@@ -48046,6 +48040,12 @@
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
       "internal": true
+    },
+    {
+      "at": "2026-12-25T15:21:46.362Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 82 of 300 seconds: walking to the internet cafe to look up questions about his own world; rest quietly where he is; walk to the sandbox to digging a hole in the sand; walking to the internet cafe to look up que",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -48124,21 +48124,21 @@
     "name": "Cog",
     "colour": "brass",
     "voice": "plain and blunt; says what it would look at next",
-    "place": "sandbox",
+    "place": "garden",
     "spot": {
-      "key": "sandbox",
-      "label": "the sandbox",
-      "x": -7.15,
-      "z": 9.1,
-      "face": -2.2
+      "key": "garden",
+      "label": "the garden bed",
+      "x": -12.1,
+      "z": 14,
+      "face": 3.141592653589793
     },
-    "facing": -2.2,
-    "activity": "walking to the sandbox",
-    "activityAt": "2026-12-25T15:18:45.808Z",
+    "facing": 3.141592653589793,
+    "activity": "walking to the garden bed",
+    "activityAt": "2026-12-25T15:21:46.362Z",
     "lastAction": "walk",
-    "lastResult": "I walked to the sandbox.",
-    "thought": "I walked to the sandbox. The sandbox is level and dry.",
-    "thoughtAt": "2026-12-25T15:18:45.808Z",
+    "lastResult": "I walked to the garden bed.",
+    "thought": "I walked to the garden bed. The bean row is small.",
+    "thoughtAt": "2026-12-25T15:21:46.362Z",
     "shelves": {
       "DID": [
         {
@@ -48235,8 +48235,8 @@
       ]
     },
     "lastMeetingAt": "2026-12-25T15:06:59.891Z",
-    "lastActAt": "2026-12-25T15:18:45.808Z",
-    "lastMoveTo": "sandbox"
+    "lastActAt": "2026-12-25T15:21:46.362Z",
+    "lastMoveTo": "garden"
   },
   "robotEvents": [
     {
@@ -48560,6 +48560,17 @@
       "place": "sandbox",
       "placeLabel": "the sandbox",
       "title": "Cog walked to the sandbox"
+    },
+    {
+      "id": "act-1798212106362",
+      "at": "2026-12-25T15:21:46.362Z",
+      "kind": "act",
+      "who": [
+        "Cog"
+      ],
+      "place": "garden",
+      "placeLabel": "the garden bed",
+      "title": "Cog walked to the garden bed"
     }
   ]
 }
