@@ -294,6 +294,7 @@ export async function startEnclosure(): Promise<void> {
   cog.group.scale.setScalar(2.8)
   cog.group.position.set(start.x + 0.9, 0, start.z + 0.4)
   const cogTag = makeTag('Cog', '#ffd08a')
+  const rivetTag = makeTag('Rivet', '#f2e6c8')
   const cogTarget = new THREE.Vector3(start.x + 0.9, 0, start.z + 0.4)
   let cogFace = 0
   let cogPlaced = false
@@ -336,6 +337,7 @@ export async function startEnclosure(): Promise<void> {
   world.add(
     yard.group,
     bot.group,
+    rivetTag,
     cog.group,
     cogTag,
     ...extras.flatMap((e) => [e.robot.group, e.tag]),
@@ -1477,6 +1479,7 @@ export async function startEnclosure(): Promise<void> {
     const current = actCached
     const spot: Spot = current.spot
     const p = bot.group.position
+    rivetTag.position.set(p.x, 1.35, p.z + 2.3)
     const step = walker.next(p.x, p.z, spot)
     // sitting on a bench is a real place for his body: he rests on the bench
     // itself, not on the spot point beside it
