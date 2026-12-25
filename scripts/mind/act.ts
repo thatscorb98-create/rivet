@@ -30,6 +30,7 @@ import {
   chooseSubject,
   dropWrongPaintTimeWord,
   paintBlockedToday,
+  paintFailuresToday,
   paintBlindMissesToday,
   paintStoppedByBlind,
   recordPaintStop,
@@ -1764,7 +1765,11 @@ export function perform(args: ActArgs): ActionResult {
     // today with the same look is also left alone.
     const genericMap = look === 'generic' && isMapSceneSubject(subject)
     const failedToday = paintBlockedToday(state, subject, look, now)
-    if (!subject || genericMap || (!personAsked && failedToday && (retryNo === 0 || look === 'generic' || isMapSceneSubject(subject)))) {
+    // The judge asked for a sky retry (stars next to the clouds), so allow one
+    // more sky try today even after two failed tries with the same look.
+    const skyJudgeRetry = Boolean(passed) && paintSubjectKey(subject) === 'sky' && /back for a better try/i.test(String(source.why ?? ''))
+    const blockedToday = failedToday && !(skyJudgeRetry && paintFailuresToday(state, subject, look, now) < 3)
+    if (!subject || genericMap || (!personAsked && blockedToday && (retryNo === 0 || look === 'generic' || isMapSceneSubject(subject)))) {
       const alt = chooseSubject(state, soul, now)
       const same = paintSubjectKey(alt.subject) === paintSubjectKey(subject) && alt.look === look
       const altGenericMap = alt.look === 'generic' && isMapSceneSubject(alt.subject)
