@@ -285,8 +285,7 @@ export async function startEnclosure(): Promise<void> {
     const tex = new THREE.CanvasTexture(c)
     tex.colorSpace = THREE.SRGBColorSpace
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }))
-    sprite.scale.set(2.65, 0.78, 1)
-    sprite.position.set(0, 1.48, 0)
+    sprite.scale.set(2.0, 0.58, 1)
     return sprite
   }
 
@@ -294,7 +293,7 @@ export async function startEnclosure(): Promise<void> {
   const cog = makeRobot({ body: 0xb07a45, dark: 0x6d4a2d })
   cog.group.scale.setScalar(2.2)
   cog.group.position.set(start.x + 0.9, 0, start.z + 0.4)
-  cog.group.add(makeTag('Cog', '#ffd08a'))
+  const cogTag = makeTag('Cog', '#ffd08a')
   const cogTarget = new THREE.Vector3(start.x + 0.9, 0, start.z + 0.4)
   let cogFace = 0
   let cogPlaced = false
@@ -316,8 +315,8 @@ export async function startEnclosure(): Promise<void> {
     robot.group.scale.setScalar(2.2)
     const target = new THREE.Vector3(start.x - 0.9 + i * 0.9, 0, start.z + 0.5 + (i % 2) * 0.5)
     robot.group.position.copy(target)
-    robot.group.add(makeTag(def.name, def.colour))
-    return { id: def.id, robot, target, face: 0, placed: false }
+    const tag = makeTag(def.name, def.colour)
+    return { id: def.id, robot, tag, target, face: 0, placed: false }
   })
 
   // a label over his head while a new act starts, so the change is visible
@@ -334,7 +333,15 @@ export async function startEnclosure(): Promise<void> {
   const world = new THREE.Group()
   world.scale.setScalar(YARD_SCALE)
   world.position.set(YARD_AT.x, 0, YARD_AT.z)
-  world.add(yard.group, bot.group, cog.group, ...extras.map((e) => e.robot.group), label, builtGroup)
+  world.add(
+    yard.group,
+    bot.group,
+    cog.group,
+    cogTag,
+    ...extras.flatMap((e) => [e.robot.group, e.tag]),
+    label,
+    builtGroup,
+  )
   sc.add(world)
   world.updateMatrixWorld(true)
   let labelText = ''
@@ -1308,18 +1315,23 @@ export async function startEnclosure(): Promise<void> {
         cog.group.position.copy(cogTarget)
         cog.group.rotation.y = cogFace
       }
+      cogTag.visible = true
+      cogTag.position.set(cogTarget.x, 1.35, cogTarget.z + 1.85)
       cog.setPose(neigh.lastAction === 'meet' ? 'talk' : 'stand', '')
     } else {
       cog.group.visible = false
+      cogTag.visible = false
     }
     const allNeighbours = Array.isArray(next.neighbours) ? next.neighbours : neigh ? [neigh] : []
     for (const extra of extras) {
       const rec = allNeighbours.find((r) => r && r.id === extra.id)
       if (!rec) {
         extra.robot.group.visible = false
+        extra.tag.visible = false
         continue
       }
       extra.robot.group.visible = true
+      extra.tag.visible = true
       const ns = spotOf(String(rec.place ?? 'middle') as Parameters<typeof spotOf>[0])
       const np = standAt(ns)
       const off = FRIEND_OFFSET[extra.id] ?? [0, 0]
@@ -1330,6 +1342,7 @@ export async function startEnclosure(): Promise<void> {
         extra.robot.group.position.copy(extra.target)
         extra.robot.group.rotation.y = extra.face
       }
+      extra.tag.position.set(extra.target.x, 1.35, extra.target.z + 1.85)
       extra.robot.setWorking(rec.lastAction === 'work')
       extra.robot.setPose(rec.lastAction === 'meet' ? 'talk' : 'stand', '')
     }
