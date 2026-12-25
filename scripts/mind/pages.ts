@@ -390,9 +390,9 @@ const paintingFactsOf = (m: NonNullable<PageState['made']>[number]): PaintingFac
   const subject = clean(m.subject || m.subjectKey)
   const title = clean(m.title || subject)
   if (!subject || !title) return null
-  const shaped = shapes as unknown as { k?: string; outline?: boolean; w?: number; h?: number }[]
-  const sky = /\b(?:sky|skies|cloud|clouds)\b/i.test(`${subject} ${title}`) || shaped.some((s) => s?.k === 'cloud')
-  const stars = shaped.some((s) => s?.k === 'circ' && s?.outline === false && Number(s?.w ?? 1) <= 0.05 && Number(s?.h ?? 1) <= 0.05)
+  const shaped = shapes as unknown as { k?: string; color?: string; outline?: boolean; w?: number; h?: number }[]
+  const sky = shaped.some((s) => s?.k === 'cloud') || shaped.some((s) => s?.k === 'rect' && s?.color === 'sky' && s?.outline === false && Number(s?.w ?? 0) >= 0.9 && Number(s?.h ?? 0) >= 0.9)
+  const stars = sky && shaped.some((s) => s?.k === 'circ' && s?.outline === false && Number(s?.w ?? 1) <= 0.05 && Number(s?.h ?? 1) <= 0.05)
   return { title, subject, count: shapes.length, colours, top, ground, seeing: seeingClauseOf(m.source?.seeing), sky, stars }
 }
 
@@ -441,7 +441,7 @@ export const outcomeSentenceFault = (sentence: string): string => {
 
 /** Plain words for a sky page: it names the sky and its clouds, and stars only when drawn. */
 export const skyOutcomeClause = (stars: boolean): string =>
-  stars ? ' with a blue sky, soft white clouds and small pale stars' : ' with a blue sky and soft white clouds'
+  stars ? ' with a blue sky, white clouds and small pale stars' : ' with a blue sky and white clouds'
 
 /** Pick one frame for a painting event, or null when it cannot be said cleanly. */
 const outcomeForPaintingEvent = (event: DayEvent): { outcome: string; frame: string } | null => {
