@@ -79,6 +79,14 @@ export const THINGS: YardThing[] = [
   { name: 'the sandbox', kind: 'thing', x: SANDBOX.cx, z: SANDBOX.cz, note: 'a house-sized wooden box full of sand on its own plot, with a path to it' },
   { name: 'the bucket', kind: 'tool', x: BUCKET_HOME.x, z: BUCKET_HOME.z, note: 'a metal bucket sitting on the wooden edge of the sandbox' },
 
+  // the new small street on the right of the old yard (piece 52a) and its lots
+  { name: 'the small street', kind: 'build', x: 28, z: -5, note: 'a straight hand-drawn road with a kerb, pale sidewalks, two lamps and two drain covers' },
+  { name: 'the street lamp', kind: 'light', x: 25.15, z: -10.5, note: 'a warm lamp post on the west sidewalk of the new small street' },
+  { name: 'the drain cover', kind: 'build', x: 26.9, z: -7.2, note: 'a round iron drain cover set into the new road near the west kerb' },
+  { name: 'the art studio lot', kind: 'thing', x: 20.68, z: -9, note: 'a clear empty earth lot on the west side of the new street, ready for the art studio' },
+  { name: 'the journaling place lot', kind: 'thing', x: 20.68, z: 7.5, note: 'a clear empty earth lot on the west side of the new street, ready for the journaling place' },
+  { name: 'the bench lot', kind: 'thing', x: 35.32, z: 0, note: 'a clear empty earth lot on the east side of the new street, ready for a bench to sit and ponder' },
+
   // the six new landmarks, in the same words as their spots
   { name: 'the greenhouse', kind: 'build', x: -13.05, z: -6.4, note: 'a glass roof, seed trays and green shoots inside' },
   { name: 'the workbench corner', kind: 'build', x: 4.5, z: 3.95, note: 'a bench with a vice, a saw and a board of tools' },

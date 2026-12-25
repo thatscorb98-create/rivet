@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { drawPicture } from './feed'
 import { box, cyl, shadowy, std, WOOD, WOOD2 } from './make'
 import type { Made } from '../shared/zoo'
+import { SMALL_STREET, STREET_DRAINS, STREET_LAMPS, STREET_LOTS } from '../shared/street-plan'
 
 /**
  * The street: a paved way along the park's right side, with big buildings on
@@ -102,6 +103,186 @@ export function makeStreet(): THREE.Group {
     slab.position.set(2.4 + i * 1.45, 0.035, i % 2 ? 0.35 : -0.35)
     g.add(shadowy(slab))
   }
+  return g
+}
+
+/**
+ * Piece 52a: the new small street on the clear ground right of the old yard.
+ *
+ * One straight road, a low kerb, a pale sidewalk on each side, two lamps and
+ * two round drain covers. Every stone is its own slightly turned, slightly
+ * different flat slab, so the road and walks read as hand-drawn, not as one
+ * flat grey rectangle. The three empty lots from STREET_LOTS get a clear earth
+ * pad and four corner posts with nothing inside: they are ready for 52b.
+ * All numbers are yard coordinates, drawn in the same world group as the yard.
+ */
+export function makeSmallStreet(): THREE.Group {
+  const g = new THREE.Group()
+  const { x, z0, z1, roadHalf, walkW, kerbW, walkWest, walkEast } = SMALL_STREET
+  const len = z1 - z0
+  const midZ = (z0 + z1) / 2
+
+  let seed = 5201
+  const rnd = (): number => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  const jitter = (amount: number): number => (rnd() - 0.5) * 2 * amount
+
+  const roadMats = [0x918d80, 0x858176, 0x9b978a, 0x7d796f, 0x8c887b].map((c) => std(c, 0.98))
+  const walkMats = [0xc8bda3, 0xbfb399, 0xd1c6ac, 0xb8ad94, 0xc3b89e].map((c) => std(c, 0.96))
+  const kerbMats = [0xd4c8ac, 0xc5b99d, 0xcdc1a5].map((c) => std(c, 0.94))
+  const iron = std(0x4a4740, 0.9, 0.15)
+  const ironDark = std(0x2f2d29, 0.95, 0.1)
+  const chalk = std(0xd9d0b8, 0.98)
+
+  // dark soft base and grout under the whole street so no seam shows raw grass
+  const grout = box(roadHalf * 2 + 0.22, 0.018, len, std(0x6c695f, 1))
+  grout.position.set(x, 0.004, midZ)
+  g.add(shadowy(grout))
+
+  // the road: one hand-laid slab at a time, uneven width, turn and shade
+  const slabs = 26
+  for (let i = 0; i < slabs; i++) {
+    const t0 = i / slabs
+    const t1 = (i + 1) / slabs
+    const segLen = (t1 - t0) * len
+    const slab = box(roadHalf * 2 - 0.08 + jitter(0.12), 0.032, segLen + 0.03, roadMats[i % roadMats.length])
+    slab.position.set(x + jitter(0.07), 0.022 + rnd() * 0.011, z0 + ((t0 + t1) / 2) * len)
+    slab.rotation.y = jitter(0.022)
+    g.add(shadowy(slab))
+  }
+  // small hand-drawn chips and worn patches down the road
+  for (let i = 0; i < 18; i++) {
+    const chip = box(0.28 + rnd() * 0.42, 0.038, 0.2 + rnd() * 0.34, roadMats[(i + 2) % roadMats.length])
+    chip.position.set(x + jitter(roadHalf - 0.55), 0.04 + rnd() * 0.008, z0 + 1 + rnd() * (len - 2))
+    chip.rotation.y = jitter(0.5)
+    g.add(shadowy(chip))
+  }
+
+  // pale chalk dashes down the middle, each a little different
+  for (let z = z0 + 1.3; z < z1 - 1.0; z += 3.1) {
+    if (Math.abs(z - 2.2) < 1.4) continue
+    const dash = box(0.16 + jitter(0.03), 0.02, 0.95 + jitter(0.2), chalk)
+    dash.position.set(x + jitter(0.05), 0.058, z)
+    dash.rotation.y = jitter(0.04)
+    g.add(shadowy(dash))
+  }
+
+  // the crossing: five pale flat stones across the road, hand-set at the walk
+  for (let i = 0; i < 5; i++) {
+    const step = box(0.48 + jitter(0.05), 0.026, 0.58 + jitter(0.05), walkMats[(i + 1) % walkMats.length])
+    step.position.set(x - roadHalf + 0.38 + i * 0.81, 0.06, 2.2 + jitter(0.04))
+    step.rotation.y = jitter(0.05)
+    g.add(shadowy(step))
+  }
+
+  // the kerbs: short uneven stones down each side of the road
+  for (const side of [-1, 1]) {
+    const kx = x + side * (roadHalf + kerbW / 2)
+    let z = z0
+    let n = 0
+    while (z < z1 - 0.05) {
+      const seg = Math.min(z1 - z, 1.15 + rnd() * 0.8)
+      const kerb = box(kerbW + jitter(0.02), 0.1, seg - 0.04, kerbMats[n % kerbMats.length])
+      kerb.position.set(kx + jitter(0.015), 0.05 + rnd() * 0.012, z + seg / 2)
+      kerb.rotation.y = jitter(0.015)
+      g.add(shadowy(kerb))
+      z += seg
+      n++
+    }
+  }
+
+  // the two sidewalks: rows of warm hand-set flagstones with dark joints
+  for (const [wx, side] of [
+    [walkWest, -1],
+    [walkEast, 1],
+  ] as [number, number][]) {
+    const joint = box(walkW, 0.018, len, std(0x8c8372, 1))
+    joint.position.set(wx, 0.006, midZ)
+    g.add(shadowy(joint))
+    const rows = Math.round(len / 0.83)
+    for (let i = 0; i < rows; i++) {
+      const rowLen = len / rows
+      for (let half = 0; half < 2; half++) {
+        const flag = box(walkW / 2 - 0.06 + jitter(0.035), 0.04, rowLen - 0.07 + jitter(0.025), walkMats[(i + half + (side > 0 ? 2 : 0)) % walkMats.length])
+        flag.position.set(wx + (half ? 1 : -1) * (walkW / 4) + jitter(0.025), 0.04 + rnd() * 0.007, z0 + (i + 0.5) * rowLen)
+        flag.rotation.y = jitter(0.035)
+        g.add(shadowy(flag))
+      }
+    }
+  }
+
+  // drain covers: round iron discs with a rim and four dark slots
+  for (const drain of STREET_DRAINS) {
+    const rim = cyl(0.4, 0.4, 0.035, ironDark, 14)
+    rim.position.set(drain.x, 0.065, drain.z)
+    g.add(shadowy(rim))
+    const disc = cyl(0.33, 0.33, 0.04, iron, 14)
+    disc.position.set(drain.x, 0.082, drain.z)
+    g.add(shadowy(disc))
+    for (let i = 0; i < 4; i++) {
+      const slot = box(0.44, 0.014, 0.055, ironDark)
+      slot.position.set(drain.x, 0.104, drain.z - 0.18 + i * 0.12)
+      slot.rotation.y = (i % 2 ? 1 : -1) * 0.04
+      g.add(shadowy(slot))
+    }
+  }
+
+  // two street lamps, one on each sidewalk, with a warm lantern
+  for (const lamp of STREET_LAMPS) {
+    const foot = cyl(0.2, 0.25, 0.16, ironDark, 10)
+    foot.position.set(lamp.x, 0.08, lamp.z)
+    g.add(shadowy(foot))
+    const post = cyl(0.055, 0.075, 2.3, iron, 10)
+    post.position.set(lamp.x, 1.3, lamp.z)
+    g.add(shadowy(post))
+    const collar = cyl(0.1, 0.1, 0.08, kerbMats[0], 10)
+    collar.position.set(lamp.x, 2.42, lamp.z)
+    g.add(shadowy(collar))
+    const lantern = box(0.28, 0.34, 0.28, MAT.lampGlass)
+    lantern.position.set(lamp.x, 2.64, lamp.z)
+    g.add(lantern)
+    const cap = cyl(0.21, 0.07, 0.13, ironDark, 10)
+    cap.position.set(lamp.x, 2.88, lamp.z)
+    g.add(shadowy(cap))
+  }
+
+  // the three clear empty lots for 52b: earth pad, low border and four corner posts
+  const lotEarth = std(0x9c9475, 1)
+  const lotEdge = std(0x7d765b, 1)
+  for (const lot of STREET_LOTS) {
+    const pad = box(lot.w, 0.036, lot.d, lotEarth)
+    pad.position.set(lot.cx, 0.008, lot.cz)
+    pad.receiveShadow = true
+    g.add(shadowy(pad))
+    // low border strips show the clear lot edge without filling the lot
+    for (const [w, d, ox, oz] of [
+      [lot.w, 0.2, 0, -lot.d / 2 + 0.1],
+      [lot.w, 0.2, 0, lot.d / 2 - 0.1],
+      [0.2, lot.d - 0.4, -lot.w / 2 + 0.1, 0],
+      [0.2, lot.d - 0.4, lot.w / 2 - 0.1, 0],
+    ] as [number, number, number, number][]) {
+      const edge = box(w, 0.075, d, lotEdge)
+      edge.position.set(lot.cx + ox, 0.038, lot.cz + oz)
+      g.add(shadowy(edge))
+    }
+    for (const [sx, sz] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ] as [number, number][]) {
+      const stake = box(0.15, 0.6, 0.15, WOOD2())
+      stake.position.set(lot.cx + sx * (lot.w / 2 - 0.12), 0.3, lot.cz + sz * (lot.d / 2 - 0.12))
+      stake.rotation.y = jitter(0.12)
+      g.add(shadowy(stake))
+      const cap = box(0.19, 0.075, 0.19, std(0xe0d2ae, 0.95))
+      cap.position.set(stake.position.x, 0.63, stake.position.z)
+      g.add(shadowy(cap))
+    }
+  }
+
   return g
 }
 

@@ -22,7 +22,7 @@ import { makeProps } from './props'
 import { makeKeepsakes, makeLandmarks } from './landmarks'
 import type { KeepsakeState } from '../shared/keepsakes'
 import { makeDetails } from './details'
-import { makeBench, makeJournal, makeNetCafe, makePlot, makeStreet, makeStudio } from './street'
+import { makeBench, makeJournal, makeNetCafe, makePlot, makeSmallStreet, makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import { SANDBOX, type SandboxWork } from '../shared/sandbox'
 import { makeSandbox } from './sandbox'
@@ -726,6 +726,8 @@ export function buildYard(): Yard {
   // the street stands on the open ground to the right: its paving, and the art
   // studio, a real place he can walk into and paint in, on its own plot
   group.add(makeStreet())
+  // the new small street and its three clear lots for 52b, on the right side
+  group.add(makeSmallStreet())
   const studio = makeStudio()
   const studioSpot = spotOf('studio')
   studio.group.position.set(studioSpot.x, 0, studioSpot.z)

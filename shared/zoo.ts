@@ -1,5 +1,6 @@
 import type { Drawing } from './types'
 import type { PaintSource } from './painting'
+import { SMALL_STREET } from './street-plan'
 
 /**
  * The contract between his mind and the page.
@@ -179,6 +180,9 @@ export type SpotKey =
   | 'journal'
   | 'netcafe'
   | 'streetbench'
+  | 'street'
+  | 'crossing'
+  | 'sidewalk'
   | 'greenhouse'
   | 'workbench'
   | 'footbridge'
@@ -231,6 +235,11 @@ export const SPOTS: Spot[] = [
   { key: 'netcafe', label: 'the internet cafe', x: 5.8, z: -6.4, face: 1.5708 },
   // the street bench: on its own small plot beside the centre street, facing it.
   { key: 'streetbench', label: 'the street bench', x: -3.25, z: 3.4, face: -1.5708 },
+  // the new small street on the right of the old yard (piece 52a): the road,
+  // its crossing and the sidewalk. The three empty lots for 52b sit beside it.
+  { key: 'street', label: 'the street', x: SMALL_STREET.x, z: -5.0, face: 0 },
+  { key: 'crossing', label: 'the street crossing', x: SMALL_STREET.x, z: 2.2, face: 0 },
+  { key: 'sidewalk', label: 'the sidewalk', x: SMALL_STREET.walkWest, z: 0.5, face: 0 },
   // the six places added to the park: each has its own ground, its own view on
   // a phone and its own real jobs in `scripts/mind/manifest.ts`.
   { key: 'greenhouse', label: 'the greenhouse', x: -13.05, z: -6.4, face: Math.PI },
@@ -281,8 +290,8 @@ export const YARD = { w: 32, d: 38 }
  * transform puts that space on the ground: three quarters the size, shifted
  * left, so the street has the other side of the page.
  */
-export const YARD_SCALE = 0.78
-export const YARD_AT = { x: -6, z: 0 }
+export const YARD_SCALE = 0.7
+export const YARD_AT = { x: -7, z: 0 }
 
 /** A point in the yard, put on the ground where the page draws it. */
 export const toWorld = (x: number, z: number): { x: number; z: number } => ({

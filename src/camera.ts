@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { toWorld, YARD } from '../shared/zoo'
+import { MAP_BOUNDS } from '../shared/street-plan'
 
 /**
  * The camera on a phone, with two modes.
@@ -108,7 +109,8 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       // the whole yard and all five robots above the bottom card, for a 390-wide shot
       five: { at: v(0, 9), yaw: 0, pitch: 1.32, dist: 87 },
       yard: { at: v(0, 0), yaw: 0, pitch: 1.05, dist: 65 },
-      street: { at: v(0, 0), yaw: 0, pitch: 0.5, dist: 26 },
+      // the old yard and the new small street and its lots, for the 52a map shot
+      street: { at: v(11.9, 0), yaw: 0, pitch: 1.3, dist: 112 },
       studio: { at: v(5.8, -14.5), yaw: -1.7, pitch: 0.46, dist: 14 },
       journal: { at: v(-6.25, -6.4), yaw: 1.57, pitch: 0.46, dist: 14 },
       netcafe: { at: v(5.8, -6.4), yaw: -1.57, pitch: 0.46, dist: 14.5 },
@@ -215,9 +217,9 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     const rightZ = -Math.sin(yawT)
     const aheadX = -Math.sin(yawT)
     const aheadZ = -Math.cos(yawT)
-    // the finger stays on the ground the yard really covers
-    const left = toWorld(-YARD.w / 2 + 2, 0).x
-    const right = toWorld(YARD.w / 2 - 2, 0).x
+    // the finger stays on the ground the whole map covers, old yard and new street
+    const left = toWorld(MAP_BOUNDS.x0 + 2, 0).x
+    const right = toWorld(MAP_BOUNDS.x1 - 2, 0).x
     const back = toWorld(0, -YARD.d / 2 + 2).z
     const front = toWorld(0, YARD.d / 2 - 2).z
     focusT.x = clamp(focusT.x - rightX * dx * scale + aheadX * dy * scale, left, right)

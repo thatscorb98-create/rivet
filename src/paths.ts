@@ -1,5 +1,6 @@
 import { SPOTS, YARD, type Spot } from '../shared/zoo'
 import { ROOMS, roomOfPlace, roomStandFor, roomWallBlocked } from '../shared/rooms'
+import { MAP_BOUNDS, STREET_LAMPS } from '../shared/street-plan'
 
 /**
  * The way he walks: a route round the house, not through it.
@@ -17,12 +18,12 @@ export const HOUSE = { x0: ROOMS.house.x0, x1: ROOMS.house.x1, z0: ROOMS.house.z
 
 const CELL = 0.5
 
-/** How far right the walkable ground goes: the park, the street and its plots. */
-const STREET_X1 = 16
+/** How far right the walkable ground goes: the old yard, then the new small street and its lots. */
+const STREET_X1 = MAP_BOUNDS.x1 - 0.5
 
 const LIMIT = {
   x0: -YARD.w / 2 + 1.0,
-  // one open map: his feet go from the park onto the street and into the fronts
+  // one open map: his feet go from the park onto the old street, across to the new street and its lots
   x1: STREET_X1,
   z0: -YARD.d / 2 + 1.0,
   z1: YARD.d / 2 - 1.0,
@@ -34,11 +35,10 @@ const NZ = Math.floor((LIMIT.z1 - LIMIT.z0) / CELL) + 1
 /** The things in the yard he must walk round, not through. The rooms have real
  *  walls, so the three room places are kept out of this list: a wall blocks
  *  them and the doorway lets him in. */
-const PROPS = SPOTS.filter((s) => s.key !== 'middle' && !roomOfPlace(s.key)).map((s) => ({
-  key: s.key,
-  x: s.x,
-  z: s.z,
-}))
+const PROPS = [
+  ...SPOTS.filter((s) => s.key !== 'middle' && !roomOfPlace(s.key)).map((s) => ({ key: s.key, x: s.x, z: s.z })),
+  ...STREET_LAMPS.map((lamp, i) => ({ key: `streetlamp-${i}`, x: lamp.x, z: lamp.z })),
+]
 
 /** His middle stays this far from a prop, so he never stands inside one. */
 const PROP_PAD = 0.95
