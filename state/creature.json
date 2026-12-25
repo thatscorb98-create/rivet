@@ -157,12 +157,12 @@
   "localDate": "2026-12-24",
   "lastAction": "house",
   "lastResult": "You looked at the porch and the pot on it. a bean grows in it, 96 of 100 grown.",
-  "thought": "looking at the porch",
-  "thoughtAt": "2026-12-25T03:18:32.462Z",
+  "thought": "The painting does not read.",
+  "thoughtAt": "2026-12-25T03:15:56.616Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T03:15:56.420Z",
-  "ticks": 11846,
+  "lastTick": "2026-12-25T03:19:41.723Z",
+  "ticks": 11847,
   "plan": {
     "goal": "open time",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-25T03:16:44.972Z",
-    "endsAt": "2026-12-25T03:21:44.972Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T03:18:52.462Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: The sky is visible from the water seat. A bean grows in the pot on the porch, 96 of 100 grown. The yard is clean, no clutter left. The painting did not read as a subject. The bean row idea failed again; solid green blocks look like p",
     "acts": [
       {
         "at": "house",
@@ -730,7 +730,8 @@
         }
       ]
     },
-    "sideIntention": "try examine"
+    "sideIntention": "try examine",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -15724,7 +15725,7 @@
     }
   ],
   "picture": "painting-1798167729054",
-  "signalsSeenId": 23169,
+  "signalsSeenId": 23170,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -15916,22 +15917,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51714940141-b2",
-    "at": "2026-12-25T03:18:32.468Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T03:14:36.887Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-25T03:14:36.888Z",
-      "kind": "decide",
-      "text": "cairn: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-25T03:14:36.888Z",
       "kind": "validate",
@@ -16129,6 +16116,16 @@
       "at": "2026-12-25T03:18:32.468Z",
       "kind": "memory",
       "text": "kept: You looked at the porch and the pot on it. a bean grows in it, 96 of 100 grown."
+    },
+    {
+      "at": "2026-12-25T03:18:52.608Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (448/746 quiet, share 0.60, 192 real change), so the act is real work here: mend"
+    },
+    {
+      "at": "2026-12-25T03:18:53.887Z",
+      "kind": "observe",
+      "text": "It is day 18, 22:18. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
     }
   ],
   "lastCall": {
@@ -47629,18 +47626,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T03:18:32.462Z",
-      "sentence": "I look closely at the house"
-    },
-    {
-      "at": "2026-12-25T03:17:06.914Z",
-      "sentence": "I look at what is in front of me"
-    },
-    {
-      "at": "2026-12-25T03:16:46.512Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
       "at": "2026-12-25T03:11:42.148Z",
       "sentence": "No lasting meaning found, only what I did."
     },
@@ -47867,6 +47852,18 @@
     {
       "at": "2026-12-24T23:00:45.610Z",
       "sentence": "Moved a pot to the house."
+    },
+    {
+      "at": "2026-12-24T23:00:45.610Z",
+      "sentence": "Today I cleared clutter at the big tree and the art studio."
+    },
+    {
+      "at": "2026-12-24T22:53:10.622Z",
+      "sentence": "I planted a bean at the garden bed and moved a pot to the greenhouse, because the soil was there and the pot was empty."
+    },
+    {
+      "at": "2026-12-24T22:40:19.085Z",
+      "sentence": "The walking kept me."
     }
   ],
   "existenceBeats": {
@@ -48694,18 +48691,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T01:43:17.971Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
-      "at": "2026-12-25T01:43:17.971Z",
-      "kind": "worker",
-      "text": "the block closed: 6 acts over 203 of 300 seconds: carry an empty pot from greenhouse bench toward garden bed; walking to the house; mending what is worn; sit down; walk to the loose stones to add a stone to the cairn; add a stone to the cai",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T01:44:43.756Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
@@ -49171,6 +49156,18 @@
       "at": "2026-12-25T03:16:45.036Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T03:18:53.887Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T03:18:53.888Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 77 of 300 seconds: walking to the house; clear the old yard clutter; looking at the porch",
       "internal": true
     }
   ],
