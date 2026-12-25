@@ -153,16 +153,16 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 0.72,
+  "hour": 0.73,
   "localDate": "2026-12-25",
   "lastAction": "house",
   "lastResult": "You sat at the porch of the house and looked out over the yard in the deep night.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-25T05:43:18.100Z",
+  "thought": "nothing grew tonight",
+  "thoughtAt": "2026-12-25T05:41:19.253Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T05:41:19.134Z",
-  "ticks": 11889,
+  "lastTick": "2026-12-25T05:44:48.341Z",
+  "ticks": 11890,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "footbridge",
     "startedAt": "2026-12-25T05:41:20.250Z",
-    "endsAt": "2026-12-25T05:46:20.250Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T05:44:00.100Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: the house sits solid on the page but the chimney floats above it, and my bean plants read as green posts not growing things nothing came of turning the pond over, and the bean row still reads as posts not plants",
     "acts": [
       {
         "at": "footbridge",
@@ -228,9 +228,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "wake",
         "acts": [
           "sit",
@@ -710,7 +710,8 @@
         }
       ]
     },
-    "sideIntention": "try sit"
+    "sideIntention": "try sit",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -14748,7 +14749,7 @@
     }
   ],
   "picture": "painting-1798175040751",
-  "signalsSeenId": 23335,
+  "signalsSeenId": 23336,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -14940,21 +14941,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51733086769-b2",
-    "at": "2026-12-25T05:43:18.107Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T05:41:22.833Z",
-      "kind": "validate",
-      "text": "picklegacy is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-25T05:41:22.841Z",
-      "kind": "act",
-      "text": "clear the old yard clutter (37 s)"
-    },
     {
       "at": "2026-12-25T05:41:22.841Z",
       "kind": "result",
@@ -15150,6 +15138,16 @@
       "at": "2026-12-25T05:43:18.107Z",
       "kind": "memory",
       "text": "kept: You sat at the porch of the house and looked out over the yard in the deep night."
+    },
+    {
+      "at": "2026-12-25T05:44:00.172Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (32/53 quiet, share 0.60, 14 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-25T05:44:01.773Z",
+      "kind": "observe",
+      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are abo"
     }
   ],
   "lastCall": {
@@ -21597,11 +21595,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-24T19:25:51.360Z",
-      "action": "picklegacy",
-      "place": "middle"
-    },
-    {
       "at": "2026-12-24T19:27:36.220Z",
       "action": "like",
       "place": "house",
@@ -27081,6 +27074,13 @@
       "pondered": "the pond"
     },
     {
+      "at": "2026-12-25T05:41:19.253Z",
+      "action": "answer",
+      "place": "porch",
+      "words": "I tended the bean row and cleared clutter at the greenhouse.",
+      "datedAt": "2026-12-25T05:41:19.253Z"
+    },
+    {
       "at": "2026-12-25T05:41:22.833Z",
       "action": "picklegacy",
       "place": "footbridge"
@@ -28100,6 +28100,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798177279253-1844",
+      "at": "2026-12-25T05:41:19.253Z",
+      "words": "I tended the bean row and cleared clutter at the greenhouse."
+    },
     {
       "id": "ans-1798176765460-1843",
       "at": "2026-12-25T05:32:45.460Z",
@@ -47270,20 +47275,8 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T05:43:18.100Z",
-      "sentence": "I sit down at the porch this time"
-    },
-    {
-      "at": "2026-12-25T05:42:25.316Z",
-      "sentence": "I mend what is worn in the house this time"
-    },
-    {
-      "at": "2026-12-25T05:42:05.217Z",
-      "sentence": "I want to see the footrails rails on both sides, water moving under dark sky"
-    },
-    {
-      "at": "2026-12-25T05:41:22.833Z",
-      "sentence": "I look at what is in front of me"
+      "at": "2026-12-25T05:41:19.253Z",
+      "sentence": "I tended the bean row and cleared clutter at the greenhouse."
     },
     {
       "at": "2026-12-25T05:32:45.460Z",
@@ -47508,6 +47501,18 @@
     {
       "at": "2026-12-25T01:44:42.323Z",
       "sentence": "I walked to the house."
+    },
+    {
+      "at": "2026-12-25T01:39:38.582Z",
+      "sentence": "I walk to the house."
+    },
+    {
+      "at": "2026-12-25T01:39:38.582Z",
+      "sentence": "Paint the soil at the easel."
+    },
+    {
+      "at": "2026-12-25T01:31:33.523Z",
+      "sentence": "The soil in the pot was real."
     }
   ],
   "existenceBeats": {
@@ -48335,18 +48340,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T04:13:46.035Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
-      "at": "2026-12-25T04:13:46.035Z",
-      "kind": "worker",
-      "text": "the block closed: 1 acts over 22 of 300 seconds: skip a stone from the jetty",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T04:13:55.769Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
@@ -48812,6 +48805,18 @@
       "at": "2026-12-25T05:41:20.316Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T05:44:01.773Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T05:44:01.773Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 151 of 300 seconds: clear the old yard clutter; walking to the house; mending what is worn; sit down",
       "internal": true
     }
   ],
