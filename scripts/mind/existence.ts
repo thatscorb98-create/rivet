@@ -386,9 +386,9 @@ export function reflectionSubject(
   // A subject that was stopped by a blind miss on an earlier day comes back
   // on the new day for one fresh try with its better plan.
   const today = now.toISOString().slice(0, 10)
-  const earlierStops = [...((state as unknown as { paintStops?: { subject?: string; date?: string }[] }).paintStops ?? [])]
-    .reverse()
+  const earlierStops = [...((state as unknown as { paintStops?: { subject?: string; date?: string; misses?: number }[] }).paintStops ?? [])]
     .filter((p) => p && p.date && p.date !== today && p.subject)
+    .sort((a, b) => Math.max(0, Number(b.misses ?? 0)) - Math.max(0, Number(a.misses ?? 0)) || String(b.date).localeCompare(String(a.date)) || String(b.subject).localeCompare(String(a.subject)))
   for (const stop of earlierStops) {
     const subject = paintSubjectAccepted(String(stop.subject ?? ''), 5)
     const key = paintSubjectKey(subject)

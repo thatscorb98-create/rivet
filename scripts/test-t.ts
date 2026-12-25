@@ -1507,6 +1507,16 @@ check(714, 'a subject stopped by blind misses yesterday comes back on the new da
   s.hour = 12
   s.paintStops = [
     {
+      at: '2026-12-24T13:01:40.917Z',
+      day: 18,
+      date: '2026-12-24',
+      subject: 'the sky',
+      subjectKey: 'sky',
+      misses: 3,
+      lastGuess: 'bird eating seed',
+      reason: 'three blind misses in a row; the sky is out for the rest of the day',
+    },
+    {
       at: '2026-12-24T12:52:07.927Z',
       day: 18,
       date: '2026-12-24',
