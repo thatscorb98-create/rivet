@@ -28,10 +28,30 @@ const clean = (value: unknown, max = 150): string =>
     .replace(/[\s.]+$/, '')
     .slice(0, max)
 
-const firstClause = (value: unknown, max = 95): string => {
-  const text = clean(value, max)
-  const cut = text.split(/(?<=[.!?])\s+/)[0] ?? text
-  return cut.replace(/[\s.]+$/, '')
+const firstClause = (value: unknown, max = 100): string => {
+  let text = clean(value, 320)
+  text = text.split(/(?<=[.!?])\s+/)[0] ?? text
+  if (text.length > max) {
+    // stop at a real word or clause, never in the middle of a word
+    const comma = text.indexOf(', ')
+    if (comma > 12) text = text.slice(0, comma)
+    else {
+      const cut = text.slice(0, max)
+      const space = cut.lastIndexOf(' ')
+      text = space > 20 ? cut.slice(0, space) : cut
+    }
+  }
+  return text.replace(/[\s,.;:]+$/, '')
+}
+
+const sentence = (value: string, max = 180): string => {
+  let text = String(value ?? '').replace(/\s+/g, ' ').trim()
+  if (text.length > max) {
+    const cut = text.slice(0, max)
+    const space = cut.lastIndexOf(' ')
+    text = space > 20 ? cut.slice(0, space) : cut
+  }
+  return /[.!?]$/.test(text) ? text : `${text}.`
 }
 
 const shelf = (): NeighbourShelfLine[] => []
@@ -188,21 +208,19 @@ export function meetingReady(state: CreatureState, n: Neighbour, now: Date = new
 export function meetingLines(state: CreatureState, n: Neighbour, placeKey: string): RobotEventLine[] {
   const f = yardFacts(state)
   const label = spotOfPlace(placeKey).label
-  const cogWalk = firstClause(n.activity) || `I walked to ${label}`
-  const cogLine = /^I\b/.test(cogWalk) ? cogWalk : `I ${cogWalk.replace(/^walking\b/i, 'walked')}`
-  const rivetLine = f.rivetLine || `I am at ${label}.`
+  const rivetLine = f.rivetLine || `I am at ${label}`
   const rivetThing = f.gardenLine || f.potLine || f.weatherLine
   const cogThing = f.sandboxLine
   const rivetLast = f.statueLine || f.weatherLine
-  const lines: RobotEventLine[] = [
+  const raw: RobotEventLine[] = [
     { who: 'Rivet', text: `${rivetLine}.` },
-    { who: n.name, text: `${cogLine}. ${f.tidyLine || f.potLine || f.weatherLine}`.trim() },
+    { who: n.name, text: `I came over to ${label}. ${f.tidyLine || f.potLine || f.weatherLine}` },
     { who: 'Rivet', text: `${rivetThing} I want to check ${f.gardenLine ? 'the garden bed' : 'the bean pot'} next.` },
     { who: n.name, text: `${cogThing} No, I would rather look at the sandbox next.` },
     { who: 'Rivet', text: `${rivetLast}` },
     { who: n.name, text: `${f.weatherLine} I like the sandbox.` },
   ]
-  return lines.map((line) => ({ who: line.who, text: clean(line.text, 180) })).filter((line) => line.text.length > 0)
+  return raw.map((line) => ({ who: line.who, text: sentence(line.text) })).filter((line) => line.text.length > 0)
 }
 
 /** One meeting: both places agree, both memories hold every line, and the feed gets it. */
