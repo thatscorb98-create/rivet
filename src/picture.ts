@@ -25,6 +25,7 @@ const PALETTE: Record<PaletteKey, string> = {
   sky: '#54aad6',
   sea: '#2c70b6',
   paper: '#f4eedc',
+  snow: '#fcfaf5',
 }
 
 /** The one size his picture is ever drawn at. */

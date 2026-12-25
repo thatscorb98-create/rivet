@@ -24,6 +24,7 @@ export const PAL_RGB: Record<PaletteKey, [number, number, number]> = {
   sky: [84, 170, 214],
   sea: [44, 112, 182],
   paper: [244, 238, 220],
+  snow: [252, 250, 245],
 }
 
 export type Raster = {

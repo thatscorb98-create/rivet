@@ -175,10 +175,11 @@ export type PaletteKey =
   | 'sky'
   | 'sea'
   | 'paper'
+  | 'snow'
 
 /** One block of colour in his picture. Real shapes, drawn by the page. */
 export type Shape = {
-  k: 'rect' | 'tri' | 'circ' | 'line'
+  k: 'rect' | 'tri' | 'circ' | 'line' | 'cloud'
   /** 0 to 1 across the picture, from the top left */
   x: number
   y: number
@@ -192,6 +193,12 @@ export type Shape = {
   curve?: number
   /** false for the sky, the ground and other back layers that need no dark edge */
   outline?: boolean
+  /** soft outline colour, when a shape needs a navy edge instead of the dark wax */
+  outlineColor?: PaletteKey
+  /** lighter colour along the top of a cloud, so it sits in the blue */
+  topColor?: PaletteKey
+  /** how many puffs sit on top of a cloud's wide base */
+  puffs?: number
 }
 
 /** Where the light sits in a picture. A corner, or high, or low. Never the middle. */

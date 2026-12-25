@@ -72,6 +72,10 @@ const line = (x: number, y: number, w: number, h: number, color: PaletteKey, rot
   ...(typeof rot === 'number' ? { rot } : {}),
 })
 
+const cloud = (x: number, y: number, w: number, h: number, color: PaletteKey, topColor: PaletteKey, puffs: number): Shape => ({
+  k: 'cloud', x, y, w, h, color, topColor, outlineColor: 'iron', puffs,
+})
+
 const p = (label: string, shape: Shape): VocabPart => ({ label, shape })
 
 const DEFS: Record<VocabName, VocabDef> = {
@@ -425,13 +429,13 @@ const DEFS: Record<VocabName, VocabDef> = {
     missing: 'a full blue sky with soft white and grey clouds and no ground stripe',
     parts: [
       p('a full blue sky field', { ...rect(0.5, 0.5, 1.06, 1.06, 'sky'), outline: false }),
-      p('a soft white cloud high left', circ(0.28, 0.24, 0.34, 0.18, 'paper')),
-      p('a soft white cloud high right', circ(0.72, 0.22, 0.28, 0.15, 'paper')),
-      p('a soft grey cloud low left', circ(0.32, 0.50, 0.30, 0.15, 'wall')),
-      p('a soft grey cloud low right', circ(0.66, 0.46, 0.24, 0.13, 'wall')),
+      p('a soft white cloud high left', cloud(0.26, 0.24, 0.44, 0.19, 'paper', 'snow', 3)),
+      p('a soft white cloud high right', cloud(0.74, 0.20, 0.34, 0.16, 'paper', 'snow', 2)),
+      p('a soft grey cloud low left', cloud(0.31, 0.50, 0.40, 0.17, 'wall', 'paper', 3)),
+      p('a soft grey cloud low right', cloud(0.69, 0.46, 0.32, 0.15, 'wall', 'paper', 2)),
     ],
     sky: true,
-    fixParts: [p('a third soft white cloud', circ(0.50, 0.34, 0.20, 0.10, 'paper'))],
+    fixParts: [p('a third soft white cloud', cloud(0.50, 0.35, 0.28, 0.14, 'paper', 'snow', 2))],
   },
 }
 

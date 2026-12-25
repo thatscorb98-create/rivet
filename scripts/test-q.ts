@@ -8298,11 +8298,11 @@ await checkAsync(306, 'sky paints outlined sun and clouds on a ground line, wate
   // Piece 38: a sky picture is sky colours with a cloud bank, never a big yellow
   // ball standing in for the word sky. A yellow ball is a sun.
   if (skyHero.some((s) => s.k === 'circ' && s.color === 'glow' && s.w >= 0.4)) return 'a big yellow ball stands in for the sky'
-  if (!skyHero.some((s) => s.k === 'circ' && s.color === 'paper' && s.outline !== false)) return 'the sky look has no outlined cloud bank'
+  if (!skyHero.some((s) => s.k === 'cloud' && s.color === 'paper' && s.outline !== false && s.outlineColor === 'iron')) return 'the sky look has no outlined white cloud bank'
   if (!sky.shapes.some((s) => s.k === 'rect' && s.color === 'sky' && s.outline === false && s.w >= 1 && s.h >= 1)) return 'the sky picture has no full pale blue sky field by day'
   if (sky.shapes.some((s) => s.k === 'tri')) return 'the sky has yellow triangles instead of weather'
   if (sky.shapes.some((s) => s.k === 'line' && s.y > 0.6)) return 'the sky look still has a ground stripe'
-  if (!sky.shapes.some((s) => s.k === 'circ' && s.color === 'wall' && s.outline !== false)) return 'the sky has no soft grey cloud'
+  if (!sky.shapes.some((s) => s.k === 'cloud' && s.color === 'wall' && s.outline !== false && s.outlineColor === 'iron')) return 'the sky has no soft grey cloud'
   const skyFills = [...new Set(sky.shapes.map((s) => s.color))].filter((c) => c !== 'dark')
   if (skyFills.length < 3 || skyFills.length > 4) return `the sky look has ${skyFills.length} flat colours, not 3 or 4`
   if (sky.sign !== false) return 'the sky look added a title sign'

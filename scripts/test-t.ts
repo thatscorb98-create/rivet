@@ -23,10 +23,11 @@ import { catEars, catLeg, catLegs, catShapes, catTail, catWhiskers } from '../sh
 import { noBirdIdentity } from '../shared/words'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
 import { addMade, perform } from './mind/act'
-import { paintBlindMissesToday, paintSubjectKey, paintStopToday, repairPaintStops } from '../shared/painting'
+import { imaginePicture, paintBlindMissesToday, paintSubjectKey, paintStopToday, repairPaintStops } from '../shared/painting'
 import { defaultSoul } from '../shared/soul'
 import { paintedNote, spotOf, type Made } from '../shared/zoo'
 import { buildDiaryExcerpt, diaryExcerptFault, existenceSlotOf, reflectionSubject } from './mind/existence'
+import { skyOutcomeClause } from './mind/pages'
 import { potHasBean, repairProjectDoneLines, startProject, syncProject } from '../shared/projects'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -1533,14 +1534,14 @@ check(714, 'a subject stopped by blind misses yesterday comes back on the new da
   const d = compose(pick.subject, pick.subject, { hour: 12, day: 19, count: 30 })
   const hero = d.hero ? d.shapes.slice(d.hero.from, d.hero.to + 1) : []
   if (hero.filter((x) => x.k === 'circ' && x.color === 'plant' && x.h <= 0.12).length < 4) return 'the returning bean row has no leaves on stems'
-  // Both were retried today and failed: the oldest failed sky try comes back next.
+  // Both were retried today and failed: the newest failed sky try comes back next.
   const skyRetry = blank()
   skyRetry.day = 19
   skyRetry.localDate = '2026-12-25'
   skyRetry.paintStops = s.paintStops
   ;(skyRetry as any).made = [
-    { id: 'sky-old', at: '2026-12-25T07:00:44.512Z', kind: 'painting', title: 'the sky', subject: 'the sky', source: { subject: 'the sky', why: 'back for a better try after the blind guess missed it on 2026-12-24' }, note: { reads: 'partly', verdict: 'failed' } },
-    { id: 'bean-new', at: '2026-12-25T08:00:01.713Z', kind: 'painting', title: 'the bean row', subject: 'the bean row', source: { subject: 'the bean row', why: 'back for a better try after the blind guess missed it on 2026-12-24' }, note: { reads: 'no', verdict: 'failed' } },
+    { id: 'sky-new', at: '2026-12-25T10:03:34.583Z', kind: 'painting', title: 'the sky from above', subject: 'the sky', source: { subject: 'the sky', why: 'back for a better try after the blind guess missed it on 2026-12-24' }, note: { reads: 'no', verdict: 'failed' } },
+    { id: 'bean-old', at: '2026-12-25T08:00:01.713Z', kind: 'painting', title: 'the bean row', subject: 'the bean row', source: { subject: 'the bean row', why: 'back for a better try after the blind guess missed it on 2026-12-24' }, note: { reads: 'no', verdict: 'failed' } },
   ] as never
   const back = reflectionSubject(skyRetry, defaultSoul(), new Date('2026-12-25T10:00:00.000Z'))
   if (!back || paintSubjectKey(back.subject) !== 'sky') return `the failed sky retry did not come back: ${JSON.stringify(back)}`
@@ -1663,8 +1664,18 @@ check(718, 'the sky is a full blue field with white and grey clouds, no ground s
     if (sky.shapes.some((s) => s.k === 'line' && s.y > 0.6)) return `the sky at ${hour} has a ground stripe`
     const field = sky.shapes.find((s) => s.k === 'rect' && s.outline === false && s.w >= 1 && s.h >= 1)
     if (!field) return `the sky at ${hour} has no full-page field`
-    if (field.color !== (hour === 3 ? 'iron' : 'sky')) return `the sky at ${hour} field color is ${field.color}`
-    if (!sky.shapes.some((s) => s.k === 'circ' && s.color === 'paper') || !sky.shapes.some((s) => s.k === 'circ' && s.color === 'wall')) return `the sky at ${hour} has no soft white and grey clouds`
+    if (field.color !== 'sky') return `the sky at ${hour} field color is ${field.color}`
+    const clouds = sky.shapes.filter((s) => s.k === 'cloud')
+    if (clouds.length < 3) return `the sky at ${hour} has no cloud shapes`
+    for (const c of clouds) {
+      if (c.outline === false) return `a cloud at ${hour} has no outline`
+      if (c.outlineColor !== 'iron') return `a cloud at ${hour} has outline colour ${c.outlineColor}`
+      if (c.puffs !== 2 && c.puffs !== 3) return `a cloud at ${hour} has ${c.puffs} puffs`
+      if (c.topColor !== 'paper' && c.topColor !== 'snow') return `a cloud at ${hour} has no lighter top edge`
+    }
+    if (!clouds.some((c) => c.color === 'paper') || !clouds.some((c) => c.color === 'wall')) return `the sky at ${hour} has no soft white and grey clouds`
+    if (!clouds.some((c) => c.topColor === 'snow')) return `the sky at ${hour} has no second shade of white`
+    if (sky.shapes.some((s) => s.k === 'circ' && s.color === 'paper' && s.w > 0.1)) return `the sky at ${hour} still has flat cream discs`
     if (sky.plan?.shapes?.some((x: any) => /ground/i.test(x.name || ''))) return `the sky at ${hour} plan still names a ground stripe`
   }
   const note = { works: 'The white cloud blobs have a nice clean outline.', weak: 'The yellow triangles make it look like a video game instead of weather.', next: 'Fill the whole page with dark blue and soft white clouds without any ground stripe.', reads: 'partly', verdict: 'failed', fixes: [] }
@@ -1674,6 +1685,37 @@ check(718, 'the sky is a full blue field with white and grey clouds, no ground s
   const nextPlan = (nextSky.plan?.shapes ?? []).map((x: any) => x.name).join(' | ').toLowerCase()
   if (!/full blue sky field/.test(nextPlan) || !/cloud/.test(nextPlan)) return `the next sky try lost its sky parts: ${nextPlan}`
   if (nextSky.shapes.some((s) => s.k === 'tri' || s.color === 'glow') || nextSky.shapes.some((s) => s.k === 'line' && s.y > 0.6)) return 'the next sky try kept yellow triangles or a ground stripe'
-  if (!nextSky.shapes.some((s) => s.k === 'rect' && s.color === 'iron' && s.outline === false && s.w >= 1 && s.h >= 1)) return 'the next night sky has no full dark blue field'
+  if (!nextSky.shapes.some((s) => s.k === 'rect' && s.color === 'sky' && s.outline === false && s.w >= 1 && s.h >= 1)) return 'the next sky try has no full blue field'
+  return null
+})
+
+// Check 719: a sky retry follows the judge's stars next line with small pale
+// points spread across the blue beside the clouds, and its words name sky and clouds.
+check(719, 'the sky follows a judge next line for stars with small pale points beside the clouds, and its words say blue sky and clouds without iron or wall', () => {
+  const note = { works: 'The heavy dark blue background covers the page evenly.', weak: 'The light shapes look like flat stones or eggs rather than stars.', next: 'Draw tiny white or yellow points scattered across the dark space for stars.', reads: 'no', verdict: 'failed', fixes: ['No points or dots to indicate stars.'] }
+  const order = nextOrder(note)
+  if (!order?.next || !/stars/i.test(order.next)) return `the stars next line was lost: ${JSON.stringify(order)}`
+  for (const [subject, title] of [['the sky', 'the sky from above'], ['the sky', 'the sky from low']] as const) {
+    const sky = compose(subject, title, { hour: 5, day: 19, count: 31 }, undefined, order)
+    const clouds = sky.shapes.filter((s) => s.k === 'cloud')
+    if (clouds.length < 3) return `${title}: the stars replaced the clouds`
+    const stars = sky.shapes.filter((s) => s.k === 'circ' && s.outline === false && s.w <= 0.05 && s.h <= 0.05 && (s.color === 'paper' || s.color === 'snow'))
+    if (stars.length < 4) return `${title}: only ${stars.length} small pale stars`
+    if (new Set(stars.map((s) => `${Math.round(s.x * 10)}:${Math.round(s.y * 10)}`)).size < 4) return `${title}: the stars are not spread across the blue`
+    if (sky.shapes.some((s) => s.k === 'tri' || s.color === 'glow')) return `${title}: a star is a yellow triangle or glow`
+    const field = sky.shapes.find((s) => s.k === 'rect' && s.color === 'sky' && s.outline === false && s.w >= 1 && s.h >= 1)
+    if (!field) return `${title}: the sky retry has no blue field`
+    const plan = (sky.plan?.shapes ?? []).map((x: any) => x.name).join(' | ').toLowerCase()
+    if (!/stars/.test(plan)) return `${title}: the plan does not name the stars`
+  }
+  for (const stars of [false, true]) {
+    const words = skyOutcomeClause(stars)
+    if (!/\bsky\b/i.test(words) || !/\bclouds\b/i.test(words)) return `the sky words do not name sky and clouds: ${words}`
+    if (/\b(?:iron|wall|ground)\b/i.test(words)) return `the sky words still name iron, wall or ground: ${words}`
+    if (stars && !/\bstars\b/i.test(words)) return `the sky words miss the stars that are drawn: ${words}`
+  }
+  const seeing = imaginePicture({ subject: 'the sky', look: 'sky' }, { colors: ['sky', 'wall', 'paper'] })
+  if (!/\bsky\b/i.test(seeing) || !/\bclouds\b/i.test(seeing)) return `the sky seeing sentence misses sky or clouds: ${seeing}`
+  if (/\b(?:iron|wall|ground)\b/i.test(seeing)) return `the sky seeing sentence still names iron, wall or ground: ${seeing}`
   return null
 })

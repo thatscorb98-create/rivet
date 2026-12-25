@@ -379,6 +379,7 @@ const LUM: Record<PaletteKey, number> = {
   sky: 0.78,
   sea: 0.62,
   paper: 0.9,
+  snow: 0.97,
 }
 
 /** The ground line as a fraction of the picture: a low one leaves more sky. */
@@ -710,6 +711,25 @@ export function compose(
   // The sky's own full field is the background, never a hero cloud to cap.
   const skyFieldPart = vDef?.sky ? madeShapesAll.find((s) => s.outline === false && s.w >= 0.9 && s.h >= 0.9) : undefined
   const madeShapes = skyFieldPart ? madeShapesAll.filter((s) => s !== skyFieldPart) : madeShapesAll
+  // The judge asked for a part Rivet has not drawn yet, such as stars: add the
+  // small pale points across the blue and keep every cloud beside them.
+  const starAsk = Boolean(vDef?.sky && /\b(?:stars?|points?|dots?)\b/i.test(nextLine))
+  const starSpots: [number, number][] = [
+    [0.12, 0.08], [0.32, 0.11], [0.52, 0.06], [0.72, 0.10], [0.9, 0.32],
+    [0.15, 0.68], [0.45, 0.74], [0.82, 0.70],
+  ]
+  const starShapes: Shape[] = starAsk
+    ? starSpots.map(([x, y], i): Shape => ({
+        k: 'circ',
+        x: x + (i % 2 ? 0.012 : -0.01),
+        y,
+        w: i % 3 === 0 ? 0.026 : 0.02,
+        h: i % 3 === 0 ? 0.026 : 0.02,
+        color: i % 2 ? 'snow' : 'paper',
+        outline: false,
+      }))
+    : []
+  if (starShapes.length) madeShapes.push(...starShapes)
   const fitted = fitFrame(choice, madeShapes, key, { dark: light.dark })
   let chosen = fitted.comp
   // For a library thing, the composition's third colour is the thing's own
@@ -725,15 +745,14 @@ export function compose(
     const third = libMain && libMain !== sC && libMain !== gC ? libMain : (chosen.colors[2] === sC || chosen.colors[2] === gC ? 'paper' : chosen.colors[2])
     chosen = { ...chosen, colors: [sC, gC, third], ...(vDef.name === 'cloud' ? { horizon: 'low' as const } : {}) }
   }
-  // A sky picture is sky colours: a full blue field by day, dark blue at night,
-  // soft white and grey clouds, and no ground stripe, sun or yellow triangles.
+  // A sky picture is blue with soft white and grey clouds showing, from above
+  // and from low: full blue field, no ground stripe, sun or yellow triangles.
   if (vDef?.sky) {
-    const nightSky = light.dark || Number(hour) < 6 || Number(hour) >= 18
     chosen = {
       ...chosen,
       horizon: 'high',
       sky: 'clear',
-      colors: [nightSky ? 'iron' : 'sky', 'wall', 'paper'],
+      colors: ['sky', 'wall', 'paper'],
     }
   }
   // A bean row is a wide, low planting scene: a thin sky band across the top,
@@ -840,7 +859,7 @@ export function compose(
   // A richer picture when his own judge said the last one was flat, too plain
   // or had fewer than three colours: two or three extra accent marks around the
   // thing, inside the frame, so the shape count really rises.
-  if (order?.richer) {
+  if (order?.richer && !vDef?.sky) {
     let minX = Infinity
     let minY = Infinity
     let maxX = -Infinity
@@ -869,14 +888,12 @@ export function compose(
   // The plan comes before the drawing: what it is and the three to five shapes
   // that make it read. A sign subject gets signThing so its title is written
   // small on the board itself, never in a band along the bottom.
+  const planParts = vocabParts(vName ?? 'sky', { fix: vFix })
+    .slice(0, 5)
+    .map((part) => ({ name: part.label, where: 'joined to the rest of the thing', color: part.shape.color }))
+  if (starAsk) planParts.push({ name: 'small pale stars spread across the blue', where: 'beside the clouds', color: 'paper' })
   const plan = vName
-    ? {
-          subject,
-        horizon,
-        shapes: vocabParts(vName, { fix: vFix })
-          .slice(0, 5)
-          .map((part) => ({ name: part.label, where: 'joined to the rest of the thing', color: part.shape.color })),
-      }
+    ? { subject, horizon, shapes: planParts }
     : planPicture(subject, key, chosen)
   const signBoard = Boolean(vDef?.sign) || key === 'board' || /\b(?:notice|sign|signboard|park board)\b/i.test(subject)
   return {

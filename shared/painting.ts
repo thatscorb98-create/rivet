@@ -1997,6 +1997,7 @@ const COLOR_WORD: Record<PaletteKey, string> = {
   sky: 'sky blue',
   sea: 'sea blue',
   paper: 'soft white',
+  snow: 'cloud white',
 }
 
 const LOOK_SHAPE: Record<string, string> = {
@@ -2053,6 +2054,9 @@ export function imaginePicture(
   comp?: { colors?: PaletteKey[] },
 ): string {
   const subject = cleanLine(source.subject) || 'the picture'
+  if (String(source.look ?? '') === 'sky') {
+    return `I picture ${subject} in the middle as a blue sky with soft white and grey clouds.`
+  }
   const shape = LOOK_SHAPE[String(source.look ?? '')] || 'simple shape'
   const colours = (comp?.colors ?? []).map((c) => COLOR_WORD[c] ?? String(c)).filter(Boolean)
   const picked = colours.length ? colours : ['sky blue', 'leaf green', 'warm gold']

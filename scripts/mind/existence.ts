@@ -400,7 +400,8 @@ export function reflectionSubject(
     const failed = Boolean(latest?.note) && !(latest?.note?.reads === 'yes' && latest?.note?.verdict !== 'failed')
     const retryMark = /back for a better try/i.test(String(latest?.source?.why ?? ''))
     // A stop already retried today is not repeated, unless that retry failed:
-    // the failed retries then take turns, oldest painting first.
+    // the failed retries then take turns, newest failed painting first, so the
+    // judge's next line for that subject is followed on its retry.
     if (triedToday) {
       if (failed && retryMark) retriedFailed.push({ stop, key, at: latestAt })
       continue
@@ -420,7 +421,7 @@ export function reflectionSubject(
       imagined: base.imagined,
     }
   }
-  retriedFailed.sort((a, b) => a.at.localeCompare(b.at) || a.key.localeCompare(b.key))
+  retriedFailed.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key))
   for (const { stop, key } of retriedFailed) {
     if (tried.has(key)) continue
     const subject = paintSubjectAccepted(String(stop.subject ?? ''), 5)

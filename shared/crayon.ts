@@ -109,6 +109,48 @@ const corners = (s: Shape, w: number, h: number, rand: () => number = Math.rando
       const stretch = 1 + 0.03 * Math.sin(t * 2 + ph2)
       pts.push({ x: cx + Math.cos(t) * (sw / 2) * wob * stretch, y: cy + Math.sin(t) * (sh / 2) * wob })
     }
+  } else if (s.k === 'cloud') {
+    // one cloud: a wide flat base line with two or three round puffs on top,
+    // traced as one silhouette so it gets one outline, never a ring per puff.
+    const puffs = Math.max(2, Math.min(3, Math.floor(Number(s.puffs ?? 3))))
+    const bottom = cy + sh * 0.38
+    const baseL = cx - sw * 0.46
+    const baseR = cx + sw * 0.46
+    const baseTop = bottom - sh * 0.20
+    const circles: { x: number; y: number; r: number }[] = []
+    if (puffs === 3) {
+      const r = sh * 0.30
+      circles.push({ x: cx - sw * 0.30, y: bottom - sh * 0.30, r })
+      circles.push({ x: cx, y: bottom - sh * 0.52, r: sh * 0.40 })
+      circles.push({ x: cx + sw * 0.30, y: bottom - sh * 0.30, r })
+    } else {
+      circles.push({ x: cx - sw * 0.20, y: bottom - sh * 0.32, r: sh * 0.34 })
+      circles.push({ x: cx + sw * 0.22, y: bottom - sh * 0.34, r: sh * 0.32 })
+    }
+    const insideCloud = (x: number, y: number): boolean => {
+      if (x >= baseL && x <= baseR && y >= baseTop && y <= bottom) return true
+      return circles.some((c) => (x - c.x) ** 2 + (y - c.y) ** 2 <= c.r * c.r)
+    }
+    // Walk rays out from the cloud middle to its real edge: the puffs stay
+    // round and the dips between them show.
+    const center = { x: cx, y: bottom - sh * 0.16 }
+    const maxR = Math.hypot(sw * 0.55, sh * 0.65)
+    pts = []
+    const steps = 96
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2
+      let far: Pt | null = null
+      for (let r = 0; r <= maxR; r += Math.max(1.2, sh * 0.012)) {
+        const x = center.x + Math.cos(a) * r
+        const y = center.y + Math.sin(a) * r
+        if (insideCloud(x, y)) far = { x, y }
+      }
+      if (far) pts.push(far)
+    }
+    if (pts.length < 6) pts = [
+      { x: baseL, y: bottom }, { x: baseR, y: bottom },
+      { x: cx, y: bottom - sh * 0.5 },
+    ]
   } else if (s.k === 'tri') {
     const j = Math.min(sw, sh) * 0.025
     pts = [
@@ -163,8 +205,8 @@ const corners = (s: Shape, w: number, h: number, rand: () => number = Math.rando
       return { x: cx + dx * cos - dy * sin, y: cy + dx * sin + dy * cos }
     })
   }
-  // thick shapes get soft, uneven corners; thin lines keep their two ends
-  const round = s.k === 'line' ? (s.curve ? Math.min(9, Math.min(sw, sh) * 0.14) : 0) : Math.min(24, Math.min(sw, sh) * 0.24)
+  // thick shapes get soft, uneven corners; thin lines and cloud silhouettes keep their shape
+  const round = s.k === 'line' ? (s.curve ? Math.min(9, Math.min(sw, sh) * 0.14) : 0) : s.k === 'cloud' ? 0 : Math.min(24, Math.min(sw, sh) * 0.24)
   return round > 0 ? roundPoly(pts, round, rand) : pts
 }
 
@@ -506,15 +548,20 @@ export function crayonPicture(drawing: Drawing, w: number, h: number): CrayonPic
     const share = Math.max(hero ? 1_400 : 500, Math.round((fillRoom * areas[i]) / all))
     const passes = hero ? HERO_PASSES[i % HERO_PASSES.length] : PASSES[i % PASSES.length]
     scribble(polys[i], s.color, fills, { left: share }, rand, passes, fullBleed)
+    if (s.k === 'cloud' && s.topColor) {
+      // a lighter top edge inside the cloud, so the cloud sits in the blue
+      const high = corners({ ...s, k: 'cloud', x: s.x, y: s.y - s.h * 0.15, w: s.w * 0.78, h: s.h * 0.58, outline: false }, w, artH, rand)
+      scribble(high, s.topColor, fills, { left: Math.max(500, Math.round(share * 0.5)) }, rand, passes, fullBleed)
+    }
     if (s.outline === false) return
     const poly = polys[i]
-    // a bold child's outline: thick, dark and wobbly on every edge
+    // one wobbly wax edge around the whole shape, in navy for a cloud
     const line = 7.8 + rand() * 2.4
     // a soft curved leg is tucked under the body: its dark edge goes into the
     // fill layer before the body fill, so the body fill hides the leg top
     const edgeOut = s.k === 'line' && s.curve ? fills : marks
     for (let k = 0; k < poly.length; k++) {
-      edge(poly[k], poly[(k + 1) % poly.length], line, edgeOut, spendMarks, 'dark', rand)
+      edge(poly[k], poly[(k + 1) % poly.length], line, edgeOut, spendMarks, s.outlineColor ?? 'dark', rand)
     }
   })
 

@@ -46,6 +46,10 @@ type PaintingFacts = {
   top: string
   ground: string
   seeing: string
+  /** true when this is a sky painting: blue sky and clouds, never iron or wall words */
+  sky: boolean
+  /** true when the sky also carries small pale stars beside its clouds */
+  stars: boolean
 }
 
 type DayEvent = {
@@ -386,7 +390,10 @@ const paintingFactsOf = (m: NonNullable<PageState['made']>[number]): PaintingFac
   const subject = clean(m.subject || m.subjectKey)
   const title = clean(m.title || subject)
   if (!subject || !title) return null
-  return { title, subject, count: shapes.length, colours, top, ground, seeing: seeingClauseOf(m.source?.seeing) }
+  const shaped = shapes as unknown as { k?: string; outline?: boolean; w?: number; h?: number }[]
+  const sky = /\b(?:sky|skies|cloud|clouds)\b/i.test(`${subject} ${title}`) || shaped.some((s) => s?.k === 'cloud')
+  const stars = shaped.some((s) => s?.k === 'circ' && s?.outline === false && Number(s?.w ?? 1) <= 0.05 && Number(s?.h ?? 1) <= 0.05)
+  return { title, subject, count: shapes.length, colours, top, ground, seeing: seeingClauseOf(m.source?.seeing), sky, stars }
 }
 
 /** Outcome frames. Each uses only the top and ground colours of the row. */
@@ -432,10 +439,21 @@ export const outcomeSentenceFault = (sentence: string): string => {
   return ''
 }
 
+/** Plain words for a sky page: it names the sky and its clouds, and stars only when drawn. */
+export const skyOutcomeClause = (stars: boolean): string =>
+  stars ? ' with a blue sky, soft white clouds and small pale stars' : ' with a blue sky and soft white clouds'
+
 /** Pick one frame for a painting event, or null when it cannot be said cleanly. */
 const outcomeForPaintingEvent = (event: DayEvent): { outcome: string; frame: string } | null => {
   const facts = event.paintFacts
   if (!facts) return null
+  // The sky's own plain words: it names the blue sky and its clouds, and never
+  // says iron or wall just because the old composition colours did.
+  if (facts.sky) {
+    const outcome = skyOutcomeClause(facts.stars)
+    const sentence = renderActSentence(event.phrase, outcome, event.setting)
+    if (sentence && !placeRepeatFault(sentence)) return { outcome, frame: facts.stars ? 'sky-clouds-stars' : 'sky-clouds' }
+  }
   const start = frameStartIndex(facts, String(event.entrySeed ?? ''))
   for (let i = 0; i < OUTCOME_FRAMES.length; i += 1) {
     const frame = OUTCOME_FRAMES[(start + i) % OUTCOME_FRAMES.length]!
