@@ -383,6 +383,31 @@ export function reflectionSubject(
     }
   }
 
+  // A subject that was stopped by a blind miss on an earlier day comes back
+  // on the new day for one fresh try with its better plan.
+  const today = now.toISOString().slice(0, 10)
+  const earlierStops = [...((state as unknown as { paintStops?: { subject?: string; date?: string }[] }).paintStops ?? [])]
+    .reverse()
+    .filter((p) => p && p.date && p.date !== today && p.subject)
+  for (const stop of earlierStops) {
+    const subject = paintSubjectAccepted(String(stop.subject ?? ''), 5)
+    const key = paintSubjectKey(subject)
+    if (!subject || !key || recentKeys.has(key) || tried.has(key)) continue
+    const base = sourceForSubject(state, soul, subject)
+    const accepted = paintSubjectAccepted(base.subject, 5)
+    const acceptedKey = paintSubjectKey(accepted)
+    if (!accepted || !acceptedKey || recentKeys.has(acceptedKey)) continue
+    tried.add(key)
+    return {
+      ...base,
+      shelf: base.shelf,
+      words: factText(base.words, 180) || subject,
+      why: `back for a better try after the blind guess missed it on ${stop.date}`,
+      subject: accepted,
+      imagined: base.imagined,
+    }
+  }
+
   const wants = [...(state.wants ?? [])].reverse().filter((w) => w && !w.done)
   for (const w of wants) {
     const got = tryLine(String(w.text ?? ''), 'want')

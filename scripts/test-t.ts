@@ -23,10 +23,10 @@ import { catEars, catLeg, catLegs, catShapes, catTail, catWhiskers } from '../sh
 import { noBirdIdentity } from '../shared/words'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
 import { addMade, perform } from './mind/act'
-import { paintBlindMissesToday, paintStopToday, repairPaintStops } from '../shared/painting'
+import { paintBlindMissesToday, paintSubjectKey, paintStopToday, repairPaintStops } from '../shared/painting'
 import { defaultSoul } from '../shared/soul'
 import { paintedNote, spotOf, type Made } from '../shared/zoo'
-import { buildDiaryExcerpt, diaryExcerptFault, existenceSlotOf } from './mind/existence'
+import { buildDiaryExcerpt, diaryExcerptFault, existenceSlotOf, reflectionSubject } from './mind/existence'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -1493,5 +1493,34 @@ check(713, 'the bean row reads as a row of leaves on tall stems in dark soil wit
   if (leaves < 4) return `the bean row has ${leaves} leaves on its stems`
   const stems = hero.filter((s) => s.k === 'line' && s.color === 'plant' && s.h >= 0.3).length
   if (stems !== 3) return `the bean row has ${stems} stems`
+  return null
+})
+
+// Check 714: a subject stopped by a blind miss yesterday comes back on the new
+// day for a fresh try with its better plan.
+check(714, 'a subject stopped by blind misses yesterday comes back on the new day for a fresh try', () => {
+  const s = blank()
+  s.day = 19
+  s.localDate = '2026-12-25'
+  s.place = 'studio'
+  s.spot = spotOf('studio')
+  s.hour = 12
+  s.paintStops = [
+    {
+      at: '2026-12-24T12:52:07.927Z',
+      day: 18,
+      date: '2026-12-24',
+      subject: 'a bean row',
+      subjectKey: 'bean row',
+      misses: 8,
+      lastGuess: 'green sea weed',
+      reason: 'three blind misses in a row; a bean row is out for the rest of the day',
+    },
+  ] as never
+  const pick = reflectionSubject(s, defaultSoul(), new Date('2026-12-25T07:00:00.000Z'))
+  if (!pick || paintSubjectKey(pick.subject) !== 'bean row') return `the stopped bean row did not come back on day 19: ${JSON.stringify(pick)}`
+  const d = compose(pick.subject, pick.subject, { hour: 12, day: 19, count: 30 })
+  const hero = d.hero ? d.shapes.slice(d.hero.from, d.hero.to + 1) : []
+  if (hero.filter((x) => x.k === 'circ' && x.color === 'plant' && x.h <= 0.12).length < 4) return 'the returning bean row has no leaves on stems'
   return null
 })
