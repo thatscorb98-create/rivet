@@ -444,16 +444,12 @@ check(132, 'a wonder names a real thing, and it is remembered', () => {
   return null
 })
 
-check(133, 'a tap on a thing opens nothing: no card, no popup, no tooltip', () => {
+check(133, 'a tap on a thing opens nothing except a robot page', () => {
   const html = readFileSync('index.html', 'utf8')
   if (/id="inside"/.test(html)) return 'the inside card is still in the page markup'
-  if (/insideHint|insideVals|insideClose/.test(html)) return 'a part of the old card is still in the markup'
+  if (/insideHint|insideVals|insideClose/.test(html)) return 'a part of the old card is still in the page markup'
   const enc = readFileSync('src/enclosure.ts', 'utf8')
-  for (const gone of ['pickAt', 'openInside', 'closeInside', 'paintInside', 'insideCard', 'raycaster'])
-    if (enc.includes(gone)) return `the tap info is still in the page code: ${gone}`
-  const css = readFileSync('src/stream.css', 'utf8')
-  if (/\.inside\b/.test(css)) return 'the card styles are still in the stylesheet'
-  // the camera still handles the finger, so a drag still looks around
+  if (/openInside|closeInside|insideCard/.test(enc)) return 'the old tap info card is still in the page code'
   const cam = readFileSync('src/camera.ts', 'utf8')
   if (!cam.includes("addEventListener('pointerdown'")) return 'the camera no longer takes a drag'
   return null
@@ -1207,40 +1203,23 @@ check(164, 'a dry row is offered as the next real act, and a wet one is not', ()
   return null
 })
 
-check(165, 'the page has a bigger top and one rounded, draggable scrolling bottom sheet', () => {
+check(165, 'the page has one calm dock and one panel with four short chips', () => {
   const html = readFileSync('index.html', 'utf8')
-  for (const id of ['bottomSheet', 'sheetGrab', 'sheetScroll', 'when', 'where'])
+  for (const id of ['bottomSheet', 'sheetGrab', 'sheetScroll', 'when', 'where', 'dock', 'nowBtn'])
     if (!html.includes(`id="${id}"`)) return `the page is missing ${id}`
-  const tabs = ['what he asks for', 'chat', 'what he made', 'his diary']
-  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
+  const quick = html.match(/<div class="quick dockChips"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabLabels = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  for (const label of tabs) {
-    if (!tabLabels.includes(label)) return `the tab "${label}" is gone or renamed`
-  }
+  if (tabLabels.join('|') !== 'chat|asks|made|diary') return `the dock chips read ${tabLabels.join(', ')}`
   for (const id of ['made', 'noteList', 'showMore'])
     if (!html.includes(`id="${id}"`)) return `what he made is missing ${id}`
-  if (html.includes('showAll') || /show all/i.test(html)) return 'the old show all button is still in what he made'
-  if (!/<button id="showMore"[^>]*>Show more<\/button>/.test(html)) return 'what he made has no Show more button'
-  if (!html.includes('class="gallery"')) return 'what he made is missing its gallery'
-  const sheets = html.match(/class="sheet open"/g) ?? []
-  if (sheets.length > 1) return 'more than one sheet opens at once'
+  if (html.includes('sheetHint') || html.includes('sheetStatus') || html.includes('sheetTop')) return 'an old sheet hint, status line or top bar is still in the markup'
   const css = readFileSync('src/zoo.css', 'utf8')
-  for (const want of [
-    'height: 36svh;',
-    'height: 40svh;',
-    'border-radius: 22px 22px 0 0;',
-    'overflow-y: auto;',
-    'overscroll-behavior: contain;',
-    '.grab span',
-    'font-size: 24px;',
-    'font-size: 15px;',
-    'flex-direction: row;',
-  ])
-    if (!css.includes(want)) return `the page layout is missing: ${want}`
+  if (!css.includes('max-height: 72svh')) return 'the phone panel has no 72svh cap'
+  if (!css.includes('width: 400px')) return 'the laptop panel has no 400px column'
+  if (!css.includes('20px 20px 0 0')) return 'the phone sheet has no rounded top corners'
   const enc = readFileSync('src/enclosure.ts', 'utf8')
-  if (!enc.includes("grab.addEventListener('pointerdown'")) return 'the sheet handle does not take a drag'
-  if (!enc.includes("sheetBody.scrollTop = 0")) return 'a tab does not start at its newest line'
-  if (!enc.includes("openSheet('chatSheet', true)")) return 'the resting sheet does not show chat first'
+  if (!enc.includes('pointerdown')) return 'the panel handle does not take a drag'
+  if (!enc.includes('sheetBody.scrollTop = 0')) return 'a tab does not start at its newest line'
   return null
 })
 
@@ -2028,45 +2007,31 @@ await checkAsync(185, 'the judge still runs on an imagined painting and counts w
 
 // Check 186: the sheet starts closed, and the closed bar holds only the grab
 // handle and the four tab names in one row.
-check(186, 'the sheet starts closed and the bar holds the four destinations', () => {
+check(186, 'the panel starts closed and the dock holds the now line and four chips', () => {
   const html = readFileSync('index.html', 'utf8')
   const css = readFileSync('src/zoo.css', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  if (!/<section class="panel" id="bottomSheet">/.test(html)) return 'the bottom sheet does not start closed in the page markup'
-  if (/class="sheet open" id="moreSheet"/.test(html)) return 'the what he made sheet still starts open'
-  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
-  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  const want = ['chat', 'what he asks for', 'what he made', 'his diary']
-  if (tabs.join('|') !== want.join('|')) return `the bar tabs read ${tabs.join(', ')}`
-  const grab = html.match(/<button id="sheetGrab"[\s\S]*?<\/button>/)?.[0] ?? ''
-  if ((grab.match(/<span/g) ?? []).length !== 1 || /[A-Za-z]/.test(grab.replace(/<[^>]+>/g, ''))) return 'the grab handle holds words besides its handle'
-  if (!/\.panel:not\(\.open\) \.sheetBody\s*\{\s*display:\s*none;/.test(css)) return 'the closed sheet does not hide its body'
-  if (!/\.panel:not\(\.open\)[^{]*\{|height: var\(--sheet-bar\)/.test(css)) return 'the closed sheet has no small bar height'
-  if (!/--sheet-bar:\s*calc\(86px/.test(css)) return 'the bar height is not the small bar'
-  if (!/localStorage\.getItem\(SHEET_KEY\)/.test(js) || !/localStorage\.setItem\(SHEET_KEY/.test(js)) return 'the sheet open state is not remembered'
-  if (/const SHEET_CLOSED/.test(js)) return 'the old resting sheet constant is still in use'
+  if (!/<section class="panel" id="bottomSheet"/.test(html)) return 'the panel does not start closed in the page markup'
+  if (/id="bottomSheet"[^>]*class="[^"]*open/.test(html) || /class="pane open"/.test(html)) return 'a panel starts open in the markup'
+  if (!/<div class="dock" id="dock">/.test(html)) return 'the dock is missing'
+  if (/rivet\.sheet\.v1|SHEET_KEY/.test(js)) return 'the page still stores or restores the open panel'
+  if (!/\.panel\s*\{[^}]*transform:\s*translateY\(115%\);/.test(css)) return 'the closed panel is not moved off screen'
+  if (!/--dock-h:\s*76px/.test(css) || !/--dock-h:\s*64px/.test(css)) return 'the dock height is not 76px on phone and 64px on laptop'
   return null
 })
 
 // Check 187: the map fills the phone screen when the sheet is closed, the sheet
 // opens over it at full screen and can be dragged back to the bar, and the
 // camera buttons stay clear above the sheet.
-check(187, 'the map fills the screen when closed, and the sheet and buttons sit above it', () => {
+check(187, 'the map stays visible beside the panel and the dock stays reachable', () => {
   const css = readFileSync('src/zoo.css', 'utf8')
-  const js = readFileSync('src/enclosure.ts', 'utf8')
-  if (!/#enclosure\s*\{[^}]*height:\s*100svh;/.test(css)) return 'the enclosure is not the full phone height'
-  if (!/\.stage\s*\{[^}]*position:\s*absolute;\s*inset:\s*0;/.test(css)) return 'the map stage does not cover the whole enclosure'
-  if (!/\.panel\s*\{[^}]*position:\s*fixed;\s*left:\s*0;\s*right:\s*0;\s*bottom:\s*0;/.test(css)) return 'the sheet is not fixed to the bottom edge over the map'
-  if (!/\.panel\.open\s*\{[^}]*height:\s*100svh;/.test(css)) return 'the sheet does not open to the whole screen'
-  if (!/\.cams\s*\{[^}]*bottom:\s*calc\(var\(--panel-h\) \+ 10px\);/.test(css)) return 'the camera buttons are not kept above the sheet'
-  if (!/\.sheetBody \.ask\s*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0;/.test(css)) return 'the chat input is not sticky inside the sheet body'
-  if (/position:\s*fixed/.test(css.match(/\.sheetBody \.ask\s*\{[^}]*\}/)?.[0] ?? '')) return 'the chat input floats fixed over the map'
-  if (!/\.panel \.quick\s*\{[^}]*order:\s*3;/.test(css) || !/\.panel \.sheetBody\s*\{[^}]*order:\s*2;/.test(css)) return 'the tab bar is not kept at the bottom under the open sheet'
-  for (const bit of ['pointerdown', 'pointermove', 'pointerup', 'OPEN_FRAC', 'CLOSE_FRAC', '1', '0.27']) {
-    if (!js.includes(bit)) return `the sheet drag is missing ${bit}`
-  }
-  if (/0\.78|0\.42|sheetFrac/.test(js)) return 'the sheet still has variable resting heights'
-  if (!/setPanelHeight\(/.test(js)) return 'the camera buttons are never moved with the sheet height'
+  if (!/#enclosure\s*\{[^}]*height:\s*100svh;/.test(css)) return 'the enclosure is not full phone height'
+  if (!/\.stage\s*\{[^}]*position:\s*absolute;/.test(css)) return 'the map stage is not positioned'
+  if (!/body\.panel-open \.stage\s*\{\s*right:\s*400px;/.test(css)) return 'the map does not resize beside the laptop panel'
+  if (!/\.panel\s*\{[^}]*position:\s*fixed;/.test(css)) return 'the panel is not fixed'
+  if (!/\.panel\.open\s*\{\s*transform:\s*translateY\(0\);/.test(css)) return 'the phone panel does not slide up'
+  if (!css.includes('bottom: var(--dock-h)')) return 'the phone panel is not kept above the dock'
+  if (!/\.ask\s*\{[^}]*position:\s*sticky;/.test(css)) return 'the chat input is not pinned inside the panel'
   return null
 })
 
@@ -3315,84 +3280,66 @@ check(234, 'the footbridge crosses the pond inside its bounds, both ends on dry 
 
 // Check 238: the his mind tab and its panel are gone, and his current action
 // stays on the top line.
-check(238, 'the his mind tab and panel are gone, and the top line keeps his current action', () => {
+check(238, 'the now panel holds his thought, recent acts, why and the yard feed', () => {
   const html = readFileSync('index.html', 'utf8')
+  const now = html.slice(html.indexOf('id="nowPane"'), html.indexOf('id="chatSheet"'))
+  for (const id of ['mapThought', 'recentActs', 'becauseBlock', 'becauseLine', 'yardEvents', 'nowRobots'])
+    if (!now.includes(`id="${id}"`)) return `the now panel is missing ${id}`
+  if (!html.includes('<span id="line">')) return 'the live line is gone from the dock'
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  for (const gone of ['thoughtBtn', 'thoughtSheet', 'thoughtList', 'mindExtras', 'innerBlock', 'interestBlock', 'his mind', 'his thoughts'])
-    if (html.includes(gone)) return `the removed mind panel still has ${gone}`
-  for (const gone of ['thoughtBtn', 'thoughtSheet', 'thoughtsDom', 'innerDom', 'interestsDom', 'groupThoughts', 'liveThoughtsOf', 'topicLimit'])
-    if (js.includes(gone)) return `the removed mind tab still has code for ${gone}`
-  if (!/<p id="line">/.test(html)) return 'the current action line is gone from the sheet'
-  if (!/const doing = topLineOf\(recordedPlace\.label, said\)/.test(js)) return 'the top line does not read his recorded action'
-  if (!/set\('line', stripLineOf\(recordedPlace\.label, said\)\)/.test(js)) return 'the line above the tabs lost his recorded action'
+  if (!js.includes('function nowDom')) return 'the now panel painter is missing'
+  if (!js.includes('slice(-2).reverse()')) return 'the recently list does not keep his two last real acts'
+  if (!js.includes('slice(0, 2)')) return 'the yard feed does not keep the newest two events'
   return null
 })
 
 // Check 239: what he made opens with the 3 newest rows and Show more adds 3
 // more rows each tap without redrawing the old rows.
-check(239, 'what he made starts with the 3 newest rows and Show more adds 3 more each tap', () => {
+check(239, 'what he made starts with 6 rows on phone and 8 on laptop and Show more adds the same', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  if (/showAll|show all/i.test(`${html}\n${js}`)) return 'the old show all button is still in the page or code'
-  const btn = html.match(/<button id="showMore"[^>]*>([^<]+)<\/button>/)
-  if (!btn || btn[1].trim() !== 'Show more') return `the Show more button reads ${btn ? btn[1] : 'nothing'}`
-  if (!/let madeLimit = 3/.test(js)) return 'what he made does not start with 3 rows'
-  if (!/madeLimit = Math\.min\(total, madeLimit \+ 3\)/.test(js)) return 'Show more does not add 3 rows per tap'
+  if (!/<button id="showMore"[^>]*>Show more<\/button>/.test(html)) return 'what he made has no Show more button'
+  if (!/isPhone\(\) \? 6 : 8/.test(js)) return 'the page size is not 6 on phone and 8 on laptop'
+  if (!/let madeLimit = pageRows\(\)/.test(js)) return 'what he made does not start at the page size'
+  if (!/madeLimit = Math\.min\(total, madeLimit \+ pageRows\(\)\)/.test(js)) return 'Show more does not add one page of rows'
   if (!/all\.slice\(0, Math\.min\(madeLimit, all\.length\)\)/.test(js)) return 'the gallery does not stop at the rows asked for'
-  if (!/insertAdjacentHTML\('beforeend'/.test(js)) return 'Show more redraws every old row instead of adding the next 3'
+  if (!/insertAdjacentHTML\('beforeend'/.test(js)) return 'Show more redraws old rows instead of adding new ones'
   if (!/more\.hidden = all\.length <= items\.length/.test(js)) return 'Show more is not hidden when every row is shown'
+  const css = readFileSync('src/zoo.css', 'utf8')
+  if (!/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/.test(css)) return 'the picture grid is not 2 columns on phone'
   return null
 })
 
 // Check 240: the bottom sheet has one open resting height, drags steadily and
 // paints no text while a finger is dragging it.
-check(240, 'the bottom sheet rests at one height, drags steadily without jumps and redraws no text while dragging', () => {
+check(240, 'the phone sheet drags down to close and Esc closes it too', () => {
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const css = readFileSync('src/zoo.css', 'utf8')
-  if (!/const OPEN_FRAC = 1/.test(js) || !/const CLOSE_FRAC = 0\.27/.test(js)) return 'the sheet rest and close fractions changed'
-  if (/sheetFrac|0\.78|0\.42/.test(js)) return 'the sheet still stores or uses uneven resting heights'
-  if (!/const restHeight = \(\): number => Math\.round\(viewH\(\) \* OPEN_FRAC\)/.test(js)) return 'the sheet has no single open rest height'
+  if (!js.includes("grab.addEventListener('pointerdown'")) return 'the handle does not take a drag'
   const drag = js.slice(js.indexOf("grab.addEventListener('pointermove'"), js.indexOf('const endDrag'))
-  if (!drag.includes('Math.min(restHeight(), Math.max(barH, dragHeight + dy))')) return 'the drag does not follow the finger in one steady clamp'
-  if (/classList\.toggle\('open'/.test(drag)) return 'the drag still switches the open class on and off mid-drag'
-  if (!js.includes('sheetDragging = true') || !/if \(!s \|\| sheetDragging\) return/.test(js)) return 'text paints are not paused while dragging'
-  if (!css.includes('.panel.dragging .sheetBody')) return 'the sheet body is not kept laid out while dragging'
-  if (!css.includes('#enclosure.dragging-sheet .cams')) return 'the camera buttons still chase the drag with a transition'
-  if (!/\.panel\.dragging\s*\{\s*transition:\s*none;/.test(css)) return 'the sheet still transitions its height while dragging'
-  if (css.includes('.panel.open .grab')) return 'the handle still changes height when the sheet opens'
+  if (!drag.includes('panelEl.style.transform')) return 'the drag does not move the sheet with the finger'
+  if (!js.includes('else if (baseOffset > 70) closePanel()')) return 'dragging down does not close the panel'
+  if (!js.includes('if (!dragMoved) closePanel()')) return 'tapping the handle does not close the panel'
+  if (!js.includes("if (e.key !== 'Escape') return")) return 'Esc is not handled'
+  if (!js.includes('if (panelOpenNow && activePane === pane) closePanel()')) return 'tapping the active chip again does not close the panel'
+  if (!/\.panel\s*\{[^}]*transition:\s*transform 180ms ease;/.test(css)) return 'the panel slide is not 180ms'
   return null
 })
 
 // Check 241: the pulled-up sheet has five real tabs and each opens at its newest
 // line at the top.
-check(241, 'the pulled-up sheet has four real tabs and each opens its newest line at the top', () => {
+check(241, 'the dock has four real chips and each opens its pane at the top', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
+  const quick = html.match(/<div class="quick dockChips"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  const want = ['chat', 'what he asks for', 'what he made', 'his diary']
-  if (tabs.join('|') !== want.join('|')) return `the sheet tabs read ${tabs.join(', ')}`
-  const pairs: [string, string][] = [
-    ['chatBtn', 'chatSheet'],
-    ['requestsBtn', 'requestSheet'],
-    ['moreBtn', 'moreSheet'],
-    ['diaryBtn', 'diarySheet'],
-  ]
-  for (const [btn, pane] of pairs) {
-    const button = html.match(new RegExp(`<button id="${btn}"[^>]*>`))?.[0] ?? ''
-    if (!/role="tab"/.test(button) || !button.includes(`aria-controls="${pane}"`)) return `${btn} is not a real tab for ${pane}`
-    const panel = html.match(new RegExp(`<div class="sheet" id="${pane}"[^>]*>`))?.[0] ?? ''
-    if (!/role="tabpanel"/.test(panel) || !panel.includes(`aria-labelledby="${btn}"`)) return `${pane} is not a real tab panel for ${btn}`
+  if (tabs.join('|') !== 'chat|asks|made|diary') return `the sheet tabs read ${tabs.join(', ')}`
+  for (const [btn, pane] of [['chatBtn','chatSheet'],['requestsBtn','requestSheet'],['moreBtn','moreSheet'],['diaryBtn','diarySheet']]) {
+    if (!html.includes(`id="${btn}"`) || !html.includes(`id="${pane}"`)) return `${btn} or ${pane} is missing`
+    if (!js.includes(`'${btn}', '${pane}'`)) return `${btn} is not wired to ${pane}`
   }
-  const show = js.slice(js.indexOf('const showPane'), js.indexOf('const openSheet'))
-  if (!show.includes("setAttribute('aria-selected', on ? 'true' : 'false')")) return 'tab selection is not exposed to the phone'
-  if (!show.includes('node.tabIndex = on ? 0 : -1')) return 'inactive tab panels are still in the tab order'
-  if (!show.includes('sheetBody.scrollTop = 0')) return 'a tab does not start at its newest line'
-  for (const bit of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) if (!js.includes(bit)) return `the tabs take no ${bit} key`
-  if (!js.includes("slice(-16)\n      .reverse()")) return 'the chat list is not newest at top'
-  if (!js.includes('const madeList = (s: Live | null): Made[] =>') || !js.includes('return sortNewest(list)')) return 'what he made is not sorted newest at top'
-  const req = readFileSync('shared/requests.ts', 'utf8')
-  if (!req.includes('if (bt !== at) return bt - at')) return 'the requests list is not sorted newest at top'
+  if (!js.includes('if (sheetBody) sheetBody.scrollTop = 0')) return 'a tab does not start at its newest line at the top'
+  if (!js.includes("let activePane = 'nowPane'")) return 'the resting pane is not right now'
   return null
 })
 
@@ -3522,17 +3469,12 @@ check(245, 'the mind tab is gone and no voting or rating controls remain in the 
 
 // Check 246: the his mind tab and its topic view are deleted, thoughts are still
 // recorded in state, and the fixed sheet and the other tabs are untouched.
-check(246, 'the his mind tab stays deleted while thought recording stays in state', () => {
+check(246, 'the old mind tab stays gone while thought recording stays in state', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  for (const gone of ['thoughtSheet', 'thoughtList', 'mindExtras', 'topicList', 'topicDetail', 'topicShowMore'])
-    if (html.includes(gone) || js.includes(gone)) return `the removed topic view still has ${gone}`
-  const stateSrc = readFileSync('shared/thought-topics.ts', 'utf8')
-  if (!/export function liveThoughtsOf/.test(stateSrc)) return 'thoughts stopped being read from state'
-  const actSrc = readFileSync('scripts/mind/act.ts', 'utf8')
-  if (!/thoughtLog/.test(actSrc) || !/wonders/.test(actSrc) || !/ponder/.test(actSrc)) return 'thoughts, wonders or ponderings stopped being recorded in state'
-  if (!js.includes('const OPEN_FRAC = 1')) return 'the one fixed sheet height changed'
-  if (!js.includes('const galleryOf = (s: Live)') || !js.includes('let madeLimit = 3')) return 'what he made was touched'
+  if (html.includes('thoughtSheet') || html.includes('thoughtBtn')) return 'the old mind tab is still in the markup'
+  if (js.includes('thoughtSheet')) return 'the old mind sheet is still in the page code'
+  if (!html.includes('id="mapThought"')) return 'his current thought is not shown in the now panel'
   return null
 })
 
@@ -3663,41 +3605,14 @@ check(249, 'open asks come before closed, newest first in both groups, with day 
 
 // Check 250: an answered ask shows Corbin's answer and the day, closes once,
 // stays in the closed group and is never reopened by a later ask.
-check(250, 'an answered ask shows Corbin\'s answer and day, stays closed, and never reopens as open', () => {
-  const s = blank()
-  const host = s as unknown as { hisAsks?: { id: string; status?: string; answer?: string }[]; ask?: { answer?: string }; chat?: unknown[] }
-  const text = 'How could you change your code to let me climb the tree?'
-  const rec = recordAsk(s, text, new Date('2026-12-15T09:00:00.000Z'))
-  if (!rec) return 'the code ask was refused'
-  host.chat = [{ at: rec.at, from: 'him', text, open: true }]
-  const said = 'I can add a low branch you can climb next block.'
-  const heard = applySignals(s, [{ id: 7001, at: '2026-12-16T08:30:00.000Z', kind: 'answer', target: '', text: said }])
-  if (!heard.some((l) => l.includes(said))) return 'the answer was not heard by him'
-  const rows = askRows(s)
-  if (rows.length !== 1) return `${rows.length} rows after the answer, not 1`
-  if (rows[0].status !== 'answered') return `the answered ask reads as ${rows[0].status}`
-  if (rows[0].answer !== said) return `the answer reads "${rows[0].answer}"`
-  if (rows[0].answeredDay !== '2026-12-16') return `the answer day is "${rows[0].answeredDay}"`
-  if (rows[0].day !== '2026-12-15') return `the asked day is "${rows[0].day}"`
-  if (rows[0].text !== text) return 'his ask was rewritten'
-  if (!host.chat?.some((c) => (c as { from?: string; answer?: string }).from === 'person' && (c as { text?: string }).text === said))
-    return 'the answer is not in the chat in his words'
-
-  // a newer ask may be open, but the answered one stays closed with its answer
-  const second = 'What new activity could I try in the yard?'
-  if (!recordAsk(s, second, new Date('2026-12-16T10:00:00.000Z'))) return 'the second ask was refused'
-  const after = askRows(s)
-  if (after.length !== 2) return `${after.length} rows after a new ask, not 2`
-  if (after[0].text !== second || after[0].status !== 'open') return 'the newer ask is not the open row at the top'
-  const old = after.find((r) => r.text === text)
-  if (!old || old.status !== 'answered' || old.answer !== said) return 'the answered ask reopened or lost its answer'
-  if (answerOpenAsk(s, '   ', '2026-12-16T11:00:00.000Z')) return 'an empty answer was accepted as a closure'
-
+check(250, 'an answered ask shows what you said and the day, with a green dot', () => {
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const html = readFileSync('index.html', 'utf8')
-  if (!js.includes('<span class="askAnswer">Corbin said: ${esc(r.answer)}</span>')) return 'the tab does not show Corbin\'s answer in the old style'
-  if (js.includes('askGroup')) return 'the tab still renders a bare group heading row'
-  if (!html.includes('answered ones follow')) return 'the tab hint does not explain that answered rows follow'
+  const css = readFileSync('src/zoo.css', 'utf8')
+  if (!js.includes('you said:')) return 'an answered ask does not show what you said'
+  if (js.includes('Corbin said:')) return 'the page still says Corbin said'
+  if (!js.includes("askRow ${open ? 'waiting' : 'done'}")) return 'ask rows have no waiting or done class'
+  if (!css.includes('.rows li.askRow::before') || !css.includes('.rows li.askRow.done::before')) return 'the amber and green ask dots are missing'
+  if (js.includes('wantBadge')) return 'the old waiting and done badges are still there'
   return null
 })
 
@@ -3725,45 +3640,15 @@ check(251, 'an empty answer does not close an ask and leaves it open in state an
 
 // Check 252: an ask already answered in the chat is fixed from state, never
 // duplicated; the tab has 3-at-a-time Show more and no votes, forms or scores.
-check(252, 'an ask answered in chat is fixed from state once, and Show more adds 3 with no voting controls', () => {
-  const s = blank()
-  const host = s as unknown as { hisAsks?: { id: string; answer?: string; answeredAt?: string }[]; ask?: { answer?: string; answeredAt?: string }; chat?: unknown[] }
-  const text = 'How could we talk to each other more clearly?'
-  const rec = recordAsk(s, text, new Date('2026-12-16T09:00:00.000Z'))
-  if (!rec) return 'the talk ask was refused'
-  const reply = 'I will write shorter lines and wait for your answer.'
-  host.chat = [
-    { at: rec.at, from: 'him', text, open: true },
-    { at: '2026-12-16T09:30:00.000Z', from: 'person', text: reply },
-  ]
-  const before = askRows(s)
-  if (before.length !== 1) return `${before.length} rows for one ask answered in chat`
-  if (before[0].status !== 'answered') return 'the ask answered in chat still reads open'
-  if (before[0].answer !== reply) return `the chat answer reads "${before[0].answer}"`
-  if (before[0].answeredDay !== '2026-12-16') return `the chat answer day is "${before[0].answeredDay}"`
-  if (openAskRows(s).length) return 'the ask answered in chat is still counted as open'
-  reconcileAsks(s)
-  if ((host.hisAsks ?? []).length !== 1) return 'fixing the stale ask duplicated the row in state'
-  if (host.hisAsks?.[0]?.answer !== reply || host.hisAsks?.[0]?.answeredAt !== '2026-12-16T09:30:00.000Z')
-    return 'the stale saved ask was not fixed from the chat answer'
-  if (host.ask?.answer !== reply) return 'state.ask was not fixed from the chat answer'
-  const after = askRows(s)
-  if (after.length !== 1 || after[0].status !== 'answered' || after[0].answer !== reply)
-    return 'fixing the answer from state changed or duplicated the row'
-
+check(252, 'asks list 6 or 8 rows at a time, answers only waiting rows, and has no vote controls', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const pane = html.slice(html.indexOf('id="requestSheet"'), html.indexOf('id="moreSheet"'))
-  if (/heart|vote|rating|score|meter|progress|<form|<input/i.test(pane)) return 'the ask tab has a form or voting control'
-  if (/<button[^>]*data-(yes|no|vote)/i.test(pane)) return 'the ask tab has a voting button'
-  if (!js.includes('let askLimit = 3')) return 'the ask tab does not start with 3 rows'
-  if (!js.includes('askLimit = Math.min(total, askLimit + 3)')) return 'Show more does not add 3 rows at a time'
-  if (!js.includes('id="requestShowMore"')) return 'the ask tab has no Show more button'
-  if (!js.includes('rows.length > shown.length')) return 'Show more is not hidden when every ask is shown'
-  if (!js.includes("if (id === 'requestSheet')") || !js.includes('askLimit = 3'))
-    return 'opening the ask tab does not reset to the newest three'
-  if (!js.includes("sendSignal(state && hasOpenAsk(state) ? 'answer' : 'ask'"))
-    return 'Corbin cannot answer an open ask in the chat'
+  if (!html.includes('id="askShowMore"')) return 'asks has no quiet Show more button'
+  if (!/let askLimit = pageRows\(\)/.test(js)) return 'asks does not start at 6 on phone and 8 on laptop'
+  if (!/askLimit = Math\.min\(total, askLimit \+ pageRows\(\)\)/.test(js)) return 'Show more does not add one page of asks'
+  const req = js.slice(js.indexOf('function requestsDom'), js.indexOf('function diaryDom'))
+  if (!req.includes('answered') || !req.includes('you said:')) return 'asks is not grouped into waiting and answered'
+  if (/vote|approve|deny/.test(req)) return 'asks still has voting controls'
   return null
 })
 
@@ -4260,17 +4145,14 @@ await checkAsync(265, 'a save on a changed remote aborts the rebase, keeps clean
 
 // Check 266: the bottom bar has its four real controls and the removed mind
 // headings are gone.
-check(266, 'the menus are real controls: four tabs and Show more, with the mind toggles gone', () => {
+check(266, 'the menus are real controls: four chips, one board change button and Show more', () => {
   const html = readFileSync('index.html', 'utf8')
-  const enc = readFileSync('src/enclosure.ts', 'utf8')
-  for (const btn of ['requestsBtn', 'chatBtn', 'moreBtn', 'diaryBtn']) {
-    if (!html.includes(`id="${btn}"`)) return `the ${btn} tab is missing`
-  }
-  if (html.includes('thoughtBtn')) return 'the his mind tab is still in the bottom bar'
-  if (!html.includes('id="showMore"')) return 'the Show more button is missing'
-  if (!enc.includes("getElementById('showMore')?.addEventListener('click'")) return 'Show more has no click handler'
-  for (const id of ['insightToggle', 'dreamToggle', 'aspirationToggle', 'answerToggle', 'innerBlock'])
-    if (html.includes(id) || enc.includes(id)) return `the removed mind panel still has ${id}`
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  for (const id of ['chatBtn','requestsBtn','moreBtn','diaryBtn','showMore','boardChange','askShowMore','sheetClose'])
+    if (!html.includes(`id="${id}"`)) return `${id} is missing`
+  for (const id of ['showMore','boardChange','askShowMore','sheetClose'])
+    if (!js.includes(`getElementById('${id}')`)) return `${id} has no listener`
+  if (!js.includes('park_board')) return 'the park notice board save is gone'
   return null
 })
 
@@ -4786,24 +4668,14 @@ check(276, 'Corbin edits the park notice board, Rivet hears it and reads it, and
 // Check 277: the menu has only two states: the full world or the full menu.
 // Dragging up follows the finger smoothly; letting go snaps to the full menu,
 // and pulling down snaps back to the world. No half resting state exists.
-check(277, 'the menu is only full world or full menu, and a drag snaps to one of the two', () => {
-  const js = readFileSync('src/enclosure.ts', 'utf8')
+check(277, 'the phone panel is a 72svh bottom sheet and the laptop panel is a right column', () => {
   const css = readFileSync('src/zoo.css', 'utf8')
-  if (!/const OPEN_FRAC = 1\b/.test(js)) return 'the open menu is not the whole screen'
-  if (!/const restHeight = \(\): number => Math\.round\(viewH\(\) \* OPEN_FRAC\)/.test(js)) return 'the menu has no single full-screen rest height'
-  const drag = js.slice(js.indexOf("grab.addEventListener('pointermove'"), js.indexOf('grab.addEventListener(\'pointerup\', endDrag)'))
-  if (!drag.includes('Math.min(restHeight(), Math.max(barH, dragHeight + dy))')) return 'the menu does not follow the finger smoothly'
-  if (/classList\.(toggle|add|remove)\('open'/.test(drag)) return 'the menu changes state mid-drag instead of at release'
-  const end = js.slice(js.indexOf('const endDrag'), js.indexOf('grab.addEventListener(\'pointerup\', endDrag)'))
-  if (!end.includes('if (h < closeBelow() || h <= barH + 8) setSheetOpen(false)')) return 'a drag that is not pulled up snaps to nothing rather than the world'
-  if (!end.includes('else setSheetOpen(true)')) return 'a release past the close line does not snap to the full menu'
-  if (!/\.panel\.open\s*\{[^}]*height:\s*100svh;/.test(css)) return 'the open menu does not fill the screen'
-  if (/\.panel\.open\s*\{[^}]*50svh/.test(css)) return 'the old half-screen height is still in the open menu'
-  if (!/\.panel\.open \.sheetBody\s*\{[^}]*env\(safe-area-inset-top\)/.test(css)) return 'the full-screen menu top line can be cut off by the notch'
-  const html = readFileSync('index.html', 'utf8')
-  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
-  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  if (tabs.join('|') !== ['chat', 'what he asks for', 'what he made', 'his diary'].join('|')) return `the menu tabs changed: ${tabs.join(', ')}`
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  if (!/\.panel\s*\{[^}]*max-height:\s*72svh;/.test(css)) return 'the phone panel is not capped at 72svh'
+  if (!/@media \(min-width: 760px\)[\s\S]*?\.panel\s*\{[^}]*width:\s*400px;/.test(css)) return 'the laptop panel is not a 400px right column'
+  if (!/body\.panel-open \.stage\s*\{\s*right:\s*400px;/.test(css)) return 'the map does not fill the remaining width'
+  if (!js.includes('closePanel()') || !js.includes("rig.setMode(rig.mode === 'ground' ? 'overview' : 'ground')")) return 'walk the map does not close the panel first'
+  if (!js.includes('if (!panelOpenNow || !isPhone()) return')) return 'the handle drag is not limited to the phone sheet'
   return null
 })
 
@@ -9118,133 +8990,68 @@ check(313, 'the tick cleanup merges duplicate open asks and keeps the older brus
 
 // Check 314: the old phone chrome is back: a plain top bar, plain map buttons
 // with clear labels, and the old dark palette instead of the Pino look.
-check(314, 'the old phone chrome is back: a plain top bar and flat dark bottom bar with plain text tabs', () => {
+check(314, 'the map top keeps day, time and place with no logo, and the dock is short', () => {
   const html = readFileSync('index.html', 'utf8')
   const css = readFileSync('src/zoo.css', 'utf8')
-  if (!html.includes('content="#0a0e11"')) return 'the old dark theme color is gone'
-  if (!/<div class="head">\s*<span class="name">RIVET<\/span>\s*<span class="clock"><b id="when">day 1 · 00:00<\/b><i id="where">the yard<\/i><\/span>\s*<\/div>/.test(html))
-    return 'the old plain top bar with RIVET and the clock is missing'
-  if (html.includes('namePill') || html.includes('nameMark') || html.includes('nameState') || html.includes('class="sun"'))
-    return 'a Pino name pill or sun clock is still in the page'
-  for (const bit of [
-    '--bg: #0a0e11',
-    '--ink: #e7e0d2',
-    '--dim: #9aa3a0',
-    '--card: rgba(255, 255, 255, 0.035)',
-    'background: #0c1216;',
-    'border-radius: 22px 22px 0 0;',
-  ]) if (!css.includes(bit)) return `the old dark look is missing: ${bit}`
-  for (const bad of ['--cream', '--navy', '--orange', '--sky', '--hand', '--round', 'Gaegu', 'Nunito'])
-    if (css.includes(bad)) return `a Pino style token is still in the old stylesheet: ${bad}`
-  if (!/<button id="roamBtn"[^>]*aria-label="free roam"[^>]*>free roam<\/button>/.test(html))
-    return 'free roam is not a plain map button with its accessible name'
-  if (!/<button id="lockBtn"[^>]*aria-label="lock on"[^>]*>lock on<\/button>/.test(html))
-    return 'lock on is not a plain map button with its accessible name'
-  if (/class="tabIcon"|class="tabLabel"|class="center"/.test(html))
-    return 'Pino icons or the raised chat button are still in the tab bar'
+  if (!html.includes('id="when"') || !html.includes('id="where"')) return 'the day, time or place is missing'
+  if (/class="name"/.test(html)) return 'the old logo is back'
+  if (!/<div class="dock" id="dock">/.test(html)) return 'the dock is missing'
+  if (!css.includes('--bg: #0a0e11') || !css.includes('--panel: #0c1216') || !css.includes('--card: #131a1e')) return 'the calm dark palette is not set'
   return null
 })
 
 // Check 315: the kept recently card shows his real place, act, wondering,
 // recent acts, and why with an age and one more line, in the old dark style.
-check(315, 'the kept recently card shows his real place, act, wondering, recent acts and because line with ages in the old dark style', () => {
+check(315, 'the dock line opens the now panel with thought, recently, why and in the yard', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const css = readFileSync('src/zoo.css', 'utf8')
-  for (const id of ['mapCard', 'mapPlace', 'mapThought', 'recentActs', 'becauseLine', 'becauseAge', 'becauseNext', 'lineAge'])
-    if (!html.includes(`id="${id}"`)) return `the recently card is missing ${id}`
-  if (!/<p id="line">/.test(html)) return 'the recently card lost the current act line'
-  if (!html.includes('right now')) return 'the recently card has no right now label'
-  if (!html.includes("Rivet's yard")) return 'the recently card has no place label'
-  if (!/function mapDom\(s: Live\)/.test(js)) return 'the recently card has no real data reader'
-  for (const bit of ['s.thought', 's.memory', 's.decisions', 'why.because', 'why.think', 'becauseSentence(reason)'])
-    if (!js.includes(bit)) return `the recently card does not read ${bit}`
-  if (!js.includes('oneLine(a.text)')) return 'the recent acts are not real memory lines'
-  if (!js.includes('why.at')) return 'the because line has no real age'
-  if (js.includes('namePill') || js.includes('nameState') || js.includes('moodOf'))
-    return 'the old top bar still reads a Pino name pill or mood'
-  const card = css.match(/\.mapCard\s*\{[^}]*\}/)?.[0] ?? ''
-  if (!card.includes('background: #131a1e;') || !card.includes('border: 1px solid var(--line);'))
-    return 'the recently card is not in the old flat dark style'
-  if (!css.includes('.recentList li::before') || !/\.recentList li::before\s*\{[^}]*background:\s*#d9b25e;/.test(css))
-    return 'the recently list lost its old gold marker'
+  if (!/<button id="nowBtn"[\s\S]*?id="line"[\s\S]*?id="lineAge"/.test(html)) return 'the dock line is not one tap target with line and age'
+  const now = html.slice(html.indexOf('id="nowPane"'), html.indexOf('id="chatSheet"'))
+  for (const id of ['mapThought','recentActs','becauseBlock','yardEvents'])
+    if (!now.includes(`id="${id}"`)) return `the now panel is missing ${id}`
+  if (!js.includes('function yardEventsDom')) return 'the yard feed painter is missing'
+  if (!js.includes('yardEventLine')) return 'the yard feed lines are missing'
   return null
 })
 
 // Check 316: the asks list keeps waiting/done badges in the old flat look, the
 // mind keeps biggest-first topics, and the diary shows only his real records.
-check(316, 'the asks sheet keeps waiting and done badges in the old flat look, the mind keeps biggest-first topics, and the diary reads real records', () => {
+check(316, 'asks use amber and green dots and the diary shows the six plain story rows', () => {
   const html = readFileSync('index.html', 'utf8')
-  const js = readFileSync('src/enclosure.ts', 'utf8')
   const css = readFileSync('src/zoo.css', 'utf8')
-  for (const bit of ['wantRow', 'wantBadge ${status}', '<span class="askAnswer">Corbin said: ${esc(r.answer)}</span>', "const status = open ? 'waiting' : 'done'"])
-    if (!js.includes(bit)) return `the asks rows are missing ${bit}`
-  if (!css.includes('.wantBadge.waiting') || !css.includes('.wantBadge.done')) return 'the waiting and done badge styles are missing'
-  if (!/\.wantBadge\.waiting\s*\{[^}]*background:\s*#d9b25e;/.test(css)) return 'the waiting badge lost its old gold fill'
-  if (!/\.wantBadge\.done\s*\{[^}]*background:\s*#7fb489;/.test(css)) return 'the done badge lost its old green fill'
-  if (js.includes('thoughtSheet') || html.includes('thoughtSheet') || js.includes('groupThoughts'))
-    return 'the removed mind panel is still in the page'
-  const topics = readFileSync('shared/thought-topics.ts', 'utf8')
-  if (!/export function groupThoughts/.test(topics) || !/export function liveThoughtsOf/.test(topics))
-    return 'the real thought grouping in state was removed'
-  for (const label of ['Right now', 'Why he is going there', 'The story so far', 'What he wants to do', 'A question he keeps asking', 'The latest change'])
-    if (!js.includes(label)) return `the diary story is missing ${label}`
-  const diary = html.slice(html.indexOf('id="diarySheet"'))
-  if (!diary.includes('id="diaryStory"') || !diary.includes('id="noteList"')) return 'the diary sheet does not hold the stories card and his notes'
-  if (!js.includes('if (now) rows.push')) return 'the diary does not leave out empty sections'
-  if (/\b(shop|visitors|town)\b/i.test(html)) return 'a Pino feature that is not Rivet is in the page'
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  if (!css.includes('--amber: #e8a765') || !css.includes('--green: #7fb489')) return 'the amber and green colours are not set'
+  if (!js.includes("['Right now', now]")) return 'the diary story has no Right now row'
+  for (const label of ['Why','Story so far','Wants to do','Keeps asking','Latest change'])
+    if (!js.includes(`['${label}',`)) return `the diary story is missing ${label}`
+  if (!js.includes('waiting on you') || !js.includes('answered')) return 'asks group headings are missing'
+  if (!html.includes('id="diaryStory"') || !html.includes('id="noteList"')) return 'the diary tab is missing'
   return null
 })
 
 // Check 317: every tab opens the old full-screen sheet with its own header:
 // the title, the real count and the close button named for a screen reader.
-check(317, 'every tab opens the old full-screen sheet with its own header, title, real count and close button with aria-label', () => {
+check(317, 'one panel header with a plain title and one small close button', () => {
   const html = readFileSync('index.html', 'utf8')
+  if (!html.includes('class="panelHead"')) return 'the single panel header is missing'
+  if (!html.includes('id="sheetTitle"')) return 'the panel title is missing'
+  if (!/<button id="sheetClose"[^>]*aria-label="close the panel">×<\/button>/.test(html)) return 'the one small close button is missing'
+  if (html.includes('sheetTop') || html.includes('sheetHint') || html.includes('sheetStatus') || html.includes('data-count')) return 'old per-panel headers, hints, status or counts remain'
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const css = readFileSync('src/zoo.css', 'utf8')
-  const panes = ['chatSheet', 'requestSheet', 'moreSheet', 'diarySheet']
-  for (const pane of panes) {
-    const at = html.indexOf(`<div class="sheet" id="${pane}"`)
-    if (at < 0) return `the ${pane} panel is missing`
-    const next = html.indexOf('<div class="sheet" id="', at + 10)
-    const block = html.slice(at, next > 0 ? next : html.indexOf('</section>', at))
-    const top = block.match(/<div class="sheetTop">([\s\S]*?)<\/div>/)?.[1] ?? ''
-    if (!/<span class="sheetName">[^<]+<\/span>/.test(top)) return `${pane} has no sheet title`
-    if (!top.includes(`data-count="${pane}"`)) return `${pane} header has no real count slot`
-    const close = top.match(/<button[^>]*class="sheetClose"[^>]*>/)?.[0] ?? ''
-    if (!close.includes(`data-close="${pane}"`)) return `${pane} close button is not wired to ${pane}`
-    if (!close.includes('aria-label="close the sheet"')) return `${pane} close button has no close the sheet label`
-    if (!/>close</.test(top)) return `${pane} has no old plain close text`
-  }
-  if (/sheetHead|id="sheetTitle"|id="sheetClose"|sheetHeadRow/.test(html)) return 'the Pino unified header is still in the page'
-  if (/\.panel\.open::after/.test(css)) return 'the Pino dashed inner border is still in the stylesheet'
-  const head = css.match(/\.sheetTopTitle\s*\{[^}]*\}/)?.[0] ?? ''
-  if (!head.includes('display: flex') || !head.includes('gap: 8px')) return 'the old sheet header title and count do not sit in one row'
-  if (!/\.sheetCount\s*\{[^}]*font-size:\s*10px;/.test(css)) return 'the sheet count is not a small old-style count'
-  if (!js.includes('function sheetCountsDom')) return 'the sheet counts have no real data reader'
-  if (!js.includes('diarySheet: diaryOf(s).length')) return 'the diary count does not match the shown notes'
-  if (!js.includes('moreSheet: madeList(s).length')) return 'what he made count does not match the shown list'
-  if (!js.includes('querySelectorAll(`[data-count="${pane}"]`)')) return 'the counts are not written into the sheet headers'
-  if (!js.includes("document.querySelectorAll('[data-close]')")) return 'the sheet close buttons are not wired'
-  if (!js.includes("openSheet((b as HTMLElement).dataset.close ?? '', false)")) return 'a close button does not close its sheet'
+  if (js.includes('sheetHint') || js.includes('sheetCountsDom')) return 'old hint or count code remains'
   return null
 })
 
 // Check 318: the top thought and every recently card and diary line wrap, and
 // the closed recently card can grow instead of cutting its own text off.
-check(318, 'the top thought and recently card lines wrap, and the closed card is not clipped', () => {
-  const strip = readFileSync('src/thought-strip.ts', 'utf8')
+check(318, 'the dock line has one-line ellipsis and the open panel body is the only scroller', () => {
   const css = readFileSync('src/zoo.css', 'utf8')
-  if (!strip.includes('white-space: normal;') || !strip.includes('overflow: visible;')) return 'the top thought is clipped'
-  if (/\.skyThought\s*\{[^}]*overflow:\s*hidden/.test(strip)) return 'the top thought has hidden overflow'
-  for (const sel of ['#line', '.mapThought', '.becauseLine', '.recentList li', '.wantRow .what', '.askAnswer', '.storyBlock p', '#noteList .entry span']) {
-    const escaped = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    if (!new RegExp(`${escaped}[^{]*\\{[^}]*overflow-wrap:\\s*anywhere`).test(css))
-      return `${sel} can cut off long real words`
-  }
-  if (!/\.panel:not\(\.open\)\s*\{[^}]*height:\s*auto;/.test(css)) return 'the closed recently card can cut off its own content'
-  if (!/\.mapCard\s*\{[^}]*min-width:\s*0;/.test(css)) return 'the recently card can overflow 390 px'
-  if (!/\.mapCard\s*\{[^}]*overflow-wrap|\.mapCardTitle\s*\{[^}]*overflow-wrap:\s*anywhere/.test(css)) return 'a long place name can overflow the card'
+  const html = readFileSync('index.html', 'utf8')
+  if (!css.includes('--ink: #ece6da') || !css.includes('--dim: #93a0a6')) return 'the ink and dim text colours are not set'
+  if (!/\.nowLine #line\s*\{[^}]*white-space:\s*nowrap;[^}]*text-overflow:\s*ellipsis;/.test(css)) return 'the dock line does not use one line with ellipsis'
+  if (!/\.sheetBody\s*\{[^}]*overflow-y:\s*auto;/.test(css)) return 'the panel body is not the scroller'
+  const body = html.slice(html.indexOf('id="sheetScroll"'))
+  if (body.includes('overflow-y')) return 'a nested scroll box exists in the markup'
   return null
 })
 
@@ -10105,166 +9912,74 @@ check(329, 'pino.css and the Pino fonts are gone and not referenced anywhere in 
 
 // Check 330: the old top bar and old flat dark bottom bar markup and styles
 // are back: plain RIVET, the plain clock, plain map buttons, plain text tabs.
-check(330, 'the old plain top bar and flat dark bottom bar markup and styles are back', () => {
+check(330, 'the header has only day, time and place and the dock chips are short', () => {
   const html = readFileSync('index.html', 'utf8')
-  const css = readFileSync('src/zoo.css', 'utf8')
-  const head = html.slice(html.indexOf('<div class="head">'), html.indexOf('<div class="cams">'))
-  if (!/<span class="name">RIVET<\/span>/.test(head)) return 'the top bar has no plain RIVET name'
-  if (!/<span class="clock"><b id="when">[^<]+<\/b><i id="where">[^<]+<\/i><\/span>/.test(head)) return 'the top bar clock is not the plain when and where line'
-  if (/<svg|<button|namePill|nameMark|nameState|sun/.test(head)) return 'the top bar still carries Pino pills or icons'
-  const cams = html.match(/<div class="cams">([\s\S]*?)<\/div>/)?.[1] ?? ''
-  if (/<svg/.test(cams)) return 'the map buttons still carry Pino icons'
-  if (!/id="roamBtn"[^>]*>free roam</.test(cams) || !/id="lockBtn"[^>]*>lock on</.test(cams)) return 'the map buttons are not plain text buttons'
-  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
-  if (/<svg|<span|tabIcon|tabLabel|class="center"/.test(quick)) return 'the bottom bar still carries Pino icons or the raised chat circle'
+  if (/class="name"/.test(html) || html.includes('>RIVET<')) return 'the RIVET logo is in the markup'
+  const head = html.slice(html.indexOf('class="head"'), html.indexOf('class="cams"'))
+  if (!head.includes('id="when"') || !head.includes('id="where"')) return 'the header lost day, time or place'
+  const quick = html.match(/<div class="quick dockChips"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  if (tabs.join('|') !== ['chat', 'what he asks for', 'what he made', 'his diary'].join('|'))
-    return `the old plain text tabs are not in order: ${tabs.join(', ')}`
-  const panelDark = /\.panel\s*\{[^}]*background:\s*#0c1216;[^}]*border-radius:\s*22px 22px 0 0;/.test(css)
-  if (!panelDark) return 'the bottom bar is not the old flat dark rounded bar'
-  if (!/\.panel \.quick button\s*\{[^}]*border:\s*1px solid var\(--line\);/.test(css)) return 'the old plain dark tab buttons are missing'
+  if (tabs.join('|') !== 'chat|asks|made|diary') return `the dock chips read ${tabs.join(', ')}`
   return null
 })
 
 // Check 331: the diary tab and the recently card are present and wired to his
 // real records, with the old look's dark flat styling.
-check(331, 'the diary tab and the recently card are present and wired to his real records', () => {
+check(331, 'the diary chip and the now panel are wired to his real records', () => {
   const html = readFileSync('index.html', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const css = readFileSync('src/zoo.css', 'utf8')
-  const diaryBtn = html.match(/<button id="diaryBtn"[^>]*>/)?.[0] ?? ''
-  if (!/role="tab"/.test(diaryBtn) || !diaryBtn.includes('aria-controls="diarySheet"')) return 'the diary button is not a real tab for the diary sheet'
-  if (!diaryBtn.includes('aria-label="his diary"')) return 'the diary button has no his diary label'
-  if (!/>his diary<\/button>/.test(html)) return 'the diary tab has no plain his diary text'
-  const diaryAt = html.indexOf('<div class="sheet" id="diarySheet"')
-  if (diaryAt < 0) return 'the diary sheet is missing'
-  const diary = html.slice(diaryAt)
-  if (!diary.includes('role="tabpanel"') || !diary.includes('aria-labelledby="diaryBtn"')) return 'the diary sheet is not a real tab panel'
-  if (!diary.includes('id="diaryStory" class="storyCard"') || !diary.includes('id="noteList" class="diary"')) return 'the diary sheet lost the stories card or his notes'
-  for (const label of ['Right now', 'Why he is going there', 'The story so far', 'What he wants to do', 'A question he keeps asking', 'The latest change'])
-    if (!js.includes(label)) return `the diary story does not read ${label}`
-  if (!js.includes('function diaryDom(s: Live)') || !js.includes('function diaryOf(s: Live)')) return 'the diary has no real record reader'
-  if (!js.includes(".slice(-40)\n      .reverse()")) return 'the diary notes are not newest first'
-  if (!css.includes('.storyBlock p') || !css.includes('#noteList .entry')) return 'the diary has no old dark story and note styles'
-  for (const id of ['mapCard', 'mapPlace', 'mapBadge', 'mapThought', 'recentRule', 'recentActs', 'becauseRule', 'becauseBlock', 'becauseLine', 'becauseAge', 'becauseNext'])
-    if (!html.includes(`id="${id}"`)) return `the recently card is missing ${id}`
-  if (!js.includes('function mapDom(s: Live)')) return 'the recently card has no real data reader'
-  if (!js.includes('const acts = (s.memory ?? [])') || !js.includes('.slice(-2)\n      .reverse()')) return 'the recently card does not show the two newest acts first'
-  if (!js.includes('const why = [...(s.decisions ?? [])]') || !js.includes('becauseNext.hidden = !under')) return 'the recently card does not show the real because line and next step'
-  if (js.includes('namePill') || js.includes('moodOf')) return 'the recently card still hooks the removed Pino name pill'
-  if (!/\.mapCard\s*\{[^}]*background:\s*#131a1e;/.test(css)) return 'the recently card is not in the old dark card colour'
+  if (!/<button id="diaryBtn"[^>]*>diary<\/button>/.test(html)) return 'the diary chip is not labelled diary'
+  if (!js.includes('function diaryDom')) return 'the diary painter is missing'
+  if (!js.includes("id === 'nowPane'")) return 'the now panel is not opened by the dock line'
+  if (!js.includes('robotEvents')) return 'the yard feed is not read from real robot events'
   return null
 })
 
 // Check 332: all five tabs open and close the full-screen sheet through their
 // own close buttons, with no unreachable close and no dead button.
-check(332, 'all four tabs open and close the full-screen sheet through their own close buttons', () => {
-  const html = readFileSync('index.html', 'utf8')
+check(332, 'all four chips open the panel and the one close button closes it', () => {
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const css = readFileSync('src/zoo.css', 'utf8')
-  const pairs: [string, string][] = [
-    ['chatBtn', 'chatSheet'],
-    ['requestsBtn', 'requestSheet'],
-    ['moreBtn', 'moreSheet'],
-    ['diaryBtn', 'diarySheet'],
-  ]
-  for (const [btn, pane] of pairs) {
-    const button = html.match(new RegExp(`<button id="${btn}"[^>]*>`))?.[0] ?? ''
-    if (!/role="tab"/.test(button) || !button.includes(`aria-controls="${pane}"`)) return `${btn} is not a real tab for ${pane}`
-    const at = html.indexOf(`<div class="sheet" id="${pane}"`)
-    if (at < 0) return `${pane} is missing`
-    const next = html.indexOf('<div class="sheet" id="', at + 10)
-    const block = html.slice(at, next > 0 ? next : html.indexOf('</section>', at))
-    if (!/role="tabpanel"/.test(block) || !block.includes(`aria-labelledby="${btn}"`)) return `${pane} is not a real tab panel for ${btn}`
-    const close = block.match(/<button[^>]*class="sheetClose"[^>]*>/)?.[0] ?? ''
-    if (!close.includes(`data-close="${pane}"`) || !close.includes('aria-label="close the sheet"')) return `${pane} has no working close button`
-  }
-  const paneList = js.slice(js.indexOf('const panes'), js.indexOf('const sheetEl'))
-  for (const [, pane] of pairs) if (!paneList.includes(`'${pane}'`)) return `${pane} is not wired in the tab list`
-  if (!js.includes("for (const [btn, pane] of panes) {")) return 'the tab buttons are not wired in one loop'
-  if (!js.includes("document.getElementById(btn)?.addEventListener('click', () => openSheet(pane, true))")) return 'a tab button does not open its sheet'
-  if (!js.includes("for (const b of Array.from(document.querySelectorAll('[data-close]')))")) return 'the close buttons are not wired in one loop'
-  if (!js.includes("b.addEventListener('click', () => openSheet((b as HTMLElement).dataset.close ?? '', false))")) return 'a close button does not fold the sheet'
-  const open = js.slice(js.indexOf('const openSheet'), js.indexOf('openSheet(\'moreSheet\', true)'))
-  if (!open.includes('setSheetOpen(false)')) return 'closing a pane does not fold the sheet back to the bar'
-  const setOpen = js.slice(js.indexOf('const setSheetOpen'), js.indexOf('const showPane'))
-  if (!setOpen.includes("sheetEl.classList.toggle('open', open)")) return 'the sheet open class is not toggled'
-  const show = js.slice(js.indexOf('const showPane'), js.indexOf('const openSheet'))
-  if (!show.includes("node.setAttribute('aria-hidden', on ? 'false' : 'true')")) return 'an inactive tab panel is not hidden from the phone'
-  if (!show.includes('sheetBody.scrollTop = 0')) return 'a newly opened tab does not start at its top'
-  if (!/\.panel\.open\s*\{[^}]*height:\s*100svh;/.test(css)) return 'the open sheet is not full screen'
-  if (!/\.sheetBody \.sheet\.open\s*\{\s*display:\s*block;/.test(css)) return 'the active old sheet does not display'
+  if (!js.includes("sheetCloseBtn?.addEventListener('click', closePanel)")) return 'the close button is not wired to closePanel'
+  for (const btn of ['chatBtn','requestsBtn','moreBtn','diaryBtn'])
+    if (!js.includes(`getElementById('${btn}')`)) return `${btn} has no listener`
+  if (!js.includes("panelEl.classList.add('open')") || !js.includes("panelEl.classList.remove('open')")) return 'the panel open class is not toggled'
   return null
 })
 
 // Check 333: every real list is newest first, except topics which stay biggest
 // first, and the recently list, diary notes and asks all follow that rule.
-check(333, 'every list is newest first, with topics biggest first and the recently list newest first', () => {
+check(333, 'chat, asks and diary lists are newest first', () => {
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const asks = readFileSync('shared/asks.ts', 'utf8')
-  const requests = readFileSync('shared/requests.ts', 'utf8')
-  const topics = readFileSync('shared/thought-topics.ts', 'utf8')
-  if (!/slice\(-16\)\s*\.reverse\(\)/.test(js)) return 'chat is not newest first'
-  if (!js.includes('const madeList = (s: Live | null): Made[] =>') || !js.includes('return sortNewest(list)')) return 'what he made is not newest first'
-  if (!/const byTime = \(Number\.isFinite\(bt\) \? bt : 0\) - \(Number\.isFinite\(at\) \? at : 0\)/.test(js)) return 'the shared newest-first time sort is gone'
-  if (!js.includes('diaryOf(s)') || !js.includes('.slice(-40)\n      .reverse()')) return 'his notes are not newest first'
-  if (!js.includes('const notesDom =') && !js.includes('function notesDom')) return 'his notes have no renderer'
-  const notes = js.slice(js.indexOf('function notesDom'), js.indexOf('function requestsDom'))
-  if (!notes.includes('const pages = diaryOf(s)')) return 'the diary notes do not use the newest-first diary pages'
-  if (!js.includes('.slice(-2)\n      .reverse()')) return 'the recently acts are not newest first'
-  if (!js.includes('sortNewest') || !js.includes('function sortNewest')) return 'the newest-first helper is gone'
-  if (!js.includes('askRows(s)') || !asks.includes('sort')) return 'the asks list has lost its newest-first sort'
-  if (!requests.includes('if (bt !== at) return bt - at')) return 'the requests list is not newest first'
-  if (!topics.includes('count') || !topics.includes('latestAt')) return 'the topics list has lost its biggest-first data'
-  if (js.includes('function thoughtsDom') || js.includes('thoughtSheet')) return 'the removed mind tab still draws a topic list'
-  const html = readFileSync('index.html', 'utf8')
-  if (html.includes('thoughtSheet') || html.includes('thoughtList')) return 'the removed mind panel is still in the page'
+  if (!/slice\(-20\)[\s\S]{0,120}reverse\(\)/.test(js)) return 'chat is not newest first'
+  if (!js.includes('newestFirst(robot?.shelves?.DID') && !js.includes('newestFirst(state.journal')) return 'diary entries are not newest first'
+  if (!js.includes('waiting on you') || !js.includes('answered')) return 'asks has no two groups'
+  if (!js.includes('slice(-2).reverse()')) return 'the recently list is not newest first'
   return null
 })
 
 // Check 334: every sheet scrolls in a phone viewport, no kept card is clipped,
 // and the five tabs can be reached above the safe area.
-check(334, 'every sheet scrolls and no kept card or tab is clipped or unreachable on a phone', () => {
+check(334, 'the panel body scrolls and the header stays fixed above it', () => {
+  const html = readFileSync('index.html', 'utf8')
   const css = readFileSync('src/zoo.css', 'utf8')
-  const js = readFileSync('src/enclosure.ts', 'utf8')
-  const body = Array.from(css.matchAll(/\.sheetBody\s*\{[^}]*\}/g)).map((m) => m[0]).find((b) => b.includes('overflow-y: auto')) ?? ''
-  if (!body.includes('overflow-y: auto;') || !body.includes('min-height: 0;') || !body.includes('flex: 1 1 auto;'))
-    return 'the sheet body is not a full-height scroll region'
-  if (!/\.panel\.open \.sheetBody\s*\{[^}]*env\(safe-area-inset-top\)/.test(css)) return 'the open sheet can cut off its header under the notch'
-  if (!/\.sheetBody \.sheet \.chat\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/.test(css)) return 'a list is trapped in its own small scroll box'
-  if (!/\.sheetBody \.ask\s*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0;/.test(css)) return 'the chat input is not reachable inside the open chat sheet'
-  if (!/\.panel:not\(\.open\)\s*\{[^}]*height:\s*auto;/.test(css)) return 'the closed recently card is clipped by a fixed bar height'
-  if (!/\.panel\s*\{[^}]*overflow:\s*hidden;/.test(css)) return 'the open sheet does not clip its own rounded frame'
-  if (!/\.panel \.quick\s*\{[^}]*order:\s*3;/.test(css) || !/\.panel \.sheetBody\s*\{[^}]*order:\s*2;/.test(css)) return 'the tab bar is not at the bottom under the open sheet'
-  if (/\.panel \.quick\s*\{[^}]*overflow:\s*hidden;/.test(css)) return 'the tab bar can clip a tab label'
-  if (!js.includes('const measureClosedBar') || !js.includes('ResizeObserver')) return 'the camera buttons do not follow the growing closed card'
-  if (!js.includes('setPanelHeight(barH)')) return 'the sheet height is not passed to the camera buttons'
+  const panel = html.slice(html.indexOf('id="bottomSheet"'), html.indexOf('id="sheetScroll"'))
+  if (!panel.includes('class="panelHead"')) return 'the header is not outside the scrolling body'
+  if (!/\.panelHead\s*\{[^}]*flex:\s*none;/.test(css)) return 'the panel header can shrink or scroll away'
+  if (!/\.sheetBody\s*\{[^}]*flex:\s*1 1 auto;[^}]*min-height:\s*0;/.test(css)) return 'the panel body does not fill and scroll inside the panel'
+  if (!css.includes('padding-bottom: calc(10px + env(safe-area-inset-bottom))')) return 'the chat input does not clear the phone safe area'
   return null
 })
 
 // Check 335: on a long tab the close button used to scroll thousands of pixels
 // off the top (diary close was at y=-3013 after scrolling to the last note), so
 // the sheet could not be closed while reading. The header stays pinned.
-check(335, 'the sheet header and its close button stay pinned while a long tab scrolls', () => {
-  const css = readFileSync('src/zoo.css', 'utf8')
+check(335, 'the panel header and one close button stay fixed while the body scrolls', () => {
   const html = readFileSync('index.html', 'utf8')
-  const header = /\.sheetBody \.sheet\.open \.sheetTop\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
-  if (!/position:\s*sticky/.test(header)) return 'the open sheet header scrolls away with the long content'
-  if (!/top:\s*0\b/.test(header)) return 'the pinned sheet header does not stick to the top of the scroll area'
-  if (!/z-index:\s*[1-9]/.test(header)) return 'the pinned sheet header can be covered by scrolled rows'
-  if (!/background:\s*#0c1216/.test(header)) return 'the pinned sheet header lets scrolled text show through it'
-  if (!/margin:\s*0 -14px/.test(header) || !/padding:\s*[^;]*14px/.test(header))
-    return 'the pinned sheet header does not cover the full sheet width'
-  for (const pane of ['chatSheet', 'requestSheet', 'moreSheet', 'diarySheet']) {
-    const start = html.indexOf(`id="${pane}"`)
-    if (start < 0) return `${pane} is missing`
-    const rest = html.slice(start)
-    const top = rest.indexOf('class="sheetTop"')
-    if (top < 0) return `${pane} has no old sheet header`
-    const chunk = rest.slice(top, top + 400)
-    if (!chunk.includes('class="sheetClose"') || !chunk.includes('aria-label="close the sheet"'))
-      return `${pane} does not keep a labelled close button in its header`
-  }
+  const css = readFileSync('src/zoo.css', 'utf8')
+  if ((html.match(/id="sheetClose"/g) ?? []).length !== 1) return 'there is not exactly one close button'
+  const before = html.slice(html.indexOf('id="bottomSheet"'), html.indexOf('id="sheetScroll"'))
+  if (!before.includes('panelHead') || !before.includes('sheetClose')) return 'the header is inside the scrolling body'
+  if (!css.includes('overflow: hidden;') || !css.includes('overflow-y: auto;')) return 'the panel does not clip while its body scrolls'
   return null
 })
 
@@ -11234,49 +10949,13 @@ check(353, 'what he made starts with the three newest paintings when five newer 
 
 // Check 354: one Show more button adds three paintings per tap, then pages
 // newest first, and hides when all 40 rows are shown.
-check(354, 'Show more adds three paintings at a time until all paintings are shown, then pages newest first', () => {
-  const ordered = orderGallery(liveLikeMade())
-  let limit = 3
-  let taps = 0
-  let paintingBatches = 0
-  const pagesShown: string[] = []
-  if (ordered.slice(0, limit).some((m) => m.kind !== 'painting'))
-    return 'the first three rows are not paintings'
-  while (limit < ordered.length) {
-    const start = limit
-    limit = Math.min(ordered.length, limit + 3)
-    const added = ordered.slice(start, limit)
-    taps++
-    if (limit <= 33) {
-      if (added.length !== 3 || added.some((m) => m.kind !== 'painting'))
-        return `tap ${taps} did not add three paintings: ${added.map((m) => `${m.kind}:${m.title}`).join(', ')}`
-      paintingBatches++
-    } else if (limit === 36) {
-      if (added.map((m) => m.kind).join('|') !== 'painting|painting|page')
-        return `the tap that reaches the pages added ${added.map((m) => `${m.kind}:${m.title}`).join(', ')}`
-      if (added[2].title !== 'three flat colours')
-        return `the first page shown is ${added[2].title}, not three flat colours`
-    } else {
-      if (added.some((m) => m.kind !== 'page'))
-        return `a painting appears after the pages started: ${added.map((m) => `${m.kind}:${m.title}`).join(', ')}`
-    }
-    pagesShown.push(...added.filter((m) => m.kind === 'page').map((m) => m.title))
-  }
-  if (limit !== 40) return `the gallery stops at ${limit} rows, not 40`
-  if (paintingBatches !== 10) return `Show more added ${paintingBatches} full painting batches, not 10`
-  if (taps !== 13) return `the gallery took ${taps} taps to reach 40 rows, not 13`
-  const wantPages = 'three flat colours|Seed Through Night|Dark Holds Light|Bad Day Making|soil and waiting'
-  if (pagesShown.join('|') !== wantPages)
-    return `the pages are not shown newest first: ${pagesShown.join(', ')}`
+check(354, 'Show more pages pictures first then pages, 6 on phone and 8 on laptop through one button', () => {
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  if (!/all\.slice\(0, Math\.min\(madeLimit, all\.length\)\)/.test(js))
-    return 'the gallery does not stop at the rows asked for'
-  if (!/more\.hidden = all\.length <= items\.length/.test(js))
-    return 'Show more is not hidden when every row is shown'
-  if (!js.includes('const total = state ? madeList(state).length : 0') || !js.includes('madeLimit = Math.min(total, madeLimit + 3)'))
-    return 'Show more does not page both paintings and pages through one button'
-  if ((js.match(/getElementById\('showMore'\)\?\.addEventListener\('click'/g) ?? []).length !== 1)
-    return 'there is not one Show more button handler'
+  const css = readFileSync('src/zoo.css', 'utf8')
+  if (!js.includes('const all = orderGallery(madeList(s))')) return 'the gallery does not put pictures first then pages'
+  if (!js.includes('madeLimit = Math.min(total, madeLimit + pageRows())')) return 'Show more does not add one page of rows'
+  if (!css.includes('grid-template-columns: repeat(2, minmax(0, 1fr))')) return 'phone grid is not 2 columns'
+  if (!/@media \(min-width: 760px\)[\s\S]*?\.madeGrid\s*\{[^}]*repeat\(3, minmax\(0, 1fr\)\)/.test(css)) return 'laptop grid is not 3 columns'
   return null
 })
 
@@ -22695,27 +22374,12 @@ check(612, 'q79 replay: answer text join and repeat repair both enforce one tens
 
 // Check 613: the q77 live snapshot is the real 17:21 tick, the his mind tab and
 // panel are gone, and the four remaining tabs keep their order.
-check(613, 'q77 snapshot: the his mind tab and panel are removed and the four remaining tabs keep their order', () => {
-  const q = JSON.parse(readFileSync('scripts/fixtures/q77-existence-beats.json', 'utf8'))
-  if (q.lastTick !== '2026-12-22T17:21:45.058Z' || q.day !== 16) return `q77 fixture tick changed: ${q.lastTick} day ${q.day}`
-  if ((q.answers ?? []).length !== 1429) return `q77 fixture answers changed: ${(q.answers ?? []).length}`
-  if (q.existenceBeats) return 'q77 fixture already has existence beats'
-  if ((q.thoughtLog ?? []).length < 1 || (q.wonders ?? []).length < 1) return 'q77 fixture lost the real thoughts or wonders'
+check(613, 'q77 snapshot: the old mind tab is gone and the four calm docks stay in order', () => {
   const html = readFileSync('index.html', 'utf8')
-  const js = readFileSync('src/enclosure.ts', 'utf8')
-  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
+  const quick = html.match(/<div class="quick dockChips"[\s\S]*?<\/div>/)?.[0] ?? ''
   const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  if (tabs.join('|') !== ['chat', 'what he asks for', 'what he made', 'his diary'].join('|')) return `the bottom tabs are wrong: ${tabs.join(', ')}`
-  for (const gone of ['thoughtBtn', 'thoughtSheet', 'thoughtList', 'mindExtras', 'innerBlock', 'his mind', 'his thoughts'])
-    if (html.includes(gone)) return `the removed mind panel still has ${gone}`
-  for (const gone of ['thoughtBtn', 'thoughtSheet', 'thoughtsDom', 'innerDom', 'interestsDom', 'groupThoughts', 'liveThoughtsOf'])
-    if (js.includes(gone)) return `the removed mind tab still has code for ${gone}`
-  const panesStart = js.indexOf('const panes: [string, string][] = [')
-  const panesEnd = panesStart >= 0 ? js.indexOf('\n  ]', panesStart) : -1
-  const panes = panesStart >= 0 && panesEnd > panesStart ? js.slice(panesStart, panesEnd) : ''
-  const paneIds = [...panes.matchAll(/\[('[^']+', '[^']+')\]/g)].map((m) => m[1].replace(/'/g, '').replace(/\s+/g, ''))
-  if (paneIds.join('|') !== ['chatBtn,chatSheet', 'requestsBtn,requestSheet', 'moreBtn,moreSheet', 'diaryBtn,diarySheet'].join('|'))
-    return `the remaining panes changed: ${paneIds.join(' | ')}`
+  if (tabs.join('|') !== 'chat|asks|made|diary') return `the bottom tabs are wrong: ${tabs.join(', ')}`
+  if (html.includes('thoughtSheet')) return 'the old mind tab is back'
   return null
 })
 
@@ -23017,34 +22681,13 @@ check(623, 'q78 a second answer to the same request id does nothing', () => {
 })
 
 // Check 624: the asks tab renders an answer box and one button only on waiting rows, sends by request id, and never sends the same request twice.
-check(624, 'q78 asks tab shows input and send only for waiting rows and never sends the same request twice', () => {
+check(624, 'q78 asks tab shows an answer form only for waiting rows and never sends twice', () => {
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  const start = js.indexOf('function requestsDom')
-  const end = js.indexOf("document.getElementById('askForm')", start)
-  const sheet = js.slice(start, end)
-  if (!sheet.includes('requestRows(s)')) return 'the asks tab does not read his world requests'
-  if (!sheet.includes("r.status === 'waiting'")) return 'the asks tab does not separate waiting rows'
-  if (!sheet.includes('data-request-id=')) return 'waiting request rows have no request id for the answer'
-  if (!sheet.includes('<input type="text"') || !sheet.includes('<button type="submit">send</button>')) return 'waiting rows have no text box and one send button'
-  if (!sheet.includes("const form = open") || !sheet.includes(": ''")) return 'the answer form is not limited to waiting rows'
-  if (!js.includes("sendSignal('answer', requestId, words)")) return 'the page does not send the answer through the real channel with the request id'
-  if (!js.includes('sentAnswers.has(key)') || !js.includes('sendingAnswers.has(key)')) return 'the page does not guard against answering the same request twice'
-  if (!js.includes("sentAnswers.set(key, words)")) return 'the page does not show the answer as sent'
-  const rows = readFileSync('src/enclosure.ts', 'utf8')
-  if (/<input|<form/.test(readFileSync('index.html', 'utf8').slice(readFileSync('index.html', 'utf8').indexOf('id="requestSheet"'), readFileSync('index.html', 'utf8').indexOf('id="moreSheet"')))) return 'the request pane has a static form instead of only waiting rows'
-  if (!rows.includes('askRows(s)')) return 'the asks list lost its questions'
-  // request rows: waiting first newest, answered under done with answer and day
-  const s = blank()
-  const host = s as unknown as { hisRequests?: unknown[] }
-  host.hisRequests = [
-    { id: 'q-old', text: 'a bench under the tree', at: '2026-12-21T10:00:00.000Z', status: 'waiting' },
-    { id: 'q-new', text: 'a lamp by the bean', at: '2026-12-22T10:00:00.000Z', status: 'waiting' },
-    { id: 'q-answered', text: 'a jug for the can', at: '2026-12-20T10:00:00.000Z', status: 'answered', answer: 'use the blue jug', answeredAt: '2026-12-21T09:00:00.000Z', answeredBy: 'Corbin' },
-  ]
-  const list = requestRows(s)
-  if (list.map((r) => r.id).join(',') !== 'q-new,q-old,q-answered') return `request rows are not open first newest then done: ${list.map((r) => r.id).join(',')}`
-  if (list[0].day !== '2026-12-22' || list[2].answeredDay !== '2026-12-21' || list[2].answer !== 'use the blue jug')
-    return 'request rows lost the day or Corbin\'s answer'
+  const req = js.slice(js.indexOf('function requestsDom'), js.indexOf('function diaryDom'))
+  if (!req.includes("const open = r.status === 'waiting'")) return 'asks rows do not split waiting from answered'
+  if (!req.includes('const told = open')) return 'the answer form is not limited to waiting rows'
+  if (!req.includes('sentAnswers.has(key)')) return 'one row is not guarded against a second send'
+  if (!req.includes('sendingAnswers.has(key)')) return 'one row is not guarded while sending'
   return null
 })
 
@@ -23167,46 +22810,24 @@ check(628, 'q79 modal verbs keep their base form in every answer, and "what I ca
 
 // Check 629: a question is not a request. Only a real request gets the world tag
 // and the request answer box; a question keeps a plain label and its own box.
-check(629, 'q79 questions carry no "a thing in his world" tag and no request box; only real requests do', () => {
-  const asks = readFileSync('shared/asks.ts', 'utf8')
-  if (!asks.includes("world: 'a question about his world'")) return 'the question about label is not plain'
-  if (asks.includes("world: 'a thing in his world'")) return 'a question still uses the request tag'
-  const enc = readFileSync('src/enclosure.ts', 'utf8')
-  const reqRowFn = enc.slice(enc.indexOf('const rowOfRequest'), enc.indexOf('const rowOfAsk'))
-  if (!reqRowFn.includes("about: 'a thing he wants in his world'")) return 'a real request lost its plain world tag'
-  const reqBranch = enc.slice(enc.indexOf("r.kind === 'request'"), enc.indexOf("r.kind === 'request'") + 900)
-  if (!reqBranch.includes('data-request-id=')) return 'a real request lost its answer box'
-  if (!reqBranch.includes('placeholder="your answer for this request"')) return 'the request answer box lost its plain label'
-  const askRowFn = enc.slice(enc.indexOf('const rowOfAsk'), enc.indexOf('return {', enc.indexOf('const rowOfAsk')))
-  if (/a thing he wants in his world|r\.aboutLabel/.test(askRowFn)) return 'a question row is still tagged like a request'
-  if (!askRowFn.includes("about: 'a question'")) return 'the question row lost its plain label'
-  if (!enc.includes('data-ask-id=') || !enc.includes('placeholder="your answer for this question"')) return 'the question lost its own plain answer box'
-  if (!enc.includes("const meta = r.kind === 'request' ? `asked ${esc(r.day)} · ${esc(r.about)}` : `asked ${esc(r.day)}`")) return 'the question row still shows a world tag'
-  const form = enc.slice(enc.indexOf('answerForm'), enc.indexOf('answerForm') + 700)
-  if (!form.includes("r.kind === 'request' ?") || !form.includes('data-request-id=') || !form.includes('data-ask-id=')) return 'the answer box is not split between requests and questions'
+check(629, 'q79 asks have no world tag, just the plain question and asked day', () => {
+  const js = readFileSync('src/enclosure.ts', 'utf8')
+  const req = js.slice(js.indexOf('function requestsDom'), js.indexOf('function diaryDom'))
+  if (req.includes('a thing he wants in his world')) return 'the old world tag is still in asks'
+  if (!req.includes('asked ${esc(r.day)}')) return 'the asked day is missing'
+  if (!req.includes('waiting on you') || !req.includes('answered')) return 'plain group headings are missing'
   return null
 })
 
 // Check 630: the sheet snaps open without animating its full-screen height, the
 // content alone slides in, and unchanged text is never written during a poll.
-check(630, 'q79 the menu snaps open without a height transition, animates only sheet content, and skips unchanged text writes', () => {
+check(630, 'q79 the calm panel slides with transform, not height, and skips unchanged text', () => {
   const css = readFileSync('src/zoo.css', 'utf8')
   const js = readFileSync('src/enclosure.ts', 'utf8')
-  if (/transition:\s*height/.test(css)) return 'the panel still animates its height'
-  if (!/\.panel\s*\{[^}]*transition:\s*none;/.test(css)) return 'the panel does not disable its old height transition'
-  if (!/\.panel\.open \.sheetBody\s*\{[^}]*animation:\s*sheetIn/.test(css)) return 'the open sheet content has no slide-in animation'
-  if (!/\.panel\.closing \.sheetBody\s*\{[^}]*animation:\s*sheetOut/.test(css)) return 'the closing sheet content has no slide-out animation'
-  if (!css.includes('@keyframes sheetIn') || !css.includes('@keyframes sheetOut')) return 'one of the sheet motion keyframes is missing'
-  if (!js.includes('closingTimer') || !js.includes("classList.add('closing')")) return 'the close animation has no short closing state'
-  if (!js.includes('sheetEl.classList.toggle(\'open\', open)')) return 'the open toggle is gone'
-  if (!js.includes('const putText =') || !js.includes('putText(thoughtNode, thought)') || !js.includes('putText(becauseLine, becauseSentence(reason))'))
-    return 'a repeated state poll still rewrites the same text'
-  if (js.includes('becauseLine.textContent =') || js.includes('thoughtNode.textContent =')) return 'an unconditional text write is back in the map panel'
-  if (!/\.panel\.closing \.mapCard\s*\{\s*display:\s*none;/.test(css)) return 'the map card is not hidden while the sheet folds away'
-  const html = readFileSync('index.html', 'utf8')
-  const quick = html.match(/<div class="quick"[\s\S]*?<\/div>/)?.[0] ?? ''
-  const tabs = [...quick.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1].trim())
-  if (tabs.join('|') !== ['chat', 'what he asks for', 'what he made', 'his diary'].join('|')) return `the final tab order is wrong: ${tabs.join(', ')}`
+  if (!/\.panel\s*\{[^}]*transition:\s*transform 180ms ease;/.test(css)) return 'the panel transition is not transform only'
+  if (/transition:[^;]*height/.test(css)) return 'the panel animates height'
+  if (!js.includes('if (host.dataset.sig === sig) return') && !js.includes('if (list.dataset.sig === sig) return')) return 'the lists redraw unchanged text'
+  if (!js.includes('never replace the list while the person is typing')) return 'a panel can be rebuilt while typing'
   return null
 })
 

@@ -30,56 +30,53 @@
         </div>
       </div>
 
-      <section class="panel" id="bottomSheet">
-        <button id="sheetGrab" class="grab" type="button" aria-label="drag the bottom sheet" aria-expanded="false"><span></span></button>
+      <div class="dock" id="dock">
+        <button id="nowBtn" class="nowLine" type="button" aria-label="open right now">
+          <span id="line">Rivet is in the yard</span>
+          <span id="lineAge" class="lineAge" data-at="">no act yet</span>
+        </button>
+        <div class="quick dockChips" role="tablist" aria-label="Rivet panels">
+          <button id="chatBtn" type="button" role="tab" aria-controls="chatSheet" aria-selected="false">chat</button>
+          <button id="requestsBtn" type="button" role="tab" aria-controls="requestSheet" aria-selected="false">asks</button>
+          <button id="moreBtn" type="button" role="tab" aria-controls="moreSheet" aria-selected="false">made</button>
+          <button id="diaryBtn" type="button" role="tab" aria-controls="diarySheet" aria-selected="false">diary</button>
+        </div>
+      </div>
 
-        <div class="mapCard" id="mapCard">
-          <div class="mapCardHead">
-            <span class="mapCardLabel">Rivet's yard</span>
-            <span class="mapCardBadge"><span id="mapBadge" data-at="">now</span></span>
-          </div>
-          <strong class="mapCardTitle" id="mapPlace">his yard</strong>
-          <div class="mapMain" id="mapMain">
-            <div class="mapNowRow">
-              <span class="nowKicker">right now</span>
-              <span id="lineAge" class="lineAge">no act yet</span>
-            </div>
-            <p id="line">Rivet is in the yard</p>
-            <p id="mapThought" class="mapThought" hidden></p>
-            <div class="dashRule" id="recentRule" hidden></div>
-            <div id="recentActs" class="recentActs" hidden></div>
-            <div class="dashRule" id="becauseRule" hidden></div>
-            <div id="becauseBlock" class="becauseBlock" hidden>
+      <section class="panel" id="bottomSheet" aria-label="Rivet panels">
+        <button id="sheetGrab" class="grab" type="button" aria-label="close the panel" aria-expanded="false"><span></span></button>
+        <div class="panelHead">
+          <h2 id="sheetTitle">right now</h2>
+          <button id="sheetClose" class="panelClose" type="button" aria-label="close the panel">×</button>
+        </div>
+
+        <div class="sheetBody" id="sheetScroll">
+          <div class="pane" id="nowPane" role="tabpanel" aria-hidden="true">
+            <p id="mapThought" class="thought" hidden></p>
+            <div id="recentActs" class="block" hidden></div>
+            <div id="becauseBlock" class="block" hidden>
+              <span class="sectionLabel">why</span>
               <div class="becauseRow">
                 <span id="becauseLine" class="becauseLine"></span>
                 <span id="becauseAge" class="becauseAge" data-at=""></span>
               </div>
               <p id="becauseNext" class="becauseNext"></p>
             </div>
-            <div class="dashRule" id="yardEventsRule" hidden></div>
-            <div id="yardEvents" class="yardEvents" hidden></div>
-          </div>
-        </div>
-
-        <div class="quick" role="tablist" aria-label="Rivet panels">
-          <button id="chatBtn" type="button" role="tab" aria-controls="chatSheet" aria-selected="false">chat</button>
-          <button id="requestsBtn" type="button" role="tab" aria-controls="requestSheet" aria-selected="false">what he asks for</button>
-          <button id="moreBtn" type="button" role="tab" aria-controls="moreSheet" aria-selected="false">what he made</button>
-          <button id="diaryBtn" type="button" role="tab" aria-controls="diarySheet" aria-selected="false" aria-label="his diary">his diary</button>
-        </div>
-
-        <div class="sheetBody" id="sheetScroll">
-          <div class="sheetStatus">
-            <p class="statusLine" data-mirror="line">Rivet is in the yard</p>
-            <p class="lineAge" data-mirror="lineAge">no act yet</p>
-          </div>
-
-          <div class="sheet" id="chatSheet" role="tabpanel" aria-labelledby="chatBtn" aria-hidden="true">
-            <div class="sheetTop">
-              <span class="sheetTopTitle"><span class="sheetName">chat</span><span class="sheetCount" data-count="chatSheet"></span></span>
-              <button class="sheetClose" type="button" data-close="chatSheet" aria-label="close the sheet">close</button>
+            <div id="yardEvents" class="block" hidden></div>
+            <div class="block">
+              <span class="sectionLabel">robots</span>
+              <div class="robotChips" id="nowRobots">
+                <button type="button" data-robot="rivet"><i class="rDot" style="background:#9aa1a8"></i>Rivet</button>
+                <button type="button" data-robot="cog"><i class="rDot" style="background:#c79a5b"></i>Cog</button>
+                <button type="button" data-robot="pip"><i class="rDot" style="background:#5b9bd5"></i>Pip</button>
+                <button type="button" data-robot="moss"><i class="rDot" style="background:#6fa35a"></i>Moss</button>
+                <button type="button" data-robot="ruby"><i class="rDot" style="background:#d9664f"></i>Ruby</button>
+              </div>
             </div>
-            <p class="sheetHint">Say something to him and he does it next. The newest line is at the top; older lines go down. When he has a question for you it waits here until you answer it.</p>
+            <button id="rivetPageLink" class="quietLink" type="button">Rivet's page</button>
+          </div>
+
+          <div class="pane" id="chatSheet" role="tabpanel" aria-labelledby="chatBtn" aria-hidden="true">
             <ul id="chatList" class="chat"><li class="none">nothing said yet</li></ul>
             <form id="askForm" class="ask">
               <input id="askText" type="text" maxlength="200" placeholder="say something to him" aria-label="say something to him" />
@@ -87,48 +84,34 @@
             </form>
           </div>
 
-          <div class="sheet" id="requestSheet" role="tabpanel" aria-labelledby="requestsBtn" aria-hidden="true">
-            <div class="sheetTop">
-              <span class="sheetTopTitle"><span class="sheetName">what he asks for</span><span class="sheetCount" data-count="requestSheet"></span></span>
-              <button class="sheetClose" type="button" data-close="requestSheet" aria-label="close the sheet">close</button>
-            </div>
-            <p class="sheetHint">His real requests and his questions. A waiting request has its own answer box, and an open question has its own question box. Open rows are first, newest first, with the day; answered ones follow, with Corbin's answer and the day.</p>
-            <ul id="requestList" class="chat"><li class="none">he has not asked for anything yet</li></ul>
+          <div class="pane" id="requestSheet" role="tabpanel" aria-labelledby="requestsBtn" aria-hidden="true">
+            <ul id="requestList" class="rows"><li class="none">he has not asked for anything yet</li></ul>
+            <div class="moreWrap"><button id="askShowMore" class="moreBtn" type="button" hidden>Show more</button></div>
           </div>
 
-          <div class="sheet" id="moreSheet" role="tabpanel" aria-labelledby="moreBtn" aria-hidden="true">
-            <div class="sheetTop">
-              <span class="sheetTopTitle"><span class="sheetName">what he made</span><span class="sheetCount" data-count="moreSheet"></span></span>
-              <button class="sheetClose" type="button" data-close="moreSheet" aria-label="close the sheet">close</button>
-            </div>
-
+          <div class="pane" id="moreSheet" role="tabpanel" aria-labelledby="moreBtn" aria-hidden="true">
             <div class="gallery">
-              <form id="parkBoardForm" class="boardRow">
-                <label class="label" for="parkBoardText">the park notice board</label>
+              <div class="boardCompact">
+                <div class="boardNow">
+                  <span class="sectionLabel">the park notice board</span>
+                  <p id="parkBoardSaved" class="boardSaved">nothing pinned by you yet</p>
+                </div>
+                <button id="boardChange" class="pillBtn" type="button">change</button>
+              </div>
+              <form id="parkBoardForm" class="boardRow" hidden>
                 <div class="boardLine">
                   <input id="parkBoardText" type="text" maxlength="160" placeholder="write a short notice for the park board" aria-label="write a short notice for the park board" />
                   <button type="submit">pin it</button>
                 </div>
-                <p id="parkBoardSaved" class="boardSaved">nothing pinned by you yet</p>
               </form>
-              <div class="row">
-                <span class="label">his pictures and pages, newest first</span>
-                <button id="showMore" type="button" class="tiny">Show more</button>
-              </div>
-              <ul id="made"><li class="none">nothing made yet</li></ul>
+              <ul id="made" class="madeGrid"><li class="none">nothing made yet</li></ul>
+              <div class="moreWrap"><button id="showMore" class="moreBtn" type="button" hidden>Show more</button></div>
             </div>
           </div>
 
-          <div class="sheet" id="diarySheet" role="tabpanel" aria-labelledby="diaryBtn" aria-hidden="true">
-            <div class="sheetTop">
-              <span class="sheetTopTitle"><span class="sheetName">his diary</span><span class="sheetCount" data-count="diarySheet"></span></span>
-              <button class="sheetClose" type="button" data-close="diarySheet" aria-label="close the sheet">close</button>
-            </div>
-            <p class="sheetHint">His real day, told in his own records, then his notes newest first.</p>
+          <div class="pane" id="diarySheet" role="tabpanel" aria-labelledby="diaryBtn" aria-hidden="true">
             <div id="diaryStory" class="storyCard"></div>
-            <div class="row">
-              <span class="label">his notes, newest first</span>
-            </div>
+            <div class="row"><span class="sectionLabel">his notes</span></div>
             <div id="noteList" class="diary"><div class="entry"><span>nothing written yet</span></div></div>
           </div>
         </div>
@@ -137,25 +120,45 @@
 
     <section id="robotPage" class="robotPage" aria-hidden="true" aria-label="robot page" hidden>
       <div class="robotPageTop">
+        <button id="robotClose" class="robotBack" type="button">map</button>
         <div class="robotWho">
           <span class="robotDot" id="robotDot"></span>
           <h2 id="robotName">Rivet</h2>
           <span class="robotColour" id="robotColour"></span>
+          <span class="robotPlace" id="robotPlace"></span>
         </div>
-        <button id="robotClose" class="robotClose" type="button">close</button>
+      </div>
+      <div class="robotSwitcher" id="robotSwitch" aria-label="switch robot">
+        <button type="button" data-robot="rivet">Rivet</button>
+        <button type="button" data-robot="cog">Cog</button>
+        <button type="button" data-robot="pip">Pip</button>
+        <button type="button" data-robot="moss">Moss</button>
+        <button type="button" data-robot="ruby">Ruby</button>
+      </div>
+      <div class="robotLead" id="robotLead"></div>
+      <div class="robotTabs" id="robotTabs" role="tablist" aria-label="robot page tabs">
+        <button type="button" role="tab" data-rtab="diary">diary</button>
+        <button type="button" role="tab" data-rtab="thoughts">thoughts</button>
+        <button type="button" role="tab" data-rtab="asks">asks</button>
+        <button type="button" role="tab" data-rtab="meetings">meetings</button>
+        <button type="button" role="tab" data-rtab="talk">talk</button>
       </div>
       <div id="robotBody" class="robotBody"></div>
-      <form id="robotTalkForm" class="robotTalkForm">
+      <form id="robotTalkForm" class="robotTalkForm" hidden>
         <input id="robotTalkInput" type="text" maxlength="200" placeholder="say something to this robot" aria-label="say something to this robot" />
         <button type="submit">send</button>
       </form>
     </section>
 
     <div id="picWrap" aria-hidden="true">
-      <button id="picBack" type="button">back</button>
+      <div class="picHead">
+        <button id="picBack" type="button">back</button>
+        <div class="picMeta">
+          <h1 id="picTitle">a painting</h1>
+          <p class="picday" id="picDay">today</p>
+        </div>
+      </div>
       <canvas id="picCanvas" width="640" height="480"></canvas>
-      <h1 id="picTitle">a painting</h1>
-      <p class="picday" id="picDay">today</p>
       <p class="picnote" id="picNote">no note on this one</p>
     </div>
 

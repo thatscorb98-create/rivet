@@ -1,1303 +1,214 @@
 :root {
-  --ink: #e7e0d2;
-  --dim: #9aa3a0;
-  --line: rgba(255, 255, 255, 0.09);
   --bg: #0a0e11;
-  --card: rgba(255, 255, 255, 0.035);
-  --fullness: #c9a46a;
-  --energy: #7fb489;
-  --wonder: #7f9fc4;
-  --joy: #d9b25e;
-  --calm: #7fb0a8;
-  /* the closed bar is only the grab handle and the four tab names */
-  --sheet-bar: calc(86px + env(safe-area-inset-bottom));
-  --panel-h: var(--sheet-bar);
+  --panel: #0c1216;
+  --card: #131a1e;
+  --line: rgba(255, 255, 255, 0.08);
+  --ink: #ece6da;
+  --dim: #93a0a6;
+  --amber: #e8a765;
+  --green: #7fb489;
+  --dock-h: 76px;
+  --panel-h: 0px;
 }
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg);
   color: var(--ink);
-  min-height: 100%;
-  overflow-x: hidden;
-}
-
-body {
-  font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font: 13px/1.42 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   -webkit-text-size-adjust: 100%;
 }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+[hidden] { display: none !important; }
 
 #enclosure {
   position: relative;
-  display: block;
+  width: 100%;
   height: 100svh;
-  min-height: 100svh;
-  max-width: 100vw;
   overflow: hidden;
+  background: var(--bg);
 }
 
-/* the whole screen is the map; the sheet sits over it from the bottom edge */
+/* ---- map stage ---- */
 .stage {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+  top: 0; left: 0; right: 0;
+  bottom: var(--dock-h);
+  height: auto;
   background: #0e1a20;
   overflow: hidden;
-  flex: none;
+  transition: right 180ms ease;
+  z-index: 1;
 }
-
-#view {
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
+#view { display: block; width: 100%; height: 100%; touch-action: none; }
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 110px;
+  background: linear-gradient(to bottom, rgba(5, 9, 12, 0.58), transparent);
+  pointer-events: none;
+  z-index: 1;
 }
-
-/* Piece 54: a robot's own full-screen page. Plain dark cards like the rest. */
-.robotPage {
-  position: fixed;
-  inset: 0;
-  z-index: 46;
-  display: flex;
-  flex-direction: column;
-  background: #0a0e11;
-  color: var(--ink);
-}
-.robotPage[hidden] {
-  display: none;
-}
-.robotPageTop {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
-  border-bottom: 1px solid var(--line);
-  background: #0c1216;
-}
-.robotWho {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-.robotDot {
-  flex: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #9aa1a8;
-  align-self: center;
-}
-.robotWho h2 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-.robotColour {
-  font-size: 11px;
-  color: var(--dim);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.robotClose {
-  flex: none;
-  appearance: none;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--ink);
-  font: inherit;
-  font-size: 12px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  min-height: 32px;
-}
-.robotBody {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding: 12px 16px 18px;
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  max-width: 860px;
-  width: 100%;
-  margin: 0 auto;
-}
-.robotSection {
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #131a1e;
-}
-.robotSection h3 {
-  margin: 0 0 6px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-.robotSection p {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.robotMe {
-  margin-top: 6px !important;
-  font-style: italic;
-  color: #dfe6e9;
-}
-.robotRows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.robotRows li {
-  display: grid;
-  gap: 2px;
-  padding-left: 9px;
-  border-left: 2px solid rgba(214, 150, 84, 0.35);
-  font-size: 13px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.robotRows li.isMeeting {
-  border-left-color: rgba(232, 167, 101, 0.8);
-}
-.robotRows .when {
-  font-size: 10px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #7d8b93;
-}
-.robotRows .what {
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.robotRows .line b {
-  color: #e8a765;
-  font-weight: 600;
-}
-.robotRows .none {
-  color: var(--dim);
-  font-size: 12px;
-}
-.robotStats {
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.025);
-}
-.robotStats summary {
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dim);
-  list-style: none;
-}
-.robotStats summary::-webkit-details-marker {
-  display: none;
-}
-.robotStats summary::after {
-  content: '+';
-  margin-left: 6px;
-}
-.robotStats[open] summary::after {
-  content: '\2212';
-}
-.robotStats dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 3px 12px;
-  margin: 8px 0 0;
-  font-size: 12px;
-}
-.robotStats dt {
-  color: var(--dim);
-}
-.robotStats dd {
-  margin: 0;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.robotChat {
-  display: grid;
-  gap: 7px;
-  margin: 6px 0 0;
-}
-.robotSay {
-  max-width: 92%;
-  padding: 7px 10px;
-  border: 1px solid #1e282d;
-  border-radius: 11px;
-  background: #16202a;
-  font-size: 13px;
-  line-height: 1.38;
-  overflow-wrap: anywhere;
-}
-.robotSay.fromRobot {
-  background: #131a1e;
-  justify-self: start;
-}
-.robotSay.fromPerson {
-  justify-self: end;
-  background: #16202a;
-}
-.robotSay .who {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #7d8b93;
-  margin-bottom: 2px;
-}
-.robotTalkForm {
-  flex: none;
-  display: flex;
-  gap: 6px;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
-  background: #0c1216;
-}
-.robotTalkForm input {
-  flex: 1 1 auto;
-  min-width: 0;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  background: #10171c;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 9px 14px;
-}
-.robotTalkForm button {
-  flex: none;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: #10171c;
-  background: #e8b37a;
-  border: 1px solid #e8b37a;
-  border-radius: 999px;
-  padding: 8px 16px;
-  cursor: pointer;
-}
-.robotTalkForm button:disabled {
-  opacity: 0.55;
-}
-.robotTalkNote {
-  font-size: 11px;
-  color: var(--dim);
-  margin: 0;
-}
-
-@media (max-width: 520px) {
-  .robotBody {
-    padding: 10px 12px 16px;
-  }
-  .robotTalkForm {
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-  }
-}
-
 .head {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 0; left: 0; right: 0;
   display: flex;
-  /* piece 54: the RIVET logo is gone, and the time and day stay on the right */
   justify-content: flex-end;
-  align-items: flex-start;
-  gap: 10px;
-  padding: calc(10px + env(safe-area-inset-top)) 12px 0;
+  padding: calc(12px + env(safe-area-inset-top)) 14px 0;
   pointer-events: none;
+  z-index: 3;
 }
-
-.name {
-  font-size: 13px;
-  letter-spacing: 0.22em;
-  font-weight: 700;
-  color: var(--ink);
-  opacity: 0.92;
-}
-
-.clock {
-  display: grid;
-  justify-items: end;
-  gap: 2px;
-  text-align: right;
-  min-width: 0;
-}
-
-#when {
-  font-size: 12px;
-  color: var(--ink);
-  opacity: 0.9;
-}
-
-#where {
-  font-size: 11px;
-  color: var(--dim);
-  font-style: normal;
-  max-width: 46vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+.clock { display: grid; justify-items: end; gap: 2px; text-align: right; min-width: 0; }
+#when { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+#where { font-size: 12px; color: var(--dim); font-style: normal; max-width: 55vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cams {
   position: absolute;
   right: 12px;
   bottom: 12px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-end;
+  z-index: 3;
 }
-
 .cams button {
   appearance: none;
-  border: 1px solid var(--line);
-  background: rgba(10, 14, 17, 0.62);
-  color: var(--ink);
-  font: inherit;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 7px 11px;
-  border-radius: 999px;
-  backdrop-filter: blur(8px);
-  min-height: 30px;
-}
-
-.cams button.on {
-  border-color: rgba(232, 167, 101, 0.6);
-  color: #f0c79b;
-}
-
-.panel {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 12px 12px calc(18px + env(safe-area-inset-bottom));
-  display: grid;
-  gap: 12px;
-  align-content: start;
-}
-
-#thought {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
-  background: var(--card);
-  min-width: 0;
-}
-
-#thoughtText {
-  margin: 0 0 4px;
-  font-size: 15px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-#thoughtAge {
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-#line {
-  margin: 0;
-  font-size: 13px;
-  color: var(--dim);
-  overflow-wrap: anywhere;
-}
-
-.gallery {
-  min-width: 0;
-  margin: 4px 0 14px;
-}
-
-/* the list sits straight under its heading, with no spacer above it */
-.gallery .row {
-  margin-bottom: 8px;
-}
-
-#made {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-#made li.none,
-#made li.empty {
-  font-size: 13px;
-  color: var(--dim);
-}
-
-#made li.made {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
-  padding-bottom: 7px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-#made li.painting {
-  align-items: center;
-}
-
-#made a {
-  color: #f0c79b;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  overflow-wrap: anywhere;
-}
-
-#made .thumb {
-  width: 96px;
-  height: 72px;
-  border-radius: 4px;
-  border: 1px solid var(--line);
-  flex: none;
-  background: #cfc7b6;
-}
-
-.madeTitle {
-  font-size: 13px;
-  color: var(--ink);
-  flex: 1 1 140px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.madeWhen {
-  font-size: 10px;
-  color: var(--dim);
-  white-space: nowrap;
-  margin-left: auto;
-}
-
-/* ---- one painting, full screen ---- */
-#picWrap { position: fixed; inset: 0; display: none; flex-direction: column; gap: 0.4rem; padding: 1rem; background: #0a0e11; overflow: auto; z-index: 40; }
-#picWrap.open { display: flex; }
-body.showing .stage, body.showing .panel { visibility: hidden; }
-#picBack { align-self: flex-start; background: #22303a; color: #f2ece0; border: 0; border-radius: 999px; padding: 0.5rem 1.1rem; font: inherit; }
-#picCanvas { width: 100%; height: auto; border-radius: 8px; background: #141c22; }
-#picTitle { margin: 0.2rem 0 0; font-size: 1.1rem; color: #f6efe0; }
-.picday { margin: 0; color: #8fa3ab; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
-.picnote { margin: 0.4rem 0 1rem; color: #ddd6c8; font-size: 0.9rem; line-height: 1.45; }
-#made li.painting { cursor: pointer; display: grid; grid-template-columns: 96px 1fr; gap: 0.5rem; align-items: center; }
-#made canvas.thumb { width: 96px; height: 72px; border-radius: 6px; background: #141c22; }
-
-/* --------------------------------------------------- the quiet page --- */
-
-/* his thought is the page now: big, alone, and changed only when he changes it */
-#thought {
-  padding: 18px 16px 16px;
-  border-radius: 16px;
-}
-
-#thoughtText {
-  font-size: 21px;
-  line-height: 1.32;
-  letter-spacing: 0.005em;
-  margin: 0 0 8px;
-}
-
-.quick {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.quick button,
-.sheet button,
-.ask button {
-  font: inherit;
-  font-size: 12px;
-  color: var(--ink);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  min-height: 40px;
   padding: 8px 14px;
-  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(10, 14, 17, 0.78);
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
 }
+.cams button.on { border-color: rgba(232, 167, 101, 0.6); color: var(--amber); }
+body.walking .cams, body.walking .dock { display: none; }
+body.walking .stage { bottom: 0; right: 0 !important; }
+body.walking .head { opacity: 0.85; }
 
-.quick button:active,
-.sheet button:active {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.quick b {
-  font-weight: 600;
-  color: #d9b25e;
-}
-
-.tiny {
-  font-size: 11px;
-  padding: 4px 10px;
-  color: var(--dim);
-}
-
-/* a sheet covers the yard whole, so nothing else is on the screen and no black
-   band is left above it: what the sheet holds starts at the top of the phone */
-.sheet {
+/* ---- dock ---- */
+.dock {
   position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 100svh;
-  overflow-y: auto;
-  padding: calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
-  background: #0d1216;
-  border-top: 1px solid var(--line);
-  transform: translateY(105%);
-  transition: transform 0.22s ease;
-  z-index: 40;
-  -webkit-overflow-scrolling: touch;
-}
-
-.sheet.open {
-  transform: translateY(0);
-}
-
-.sheetTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.sheetName {
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.sheetHint {
-  margin: 0 0 10px;
-  font-size: 12px;
-  color: var(--dim);
-}
-
-.reqs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.reqs .req em {
-  display: block;
-  font-style: normal;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
-  margin-top: 4px;
-}
-
-.reqs .req {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
-  background: var(--card);
-}
-
-.reqs .req .what {
-  font-size: 15px;
-  line-height: 1.35;
-}
-
-.reqs .req.dire {
-  border-color: rgba(217, 178, 94, 0.5);
-}
-
-.reqs .ans {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-/* his question can be answered in your own words, not only yes or no */
-.reqs .answer {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.reqs .answer input {
-  flex: 1 1 auto;
-  min-width: 0;
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 8px 12px;
-}
-
-.reqs .answer button {
-  font: inherit;
-  font-size: 12px;
-  color: var(--ink);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 8px 14px;
-}
-
-.reqs .req.yes {
-  opacity: 0.7;
-}
-
-.ask {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.ask input {
-  flex: 1 1 auto;
-  min-width: 0;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 10px 14px;
-}
-
-.none {
-  color: var(--dim);
-  font-size: 12px;
-  list-style: none;
-}
-
-@media (min-width: 760px) {
-  .panel {
-    max-width: 560px;
-    margin: 0 auto;
-  }
-}
-
-/* the panel under the yard: one strip, then the three buttons */
-.panel .lineAge {
-  margin: -4px 0 0;
-  font-size: 12px;
-  color: #7d8b93;
-}
-
-/* the chat and the thought log: one list, two voices */
-.sheet .chat {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
+  left: 0; right: 0; bottom: 0;
+  height: var(--dock-h);
+  padding: 0 10px calc(6px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: 46vh;
-  overflow-y: auto;
-}
-.sheet .chat li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 9px 11px;
-  border-radius: 12px;
-  background: #131a1e;
-  border: 1px solid #1e282d;
-}
-.sheet .chat li .who {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #7d8b93;
-}
-.sheet .chat li .what {
-  font-size: 14px;
-  color: #dfe6e9;
-  line-height: 1.35;
-}
-.sheet .chat li em {
-  font-style: normal;
-  font-size: 12px;
-  color: #9aa6ac;
-}
-.sheet .chat li.person {
-  background: #16202a;
-}
-.sheet .chat li.person .who {
-  color: #9db3c4;
-}
-.sheet .chat li.none {
-  background: none;
-  border: none;
-  color: #7d8b93;
-}
-
-/* his current interests: a short plain list inside his mind tab, his own words only */
-.interestBlock {
-  margin: 10px 0 0;
-}
-.interestBlock .label {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #7d8b93;
-}
-.interestBlock .chat {
-  margin-top: 6px;
-  gap: 6px;
-  max-height: none;
-}
-.interestBlock .chat li {
-  padding: 7px 10px;
-  background: #10171a;
-}
-.interestBlock .chat li .what {
-  font-size: 13px;
-}
-
-/* his inner life: short plain lists inside his mind tab, his own words only */
-.innerBlock {
-  margin: 10px 0 0;
-  display: grid;
-  gap: 10px;
-}
-.innerSection .label {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #7d8b93;
-}
-.innerSection .innerToggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 36px;
-  margin: 0;
-  padding: 8px 2px;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 0;
-  font: inherit;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #9aa8ae;
-  text-align: left;
-  cursor: pointer;
-}
-.innerSection .innerToggle::after {
-  content: '+';
-  font-size: 16px;
-  line-height: 1;
-  color: #c9b38a;
-}
-.innerSection .innerToggle[aria-expanded="true"] {
-  color: #efe4cd;
-}
-.innerSection .innerToggle[aria-expanded="true"]::after {
-  content: '\2212';
-}
-.innerSection .innerToggle:focus-visible {
-  outline: 2px solid #e8a765;
-  outline-offset: 2px;
-}
-.innerBlock .chat[hidden] {
-  display: none;
-}
-.innerBlock .chat {
-  margin-top: 6px;
-  gap: 6px;
-  max-height: none;
-}
-.innerBlock .chat:empty {
-  display: none;
-}
-.innerBlock .chat li {
-  padding: 7px 10px;
-  background: #10171a;
-}
-.innerBlock .chat li .what {
-  font-size: 13px;
-  line-height: 1.35;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.innerBlock .chat li em.innerWhen {
-  flex-basis: 100%;
-  font-style: normal;
-  font-size: 10.5px;
-  color: #7d8b93;
-}
-
-/* his mind: one list, thoughts and actions in the same order as the day */
-.sheet .chat li.mind {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.sheet .chat li.mind .tag {
-  flex: 0 0 auto;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  padding: 2px 6px;
-  border-radius: 5px;
-  margin-top: 2px;
-}
-.sheet .chat li.mind .what {
-  flex: 1 1 60%;
-  font-size: 14px;
-  color: #dfe6e9;
-  line-height: 1.35;
-}
-.sheet .chat li.mind.thought {
-  border-left: 3px solid #d9b25e;
-}
-.sheet .chat li.mind.thought .tag {
-  color: #241a08;
-  background: #d9b25e;
-}
-.sheet .chat li.mind.thought .what {
-  font-style: italic;
-  color: #efe4cd;
-}
-.sheet .chat li.mind.action {
-  border-left: 3px solid #6fa8c4;
-}
-.sheet .chat li.mind.action .tag {
-  color: #06131a;
-  background: #6fa8c4;
-}
-.sheet .chat li.mind.action .what {
-  color: #d7e6ee;
-}
-.sheet .chat li.mind em {
-  flex: 1 1 100%;
-  font-style: normal;
-  font-size: 11px;
-  color: #8b979e;
-  margin-top: 2px;
-}
-
-/* what he asks for: one plain row per ask, his words and Corbin's */
-.sheet .chat li.mind .askAnswer {
-  flex: 1 1 100%;
-  font-style: normal;
-  font-size: 13px;
-  line-height: 1.35;
-  color: #d7e6ee;
-  overflow-wrap: anywhere;
-}
-.sheet .chat li.askMore {
-  display: block;
-  padding: 4px 0 0;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  text-align: center;
-}
-
-/* his mind: real thoughts grouped under topics from his own words */
-.sheet .chat.topicList {
-  gap: 6px;
-}
-.sheet .chat li.topicRow {
-  display: block;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-}
-.sheet .chat li.topicRow .topicBtn {
-  display: flex;
-  width: 100%;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 11px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: #10171a;
-  color: #dfe6e9;
-  font-size: 14px;
-  line-height: 1.3;
-  text-align: left;
-}
-.sheet .chat li.topicRow .topicBtn:active {
-  background: rgba(255, 255, 255, 0.1);
-}
-.sheet .chat li.topicRow .topicName {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.sheet .chat li.topicRow .topicCount {
-  flex: 0 0 auto;
-  color: #8b979e;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.sheet .chat li.topicBar {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding: 4px 0 8px;
-  background: #0c1216;
-  border: 0;
-  border-radius: 0;
-}
-.sheet .chat li.topicBar .topicTitle {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: #efe4cd;
-  overflow-wrap: anywhere;
-}
-.sheet .chat li.topicBar .topicBack,
-.sheet .chat li.topicBar .topicMore {
-  flex: 0 0 auto;
-  padding: 4px 10px;
-  font-size: 11px;
-  border-radius: 999px;
-}
-.sheet .chat li.topicReflection {
-  display: block;
-  margin: 0 0 6px;
-  padding: 9px 11px;
-  border-left: 2px solid rgba(217, 178, 94, 0.55);
-  border-radius: 0 10px 10px 0;
-  background: rgba(217, 178, 94, 0.07);
-}
-.sheet .chat li.topicReflection .tag {
-  display: block;
-  margin-bottom: 3px;
-  color: #c9a46a;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-}
-.sheet .chat li.topicReflection p {
-  margin: 0;
-  color: #e7e0d2;
-  font-size: 13px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-#thoughtSheet.topic-open #mindExtras {
-  display: none;
-}
-
-/* ---------------------------------------------------- the bigger top --- */
-
-/* The header and the world view are the main thing on the phone. The bottom
-   sheet stays the smaller part and scrolls inside itself. */
-html,
-body {
-  height: 100%;
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
-#enclosure {
-  height: 100svh;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--bg);
-}
-
-.stage {
-  flex: 1 1 auto;
-  height: auto;
-  min-height: 0;
-  /* the world ends above the closed cards, so no card covers it */
-  bottom: var(--panel-h, var(--sheet-bar));
-  overflow: hidden;
-}
-
-.stage::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 140px;
-  background: linear-gradient(to bottom, rgba(5, 9, 12, 0.62), rgba(5, 9, 12, 0.16) 62%, transparent);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.head {
-  z-index: 3;
-  padding: calc(14px + env(safe-area-inset-top)) 16px 0;
-  gap: 12px;
-}
-
-.name {
-  font-size: 24px;
-  line-height: 1;
-  letter-spacing: 0.16em;
-  font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-.clock {
-  gap: 4px;
-}
-
-#when {
-  font-size: 15px;
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  opacity: 0.96;
-}
-
-#where {
-  font-size: 12.5px;
-  line-height: 1.2;
-  max-width: 52vw;
-}
-
-/* the camera button stays in the map area, in the bottom right corner above the sheet */
-.cams {
-  left: auto;
-  right: 12px;
-  bottom: 10px;
-  transform: none;
-  flex-direction: row;
-  align-items: center;
   justify-content: center;
-  gap: 7px;
-  z-index: 3;
-  transition: bottom 0.18s ease;
+  gap: 4px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
+  z-index: 20;
+  transition: right 180ms ease;
 }
-
-.cams button {
-  flex: none;
+.nowLine {
+  appearance: none;
+  width: 100%;
   min-height: 32px;
-  padding: 7px 12px;
-  font-size: 11px;
-  letter-spacing: 0.07em;
-  white-space: nowrap;
-  background: rgba(10, 14, 17, 0.72);
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-align: left;
+  min-width: 0;
 }
+.nowLine #line {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lineAge { flex: none; font-size: 11px; color: var(--dim); white-space: nowrap; }
+.dockChips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.dockChips button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.dockChips button.on { color: var(--amber); border-color: rgba(232, 167, 101, 0.55); background: rgba(232, 167, 101, 0.12); }
 
-/* one bottom sheet over the map. Closed it is only the small bar; open it is
-   the whole screen, with no half state, and drags smoothly between the two.
-   The old resting sizes (height: 36svh; height: 40svh;) are kept in the
-   variables below for older pages. */
+/* ---- panel: phone bottom sheet; laptop right column ---- */
 .panel {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 0; right: 0;
+  bottom: var(--dock-h);
+  max-height: 72svh;
   display: flex;
   flex-direction: column;
-  gap: 0;
-  align-content: stretch;
-  height: var(--sheet-bar);
-  min-height: 0;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  background: #0c1216;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 0;
-  border-radius: 22px 22px 0 0;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  border-radius: 20px 20px 0 0;
   box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.38);
-  /* the open and close motion is transform and opacity only: no height
-     animation, so the sheet never lays itself out on every frame */
-  transition: none;
-  z-index: 5;
+  transform: translateY(115%);
+  transition: transform 180ms ease;
+  z-index: 15;
+  overflow: hidden;
 }
-
-.panel.open {
-  height: 100svh;
-  height: var(--sheet-open, 100svh);
-  border-radius: 0;
-  border-top: 0;
-}
-
-/* the full-screen menu keeps its top line clear of the phone's notch */
-.panel.open .sheetBody {
-  padding-top: calc(4px + env(safe-area-inset-top));
-  animation: sheetIn 0.18s ease-out both;
-}
-
-/* the closing sheet keeps the full-screen frame for one short beat while only
-   its content slides and fades, then folds back to the card and tab bar */
-.panel.closing {
-  height: 100svh;
-  height: var(--sheet-open, 100svh);
-  border-radius: 0;
-  border-top: 0;
-}
-.panel.closing .sheetBody {
-  display: block;
-  padding-top: calc(4px + env(safe-area-inset-top));
-  animation: sheetOut 0.16s ease-in both;
-}
-
-@keyframes sheetIn {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes sheetOut {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .panel.open .sheetBody,
-  .panel.closing .sheetBody {
-    animation: none;
-  }
-}
-
-.panel.dragging {
-  transition: none;
-}
-
+.panel.open { transform: translateY(0); }
+.panel.dragging { transition: none; }
 .grab {
   appearance: none;
   flex: none;
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 24px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  cursor: grab;
   touch-action: none;
-  -webkit-tap-highlight-color: transparent;
 }
-
-.grab:active {
-  cursor: grabbing;
-}
-
-.grab span {
-  display: block;
-  width: 40px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(231, 224, 210, 0.32);
-}
-
-.panel .quick {
+.grab span { display: block; width: 38px; height: 4px; border-radius: 999px; background: rgba(236, 230, 218, 0.3); }
+.panelHead {
   flex: none;
-  flex-wrap: nowrap;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 10px calc(8px + env(safe-area-inset-bottom));
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 14px 8px 16px;
+  border-bottom: 1px solid var(--line);
 }
-
-/* closed: the bar holds the handle and the four tab names and nothing else */
-.panel:not(.open) .sheetBody {
-  display: none;
-}
-
-/* while a finger drags, the body stays laid out so its text is not rebuilt */
-.panel.dragging .sheetBody {
-  display: block;
-}
-
-/* the camera buttons follow the drag without a trailing transition */
-#enclosure.dragging-sheet .cams {
-  transition: none;
-}
-
-.panel .quick button {
-  flex: 0 1 auto;
-  min-width: 0;
-  min-height: 32px;
-  padding: 7px 7px;
-  font-size: 11px;
-  line-height: 1.15;
-  letter-spacing: 0;
-  white-space: nowrap;
-  background: var(--card);
-  border: 1px solid var(--line);
+.panelHead h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); min-width: 0; }
+.panelClose {
+  appearance: none;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
   border-radius: 999px;
+  background: transparent;
+  color: var(--dim);
+  font-size: 22px;
+  line-height: 1;
 }
-
-/* the grab handle sits at the top of the sheet, the tab bar stays at the
-   bottom edge, and the sheet's content scrolls between them */
-.panel .grab {
-  order: 1;
-}
-.panel .sheetBody {
-  order: 2;
-}
-.panel .quick {
-  order: 3;
-}
-
-
-.panel .quick button.on {
-  color: #f0c79b;
-  border-color: rgba(232, 167, 101, 0.55);
-  background: rgba(232, 167, 101, 0.14);
-}
-
+.panelClose:active { background: var(--card); color: var(--ink); }
 .sheetBody {
   flex: 1 1 auto;
   min-height: 0;
@@ -1306,678 +217,474 @@ body {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  padding: 0 14px 0;
+  padding: 0 14px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
+.pane { display: none; padding: 12px 0 calc(16px + env(safe-area-inset-bottom)); }
+.pane.open { display: block; }
 
-.sheetBody::-webkit-scrollbar {
-  width: 4px;
-}
-
-.sheetBody::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
-  border-radius: 4px;
-}
-
-.sheetStatus {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 10px;
-  padding: 2px 0 8px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.sheetStatus #line {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.sheetStatus .lineAge {
-  margin: 0;
-  font-size: 11px;
-  color: #7d8b93;
-  white-space: nowrap;
-}
-
-/* the four tab contents live inside the bottom sheet, not over the page */
-.sheetBody .sheet {
-  position: static;
-  inset: auto;
-  display: none;
-  height: auto;
-  min-height: 0;
-  padding: 0;
-  overflow: visible;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  transform: none;
-  transition: none;
-  z-index: auto;
-  -webkit-overflow-scrolling: auto;
-}
-
-.sheetBody .sheet.open {
+/* ---- shared bits ---- */
+.sectionLabel {
   display: block;
-}
-
-.sheetBody .sheetTop {
   margin: 0 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
 }
-
-.sheetBody .sheetName {
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-}
-
-.sheetBody .sheetHint {
-  margin: 0 0 8px;
-  font-size: 11.5px;
-  line-height: 1.4;
-}
-
-.sheetBody .sheet .chat {
-  max-height: none;
-  overflow: visible;
-  margin-top: 8px;
-}
-
-/* the chat input stays inside the open sheet, just above the bar, and never
-   floats on the map */
-.sheetBody .ask {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin: 10px -14px 0;
-  padding: 8px 14px 8px;
-  background: #0c1216;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.sheetBody .gallery {
-  margin: 2px 0 6px;
-}
-
-/* the small row where Corbin edits the park notice board inside the open menu */
-.boardRow {
-  margin: 0 0 12px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
-}
-.boardRow .label {
-  display: block;
-  margin-bottom: 5px;
-}
-.boardLine {
-  display: flex;
-  gap: 6px;
+.none { color: var(--dim); font-size: 12px; list-style: none; }
+.block { margin-top: 14px; }
+.quietLink {
+  appearance: none;
+  display: inline-flex;
   align-items: center;
-}
-.boardLine input {
-  flex: 1 1 auto;
-  min-width: 0;
-  font: inherit;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--amber);
   font-size: 12px;
-  color: var(--ink);
-  background: #10171c;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 7px 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.boardLine button {
-  flex: none;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  color: #10171c;
-  background: #e8b37a;
-  border: 1px solid #e8b37a;
-  border-radius: 999px;
-  padding: 7px 11px;
-  cursor: pointer;
-}
-.boardLine button:disabled {
-  opacity: 0.55;
-}
-.boardSaved {
-  margin: 5px 0 0;
-  font-size: 11px;
+.moreWrap { display: flex; justify-content: center; padding: 10px 0 4px; }
+.moreBtn {
+  appearance: none;
+  min-height: 40px;
+  padding: 6px 18px;
+  border: 0;
+  background: transparent;
   color: var(--dim);
-  overflow-wrap: anywhere;
-}
-
-.sheetBody #made {
-  margin-top: 4px;
-}
-
-/* ---------------------------------------------------- the kept map card and diary --- */
-
-/* The old dark sheet stays the frame. The kept map card is one quiet block in
-   the same dark card, line and text colours as the rest of the old sheet. */
-.panel:not(.open) {
-  height: auto;
-  /* piece 54: the closed card never takes the map's room; it scrolls inside */
-  max-height: 46svh;
-}
-
-.panel:not(.open) .mapCard {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
-}
-
-.mapCard {
-  order: 2;
-  display: block;
-  flex: none;
-  min-width: 0;
-  margin: 0 10px 4px;
-  padding: 8px 11px 9px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #131a1e;
-  color: var(--ink);
-}
-
-.panel.closing .mapCard {
-  display: none;
-}
-
-.mapCardHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.mapCardLabel {
-  min-width: 0;
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.mapCardBadge {
-  flex: none;
-  font-size: 10.5px;
-  color: #7d8b93;
-  white-space: nowrap;
-}
-
-.mapCardTitle {
-  display: block;
-  margin: 2px 0 4px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-
-.mapMain {
-  display: block;
-  min-width: 0;
-}
-
-.mapNowRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.nowKicker {
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.mapMain #lineAge {
-  flex: none;
-  margin: 0;
-  font-size: 10.5px;
-  color: #7d8b93;
-  white-space: nowrap;
-}
-
-.mapCard #line {
-  margin: 2px 0 0;
-  font-size: 13px;
-  line-height: 1.35;
-  color: #dfe6e9;
-  overflow-wrap: anywhere;
-}
-
-.mapThought {
-  margin: 4px 0 0;
   font-size: 12px;
-  line-height: 1.4;
-  font-style: italic;
-  color: var(--dim);
-  overflow-wrap: anywhere;
 }
 
-.dashRule {
-  height: 0;
-  margin: 8px 0;
-  border-top: 1px solid var(--line);
-}
-
-.mapThought[hidden],
-.recentActs[hidden],
-.becauseBlock[hidden],
-.dashRule[hidden] {
-  display: none;
-}
-
-.yardEvents[hidden],
-.yardEventsRule[hidden] {
-  display: none;
-}
-
-.yardEvents {
-  display: grid;
-  gap: 7px;
-  min-width: 0;
-  /* piece 54: every line of the shared talk is readable, never clipped */
-  max-height: none;
-  overflow: visible;
-  padding-right: 2px;
-}
-
-.yardEvent {
-  min-width: 0;
-  padding-left: 8px;
-  border-left: 2px solid rgba(214, 150, 84, 0.35);
-}
-
-.yardEvent.isMeeting {
-  border-left-color: rgba(232, 167, 101, 0.8);
-}
-
-.yardEvent.isWork {
-  border-left-color: rgba(143, 190, 118, 0.85);
-}
-
-.yardEventHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.yardEventTitle {
-  min-width: 0;
-  font-size: 11.5px;
-  line-height: 1.35;
-  color: #f1e7d5;
-  overflow-wrap: anywhere;
-}
-
-.yardEventTime {
-  flex: none;
-  font-size: 9.5px;
-  color: #7d8b93;
-  white-space: nowrap;
-}
-
-.yardEventLine {
-  margin: 2px 0 0;
-  font-size: 11px;
-  line-height: 1.36;
-  color: #cfd9dd;
-  overflow-wrap: anywhere;
-}
-
-.yardEventLine b {
-  font-weight: 600;
-  color: #e8a765;
-}
-
-.miniLabel {
-  display: block;
-  margin-bottom: 3px;
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #7d8b93;
-}
-
-.recentList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 3px;
-}
-
-.recentList li {
-  position: relative;
-  padding-left: 11px;
-  font-size: 12px;
-  line-height: 1.38;
-  color: #dfe6e9;
-  overflow-wrap: anywhere;
-}
-
-.recentList li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 6px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #d9b25e;
-}
-
-.becauseRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.becauseLine {
-  min-width: 0;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.38;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-
-.becauseAge {
-  flex: none;
-  font-size: 10.5px;
-  color: #7d8b93;
-  white-space: nowrap;
-}
-
-.becauseNext {
-  margin: 3px 0 0;
-  font-size: 11.5px;
-  line-height: 1.38;
-  color: var(--dim);
-  overflow-wrap: anywhere;
-}
-
-.becauseNext[hidden] {
-  display: none;
-}
-
-.panel.open .mapCard {
-  display: none;
-}
-
-/* On a laptop the closed card never takes more than about a third of the
-   window: the map gets the rest, and the card scrolls inside itself. */
-@media (min-width: 760px) {
-  .panel:not(.open) {
-    max-height: 34svh;
-  }
-}
-
-.panel.dragging .mapCard {
-  display: none;
-}
-
-/* The sheet status strip uses the same line as the map card. */
-.sheetStatus .statusLine {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.3;
-  color: var(--dim);
-  overflow-wrap: anywhere;
-}
-
-.sheetStatus .lineAge {
-  margin: 0;
-}
-
-/* Each old sheet header keeps its title, a small real count and a close button. */
-.sheetTopTitle {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-
-.sheetCount {
-  flex: none;
-  font-size: 10px;
-  color: #7d8b93;
-  font-variant-numeric: tabular-nums;
-}
-
-.sheetClose {
-  flex: none;
-}
-
-/* waiting and done badges on what he asks for, in the old flat palette */
-.sheet .chat li.mind.wantRow .wantBadge {
-  flex: 0 0 auto;
-  margin-top: 2px;
-  padding: 2px 6px;
-  border-radius: 5px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.sheet .chat li.mind.wantRow .wantBadge.waiting {
-  color: #241a08;
-  background: #d9b25e;
-}
-
-.sheet .chat li.mind.wantRow .wantBadge.done {
-  color: #06131a;
-  background: #7fb489;
-}
-
-.sheet .chat li.wantRow .what {
-  overflow-wrap: anywhere;
-}
-
-.sheet .chat li.wantRow .askAnswer {
-  overflow-wrap: anywhere;
-}
-
-/* the diary story and notes, dark and plain like the rest of the old sheet */
-.sheet .row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 12px 0 6px;
-}
-
-.sheet .row .label {
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.storyCard {
-  display: grid;
-  gap: 9px;
+/* ---- now panel ---- */
+.thought {
   margin: 0 0 4px;
-}
-
-.storyBlock {
-  padding: 2px 0 2px 10px;
-  border-left: 2px solid rgba(217, 178, 94, 0.5);
-}
-
-.storyBlock h3 {
-  margin: 0 0 2px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.storyBlock p {
-  margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.42;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-
-.storyCard .none {
-  margin: 0;
-  font-size: 12px;
-  color: var(--dim);
-}
-
-#noteList.diary {
-  display: grid;
-  gap: 8px;
-  padding-bottom: 12px;
-}
-
-#noteList .entry {
-  display: grid;
-  gap: 3px;
-  padding: 9px 11px;
-  border: 1px solid #1e282d;
-  border-radius: 12px;
-  background: #131a1e;
-}
-
-#noteList .entry .when {
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #7d8b93;
-}
-
-#noteList .entry span {
-  font-size: 13px;
-  line-height: 1.4;
-  color: #dfe6e9;
-  overflow-wrap: anywhere;
-}
-
-/* phone fix: the tab header, with its close button, stays pinned at the top
-   while a long tab scrolls (diary notes, chat history, his answer list) */
-.sheetBody .sheet.open .sheetTop {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  margin: 0 -14px 6px;
-  padding: 6px 14px;
-  background: #0c1216;
-}
-
-.sheet .chat li.wantRow form.answerForm {
-  display: flex;
-  width: 100%;
-  margin-top: 6px;
-}
-
-.sheet .chat li.wantRow form.answerForm input {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: 100%;
-}
-
-.sheet .chat li.wantRow form.answerForm button {
-  font: inherit;
-  font-size: 12px;
-  color: var(--ink);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 8px 14px;
-  cursor: pointer;
-}
-
-/* the purpose line: its real start day, and the past lines behind a small fold */
-.storyBlock .purposeSince {
-  margin-top: 2px;
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  color: var(--dim);
-}
-.purposePast {
-  margin-top: 6px;
-}
-.purposePast summary {
+.recentList { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.recentList li { position: relative; padding-left: 12px; font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+.recentList li::before { content: ''; position: absolute; left: 0; top: 7px; width: 4px; height: 4px; border-radius: 50%; background: var(--amber); }
+.becauseRow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.becauseLine { min-width: 0; font-size: 13px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.becauseAge { flex: none; font-size: 11px; color: var(--dim); white-space: nowrap; }
+.becauseNext { margin: 4px 0 0; font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }
+.yardEvents { display: grid; gap: 12px; }
+.yardEvent { padding-left: 10px; border-left: 2px solid rgba(232, 167, 101, 0.65); }
+.yardEvent.isWork { border-left-color: rgba(127, 180, 137, 0.8); }
+.yardEventHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.yardEventTitle { min-width: 0; font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+.yardEventTime { flex: none; font-size: 11px; color: var(--dim); white-space: nowrap; }
+.yardEventLine { margin: 3px 0 0; font-size: 12px; line-height: 1.42; color: var(--ink); overflow-wrap: anywhere; }
+.yardEventLine b { font-weight: 600; color: var(--amber); }
+.robotChips { display: flex; flex-wrap: wrap; gap: 8px; }
+.robotChips button {
+  appearance: none;
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 2px 0;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #c9b38a;
-  cursor: pointer;
-  list-style: none;
-}
-.purposePast summary::-webkit-details-marker {
-  display: none;
-}
-.purposePast summary::after {
-  content: '+';
-  margin-left: 6px;
-  font-size: 14px;
-  line-height: 1;
-}
-.purposePast[open] summary::after {
-  content: '\2212';
-}
-.purposePast summary:focus-visible {
-  outline: 2px solid #e8a765;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.purposePast ol {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-}
-.purposePast li {
-  padding: 7px 0 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-.purposePast .pastLine {
-  font-size: 12.5px;
-  line-height: 1.4;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
   color: var(--ink);
-  overflow-wrap: anywhere;
+  font-size: 12px;
 }
-.purposePast .pastDays {
-  margin-top: 2px;
+.rDot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+
+/* ---- chat ---- */
+.chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.chat li.say {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.chat li.say .who { font-size: 11px; color: var(--amber); font-weight: 600; }
+.chat li.say.person .who { color: var(--dim); }
+.chat li.say .what { font-size: 13px; line-height: 1.42; color: var(--ink); overflow-wrap: anywhere; }
+.chat li.say em { font-style: normal; font-size: 12px; color: var(--amber); }
+.chat li.none { padding: 4px 0; }
+.ask {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  margin: 12px -14px 0;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.ask input, .answerForm input, .boardLine input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+}
+.ask input::placeholder, .answerForm input::placeholder, .boardLine input::placeholder { color: var(--dim); }
+.ask button, .answerForm button, .boardLine button {
+  flex: none;
+  appearance: none;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--amber);
+  border-radius: 999px;
+  background: var(--amber);
+  color: #17120c;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ask button:disabled, .answerForm button:disabled, .boardLine button:disabled { opacity: 0.55; }
+
+/* ---- asks ---- */
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rows li.groupHead {
+  margin-top: 6px;
+  padding: 0;
   font-size: 10px;
-  letter-spacing: 0.05em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #8f9da3;
-}
-.purposePast .pastWhy {
-  margin-top: 2px;
-  font-size: 11.5px;
-  line-height: 1.38;
   color: var(--dim);
-  overflow-wrap: anywhere;
+}
+.rows li.askRow {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  position: relative;
+}
+.rows li.askRow::before {
+  content: '';
+  position: absolute;
+  left: 6px; top: 15px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.rows li.askRow.done::before { background: var(--green); }
+.rows .what { font-size: 13px; line-height: 1.42; color: var(--ink); overflow-wrap: anywhere; }
+.rows .meta { font-size: 11px; color: var(--dim); }
+.rows .askAnswer { font-size: 12px; color: var(--ink); overflow-wrap: anywhere; }
+.rows .answerForm { display: flex; gap: 7px; margin-top: 5px; }
+
+/* ---- made ---- */
+.boardCompact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.boardNow { flex: 1 1 auto; min-width: 0; }
+.boardNow .sectionLabel { margin-bottom: 2px; }
+.boardSaved { margin: 0; font-size: 12px; color: var(--ink); overflow-wrap: anywhere; }
+.pillBtn {
+  appearance: none;
+  flex: none;
+  min-height: 40px;
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12px;
+}
+.boardRow { margin: 0 0 12px; }
+.boardLine { display: flex; gap: 7px; align-items: center; }
+
+.madeGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+.madeGrid li.made { min-width: 0; }
+.madeGrid li.painting {
+  display: grid;
+  gap: 4px;
+  cursor: pointer;
+  align-content: start;
+}
+.madeGrid li.painting canvas.thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #141c22;
+  display: block;
+}
+.madeGrid .madeTitle { display: block; font-size: 12px; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.madeGrid .madeWhen { display: block; font-size: 11px; color: var(--dim); }
+.madeGrid li.page, .madeGrid li.thought {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.madeGrid li.page a { color: var(--amber); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.madeGrid li.thought .madeTitle { font-size: 13px; }
+.madeGrid li.none { grid-column: 1 / -1; }
+
+/* ---- diary ---- */
+.storyCard { display: grid; gap: 10px; margin-bottom: 6px; }
+.storyBlock { padding: 2px 0 2px 10px; border-left: 2px solid rgba(232, 167, 101, 0.55); }
+.storyBlock h3 { margin: 0 0 3px; font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.storyBlock p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.storyBlock .purposeSince { margin-top: 3px; font-size: 11px; color: var(--dim); }
+.purposePast { margin-top: 6px; }
+.purposePast summary { display: inline-flex; align-items: center; min-height: 36px; font-size: 11px; color: var(--dim); cursor: pointer; }
+.purposePast .pastLine { font-size: 12px; color: var(--ink); }
+.purposePast .pastDays, .purposePast .pastWhy { font-size: 11px; color: var(--dim); margin-top: 2px; }
+.row { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 6px; }
+.diary { display: grid; gap: 8px; }
+.entry { display: grid; gap: 3px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.entry .when { font-size: 11px; color: var(--dim); }
+.entry span { font-size: 13px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+
+/* ---- painting viewer ---- */
+#picWrap {
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  overflow-y: auto;
+}
+#picWrap.open { display: flex; }
+body.showing .stage, body.showing .dock, body.showing .panel { visibility: hidden; }
+.picHead { flex: none; display: flex; align-items: center; gap: 12px; }
+#picBack, .robotBack {
+  appearance: none;
+  flex: none;
+  min-height: 40px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12px;
+}
+.picMeta { min-width: 0; }
+#picTitle { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.picday { margin: 1px 0 0; font-size: 11px; color: var(--dim); }
+#picCanvas { width: 100%; max-width: 900px; height: auto; margin: 0 auto; border-radius: 10px; background: #141c22; }
+.picnote { margin: 0 auto; max-width: 900px; width: 100%; font-size: 13px; line-height: 1.45; color: var(--ink); }
+
+/* ---- robot page ---- */
+.robotPage {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+}
+.robotPage[hidden] { display: none; }
+.robotPageTop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 8px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.robotWho { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.robotDot { flex: none; width: 10px; height: 10px; border-radius: 50%; align-self: center; }
+.robotWho h2 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 700; }
+.robotColour, .robotPlace { font-size: 12px; color: var(--dim); }
+.robotPlace::before { content: '· '; }
+.robotSwitcher {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+.robotSwitcher button {
+  flex: 1 0 auto;
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.robotSwitcher button.on { color: var(--amber); border-color: rgba(232, 167, 101, 0.55); background: rgba(232, 167, 101, 0.12); }
+.robotLead {
+  flex: none;
+  padding: 12px 16px 8px;
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+}
+.robotLead .me { margin: 0; font-size: 13px; line-height: 1.42; color: var(--ink); overflow-wrap: anywhere; }
+.robotLead .nowLineRobot { margin: 4px 0 0; font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }
+.robotTabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+  overflow-x: auto;
+}
+.robotTabs button {
+  appearance: none;
+  flex: 1 0 auto;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.robotTabs button.on { color: var(--amber); border-bottom-color: var(--amber); }
+.robotBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px 16px;
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+}
+.robotRows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.robotRows li { display: grid; gap: 2px; padding-left: 10px; border-left: 2px solid rgba(232, 167, 101, 0.45); font-size: 13px; line-height: 1.42; overflow-wrap: anywhere; }
+.robotRows li.isMeeting { border-left-color: rgba(232, 167, 101, 0.8); }
+.robotRows .when { font-size: 11px; color: var(--dim); }
+.robotRows .what { color: var(--ink); overflow-wrap: anywhere; }
+.robotRows .line b { color: var(--amber); font-weight: 600; }
+.robotChat { display: grid; gap: 7px; }
+.robotSay { max-width: 92%; padding: 8px 11px; border: 1px solid var(--line); border-radius: 11px; background: var(--card); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.robotSay.fromPerson { justify-self: end; background: #16202a; }
+.robotSay.fromRobot { justify-self: start; }
+.robotSay .who { display: block; font-size: 11px; color: var(--dim); margin-bottom: 2px; }
+.robotStats { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 4px; }
+.robotStats summary { display: flex; align-items: center; min-height: 40px; cursor: pointer; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); list-style: none; }
+.robotStats summary::-webkit-details-marker { display: none; }
+.robotStats summary::after { content: '+'; margin-left: 6px; }
+.robotStats[open] summary::after { content: '−'; }
+.robotStats dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 4px 0 8px; font-size: 12px; }
+.robotStats dt { color: var(--dim); }
+.robotStats dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.robotTalkNote { margin: 0; padding: 0 16px 8px; font-size: 12px; color: var(--dim); }
+.robotTalkForm {
+  flex: none;
+  display: flex;
+  gap: 7px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+}
+.robotTalkForm input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+}
+.robotTalkForm button {
+  flex: none;
+  min-height: 40px;
+  padding: 8px 15px;
+  border: 1px solid var(--amber);
+  border-radius: 999px;
+  background: var(--amber);
+  color: #17120c;
+  font-size: 12px;
+  font-weight: 600;
+}
+.robotTalkForm button:disabled { opacity: 0.55; }
+
+/* ---- laptop and up ---- */
+@media (min-width: 760px) {
+  :root { --dock-h: 64px; }
+  .panel {
+    top: 0;
+    right: 0;
+    left: auto;
+    bottom: 0;
+    width: 400px;
+    max-height: none;
+    height: 100svh;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+    transform: translateX(100%);
+  }
+  .panel.open { transform: translateX(0); }
+  .grab { display: none; }
+  .panelHead { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 12px; }
+  .pane { padding-top: 14px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  body.panel-open .stage { right: 400px; }
+  body.panel-open .dock { right: 400px; }
+  .madeGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dock { padding-left: 14px; padding-right: 14px; }
+  .dockChips button { min-height: 32px; }
+  .head { padding-right: 18px; }
+  .cams { right: 16px; bottom: 14px; }
+  .robotPageTop { padding-left: 20px; padding-right: 20px; }
+  .robotSwitcher { padding-left: 20px; padding-right: 20px; justify-content: flex-start; }
+  .robotSwitcher button { flex: 0 0 auto; min-height: 40px; }
+  .robotLead, .robotBody { padding-left: 20px; padding-right: 20px; }
+  .robotTabs { padding-left: 20px; padding-right: 20px; }
+  .robotTalkForm { padding-left: 20px; padding-right: 20px; }
+}
+
+@media (max-width: 759px) {
+  button, .nowLine, .dockChips button, .ask button, .answerForm button, .boardLine button, .pillBtn, .moreBtn, .quietLink, .robotChips button, .robotSwitcher button, .robotTabs button, .robotTalkForm input, .robotTalkForm button { min-height: 44px; }
+  .panelClose { width: 44px; height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .stage, .dock { transition: none; }
 }

@@ -19,7 +19,6 @@ import type { YardChange } from '../shared/changes'
 import { stripLineOf, topLineOf } from '../shared/words'
 import { becauseSentence, plainBecauseFor } from '../shared/say'
 import { diaryLineBad, storyFault, storyLineOf } from '../shared/story'
-import { carryLocalDateKey } from '../shared/day-carry'
 import { repairMeterText } from '../shared/meter'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 
@@ -124,10 +123,6 @@ function sortNewest<T extends { at?: string; id?: string }>(items: T[]): T[] {
     }
     return sortNewest(list)
   }
-  /** how many rows of what he made are on screen: 3 to start, 3 more per tap */
-  let madeLimit = 3
-/** how many ask rows are on screen: 3 to start, 3 more per tap */
-let askLimit = 3
 /** answers already sent from this page, keyed by request id or ask id, so one row is never sent twice */
 const sentAnswers = new Map<string, string>()
 const sendingAnswers = new Set<string>()
@@ -150,9 +145,14 @@ let sheetDragging = false
 
 /** Every age on the page, read again from its own time. Nothing else is redrawn. */
 function paintAges(): void {
-  if (sheetDragging) return
-  for (const el of Array.from(document.querySelectorAll('[data-at]'))) {
+  if (sheetDragging || document.hidden) return
+  const root = document.getElementById('picWrap')?.classList.contains('open')
+  if (root) return
+  const stage = document.getElementById('enclosure')
+  if (!stage) return
+  for (const el of Array.from(stage.querySelectorAll('[data-at]'))) {
     const node = el as HTMLElement
+    if (!node.offsetParent) continue
     const text = ago(node.dataset.at)
     if (node.textContent !== text) node.textContent = text
   }
@@ -162,11 +162,19 @@ export async function startEnclosure(): Promise<void> {
   const canvas = document.getElementById('view') as HTMLCanvasElement | null
   if (!canvas) return
 
-  const r = new THREE.WebGLRenderer({ canvas, antialias: window.devicePixelRatio < 2.5 })
-  r.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  const dprCap = (): number => (window.innerWidth < 760 ? 2 : 1.5)
+  // Piece 55: the old loop drew every animation frame with a fresh shadow pass
+  // and antialiasing on a 2x canvas. On a slow GPU that pegged the main thread.
+  // The shadow map now updates only when the state changes, antialiasing is off,
+  // the frame rate is paced, and a slow device lowers its own pixel ratio.
+  const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+  let quality = 1
+  r.setPixelRatio(Math.min(window.devicePixelRatio, dprCap()) * quality)
   r.outputColorSpace = THREE.SRGBColorSpace
   r.shadowMap.enabled = true
   r.shadowMap.type = THREE.PCFSoftShadowMap
+  r.shadowMap.autoUpdate = false
+  r.shadowMap.needsUpdate = true
   r.setClearColor(0xbcd6e2, 1)
 
   const sc = new THREE.Scene()
@@ -178,6 +186,7 @@ export async function startEnclosure(): Promise<void> {
   // Piece 53: one camera button. It goes down to the ground and comes back.
   const walkBtn = document.getElementById('walkBtn') as HTMLButtonElement | null
   const paintMode = (mode: CamMode) => {
+    document.body.classList.toggle('walking', mode === 'ground')
     if (!walkBtn) return
     const ground = mode === 'ground'
     const label = ground ? 'back to overview' : 'walk the map'
@@ -188,8 +197,18 @@ export async function startEnclosure(): Promise<void> {
   const rig = makeRig(canvas, { onMode: paintMode })
   const cam = rig.camera
   // piece 54: a robot's own full-screen page, opened by clicking the robot
-  const robotPage = makeRobotPage()
+  const robotPage = makeRobotPage({
+    onOpen: () => {
+      pageOpenNow = true
+      syncLoop()
+    },
+    onClose: () => {
+      pageOpenNow = false
+      syncLoop()
+    },
+  })
   walkBtn?.addEventListener('click', () => {
+    closePanel()
     rig.setMode(rig.mode === 'ground' ? 'overview' : 'ground')
   })
   paintMode(rig.mode)
@@ -197,6 +216,8 @@ export async function startEnclosure(): Promise<void> {
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth
     const h = canvas.clientHeight || window.innerHeight
+    const wantDpr = Math.max(0.6, Math.min(window.devicePixelRatio, dprCap()) * quality)
+    if (Math.abs(r.getPixelRatio() - wantDpr) > 0.01) r.setPixelRatio(wantDpr)
     r.setSize(w, h, false)
     cam.aspect = w / h
     cam.updateProjectionMatrix()
@@ -204,27 +225,18 @@ export async function startEnclosure(): Promise<void> {
   resize()
   window.addEventListener('resize', resize)
 
-  // The closed cards sit below the world; the world area ends where they begin,
-  // so the whole map fits in the window and no card covers it.
-  const panelEl = document.getElementById('bottomSheet')
-  let closedPanelH = 0
-  const syncPanelH = () => {
-    if (!panelEl) return
-    if (panelEl.classList.contains('open') || panelEl.classList.contains('closing')) return
-    if (sheetDragging) return
-    const h = Math.round(panelEl.getBoundingClientRect().height)
-    if (h > 0 && Math.abs(h - closedPanelH) > 0.5) {
-      closedPanelH = h
-      document.documentElement.style.setProperty('--panel-h', `${h}px`)
-    }
-  }
-  syncPanelH()
-  if (panelEl && typeof ResizeObserver !== 'undefined') new ResizeObserver(syncPanelH).observe(panelEl)
-  window.addEventListener('resize', syncPanelH)
-
-  // the bottom sheet changes the height of the world view when it is dragged
+  // The map stage resizes whenever the laptop panel opens or the window moves.
   const stageNode = document.querySelector('.stage')
-  if (stageNode && typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stageNode)
+  let resizeQueued = false
+  const queueResize = () => {
+    if (resizeQueued) return
+    resizeQueued = true
+    requestAnimationFrame(() => {
+      resizeQueued = false
+      resize()
+    })
+  }
+  if (stageNode && typeof ResizeObserver !== 'undefined') new ResizeObserver(queueResize).observe(stageNode)
 
   // what he wished for and the person approved stands in the yard, for real
   const builtGroup = new THREE.Group()
@@ -457,6 +469,7 @@ export async function startEnclosure(): Promise<void> {
       if (!key) return
       e.preventDefault()
       e.stopImmediatePropagation()
+      closePanel()
       robotPage.open(key)
     },
     true,
@@ -543,13 +556,22 @@ export async function startEnclosure(): Promise<void> {
     if (node && node.textContent !== text) node.textContent = text
   }
 
+  /** One real sentence, with the person's "You" taken off the front. */
+  const oneLine = (value: unknown): string => {
+    const clean = String(value ?? '').replace(/\s+/g, ' ').trim().replace(/^You\s+/i, '')
+    const first = clean.split(/(?<=[.!?])\s+/)[0] ?? clean
+    return first.replace(/[\s.]+$/, '')
+  }
+
   // ---- one painting, full screen -----------------------------------------
 
   const picWrap = document.getElementById('picWrap')
   const picCanvas = document.getElementById('picCanvas') as HTMLCanvasElement | null
   const closePic = () => {
+    picOpenNow = false
     picWrap?.classList.remove('open')
     document.body.classList.remove('showing')
+    syncLoop()
   }
   document.getElementById('picBack')?.addEventListener('click', closePic)
   const openPic = (item: Made) => {
@@ -560,27 +582,27 @@ export async function startEnclosure(): Promise<void> {
     // the note opens with the whole name of the picture, the same words as the
     // title, so a pond and a bird is never called a pond
     set('picNote', paintedNote(item))
+    picOpenNow = true
     picWrap?.classList.add('open')
     document.body.classList.add('showing')
+    syncLoop()
   }
 
   const galleryOf = (s: Live) => {
     const gallery = document.getElementById('made')
     if (!gallery) return
-    const esc = (v = '') => String(v).replace(/</g, '&lt;')
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
     const rowOf = (item: Made): string => {
       const when = `<span class="madeWhen" data-at="${item.at ?? ''}">${ago(item.at)}</span>`
       if (item.kind === 'page' && item.href)
         return `<li class="made page"><a href="./${item.href}">${esc(item.title || 'a page he made')}</a>${when}</li>`
       if (item.kind === 'painting' && item.drawing)
-        return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="96" height="72" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.title || 'a painting')}</span>${when}</li>`
+        return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="160" height="120" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.title || 'a painting')}</span>${when}</li>`
       if (item.kind === 'bag')
         return `<li class="made thought bag"><span class="madeTitle">${esc(item.text || item.title || 'my bag')}</span>${when}</li>`
       return `<li class="made thought"><span class="madeTitle">${esc(item.text || item.title || 'a thought')}</span>${when}</li>`
     }
-    // pictures first: the top row is the newest painting. The panel starts with
-    // the 3 newest paintings; each tap on Show more adds the next 3 rows. When
-    // every painting is shown, the pages follow, newest first.
+    // pictures first in a grid, then pages and other rows, newest first.
     const all = orderGallery(madeList(s))
     const items = all.slice(0, Math.min(madeLimit, all.length))
     const sig = items.map((i) => `${i.id}@${i.at ?? ''}`).join(',')
@@ -593,18 +615,14 @@ export async function startEnclosure(): Promise<void> {
     const prevSig = gallery.dataset.sig ?? ''
     const append = Boolean(prevSig) && sig.startsWith(`${prevSig},`) && Boolean(gallery.querySelector('li.made'))
     const fresh = append ? items.slice(prevSig.split(',').length) : items
-    if (append) {
-      gallery.insertAdjacentHTML('beforeend', fresh.map(rowOf).join(''))
-    } else {
-      gallery.innerHTML = items.length ? items.map(rowOf).join('') : '<li class="none">nothing made yet</li>'
-    }
+    if (append) gallery.insertAdjacentHTML('beforeend', fresh.map(rowOf).join(''))
+    else gallery.innerHTML = items.length ? items.map(rowOf).join('') : '<li class="none">nothing made yet</li>'
     gallery.dataset.sig = sig
     for (const item of fresh) {
       if (item.kind !== 'painting' || !item.drawing) continue
       const c = gallery.querySelector(`[data-paint="${item.id}"]`) as HTMLCanvasElement | null
       if (c) drawPicture(c.getContext('2d')!, item.drawing)
     }
-    // one listener for each row that was just added (all rows after a full redraw)
     const addedIds = new Set(fresh.map((i) => i.id))
     for (const li of Array.from(gallery.querySelectorAll('[data-pic]'))) {
       const node = li as HTMLElement
@@ -618,199 +636,173 @@ export async function startEnclosure(): Promise<void> {
     }
   }
 
-  // ---- one bottom sheet: the four tabs live inside it -----------------------
+  // ---- piece 55: one bottom dock, one panel, one calm page -------------------
 
-  const panes: [string, string][] = [
-    ['chatBtn', 'chatSheet'],
-    ['requestsBtn', 'requestSheet'],
-    ['moreBtn', 'moreSheet'],
-    ['diaryBtn', 'diarySheet'],
+  let panelOpenNow = false
+  let pageOpenNow = false
+  let picOpenNow = false
+  const isPhone = (): boolean => window.innerWidth < 760
+  const pageRows = (): number => (isPhone() ? 6 : 8)
+
+  const paneIds: [string, string, string][] = [
+    ['chatBtn', 'chatSheet', 'chat'],
+    ['requestsBtn', 'requestSheet', 'what Rivet asks for'],
+    ['moreBtn', 'moreSheet', 'what Rivet made'],
+    ['diaryBtn', 'diarySheet', 'what Rivet wrote'],
   ]
-  const sheetEl = document.getElementById('bottomSheet') as HTMLElement | null
+  const panelEl = document.getElementById('bottomSheet')
   const sheetBody = document.getElementById('sheetScroll')
-  const grab = document.getElementById('sheetGrab') as HTMLElement | null
-  const SHEET_KEY = 'rivet.sheet.v1'
-  /** One open resting height for every tab and every drag: the whole screen. */
-  const OPEN_FRAC = 1
-  /** Dragging below this part of the screen folds the sheet back to the bar. */
-  const CLOSE_FRAC = 0.27
-  type SheetMemory = { open: boolean; frac?: number; pane: string }
-  const readSheet = (): SheetMemory => {
-    try {
-      const raw = window.localStorage.getItem(SHEET_KEY)
-      if (raw) {
-        const got = JSON.parse(raw) as Partial<SheetMemory>
-        return {
-          open: got.open === true,
-          pane: typeof got.pane === 'string' && panes.some(([, p]) => p === got.pane) ? got.pane : 'chatSheet',
-        }
-      }
-    } catch {
-      // no storage in a made-up browser: the sheet simply starts closed
+  const sheetTitle = document.getElementById('sheetTitle')
+  const grab = document.getElementById('sheetGrab')
+  const nowBtn = document.getElementById('nowBtn')
+  const sheetCloseBtn = document.getElementById('sheetClose')
+  let activePane = 'nowPane'
+  let madeLimit = pageRows()
+  let askLimit = pageRows()
+
+  const closePanel = (): void => {
+    if (!panelEl || !panelOpenNow) return
+    panelOpenNow = false
+    panelEl.classList.remove('open')
+    document.body.classList.remove('panel-open')
+    grab?.setAttribute('aria-expanded', 'false')
+    for (const [, pane] of paneIds) {
+      document.getElementById(btnOf(pane))?.setAttribute('aria-selected', 'false')
+      document.getElementById(btnOf(pane))?.classList.remove('on')
     }
-    return { open: false, pane: 'chatSheet' }
+    nowBtn?.classList.remove('on')
+    nowBtn?.setAttribute('aria-expanded', 'false')
+    syncLoop()
   }
-  const saved = readSheet()
-  let activePane = saved.pane
-  const viewH = (): number => window.innerHeight || 844
-  const restHeight = (): number => Math.round(viewH() * OPEN_FRAC)
-  // the closed bar's real height, including any safe area
-  let barH = sheetEl ? sheetEl.getBoundingClientRect().height : 0
-  if (!barH || barH > viewH() * 0.3) barH = 86
-  const rememberSheet = (openNow: boolean) => {
-    try {
-      window.localStorage.setItem(SHEET_KEY, JSON.stringify({ open: openNow, frac: OPEN_FRAC, pane: activePane }))
-    } catch {
-      // storage may be off; the sheet still works for this visit
-    }
+  function btnOf(pane: string): string {
+    return pane === 'chatSheet' ? 'chatBtn' : pane === 'requestSheet' ? 'requestsBtn' : pane === 'moreSheet' ? 'moreBtn' : pane === 'diarySheet' ? 'diaryBtn' : ''
   }
-  const setPanelHeight = (h: number) => {
-    document.documentElement.style.setProperty('--panel-h', `${Math.round(h)}px`)
-  }
-  /** The closed card can grow when its real text or its font settles. */
-  const measureClosedBar = () => {
-    if (!sheetEl || sheetEl.classList.contains('open') || sheetDragging) return
-    const h = Math.round(sheetEl.getBoundingClientRect().height)
-    if (h > 0 && Math.abs(h - barH) > 1) {
-      barH = h
-      setPanelHeight(barH)
-    }
-  }
-  if (sheetEl && typeof ResizeObserver !== 'undefined') new ResizeObserver(measureClosedBar).observe(sheetEl)
-  let closingTimer: number | null = null
-  const setSheetOpen = (open: boolean) => {
-    if (!sheetEl) return
-    const wasOpen = sheetEl.classList.contains('open')
-    sheetEl.classList.toggle('open', open)
-    if (open) {
-      if (closingTimer !== null) {
-        window.clearTimeout(closingTimer)
-        closingTimer = null
-      }
-      sheetEl.classList.remove('closing')
-      sheetEl.style.height = ''
-      setPanelHeight(restHeight())
-    } else if (wasOpen) {
-      // keep the full-screen frame for one short beat while only the content
-      // slides and fades, then fold back to the card and tab bar
-      sheetEl.style.height = ''
-      sheetEl.classList.add('closing')
-      if (closingTimer !== null) window.clearTimeout(closingTimer)
-      closingTimer = window.setTimeout(() => {
-        closingTimer = null
-        sheetEl.classList.remove('closing')
-        setPanelHeight(barH)
-      }, 170)
-    } else {
-      sheetEl.classList.remove('closing')
-      sheetEl.style.height = ''
-      setPanelHeight(barH)
-    }
-    grab?.setAttribute('aria-expanded', open ? 'true' : 'false')
-    rememberSheet(open)
-  }
-  const showPane = (id: string) => {
+
+  const showPane = (id: string, title?: string): void => {
     activePane = id
-    if (sheetEl) sheetEl.dataset.pane = id
-    for (const [btn, pane] of panes) {
+    const panes = ['nowPane', ...paneIds.map((p) => p[1])]
+    for (const pane of panes) {
       const node = document.getElementById(pane)
       if (!node) continue
       const on = pane === id
       node.classList.toggle('open', on)
       node.setAttribute('aria-hidden', on ? 'false' : 'true')
-      node.tabIndex = on ? 0 : -1
-      const button = document.getElementById(btn)
-      button?.classList.toggle('on', on)
-      button?.setAttribute('aria-selected', on ? 'true' : 'false')
-      button?.setAttribute('tabindex', on ? '0' : '-1')
     }
-    if (state) sheetCountsDom(state)
-    // what he asks for starts at its newest three rows each time it opens
-    if (id === 'requestSheet') {
-      askLimit = 3
-      const list = document.getElementById('requestList')
-      if (list) delete list.dataset.sig
-      if (state) requestsDom(state)
+    for (const [btn, pane, name] of paneIds) {
+      const b = document.getElementById(btn)
+      const on = pane === id
+      b?.classList.toggle('on', on)
+      b?.setAttribute('aria-selected', on ? 'true' : 'false')
+      if (on && sheetTitle) sheetTitle.textContent = title || name
     }
-    // the diary reads his real records again each time it opens
-    if (id === 'diarySheet' && state) diaryDom(state)
-    // every tab starts at its newest line
+    if (id === 'nowPane') {
+      nowBtn?.classList.add('on')
+      if (sheetTitle) sheetTitle.textContent = 'right now'
+    } else {
+      nowBtn?.classList.remove('on')
+    }
+    if (id === 'requestSheet' || id === 'moreSheet') {
+      if (sheetBody) sheetBody.scrollTop = 0
+    }
     if (sheetBody) sheetBody.scrollTop = 0
-  }
-  const openSheet = (id: string, open: boolean) => {
-    if (!open) {
-      // closing a pane folds the sheet back to the small bar
-      setSheetOpen(false)
-      return
+    if (state) {
+      if (id === 'requestSheet') requestsDom(state)
+      if (id === 'moreSheet') galleryOf(state)
+      if (id === 'diarySheet') diaryDom(state)
+      if (id === 'nowPane') nowDom(state)
     }
-    showPane(id)
-    setSheetOpen(true)
-  }
-  for (const [btn, pane] of panes) {
-    document.getElementById(btn)?.addEventListener('click', () => openSheet(pane, true))
-  }
-  // real tabs: arrow keys, Home and End move between the five tabs
-  panes.forEach(([btn], index) => {
-    document.getElementById(btn)?.addEventListener('keydown', (e) => {
-      let next = -1
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % panes.length
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (index - 1 + panes.length) % panes.length
-      else if (e.key === 'Home') next = 0
-      else if (e.key === 'End') next = panes.length - 1
-      if (next < 0) return
-      e.preventDefault()
-      document.getElementById(panes[next][0])?.focus()
-      openSheet(panes[next][1], true)
-    })
-  })
-  for (const b of Array.from(document.querySelectorAll('[data-close]'))) {
-    b.addEventListener('click', () => openSheet((b as HTMLElement).dataset.close ?? '', false))
-  }
-  // start on the resting sheet with the newest things he made at the top; the
-  // closing call keeps it folded to the bar until a tap or a drag opens it
-  openSheet('chatSheet', true)
-  setSheetOpen(false)
-  // then put back exactly how he left it: closed, or open at the one rest size
-  if (saved.open) {
-    showPane(saved.pane)
-    setSheetOpen(true)
-  } else {
-    showPane(saved.pane)
-    setSheetOpen(false)
   }
 
-  // drag the handle (or tap it) to open the sheet, pull it up with the finger,
-  // or fold it back down to the small bar. The sheet follows the finger exactly
-  // while dragging, does not switch its content on and off, then rests at the
-  // one open height.
-  if (sheetEl && grab) {
-    let dragId: number | null = null
-    let dragFrom = 0
-    let dragHeight = 0
-    let dragNow = 0
-    let dragMoved = false
-    let wasOpen = false
-    const closeBelow = (): number => viewH() * CLOSE_FRAC
-    const writeDragHeight = (h: number) => {
-      if (h === dragNow) return
-      dragNow = h
-      sheetEl.style.height = `${h}px`
-      setPanelHeight(h)
+  const openPanel = (id: string, title?: string): void => {
+    if (id === 'chatSheet' || id === 'requestSheet' || id === 'moreSheet' || id === 'diarySheet') {
+      // tapping the active chip again closes the panel
+      if (panelOpenNow && activePane === id) {
+        closePanel()
+        return
+      }
+      if (id === 'moreSheet') {
+        madeLimit = pageRows()
+        const list = document.getElementById('made')
+        if (list) delete list.dataset.sig
+      }
+      if (id === 'requestSheet') {
+        askLimit = pageRows()
+        const list = document.getElementById('requestList')
+        if (list) delete list.dataset.sig
+      }
     }
+    showPane(id, title)
+    if (panelEl) {
+      panelEl.classList.add('open')
+      panelOpenNow = true
+      document.body.classList.add('panel-open')
+      grab?.setAttribute('aria-expanded', 'true')
+      nowBtn?.setAttribute('aria-expanded', id === 'nowPane' ? 'true' : 'false')
+    }
+    syncLoop()
+  }
+
+  nowBtn?.addEventListener('click', () => {
+    if (panelOpenNow && activePane === 'nowPane') closePanel()
+    else openPanel('nowPane')
+  })
+  for (const [btn, pane] of paneIds) {
+    document.getElementById(btn)?.addEventListener('click', () => {
+      if (panelOpenNow && activePane === pane) closePanel()
+      else openPanel(pane)
+    })
+  }
+  sheetCloseBtn?.addEventListener('click', closePanel)
+  for (const [btn] of paneIds) {
+    document.getElementById(btn)?.addEventListener('keydown', (e) => {
+      const index = paneIds.findIndex((x) => x[0] === btn)
+      let next = -1
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (index + 1) % paneIds.length
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (index - 1 + paneIds.length) % paneIds.length
+      else if (e.key === 'Home') next = 0
+      else if (e.key === 'End') next = paneIds.length - 1
+      if (next < 0) return
+      e.preventDefault()
+      document.getElementById(paneIds[next][0])?.focus()
+      openPanel(paneIds[next][1])
+    })
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return
+    if (picOpenNow) {
+      closePic()
+      e.preventDefault()
+      return
+    }
+    if (pageOpenNow) return
+    if (rig.mode === 'ground') {
+      rig.setMode('overview')
+      e.preventDefault()
+      return
+    }
+    if (panelOpenNow) {
+      closePanel()
+      e.preventDefault()
+    }
+  })
+
+  // tap the handle to close; drag the sheet down to close
+  if (panelEl && grab) {
+    let dragId: number | null = null
+    let dragFromY = 0
+    let dragNowY = 0
+    let dragMoved = false
+    let baseOffset = 0
     grab.addEventListener('pointerdown', (e) => {
+      if (!panelOpenNow || !isPhone()) return
       if (e.button !== undefined && e.button !== 0) return
       dragId = e.pointerId
-      dragFrom = e.clientY
-      wasOpen = sheetEl.classList.contains('open')
-      dragHeight = sheetEl.getBoundingClientRect().height
-      dragNow = Math.round(dragHeight)
+      dragFromY = e.clientY
+      dragNowY = e.clientY
       dragMoved = false
+      baseOffset = 0
       sheetDragging = true
-      // hold the visual height at once, so a half-finished open or close does
-      // not jump when the drag starts
-      sheetEl.style.height = `${dragNow}px`
-      sheetEl.classList.add('dragging')
-      document.getElementById('enclosure')?.classList.add('dragging-sheet')
+      panelEl.classList.add('dragging')
       try {
         grab.setPointerCapture(e.pointerId)
       } catch {
@@ -820,111 +812,162 @@ export async function startEnclosure(): Promise<void> {
     })
     grab.addEventListener('pointermove', (e) => {
       if (dragId === null || e.pointerId !== dragId) return
-      const dy = dragFrom - e.clientY
-      if (Math.abs(dy) > 3) dragMoved = true
-      // one steady line with the finger, clamped between the bar and the rest size
-      const next = Math.min(restHeight(), Math.max(barH, dragHeight + dy))
-      writeDragHeight(Math.round(next))
+      dragNowY = e.clientY
+      const dy = Math.max(0, dragNowY - dragFromY)
+      if (Math.abs(dragNowY - dragFromY) > 4) dragMoved = true
+      baseOffset = dy
+      panelEl.style.transform = `translateY(${Math.min(dy, panelEl.getBoundingClientRect().height)}px)`
     })
     const endDrag = (e: PointerEvent) => {
       if (dragId === null || e.pointerId !== dragId) return
       dragId = null
       sheetDragging = false
-      sheetEl.classList.remove('dragging')
-      document.getElementById('enclosure')?.classList.remove('dragging-sheet')
+      panelEl.classList.remove('dragging')
+      panelEl.style.transform = ''
       try {
         grab.releasePointerCapture(e.pointerId)
       } catch {
         // no capture to release
       }
-      if (!dragMoved) {
-        // a tap toggles between the bar and the one open height
-        if (wasOpen) setSheetOpen(false)
-        else {
-          showPane(activePane)
-          setSheetOpen(true)
-        }
-      } else {
-        const h = dragNow
-        if (h < closeBelow() || h <= barH + 8) setSheetOpen(false)
-        else setSheetOpen(true)
-      }
-      paintDom()
-      paintAges()
+      if (!dragMoved) closePanel()
+      else if (baseOffset > 70) closePanel()
     }
     grab.addEventListener('pointerup', endDrag)
     grab.addEventListener('pointercancel', endDrag)
     window.addEventListener('pointerup', endDrag)
     window.addEventListener('pointercancel', endDrag)
-    grab.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return
-      e.preventDefault()
-      if (sheetEl.classList.contains('open')) setSheetOpen(false)
-      else {
-        showPane(activePane)
-        setSheetOpen(true)
-      }
-    })
-    window.addEventListener('resize', () => {
-      if (sheetEl.classList.contains('open')) setPanelHeight(restHeight())
-      else {
-        const h = Math.round(sheetEl.getBoundingClientRect().height)
-        if (h > 0) barH = h
-        setPanelHeight(barH)
-      }
-    })
   }
 
-  document.getElementById('showMore')?.addEventListener('click', () => {
-    const total = state ? madeList(state).length : 0
-    if (madeLimit >= total) return
-    madeLimit = Math.min(total, madeLimit + 3)
-    paintDom()
+  // robot chips in the now panel, and the quiet link to Rivet's own page
+  document.getElementById('nowRobots')?.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement | null)?.closest('button[data-robot]') as HTMLButtonElement | null
+    if (!b?.dataset.robot) return
+    closePanel()
+    robotPage.open(b.dataset.robot as RobotKey)
+  })
+  document.getElementById('rivetPageLink')?.addEventListener('click', () => {
+    closePanel()
+    robotPage.open('rivet')
   })
 
-  /**
-   * The chat: how Corbin talks to him, and where his own question goes.
-   *
-   * One thread, newest line at the top, both voices. His question waits in the
-   * thread until it is answered in Corbin's own words. No yes, no no, no options.
-   */
+  const showMoreMade = document.getElementById('showMore')
+  const showMoreAsks = document.getElementById('askShowMore')
+  showMoreMade?.addEventListener('click', () => {
+    const total = state ? orderGallery(madeList(state)).length : 0
+    if (madeLimit >= total) return
+    madeLimit = Math.min(total, madeLimit + pageRows())
+    galleryOf(state as Live)
+  })
+  showMoreAsks?.addEventListener('click', () => {
+    const total = state ? requestRows(state).length + askRows(state).length : 0
+    if (askLimit >= total) return
+    askLimit = Math.min(total, askLimit + pageRows())
+    if (state) requestsDom(state)
+  })
+
+  // board change: show the input only when tapped
+  const boardChange = document.getElementById('boardChange')
+  const boardForm = document.getElementById('parkBoardForm')
+  boardChange?.addEventListener('click', () => {
+    if (!boardForm) return
+    boardForm.hidden = !boardForm.hidden
+    if (!boardForm.hidden) (document.getElementById('parkBoardText') as HTMLInputElement | null)?.focus()
+  })
+
+  function nowDom(s: Live) {
+    const thoughtNode = document.getElementById('mapThought')
+    const thought = String(s.thought ?? '').trim()
+    if (thoughtNode) {
+      thoughtNode.hidden = !thought
+      if (thought) putText(thoughtNode, thought)
+    }
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    const recentHost = document.getElementById('recentActs')
+    const acts = (s.memory ?? []).filter((m) => m && m.kind === 'act' && String(m.text ?? '').trim()).slice(-2).reverse()
+    if (recentHost) {
+      recentHost.hidden = !acts.length
+      if (acts.length) {
+        const sig = acts.map((a) => `${a.at}:${a.text}`).join('|')
+        if (recentHost.dataset.sig !== sig) {
+          recentHost.dataset.sig = sig
+          recentHost.innerHTML = `<span class="sectionLabel">recently</span><ul class="recentList">${acts.map((a) => `<li>${esc(oneLine(a.text))}</li>`).join('')}</ul>`
+        }
+      }
+    }
+    const becauseBlock = document.getElementById('becauseBlock')
+    const becauseLine = document.getElementById('becauseLine')
+    const becauseAge = document.getElementById('becauseAge')
+    const becauseNext = document.getElementById('becauseNext')
+    const why = [...(s.decisions ?? [])].reverse().find((d) => String(d.because ?? '').trim() || String(d.think ?? '').trim())
+    if (becauseBlock && becauseLine && becauseAge && becauseNext) {
+      const reason = why ? String(why.because ?? '').trim() || String(why.think ?? '').trim() : ''
+      const becauseText = becauseSentence(reason)
+      if (why && becauseText) {
+        becauseBlock.hidden = false
+        putText(becauseLine, becauseText)
+        const atText = String(why.at ?? '')
+        if (becauseAge.dataset.at !== atText) becauseAge.dataset.at = atText
+        const under = repairMeterText(oneLine(why.result))
+        becauseNext.hidden = !under
+        putText(becauseNext, under)
+      } else {
+        becauseBlock.hidden = true
+      }
+    }
+  }
+
+  function yardEventsDom(s: Live) {
+    const host = document.getElementById('yardEvents')
+    if (!host) return
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    const rows = [...(s.robotEvents ?? [])].filter((e) => e && (e.kind === 'meeting' || e.kind === 'work')).reverse().slice(0, 2)
+    if (!rows.length) {
+      host.hidden = true
+      host.innerHTML = ''
+      host.dataset.sig = ''
+      return
+    }
+    const sig = rows.map((e) => `${e.id}:${e.at}:${e.title}:${(e.lines ?? []).map((l) => `${l.who}=${l.text}`).join(';')}`).join('|')
+    if (host.dataset.sig === sig) return
+    host.dataset.sig = sig
+    host.hidden = false
+    const when = (at: string) => {
+      const d = new Date(at)
+      if (Number.isNaN(d.getTime())) return ''
+      return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    }
+    host.innerHTML = [
+      '<span class="sectionLabel">in the yard</span>',
+      ...rows.map((e) => {
+        const lines = (e.lines ?? []).map((l) => `<p class="yardEventLine"><b>${esc(l.who)}</b> ${esc(l.text)}</p>`).join('')
+        return `<div class="yardEvent${e.kind === 'work' ? ' isWork' : ''}"><div class="yardEventHead"><span class="yardEventTitle">${esc(e.title)}</span><span class="yardEventTime" title="${esc(e.at)}">${esc(when(e.at))}</span></div>${lines}</div>`
+      }),
+    ].join('')
+  }
+
   function chatDom(s: Live) {
     const list = document.getElementById('chatList')
-    const chat = s.chat ?? []
     if (!list) return
-    const sig = chat
-      .slice(-16)
-      .map((c) => `${c.at}:${c.from}:${c.open ? 1 : 0}:${c.answer ?? ''}`)
-      .join('|')
+    const chat = s.chat ?? []
+    const sig = chat.slice(-20).map((c) => `${c.at}:${c.from}:${c.open ? 1 : 0}:${c.answer ?? ''}:${c.text}`).join('|')
     if (list.dataset.sig === sig) return
     list.dataset.sig = sig
-    const esc = (v = '') => String(v).replace(/</g, '&lt;')
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
     if (!chat.length) {
       list.innerHTML = '<li class="none">nothing said yet</li>'
       return
     }
-    // the newest line is the one at the top of the sheet. Nobody scrolls down
-    // to find what was just said.
     list.innerHTML = chat
-      .slice(-16)
+      .slice(-20)
       .reverse()
       .map((c) => {
         const who = c.from === 'person' ? 'you' : 'Rivet'
-        const state = c.from === 'him' && c.open ? '<em>waiting on you</em>' : c.answer ? `<em>you said: ${esc(c.answer)}</em>` : ''
-        return `<li class="say ${c.from}"><span class="who">${who}</span><span class="what">${esc(c.text)}</span>${state}</li>`
+        const extra = c.from === 'him' && c.open ? '<em>waiting on you</em>' : c.answer ? `<em>you said: ${esc(c.answer)}</em>` : ''
+        return `<li class="say ${c.from}"><span class="who">${who}</span><span class="what">${esc(c.text)}</span>${extra}</li>`
       })
       .join('')
   }
 
-  /**
-   * His mind: only his thoughts, newest first. What he is doing right now stays
-   * on the top line of the sheet; the actions feed is not in this list.
-   * Nothing is rewritten.
-   */
-  /**
-   * The same notes as the desk, in his work: one entry each, day and time, newest first.
-   * The words are the journal lines, which are the thoughts.
-   */
   function notesDom(s: Live) {
     const host = document.getElementById('noteList')
     if (!host) return
@@ -938,61 +981,37 @@ export async function startEnclosure(): Promise<void> {
       : '<div class="entry"><span>nothing written yet</span></div>'
   }
 
-  /**
-   * What he asks Corbin for that is not in his world yet, in his own words.
-   *
-   * Two plain groups: open first, then closed. Newest at the top of each. An
-   * open ask shows the day he asked and what it is about; an answered ask keeps
-   * Corbin's answer and the day he answered. Three rows at a time; Show more
-   * adds three. No cards, forms, votes or scores.
-   */
   function requestsDom(s: Live) {
     const list = document.getElementById('requestList')
     if (!list) return
     const requests = requestRows(s)
     const asks = askRows(s)
-    type SheetRow = {
-      kind: 'request' | 'question'
-      id: string
-      text: string
-      status: 'waiting' | 'done'
-      day: string
-      about: string
-      answer: string
-      answeredDay: string
-    }
+    type SheetRow = { kind: 'request' | 'question'; id: string; text: string; status: 'waiting' | 'done'; day: string; answer: string; answeredDay: string }
     const rowOfRequest = (r: (typeof requests)[number]): SheetRow => ({
-      kind: 'request',
-      id: r.id,
-      text: r.text,
-      status: r.status === 'waiting' ? 'waiting' : 'done',
-      day: r.day,
-      about: 'a thing he wants in his world',
-      answer: r.answer,
-      answeredDay: r.answeredDay,
+      kind: 'request', id: r.id, text: r.text, status: r.status === 'waiting' ? 'waiting' : 'done', day: r.day, answer: r.answer, answeredDay: r.answeredDay,
     })
     const rowOfAsk = (r: (typeof asks)[number]): SheetRow => ({
-      kind: 'question',
-      id: r.id,
-      text: r.text,
-      status: r.status === 'open' ? 'waiting' : 'done',
-      day: r.day,
-      about: 'a question',
-      answer: r.answer,
-      answeredDay: r.answeredDay,
+      kind: 'question', id: r.id, text: r.text, status: r.status === 'open' ? 'waiting' : 'done', day: r.day, answer: r.answer, answeredDay: r.answeredDay,
     })
-    // wait for his world first: open requests, open questions, then done rows
-    const rows: SheetRow[] = [
+    const waiting: SheetRow[] = [
       ...requests.filter((r) => r.status === 'waiting').map(rowOfRequest),
       ...asks.filter((r) => r.status === 'open').map(rowOfAsk),
+    ]
+    const answered: SheetRow[] = [
       ...requests.filter((r) => r.status !== 'waiting').map(rowOfRequest),
       ...asks.filter((r) => r.status !== 'open').map(rowOfAsk),
     ]
+    const rows = [...waiting, ...answered]
     const shown = rows.slice(0, Math.min(askLimit, rows.length))
     const sentSig = [...sentAnswers.entries()].map(([k, v]) => `${k}=${v}`).join(',')
-    const sig = `${askLimit}|${rows.map((r) => `${r.kind}:${r.id}:${r.status}:${r.answer}:${r.answeredDay}:${r.about}`).join('|')}|${sentSig}`
+    const sig = `${askLimit}|${rows.map((r) => `${r.kind}:${r.id}:${r.status}:${r.answer}:${r.answeredDay}`).join('|')}|${sentSig}`
     if (list.dataset.sig === sig) return
+    // never replace the list while the person is typing an answer in it
+    const focused = document.activeElement as HTMLElement | null
+    if (focused && list.contains(focused) && focused.tagName === 'INPUT') return
     list.dataset.sig = sig
+    const more = document.getElementById('askShowMore')
+    if (more) more.hidden = rows.length <= shown.length
     const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
     if (!rows.length) {
       list.innerHTML = '<li class="none">he has not asked for anything yet</li>'
@@ -1000,142 +1019,26 @@ export async function startEnclosure(): Promise<void> {
     }
     const rowHtml = (r: SheetRow): string => {
       const open = r.status === 'waiting'
-      const status = open ? 'waiting' : 'done'
       const key = r.kind === 'question' ? `ask:${r.id}` : r.id
-      const tag = r.kind === 'request' ? 'request' : 'question'
-      const told = open
-        ? ''
-        : `<span class="askAnswer">Corbin said: ${esc(r.answer)}</span><em>answered ${esc(r.answeredDay)}</em>`
       const sentWords = sentAnswers.get(key)
-      const form = open
+      const told = open
         ? sentWords !== undefined
-          ? `<span class="askAnswer">sent: ${esc(sentWords)}</span><em>on its way to him</em>`
+          ? `<span class="askAnswer">sent: ${esc(sentWords)}</span><span class="meta">on its way to him</span>`
           : r.kind === 'request'
-            ? `<form class="ask answerForm" data-request-id="${esc(r.id)}"><input type="text" maxlength="240" placeholder="your answer for this request" aria-label="answer his request" /><button type="submit">send</button></form>`
-            : `<form class="ask answerForm" data-ask-id="${esc(r.id)}"><input type="text" maxlength="240" placeholder="your answer for this question" aria-label="answer his question" /><button type="submit">send</button></form>`
-        : ''
-      const meta = r.kind === 'request' ? `asked ${esc(r.day)} · ${esc(r.about)}` : `asked ${esc(r.day)}`
-      return `<li class="mind ${open ? 'thought' : 'action'} wantRow" data-kind="${tag}" data-status="${status}"><span class="tag wantBadge ${status}">${status}</span><span class="what">${esc(r.text)}</span><em>${meta}</em>${told}${form}</li>`
+            ? `<form class="answerForm" data-request-id="${esc(r.id)}"><input type="text" maxlength="240" placeholder="your answer" aria-label="answer his request" /><button type="submit">send</button></form>`
+            : `<form class="answerForm" data-ask-id="${esc(r.id)}"><input type="text" maxlength="240" placeholder="your answer" aria-label="answer his question" /><button type="submit">send</button></form>`
+        : `${r.answer ? `<span class="askAnswer">you said: ${esc(r.answer)}</span>` : ''}<span class="meta">${esc(r.answeredDay || r.day)}</span>`
+      const meta = open ? `asked ${esc(r.day)}` : ''
+      return `<li class="askRow ${open ? 'waiting' : 'done'}"><span class="what">${esc(r.text)}</span>${meta ? `<span class="meta">${meta}</span>` : ''}${told}</li>`
     }
-    let html = shown.map(rowHtml).join('')
-    if (rows.length > shown.length)
-      html += '<li class="askMore"><button class="tiny" id="requestShowMore" type="button">Show more</button></li>'
+    const waitingShown = shown.filter((r) => r.status === 'waiting')
+    const answeredShown = shown.filter((r) => r.status !== 'waiting')
+    let html = ''
+    if (waitingShown.length) html += '<li class="groupHead">waiting on you</li>' + waitingShown.map(rowHtml).join('')
+    if (answeredShown.length) html += '<li class="groupHead">answered</li>' + answeredShown.map(rowHtml).join('')
     list.innerHTML = html
   }
 
-  /** One real sentence, with the person's "You" taken off the front. */
-  const oneLine = (value: unknown): string => {
-    const clean = String(value ?? '').replace(/\s+/g, ' ').trim().replace(/^You\s+/i, '')
-    const first = clean.split(/(?<=[.!?])\s+/)[0] ?? clean
-    return first.replace(/[\s.]+$/, '')
-  }
-
-  /** The card on the map: his real place, act, wondering and reason. */
-  function mapDom(s: Live) {
-    const place = spotOf(String(s.place ?? 'middle') as Parameters<typeof spotOf>[0])
-    set('mapPlace', place.label)
-    const thoughtNode = document.getElementById('mapThought')
-    const thought = String(s.thought ?? '').trim()
-    if (thoughtNode) {
-      thoughtNode.hidden = !thought
-      if (thought) putText(thoughtNode, thought)
-    }
-    const badge = document.getElementById('mapBadge')
-    const badgeAt = String(s.activityAt ?? s.lastTick ?? s.thoughtAt ?? '')
-    if (badge && badge.dataset.at !== badgeAt) badge.dataset.at = badgeAt
-
-    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    const recentHost = document.getElementById('recentActs')
-    const recentRule = document.getElementById('recentRule')
-    const acts = (s.memory ?? [])
-      .filter((m) => m && m.kind === 'act' && String(m.text ?? '').trim())
-      .slice(-2)
-      .reverse()
-    if (recentHost && recentRule) {
-      if (acts.length) {
-        recentHost.hidden = false
-        recentRule.hidden = false
-        const sig = acts.map((a) => `${a.at}:${a.text}`).join('|')
-        if (recentHost.dataset.sig !== sig) {
-          recentHost.dataset.sig = sig
-          recentHost.innerHTML = `<span class="miniLabel">recently</span><ul class="recentList">${acts.map((a) => `<li>${esc(oneLine(a.text))}</li>`).join('')}</ul>`
-        }
-      } else {
-        recentHost.hidden = true
-        recentRule.hidden = true
-        recentHost.innerHTML = ''
-      }
-    }
-
-    const becauseBlock = document.getElementById('becauseBlock')
-    const becauseRule = document.getElementById('becauseRule')
-    const becauseLine = document.getElementById('becauseLine')
-    const becauseAge = document.getElementById('becauseAge')
-    const becauseNext = document.getElementById('becauseNext')
-    const why = [...(s.decisions ?? [])]
-      .reverse()
-      .find((d) => String(d.because ?? '').trim() || String(d.think ?? '').trim())
-    if (becauseBlock && becauseRule && becauseLine && becauseAge && becauseNext) {
-      const reason = why ? String(why.because ?? '').trim() || String(why.think ?? '').trim() : ''
-      const becauseText = becauseSentence(reason)
-      if (why && becauseText) {
-        becauseBlock.hidden = false
-        becauseRule.hidden = false
-        putText(becauseLine, becauseSentence(reason))
-        const atText = String(why.at ?? '')
-        if (becauseAge.dataset.at !== atText) becauseAge.dataset.at = atText
-        const under = repairMeterText(oneLine(why.result))
-        becauseNext.hidden = !under
-        putText(becauseNext, under)
-      } else {
-        becauseBlock.hidden = true
-        becauseRule.hidden = true
-      }
-    }
-  }
-
-  /** The small shared yard feed: who met whom, what was said, when. Newest first. */
-  function yardEventsDom(s: Live) {
-    const host = document.getElementById('yardEvents')
-    const rule = document.getElementById('yardEventsRule')
-    if (!host || !rule) return
-    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-    const rows = [...(s.robotEvents ?? [])]
-      .filter((e) => e && (e.kind === 'meeting' || e.kind === 'work'))
-      .reverse()
-      .slice(0, 2)
-    if (!rows.length) {
-      host.hidden = true
-      rule.hidden = true
-      host.innerHTML = ''
-      host.dataset.sig = ''
-      return
-    }
-    const sig = rows
-      .map((e) => `${e.id}:${e.at}:${e.title}:${(e.lines ?? []).map((l) => `${l.who}=${l.text}`).join(';')}`)
-      .join('|')
-    if (host.dataset.sig === sig) return
-    host.dataset.sig = sig
-    host.hidden = false
-    rule.hidden = false
-    const when = (at: string) => {
-      const d = new Date(at)
-      if (Number.isNaN(d.getTime())) return ''
-      return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-    }
-    host.innerHTML = [
-      '<span class="miniLabel">in the yard</span>',
-      ...rows.map((e) => {
-        const lines = (e.lines ?? [])
-          .map((l) => `<p class="yardEventLine"><b>${esc(l.who)}</b> ${esc(l.text)}</p>`)
-          .join('')
-        const kindClass = e.kind === 'meeting' ? ' isMeeting' : e.kind === 'work' ? ' isWork' : ''
-        return `<div class="yardEvent${kindClass}"><div class="yardEventHead"><span class="yardEventTitle">${esc(e.title)}</span><span class="yardEventTime" title="${esc(e.at)}">${esc(when(e.at))}</span></div>${lines}</div>`
-      }),
-    ].join('')
-  }
-
-  /** The diary sheet: only the real records that exist, in the stories card. */
   function diaryDom(s: Live) {
     const host = document.getElementById('diaryStory')
     if (!host) return
@@ -1143,7 +1046,6 @@ export async function startEnclosure(): Promise<void> {
     const place = spotOf(String(s.place ?? 'middle') as Parameters<typeof spotOf>[0])
     const said = noise(s.activity) ? '' : s.activity
     const shown = topLineOf(place.label, said)
-    // Good lines stay byte for byte; only a broken line gets a real fallback.
     const now = diaryLineBad(shown) ? `standing at ${place.label}` : shown
     if (now) rows.push(['Right now', now])
     const why = [...(s.decisions ?? [])].reverse().find((d) => String(d.because ?? '').trim())
@@ -1153,98 +1055,28 @@ export async function startEnclosure(): Promise<void> {
         const built = plainBecauseFor(why.action, (why.params ?? {}) as Record<string, unknown>, place.label).replace(/[\s.]+$/, '')
         reason = diaryLineBad(built) ? '' : built
       }
-      if (reason) rows.push(['Why he is going there', reason])
+      if (reason) rows.push(['Why', reason])
     }
-    type PurposePast = { words?: string; day?: number; endedDay?: number; at?: string; endedAt?: string; whyChanged?: string }
-    type PurposeView = { words?: string; day?: number; at?: string; history?: PurposePast[] }
-    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    const purpose = (s.soul?.memory as { purpose?: PurposeView } | undefined)?.purpose
-    const purposeWords = String(purpose?.words ?? '').trim()
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    const dayLabel = (day: unknown, at: unknown): string => {
-      const ms = Date.parse(String(at ?? ''))
-      const parts = Number.isFinite(ms) ? carryLocalDateKey(new Date(ms)).split('-').map(Number) : []
-      const dateText = parts.length === 3 ? `${months[(parts[1] ?? 1) - 1]} ${parts[2]}` : ''
-      const n = Number.isFinite(Number(day)) ? `day ${Number(day)}` : ''
-      return [n, dateText].filter(Boolean).join(', ')
-    }
-    const past = Array.isArray(purpose?.history) ? purpose!.history! : []
-    const purposeHtml = purposeWords
-      ? `<section class="storyBlock purposeBlock"><h3>What I am for</h3><p>${esc(purposeWords)}</p>` +
-        `<p class="purposeSince">since ${esc(dayLabel(purpose?.day, purpose?.at))}</p>` +
-        (past.length
-          ? `<details class="purposePast"><summary>Past lines (${past.length})</summary><ol>` +
-            past
-              .map(
-                (h) =>
-                  `<li><p class="pastLine">${esc(String(h.words ?? '').trim())}</p>` +
-                  `<p class="pastDays">${esc(dayLabel(h.day, h.at))} &rarr; ${esc(dayLabel(h.endedDay, h.endedAt))}</p>` +
-                  `<p class="pastWhy">${esc(String(h.whyChanged ?? '').trim())}</p></li>`,
-              )
-              .join('') +
-            `</ol></details>`
-          : '') +
-        `</section>`
-      : ''
-    if (purposeWords) rows.push(['What I am for', purposeWords])
-    const latestDream = [...(s.dreams ?? [])].find((d) => d && String(d.words ?? '').trim() && String(d.fromDay ?? '').trim())
-    if (latestDream) rows.push(['A dream I had', String(latestDream.words).trim()])
     let ongoing = String(s.soul?.memory?.ongoing ?? '').trim()
     if (ongoing && storyFault(ongoing)) {
       const built = storyLineOf(s)
       ongoing = storyFault(built) ? '' : built
     }
-    if (ongoing) rows.push(['The story so far', ongoing])
+    if (ongoing) rows.push(['Story so far', ongoing])
     const wish = [...(s.wishes ?? [])].reverse().find((w) => w && !w.done && w.status !== 'built' && String(w.text ?? '').trim() && !diaryLineBad(w.text))
-    if (wish) rows.push(['What he wants to do', String(wish.text).trim().replace(/[\s.]+$/, '')])
+    if (wish) rows.push(['Wants to do', String(wish.text).trim().replace(/[\s.]+$/, '')])
     const openAsk = askRows(s).find((r) => r.status === 'open' && !diaryLineBad(r.text))
-    if (openAsk) rows.push(['A question he keeps asking', openAsk.text])
+    if (openAsk) rows.push(['Keeps asking', openAsk.text])
     const lastJournal = [...(s.journal ?? [])].reverse().find((j) => j && String(j.text ?? '').trim() && !noise(j.text) && !diaryLineBad(j.text))
-    if (lastJournal) rows.push(['The latest change', String(lastJournal.text).trim().replace(/[\s.]+$/, '')])
-    const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n') + `\n${purposeHtml}`
+    if (lastJournal) rows.push(['Latest change', String(lastJournal.text).trim().replace(/[\s.]+$/, '')])
+    const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
     if (host.dataset.sig === sig) return
     host.dataset.sig = sig
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
     host.innerHTML = rows.length
-      ? rows
-          .map(([label, text]) =>
-            label === 'What I am for' && purposeHtml
-              ? purposeHtml
-              : `<section class="storyBlock"><h3>${esc(label)}</h3><p>${esc(text)}</p></section>`,
-          )
-          .join('')
+      ? rows.map(([label, text]) => `<section class="storyBlock"><h3>${esc(label)}</h3><p>${esc(text)}</p></section>`).join('')
       : '<p class="none">nothing written yet</p>'
   }
-
-  /** The count beside every sheet title, read from the real list that sheet shows. */
-  function sheetCountsDom(s: Live) {
-    if (sheetEl) sheetEl.dataset.pane = activePane
-    const counts: Record<string, number> = {
-      chatSheet: (s.chat ?? []).length,
-      requestSheet: requestRows(s).length + askRows(s).length,
-      moreSheet: madeList(s).length,
-      diarySheet: diaryOf(s).length,
-    }
-    for (const [pane, count] of Object.entries(counts)) {
-      for (const node of Array.from(document.querySelectorAll(`[data-count="${pane}"]`))) {
-        const text = String(count)
-        if (node.textContent !== text) node.textContent = text
-      }
-    }
-    for (const dot of Array.from(document.querySelectorAll('[data-ask-dot]'))) {
-      ;(dot as HTMLElement).hidden = !hasOpenAsk(s) && !requestRows(s).some((r) => r.status === 'waiting')
-    }
-  }
-
-  document.getElementById('requestList')?.addEventListener('click', (event) => {
-    const button = (event.target as HTMLElement | null)?.closest('button')
-    if (!button || button.id !== 'requestShowMore') return
-    const total = state ? requestRows(state).length + askRows(state).length : 0
-    if (askLimit >= total) return
-    askLimit = Math.min(total, askLimit + 3)
-    const list = document.getElementById('requestList')
-    if (list) delete list.dataset.sig
-    if (state) requestsDom(state)
-  })
 
   document.getElementById('requestList')?.addEventListener('submit', async (event) => {
     const form = (event.target as HTMLElement | null)?.closest('form.answerForm') as HTMLFormElement | null
@@ -1258,7 +1090,6 @@ export async function startEnclosure(): Promise<void> {
     const button = form.querySelector('button') as HTMLButtonElement | null
     const words = (input?.value ?? '').replace(/\s+/g, ' ').trim().slice(0, 240)
     if (!words) return
-    // never send an answer for a row that is already done
     if (state) {
       if (requestId && requestRows(state).find((r) => r.id === requestId)?.status !== 'waiting') return
       if (askId && askRows(state).find((r) => r.id === askId)?.status !== 'open') return
@@ -1282,35 +1113,34 @@ export async function startEnclosure(): Promise<void> {
     }
   })
 
-  /** The park notice board line Corbin saved, shown above what he made. */
   function boardDom(s: Live) {
     const host = document.getElementById('parkBoardSaved')
     const input = document.getElementById('parkBoardText') as HTMLInputElement | null
     const saved = s.parkboard?.text ?? ''
-    if (host) putText(host, saved ? `on the board now: "${saved}"` : 'nothing pinned by you yet')
+    if (host) putText(host, saved || 'nothing pinned by you yet')
     if (input && saved && !input.value) input.placeholder = saved.slice(0, 80)
   }
 
   let boardSending = false
   document.getElementById('parkBoardForm')?.addEventListener('submit', async (e) => {
     e.preventDefault()
-    // one save at a time, and only a clean short line goes to the board
     if (boardSending) return
     const input = document.getElementById('parkBoardText') as HTMLInputElement | null
-    const button = e.currentTarget instanceof HTMLFormElement ? e.currentTarget.querySelector('button') : null
+    const form = e.currentTarget instanceof HTMLFormElement ? e.currentTarget : null
+    const button = form?.querySelector('button') ?? null
     const text = (input?.value ?? '').replace(/\s+/g, ' ').replace(/[<>]/g, '').trim().slice(0, 160)
     if (!text) return
     boardSending = true
     if (button) button.disabled = true
     try {
       const ok = await sendSignal('park_board', 'corbin', text)
+      const host = document.getElementById('parkBoardSaved')
       if (ok) {
         if (input) input.value = ''
-        const host = document.getElementById('parkBoardSaved')
-        if (host) host.textContent = `saving on the board: "${text}"`
-      } else {
-        const host = document.getElementById('parkBoardSaved')
-        if (host) host.textContent = 'did not save just now. Try again.'
+        if (host) host.textContent = text
+        if (form) form.hidden = true
+      } else if (host) {
+        host.textContent = 'did not save just now. Try again.'
       }
     } finally {
       boardSending = false
@@ -1324,17 +1154,13 @@ export async function startEnclosure(): Promise<void> {
     const words = (input?.value ?? '').trim()
     if (!words) return
     if (input) input.value = ''
-    // while one of his asks is open, the words typed in the chat are the answer
-    await sendSignal(state && hasOpenAsk(state) ? 'answer' : 'ask', '', words.slice(0, 200))
     const list = document.getElementById('chatList')
     if (list) {
-      // the line that just left the phone goes to the top with the rest
       delete list.dataset.sig
-      list.insertAdjacentHTML(
-        'afterbegin',
-        `<li class="say person"><span class="who">you</span><span class="what">${words.replace(/</g, '&lt;')}</span><em>on its way to him</em></li>`,
-      )
+      list.insertAdjacentHTML('afterbegin', `<li class="say person"><span class="who">you</span><span class="what">${words.replace(/</g, '&lt;')}</span><em>on its way to him</em></li>`)
+      if (sheetBody) sheetBody.scrollTop = 0
     }
+    await sendSignal(state && hasOpenAsk(state) ? 'answer' : 'ask', '', words.slice(0, 200))
   })
 
   let liveHour = 12
@@ -1351,7 +1177,7 @@ export async function startEnclosure(): Promise<void> {
    */
   function paintClock() {
     const s = state
-    if (!s || sheetDragging) return
+    if (!s || sheetDragging || document.hidden) return
     // the clock runs in real time. His file is written every five minutes, so
     // the hour is the hour of that write plus everything since, and the day
     // rolls over at local midnight even when no block has run.
@@ -1396,23 +1222,14 @@ export async function startEnclosure(): Promise<void> {
     const s = state
     if (!s || sheetDragging) return
     paintClock()
-    mapDom(s)
+    nowDom(s)
     yardEventsDom(s)
-    galleryOf(s)
+    if (activePane === 'moreSheet') galleryOf(s)
     boardDom(s)
     notesDom(s)
     diaryDom(s)
-    chatDom(s)
-    requestsDom(s)
-    sheetCountsDom(s)
-    // the closed card can grow with real text: keep the camera buttons clear above it
-    if (sheetEl && !sheetEl.classList.contains('open')) {
-      const h = Math.round(sheetEl.getBoundingClientRect().height)
-      if (h > 0 && Math.abs(h - barH) > 1) {
-        barH = h
-        setPanelHeight(barH)
-      }
-    }
+    if (activePane === 'chatSheet') chatDom(s)
+    if (activePane === 'requestSheet') requestsDom(s)
     yard.setHour(liveHour)
   }
 
@@ -1499,6 +1316,7 @@ export async function startEnclosure(): Promise<void> {
     const nookLast = (next as unknown as { journaling?: { text?: string }[] }).journaling?.slice(-1)[0]?.text
     yard.setNote(nookLast || (next.journal ?? []).slice(-1)[0]?.text || '')
     syncBuilt(next.wishes)
+    r.shadowMap.needsUpdate = true
     paintDom()
   }
   onLive(apply)
@@ -1613,9 +1431,61 @@ export async function startEnclosure(): Promise<void> {
   /** how long the script of one frame really takes, smoothed. Not drawn. */
   let costMs = 0
 
-  const loop = () => {
+  let loopRunning = false
+  let loopRaf = 0
+  let lastDrawAt = 0
+  let slowFrames = 0
+  let slowLevel = 0
+  let lastFrameStart = 0
+  const frameGapMs = (): number => {
+    const base = rig.mode === 'ground' ? 34 : 50
+    const steps = rig.mode === 'ground' ? Math.min(3, slowLevel) : Math.min(6, slowLevel)
+    return base + steps * 100
+  }
+  const shouldRender = (): boolean => !document.hidden && !pageOpenNow && !picOpenNow && !(panelOpenNow && isPhone())
+  function syncLoop(): void {
+    if (shouldRender()) {
+      if (loopRunning) return
+      loopRunning = true
+      clock.getDelta()
+      loopRaf = requestAnimationFrame(loop)
+    } else {
+      loopRunning = false
+      if (loopRaf) cancelAnimationFrame(loopRaf)
+      const probe = (window as unknown as { __rivetCam?: Record<string, unknown> }).__rivetCam
+      if (probe) probe.running = false
+    }
+  }
+  document.addEventListener('visibilitychange', () => syncLoop())
+
+  const loop = (stamp?: number) => {
+    if (!shouldRender()) {
+      loopRunning = false
+      return
+    }
+    const ts = typeof stamp === 'number' ? stamp : performance.now()
+    if (lastDrawAt && ts - lastDrawAt < frameGapMs()) {
+      loopRaf = requestAnimationFrame(loop)
+      return
+    }
+    const gap = lastFrameStart ? ts - lastFrameStart : 16
+    lastFrameStart = ts
+    lastDrawAt = ts
+    // a slow device lowers its own render resolution step by step, never above the cap
+    if (gap > 95) {
+      slowFrames += 1
+      if (slowFrames >= 3) slowLevel = Math.min(6, slowLevel + 1)
+    } else {
+      slowFrames = Math.max(0, slowFrames - 1)
+      if (gap < 75 && slowLevel > 0) slowLevel = Math.max(0, slowLevel - 1)
+    }
+    if (slowFrames >= 3 && quality > 0.4) {
+      quality = Math.max(0.35, quality - 0.15)
+      slowFrames = 0
+      resize()
+    }
     const costFrom = performance.now()
-    realDt = Math.min(0.25, clock.getDelta())
+    realDt = Math.min(0.25, Math.max(0.001, clock.getDelta()))
     const now = Date.now()
     behind += realDt
     if (now - actReadAt > 250) {
@@ -1718,14 +1588,19 @@ export async function startEnclosure(): Promise<void> {
       ...rig.info,
       stageW: canvas.clientWidth,
       stageH: canvas.clientHeight,
-      panelH: closedPanelH,
+      panelH: Math.round(panelEl?.classList.contains('open') ? panelEl.getBoundingClientRect().height : 0),
+      running: loopRunning,
+      quality: Math.round(quality * 100) / 100,
+      slowLevel,
+      gapMs: Math.round(frameGapMs()),
     }
     r.render(sc, cam)
     // the cost of the script of this frame, smoothed over a few frames
     costMs = costMs * 0.9 + (performance.now() - costFrom) * 0.1
-    requestAnimationFrame(loop)
+    if (loopRunning && shouldRender()) loopRaf = requestAnimationFrame(loop)
+    else loopRunning = false
   }
-  requestAnimationFrame(loop)
+  syncLoop()
 }
 
 void startEnclosure()
