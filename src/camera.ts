@@ -20,6 +20,7 @@ export type CamMode = 'roam' | 'lock'
 export type ViewName =
   | 'above'
   | 'yard'
+  | 'five'
   | 'street'
   | 'studio'
   | 'journal'
@@ -104,6 +105,8 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     return {
       // a straight-down plan of the whole yard, for checking the layout on a phone
       above: { at: v(0, 0), yaw: 0, pitch: 1.32, dist: 95 },
+      // the whole yard and all five robots above the bottom card, for a 390-wide shot
+      five: { at: v(0, 9), yaw: 0, pitch: 1.32, dist: 87 },
       yard: { at: v(0, 0), yaw: 0, pitch: 1.05, dist: 65 },
       street: { at: v(0, 0), yaw: 0, pitch: 0.5, dist: 26 },
       studio: { at: v(5.8, -14.5), yaw: -1.7, pitch: 0.46, dist: 14 },
