@@ -157,12 +157,12 @@
   "localDate": "2026-12-25",
   "lastAction": "house",
   "lastResult": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-  "thought": "I walked to the internet cafe to water the bean pot but I only got as far as sitting at the desk.",
-  "thoughtAt": "2026-12-25T16:38:23.243Z",
+  "thought": "no bean pot came, I sat at the water seat but nothing happened",
+  "thoughtAt": "2026-12-25T16:41:52.742Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T16:41:52.574Z",
-  "ticks": 12047,
+  "lastTick": "2026-12-25T16:44:00.784Z",
+  "ticks": 12048,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -172,10 +172,10 @@
     "step": 0,
     "move": "netcafe",
     "startedAt": "2026-12-25T16:41:53.690Z",
-    "endsAt": "2026-12-25T16:46:53.690Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T16:42:39.908Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: inside the house, at the table, the door and the step in front of it open I came to water the bean pot but no pot arrived, and the hour passed without a picture made. the house sits empty at the table, the bean pot is not here",
     "acts": [
       {
         "at": "netcafe",
@@ -263,9 +263,9 @@
         "startHour": 11,
         "endHour": 14,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "midday",
         "acts": [
           "lookup",
@@ -718,7 +718,8 @@
         }
       ]
     },
-    "openTime": false
+    "openTime": false,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -11932,7 +11933,7 @@
     }
   ],
   "picture": "painting-1798214592048",
-  "signalsSeenId": 24161,
+  "signalsSeenId": 24163,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12124,31 +12125,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51815797562-b2",
-    "at": "2026-12-25T16:42:19.913Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T16:40:26.860Z",
-      "kind": "observe",
-      "text": "Close by: the lantern on the post, glass and a warm filament, off in the day; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
-    },
-    {
-      "at": "2026-12-25T16:40:26.860Z",
-      "kind": "memory",
-      "text": "kept: You walked to the loose stones. A worn patch of gravel at the edge of the open park."
-    },
-    {
-      "at": "2026-12-25T16:40:46.977Z",
-      "kind": "intention",
-      "text": "the making need is high, so the act is real work here: cairn, shift"
-    },
-    {
-      "at": "2026-12-25T16:40:46.977Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: cairn, shift"
-    },
     {
       "at": "2026-12-25T16:40:46.993Z",
       "kind": "observe",
@@ -12334,6 +12312,26 @@
       "at": "2026-12-25T16:42:19.913Z",
       "kind": "memory",
       "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
+    },
+    {
+      "at": "2026-12-25T16:42:40.050Z",
+      "kind": "intention",
+      "text": "the making need is high, so the act is real work here: mend, shift"
+    },
+    {
+      "at": "2026-12-25T16:42:40.050Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: mend, shift"
+    },
+    {
+      "at": "2026-12-25T16:42:40.067Z",
+      "kind": "observe",
+      "text": "You are at the house. The door of your house, and the step in front of it. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong a"
+    },
+    {
+      "at": "2026-12-25T16:42:40.068Z",
+      "kind": "decide",
+      "text": "every act here is in cool-down"
     }
   ],
   "lastCall": {
@@ -18893,18 +18891,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-25T05:22:22.845Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
-    {
       "at": "2026-12-25T05:22:42.991Z",
       "action": "tidy",
       "place": "house"
@@ -24730,6 +24716,13 @@
       "indoors": true
     },
     {
+      "at": "2026-12-25T16:41:52.742Z",
+      "action": "answer",
+      "place": "house",
+      "words": "I cleared old clutter at the greenhouse, then moved something at the workbench corner.",
+      "datedAt": "2026-12-25T16:41:52.742Z"
+    },
+    {
       "at": "2026-12-25T16:41:53.918Z",
       "action": "look",
       "place": "netcafe",
@@ -25732,6 +25725,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798216912742-1915",
+      "at": "2026-12-25T16:41:52.742Z",
+      "words": "I cleared old clutter at the greenhouse, then moved something at the workbench corner."
+    },
     {
       "id": "ans-1798215650210-1914",
       "at": "2026-12-25T16:20:50.210Z",
@@ -46959,12 +46957,8 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T16:42:19.908Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
-      "at": "2026-12-25T16:41:53.918Z",
-      "sentence": "I look at the studio door pot this time"
+      "at": "2026-12-25T16:41:52.742Z",
+      "sentence": "I cleared old clutter at the greenhouse, then moved something at the workbench corner."
     },
     {
       "at": "2026-12-25T16:20:50.210Z",
@@ -47197,6 +47191,10 @@
     {
       "at": "2026-12-25T10:03:34.583Z",
       "sentence": "I cleared clutter at the greenhouse, at the pond, at the small jetty, and moved things at the internet cafe."
+    },
+    {
+      "at": "2026-12-25T09:53:18.206Z",
+      "sentence": "The yard record showed 0 old pieces remain out of place."
     }
   ],
   "existenceBeats": {
@@ -48024,12 +48022,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T14:05:09.883Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T14:08:07.759Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walking to the internet cafe to look up questions about his own world; look at the computer; walk to the sandbox to scrape the stone; walking to the internet cafe to look up questions about h",
@@ -48502,6 +48494,12 @@
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
       "internal": true
+    },
+    {
+      "at": "2026-12-25T16:42:40.068Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 40 of 300 seconds: look at the computer; walking to the house",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -48580,21 +48578,21 @@
     "name": "Cog",
     "colour": "brass",
     "voice": "plain and blunt; says what it would look at next",
-    "place": "netcafe",
+    "place": "sandbox",
     "spot": {
-      "key": "netcafe",
-      "label": "the internet cafe",
-      "x": 5.8,
-      "z": -6.4,
-      "face": 1.5708
+      "key": "sandbox",
+      "label": "the sandbox",
+      "x": -7.15,
+      "z": 9.1,
+      "face": -2.2
     },
-    "facing": 1.5708,
-    "activity": "talking with Rivet at the internet cafe",
-    "activityAt": "2026-12-25T16:41:07.166Z",
-    "lastAction": "meet",
-    "lastResult": "I met Rivet at the internet cafe and we talked.",
-    "thought": "Rivet is at the internet cafe. I told Rivet what I think.",
-    "thoughtAt": "2026-12-25T16:41:07.166Z",
+    "facing": -2.2,
+    "activity": "walking to the sandbox",
+    "activityAt": "2026-12-25T16:42:40.068Z",
+    "lastAction": "walk",
+    "lastResult": "I walked to the sandbox.",
+    "thought": "I walked to the sandbox. The sandbox is level and dry.",
+    "thoughtAt": "2026-12-25T16:42:40.068Z",
     "shelves": {
       "DID": [
         {
@@ -48731,48 +48729,10 @@
       ]
     },
     "lastMeetingAt": "2026-12-25T16:41:07.166Z",
-    "lastActAt": "2026-12-25T16:41:07.166Z",
-    "lastMoveTo": "garden"
+    "lastActAt": "2026-12-25T16:42:40.068Z",
+    "lastMoveTo": "sandbox"
   },
   "robotEvents": [
-    {
-      "id": "meet-1798209182117",
-      "at": "2026-12-25T14:33:02.117Z",
-      "kind": "meeting",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet met Cog at the internet cafe",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I walked to the internet cafe, in through its open door, and stopped inside at the computer desk."
-        },
-        {
-          "who": "Cog",
-          "text": "I came over to the internet cafe. The yard has 0 sticks and 0 stones."
-        },
-        {
-          "who": "Rivet",
-          "text": "The bean row is small. I want to check the garden bed next."
-        },
-        {
-          "who": "Cog",
-          "text": "The sandbox is level and dry. No, I would rather look at the sandbox next."
-        },
-        {
-          "who": "Rivet",
-          "text": "The sand statue is finished."
-        },
-        {
-          "who": "Cog",
-          "text": "The weather is clear. I like the sandbox."
-        }
-      ]
-    },
     {
       "id": "act-1798209305623",
       "at": "2026-12-25T14:35:05.623Z",
@@ -49280,6 +49240,17 @@
           "text": "The weather is clear. I like the sandbox."
         }
       ]
+    },
+    {
+      "id": "act-1798216960068",
+      "at": "2026-12-25T16:42:40.068Z",
+      "kind": "act",
+      "who": [
+        "Cog"
+      ],
+      "place": "sandbox",
+      "placeLabel": "the sandbox",
+      "title": "Cog walked to the sandbox"
     }
   ]
 }
