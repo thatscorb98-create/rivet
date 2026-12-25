@@ -1533,6 +1533,17 @@ check(714, 'a subject stopped by blind misses yesterday comes back on the new da
   const d = compose(pick.subject, pick.subject, { hour: 12, day: 19, count: 30 })
   const hero = d.hero ? d.shapes.slice(d.hero.from, d.hero.to + 1) : []
   if (hero.filter((x) => x.k === 'circ' && x.color === 'plant' && x.h <= 0.12).length < 4) return 'the returning bean row has no leaves on stems'
+  // Both were retried today and failed: the oldest failed sky try comes back next.
+  const skyRetry = blank()
+  skyRetry.day = 19
+  skyRetry.localDate = '2026-12-25'
+  skyRetry.paintStops = s.paintStops
+  ;(skyRetry as any).made = [
+    { id: 'sky-old', at: '2026-12-25T07:00:44.512Z', kind: 'painting', title: 'the sky', subject: 'the sky', source: { subject: 'the sky', why: 'back for a better try after the blind guess missed it on 2026-12-24' }, note: { reads: 'partly', verdict: 'failed' } },
+    { id: 'bean-new', at: '2026-12-25T08:00:01.713Z', kind: 'painting', title: 'the bean row', subject: 'the bean row', source: { subject: 'the bean row', why: 'back for a better try after the blind guess missed it on 2026-12-24' }, note: { reads: 'no', verdict: 'failed' } },
+  ] as never
+  const back = reflectionSubject(skyRetry, defaultSoul(), new Date('2026-12-25T10:00:00.000Z'))
+  if (!back || paintSubjectKey(back.subject) !== 'sky') return `the failed sky retry did not come back: ${JSON.stringify(back)}`
   return null
 })
 

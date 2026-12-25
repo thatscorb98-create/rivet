@@ -350,9 +350,9 @@ export function reflectionSubject(
   now: Date,
   slot: ExistenceSlot = existenceSlotOf(now),
 ): SubjectChoice | null {
-  const recent = (((state as unknown as { made?: { kind?: string; source?: { subject?: string }; subject?: string; title?: string }[] }).made ?? []) as { kind?: string; source?: { subject?: string }; subject?: string; title?: string }[])
-    .filter((m) => m && m.kind === 'painting')
-    .slice(-8)
+  type PaintRow = { at?: string; kind?: string; source?: { subject?: string; why?: string }; subject?: string; title?: string; note?: { reads?: string; verdict?: string } }
+  const allPaintings = (((state as unknown as { made?: PaintRow[] }).made ?? []) as PaintRow[]).filter((m) => m && m.kind === 'painting')
+  const recent = allPaintings.slice(-8)
   const recentKeys = new Set(
     recent.map((m) => paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? ''))).filter(Boolean),
   )
@@ -389,14 +389,44 @@ export function reflectionSubject(
   const earlierStops = [...((state as unknown as { paintStops?: { subject?: string; date?: string; misses?: number }[] }).paintStops ?? [])]
     .filter((p) => p && p.date && p.date !== today && p.subject)
     .sort((a, b) => Math.max(0, Number(b.misses ?? 0)) - Math.max(0, Number(a.misses ?? 0)) || String(b.date).localeCompare(String(a.date)) || String(b.subject).localeCompare(String(a.subject)))
+  const retriedFailed: { stop: { subject?: string; date?: string }; key: string; at: string }[] = []
   for (const stop of earlierStops) {
     const subject = paintSubjectAccepted(String(stop.subject ?? ''), 5)
     const key = paintSubjectKey(subject)
-    if (!subject || !key || recentKeys.has(key) || tried.has(key)) continue
+    if (!subject || !key || tried.has(key)) continue
+    const latest = [...allPaintings].reverse().find((m) => paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')) === key)
+    const latestAt = String(latest?.at ?? '')
+    const triedToday = latestAt.slice(0, 10) === today
+    const failed = Boolean(latest?.note) && !(latest?.note?.reads === 'yes' && latest?.note?.verdict !== 'failed')
+    const retryMark = /back for a better try/i.test(String(latest?.source?.why ?? ''))
+    // A stop already retried today is not repeated, unless that retry failed:
+    // the failed retries then take turns, oldest painting first.
+    if (triedToday) {
+      if (failed && retryMark) retriedFailed.push({ stop, key, at: latestAt })
+      continue
+    }
+    if (recentKeys.has(key)) continue
     const base = sourceForSubject(state, soul, subject)
     const accepted = paintSubjectAccepted(base.subject, 5)
     const acceptedKey = paintSubjectKey(accepted)
     if (!accepted || !acceptedKey || recentKeys.has(acceptedKey)) continue
+    tried.add(key)
+    return {
+      ...base,
+      shelf: base.shelf,
+      words: factText(base.words, 180) || subject,
+      why: `back for a better try after the blind guess missed it on ${stop.date}`,
+      subject: accepted,
+      imagined: base.imagined,
+    }
+  }
+  retriedFailed.sort((a, b) => a.at.localeCompare(b.at) || a.key.localeCompare(b.key))
+  for (const { stop, key } of retriedFailed) {
+    if (tried.has(key)) continue
+    const subject = paintSubjectAccepted(String(stop.subject ?? ''), 5)
+    const base = sourceForSubject(state, soul, subject)
+    const accepted = paintSubjectAccepted(base.subject, 5)
+    if (!accepted) continue
     tried.add(key)
     return {
       ...base,
