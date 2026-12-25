@@ -840,12 +840,12 @@ body {
   max-width: 52vw;
 }
 
-/* the camera button stays in the map area, above the sheet and clear of it */
+/* the camera button stays in the map area, in the bottom right corner above the sheet */
 .cams {
-  left: 50%;
-  right: auto;
+  left: auto;
+  right: 12px;
   bottom: 10px;
-  transform: translateX(-50%);
+  transform: none;
   flex-direction: row;
   align-items: center;
   justify-content: center;
@@ -1452,6 +1452,22 @@ body {
 
 .panel.open .mapCard {
   display: none;
+}
+
+/* On a laptop the closed card never takes more than about a third of the
+   window: the map gets the rest, and the card scrolls inside itself. */
+@media (min-width: 760px) {
+  .panel:not(.open) {
+    max-height: 34svh;
+  }
+  .panel:not(.open) .mapCard {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  }
 }
 
 .panel.dragging .mapCard {
