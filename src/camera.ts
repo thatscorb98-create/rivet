@@ -76,7 +76,7 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 const FOV = 52
 /** Piece 54: on the ground the view is a little closer, at the same eye height. */
-const GROUND_FOV = 44
+export const GROUND_FOV = 44
 /** near straight down, a little tilted so the drawn things still show their sides */
 const OVERVIEW_PITCH = 1.3
 const OVERVIEW_YAW = 0

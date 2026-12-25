@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { drawPicture } from './feed'
 import { makeRobot } from './robot'
-import { makeRig, type CamMode } from './camera'
+import { GROUND_FOV, makeRig, type CamMode } from './camera'
 import { makeRobotPage, type RobotKey } from './robot-page'
 import { BRIDGE_DECK_Y, makeWalker, onBridge, standAt } from './paths'
 import { buildYard } from './yard'
@@ -365,17 +365,19 @@ export async function startEnclosure(): Promise<void> {
       }
     }
     if (!ground) return
-    const cw = canvas.clientWidth || 1
     const ch = canvas.clientHeight || 1
     const wPx = 96
     const hPx = wPx * (72 / 256)
+    // a size-attenuation-off sprite is sized by the view height and the lens,
+    // so this keeps the tag the same small 96 px wide on any screen
+    const perPx = (2 * Math.tan((GROUND_FOV * Math.PI) / 360)) / ch / YARD_SCALE
     for (const { tag, robot } of tagPairs) {
       robot.getWorldPosition(tagAt)
       const away = cam.position.distanceTo(tagAt)
       const fade = Math.max(0, Math.min(1, (24 - away) / 10))
       const m = tag.material as THREE.SpriteMaterial
       m.opacity = fade
-      tag.scale.set((2 * wPx) / cw / YARD_SCALE, (2 * hPx) / ch / YARD_SCALE, 1)
+      tag.scale.set(wPx * perPx, hPx * perPx, 1)
       tag.visible = robot.visible && fade > 0.02
     }
   }
