@@ -110,7 +110,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       five: { at: v(0, 9), yaw: 0, pitch: 1.32, dist: 87 },
       yard: { at: v(0, 0), yaw: 0, pitch: 1.05, dist: 65 },
       // the old yard and the new small street and its lots, for the 52a map shot
-      street: { at: v(11.9, 0), yaw: 0, pitch: 1.3, dist: 112 },
+      street: { at: v(11.9, 28), yaw: 0, pitch: 1.3, dist: 112 },
       studio: { at: v(5.8, -14.5), yaw: -1.7, pitch: 0.46, dist: 14 },
       journal: { at: v(-6.25, -6.4), yaw: 1.57, pitch: 0.46, dist: 14 },
       netcafe: { at: v(5.8, -6.4), yaw: -1.57, pitch: 0.46, dist: 14.5 },
