@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 19,
   "mood": 1,
-  "energy": 0.994,
+  "energy": 1,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.075,
+    "making": 0,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "looking at the studio door pot",
+  "activity": "clearing the old clutter from the yard",
   "place": "netcafe",
   "spot": {
     "x": 5.8,
@@ -156,9 +156,9 @@
   "hour": 7.83,
   "localDate": "2026-12-25",
   "lastAction": "netcafe",
-  "lastResult": "You looked closely at the studio door pot. One clay pot beside the studio step.",
-  "thought": "walking to the internet cafe to look up what kind of soil should the bean find at the greenhouse?",
-  "thoughtAt": "2026-12-25T12:49:50.975Z",
+  "lastResult": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
+  "thought": "clear the old yard clutter",
+  "thoughtAt": "2026-12-25T12:50:32.991Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-25T12:49:26.618Z",
@@ -168,7 +168,8 @@
     "steps": [
       "walking to the house",
       "walking to the internet cafe to look up questions about his own world",
-      "look at the computer"
+      "look at the computer",
+      "clear the old yard clutter"
     ],
     "step": 0,
     "move": "house",
@@ -207,9 +208,19 @@
         "look": "the thing in front of you",
         "startedAt": "2026-12-25T12:50:11.151Z",
         "endedAt": "2026-12-25T12:50:31.151Z"
+      },
+      {
+        "at": "netcafe",
+        "do": "clear the old yard clutter",
+        "secs": 37,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-25T12:50:32.991Z",
+        "endedAt": "2026-12-25T12:51:09.991Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-25",
     "parts": [
       {
@@ -365,7 +376,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I look at the studio door pot this time",
+    "partNote": "I look at what is in front of me",
     "daySource": "model",
     "dayMadeAt": "2026-12-24T05:01:13.736Z",
     "carry": {
@@ -713,7 +724,8 @@
           "atHour": 5.02
         }
       ]
-    }
+    },
+    "sideIntention": "do mist again"
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -721,11 +733,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-25T12:38:28.644Z",
-      "kind": "act",
-      "text": "You looked closely at the studio door pot. One clay pot beside the studio step."
-    },
     {
       "at": "2026-12-25T12:40:16.623Z",
       "kind": "act",
@@ -800,6 +807,11 @@
       "at": "2026-12-25T12:50:11.151Z",
       "kind": "act",
       "text": "You looked closely at the studio door pot. One clay pot beside the studio step."
+    },
+    {
+      "at": "2026-12-25T12:50:32.991Z",
+      "kind": "act",
+      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left."
     }
   ],
   "letters": [
@@ -1077,12 +1089,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-25T12:35:02.992Z",
-      "day": 19,
-      "kind": "thought",
-      "text": "moving something to a new place"
-    },
-    {
       "at": "2026-12-25T12:35:55.703Z",
       "day": 19,
       "kind": "thought",
@@ -1147,6 +1153,12 @@
       "day": 19,
       "kind": "thought",
       "text": "walking to the internet cafe to look up what kind of soil should the bean find at the greenhouse?"
+    },
+    {
+      "at": "2026-12-25T12:50:32.991Z",
+      "day": 19,
+      "kind": "thought",
+      "text": "clear the old yard clutter"
     }
   ],
   "places": {
@@ -1202,10 +1214,10 @@
     }
   },
   "feelings": {
-    "fullness": 0.985,
-    "energy": 0.994,
-    "wonder": 0.769,
-    "joy": 0.941,
+    "fullness": 0.992,
+    "energy": 1,
+    "wonder": 0.759,
+    "joy": 0.931,
     "calm": 0.45
   },
   "frustration": 0,
@@ -1248,7 +1260,7 @@
         "place": "middle"
       }
     ],
-    "last": "You looked closely at the studio door pot. One clay pot beside the studio step.",
+    "last": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1266,11 +1278,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-25T11:34:10.912Z",
-        "growth": 0.19000995833333326,
-        "hoursGrown": 1.2667330555555554,
+        "growth": 0.19091995833333325,
+        "hoursGrown": 1.272799722222222,
         "waterings": 1,
         "lastWateredAt": "2026-12-25T11:34:10.912Z",
-        "at": "2026-12-25T12:50:11.151Z",
+        "at": "2026-12-25T12:50:32.991Z",
         "picked": 29,
         "pickedAt": "2026-12-25T09:51:26.139Z",
         "tends": 0,
@@ -1436,10 +1448,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
         "growth": 1,
-        "hoursGrown": 17.147999444444437,
+        "hoursGrown": 17.154066111111103,
         "waterings": 2,
         "lastWateredAt": "2026-12-25T05:04:48.008Z",
-        "at": "2026-12-25T12:50:11.151Z",
+        "at": "2026-12-25T12:50:32.991Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1571,7 +1583,7 @@
         "picked": 14
       }
     ],
-    "at": "2026-12-25T12:50:11.151Z",
+    "at": "2026-12-25T12:50:32.991Z",
     "work": [
       {
         "at": "2026-12-23T11:14:20.746Z",
@@ -1871,29 +1883,20 @@
       },
       "pathSwept": true,
       "sweptAt": "2026-12-15T19:18:53.824Z",
-      "lastAt": "2026-12-25T12:40:16.623Z",
+      "lastAt": "2026-12-25T12:50:32.991Z",
       "job": {
-        "active": true,
+        "active": false,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
         "startedAt": "2026-12-25T12:49:26.799Z",
-        "doneAt": null,
-        "acts": 0,
-        "blocks": 0,
-        "block": ""
+        "doneAt": "2026-12-25T12:50:32.991Z",
+        "acts": 1,
+        "blocks": 1,
+        "block": "2026-12-25T12:49:27.879Z"
       },
-      "legacy": [
-        {
-          "id": "c-1798202822561-1",
-          "kind": "move",
-          "what": "pot",
-          "label": "the pot, carried to a new place",
-          "x": 7.45,
-          "z": -6.82
-        }
-      ],
+      "legacy": [],
       "legacyBefore": 70,
-      "legacyCleared": 69
+      "legacyCleared": 70
     },
     "sandbox": {
       "holes": [],
@@ -12168,7 +12171,7 @@
     }
   ],
   "picture": "painting-1798200042580",
-  "signalsSeenId": 23827,
+  "signalsSeenId": 23828,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12362,65 +12365,9 @@
   ],
   "worker": {
     "run": "51786980463-b3",
-    "at": "2026-12-25T12:50:11.157Z"
+    "at": "2026-12-25T12:50:32.999Z"
   },
   "events": [
-    {
-      "at": "2026-12-25T12:47:50.421Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-25T12:47:50.422Z",
-      "kind": "decide",
-      "text": "sun: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-25T12:47:50.422Z",
-      "kind": "validate",
-      "text": "sun is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-25T12:47:50.426Z",
-      "kind": "act",
-      "text": "stand in the sun (37 s)"
-    },
-    {
-      "at": "2026-12-25T12:47:50.426Z",
-      "kind": "result",
-      "text": "I stood still in the sun at the internet cafe until the cold went out of my hands."
-    },
-    {
-      "at": "2026-12-25T12:47:50.426Z",
-      "kind": "observe",
-      "text": "The light is on your face and you do not have to do anything."
-    },
-    {
-      "at": "2026-12-25T12:47:50.426Z",
-      "kind": "memory",
-      "text": "kept: I stood still in the sun at the internet cafe until the cold went out of my hands."
-    },
-    {
-      "at": "2026-12-25T12:48:29.266Z",
-      "kind": "observe",
-      "text": "It is day 19, 07:47. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; o"
-    },
-    {
-      "at": "2026-12-25T12:48:29.267Z",
-      "kind": "intention",
-      "text": "the block has 201 seconds left and no goal, so he takes up \"do mist again\""
-    },
-    {
-      "at": "2026-12-25T12:49:30.763Z",
-      "kind": "observe",
-      "text": "It is day 19, 07:49. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; o"
-    },
-    {
-      "at": "2026-12-25T12:49:30.763Z",
-      "kind": "decide",
-      "text": "walk: the world needs it, no model call"
-    },
     {
       "at": "2026-12-25T12:49:30.783Z",
       "kind": "decide",
@@ -12568,6 +12515,62 @@
       "at": "2026-12-25T12:50:11.157Z",
       "kind": "memory",
       "text": "kept: You looked closely at the studio door pot. One clay pot beside the studio step."
+    },
+    {
+      "at": "2026-12-25T12:50:31.288Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (327/537 quiet, share 0.61, 142 real change), so the act is real work here: picklegacy"
+    },
+    {
+      "at": "2026-12-25T12:50:32.989Z",
+      "kind": "observe",
+      "text": "You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there. — You are Rivet, a small robot in a small computer world. This yard and its"
+    },
+    {
+      "at": "2026-12-25T12:50:32.989Z",
+      "kind": "intention",
+      "text": "the block has 240 seconds left and no goal, so he takes up \"do mist again\""
+    },
+    {
+      "at": "2026-12-25T12:50:32.989Z",
+      "kind": "decide",
+      "text": "picklegacy: the yard is being cleaned, no model call"
+    },
+    {
+      "at": "2026-12-25T12:50:32.990Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-25T12:50:32.991Z",
+      "kind": "decide",
+      "text": "picklegacy: Something out there wants a closer look and I have the time.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-25T12:50:32.991Z",
+      "kind": "validate",
+      "text": "picklegacy is allowed now, 37 seconds"
+    },
+    {
+      "at": "2026-12-25T12:50:32.998Z",
+      "kind": "act",
+      "text": "clear the old yard clutter (37 s)"
+    },
+    {
+      "at": "2026-12-25T12:50:32.999Z",
+      "kind": "result",
+      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old"
+    },
+    {
+      "at": "2026-12-25T12:50:32.999Z",
+      "kind": "observe",
+      "text": "The yard is clean, the path is swept, and nothing old stands out of place."
+    },
+    {
+      "at": "2026-12-25T12:50:32.999Z",
+      "kind": "memory",
+      "text": "kept: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was"
     }
   ],
   "lastCall": {
@@ -12580,76 +12583,29 @@
   },
   "last": {
     "success": true,
-    "action": "look",
-    "message": "You looked closely at the studio door pot. One clay pot beside the studio step.",
+    "action": "picklegacy",
+    "message": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
     "changes": {
-      "looked": "the studio door pot"
+      "tidy": "picklegacy",
+      "removed": 1,
+      "sticks": 0,
+      "stones": 0,
+      "weeds": 0,
+      "pathSwept": true,
+      "clearedSticks": 6,
+      "clearedStones": 6,
+      "clearedWeeds": 6,
+      "legacyLeft": 0,
+      "legacyCleared": 70
     },
     "observations": [
-      "the studio door pot: one clay pot beside the studio step. You stood in front of it in the morning."
+      "The yard is clean, the path is swept, and nothing old stands out of place."
     ],
-    "timestamp": "2026-12-25T12:50:11.151Z",
-    "secs": 20
+    "timestamp": "2026-12-25T12:50:32.991Z",
+    "secs": 37
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-25T11:24:47.111Z",
-      "startedAt": "2026-12-25T11:24:47.111Z",
-      "endedAt": "2026-12-25T11:24:47.111Z",
-      "changes": {
-        "page": "paint the bean from the left",
-        "words": 24,
-        "room": "the journaling place",
-        "station": "the desk",
-        "indoors": true,
-        "place": "journal"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "page",
-      "params": {
-        "words": "Why did I make a new picture of the house? where is the bean pot that I need to water? Why did I make the notebook (2026-12-25)?",
-        "title": "Why did I make"
-      },
-      "because": "I want to write a page in my journal",
-      "say": "I write a page in my journal",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You wrote a page called \"paint the bean from the left\" and put it up where the person can open it.",
-      "learned": "It is live at made/paint-the-bean-from-the-left-2612251124/index.html.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I write a page in my journal",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "clear the old yard clutter",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I am Rivet, a small robot in my little world, and at 05:30 on day 19 I am looking at my own day. Today I walked to the open park, and I moved the bench, carried to a new place at the open park, because I want to walk to greenhouse and examine the seed pot. I want to wait for Corbin's answer about soil. What stays on my mind is the greenhouse door. Right now joy is the strongest of what I feel. What is ahead of me is this: I tend the bean row and greens because something in me keeps returning to the doing.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the journal door pot",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 52,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-25T11:25:39.247Z",
       "startedAt": "2026-12-25T11:25:39.247Z",
@@ -16987,6 +16943,66 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-25T12:50:32.991Z",
+      "startedAt": "2026-12-25T12:50:32.991Z",
+      "endedAt": "2026-12-25T12:50:32.991Z",
+      "changes": {
+        "tidy": "picklegacy",
+        "removed": 1,
+        "sticks": 0,
+        "stones": 0,
+        "weeds": 0,
+        "pathSwept": true,
+        "clearedSticks": 6,
+        "clearedStones": 6,
+        "clearedWeeds": 6,
+        "legacyLeft": 0,
+        "legacyCleared": 70,
+        "place": "netcafe"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "picklegacy",
+      "params": {},
+      "because": "I want to look at what is in front of me",
+      "say": "I look at what is in front of me",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of plac",
+      "learned": "The yard is clean, the path is swept, and nothing old stands out of place.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at what is in front of me",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "The heavy black outlines are clear.",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "an act",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "the post box",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        }
+      ],
+      "secs": 37,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -17356,20 +17372,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-25T12:14:54.230Z",
-      "action": "picklegacy",
-      "what": "clear the old yard clutter",
-      "place": "netcafe",
-      "felt": {
-        "fullness": 99,
-        "energy": 100,
-        "wonder": 89,
-        "joy": 95,
-        "calm": 62
-      },
-      "said": "clear the old yard clutter"
-    },
     {
       "at": "2026-12-25T12:15:36.483Z",
       "action": "walk",
@@ -17915,9 +17917,23 @@
         "calm": 45
       },
       "said": "look at the computer"
+    },
+    {
+      "at": "2026-12-25T12:50:32.991Z",
+      "action": "picklegacy",
+      "what": "clear the old yard clutter",
+      "place": "netcafe",
+      "felt": {
+        "fullness": 99,
+        "energy": 100,
+        "wonder": 76,
+        "joy": 93,
+        "calm": 45
+      },
+      "said": "clear the old yard clutter"
     }
   ],
-  "lastLine": "You looked closely at the studio door pot. One clay pot beside the studio step.",
+  "lastLine": "clear the old yard clutter",
   "chat": [
     {
       "at": "2026-12-24T03:31:23.966504+00:00",
@@ -18359,7 +18375,7 @@
       "text": "I walked to the art studio, but I did not paint: That would be the picture you already have of cat, the same blocks in the same place. Change the view or the light and paint it again"
     }
   ],
-  "activityAt": "2026-12-25T12:50:11.151Z",
+  "activityAt": "2026-12-25T12:50:32.991Z",
   "ask": {
     "at": "2026-12-25T06:14:47.296Z",
     "text": "what kind of soil should the bean find at the greenhouse?"
@@ -18707,11 +18723,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-25T11:34:10.912Z",
-      "growth": 0.19000995833333326,
-      "hoursGrown": 1.2667330555555554,
+      "growth": 0.19091995833333325,
+      "hoursGrown": 1.272799722222222,
       "waterings": 1,
       "lastWateredAt": "2026-12-25T11:34:10.912Z",
-      "at": "2026-12-25T12:50:11.151Z",
+      "at": "2026-12-25T12:50:32.991Z",
       "picked": 29,
       "pickedAt": "2026-12-25T09:51:26.139Z",
       "tends": 0,
@@ -18877,10 +18893,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
       "growth": 1,
-      "hoursGrown": 17.147999444444437,
+      "hoursGrown": 17.154066111111103,
       "waterings": 2,
       "lastWateredAt": "2026-12-25T05:04:48.008Z",
-      "at": "2026-12-25T12:50:11.151Z",
+      "at": "2026-12-25T12:50:32.991Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -19073,11 +19089,6 @@
     "scrapes": 312
   },
   "trace": [
-    {
-      "at": "2026-12-25T02:21:53.634Z",
-      "action": "walk",
-      "place": "stones"
-    },
     {
       "at": "2026-12-25T02:22:13.822Z",
       "action": "cairn",
@@ -24571,6 +24582,11 @@
       "action": "look",
       "place": "netcafe",
       "looked": "the studio door pot"
+    },
+    {
+      "at": "2026-12-25T12:50:32.991Z",
+      "action": "picklegacy",
+      "place": "netcafe"
     }
   ],
   "sitting": null,
@@ -46002,6 +46018,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-25T12:50:32.991Z",
+      "sentence": "I look at what is in front of me"
+    },
+    {
       "at": "2026-12-25T12:50:11.151Z",
       "sentence": "I look at the studio door pot this time"
     },
@@ -46236,10 +46256,6 @@
     {
       "at": "2026-12-25T07:59:05.514Z",
       "sentence": "The bean row was full and the soil was dark."
-    },
-    {
-      "at": "2026-12-25T07:52:37.882Z",
-      "sentence": "I pinned the empty pot to the notice board."
     }
   ],
   "existenceBeats": {
