@@ -389,6 +389,27 @@ export function reflectionSubject(
   const earlierStops = [...((state as unknown as { paintStops?: { subject?: string; date?: string; misses?: number }[] }).paintStops ?? [])]
     .filter((p) => p && p.date && p.date !== today && p.subject)
     .sort((a, b) => Math.max(0, Number(b.misses ?? 0)) - Math.max(0, Number(a.misses ?? 0)) || String(b.date).localeCompare(String(a.date)) || String(b.subject).localeCompare(String(a.subject)))
+  // The latest sky try failed and its judge next line asks for stars. Draw that
+  // next try before the other stopped subjects, even if the stop list shifted.
+  const skyStop = earlierStops.find((p) => paintSubjectKey(String(p.subject ?? '')) === 'sky')
+  const skyLatest = [...allPaintings].reverse().find((m) => paintSubjectKey(String(m.source?.subject ?? m.subject ?? m.title ?? '')) === 'sky')
+  const skyFailed = Boolean(skyLatest?.note) && !(skyLatest?.note?.reads === 'yes' && skyLatest?.note?.verdict !== 'failed')
+  const skyRetryMark = /back for a better try/i.test(String(skyLatest?.source?.why ?? ''))
+  if (skyStop && skyFailed && skyRetryMark && /\b(?:stars?|points?|dots?)\b/i.test(String(skyLatest?.note?.next ?? ''))) {
+    const base = sourceForSubject(state, soul, 'the sky')
+    const accepted = paintSubjectAccepted(base.subject, 5)
+    if (accepted) {
+      tried.add('sky')
+      return {
+        ...base,
+        shelf: base.shelf,
+        words: factText(base.words, 180) || 'the sky',
+        why: `back for a better try after the blind guess missed it on ${skyStop.date}`,
+        subject: accepted,
+        imagined: base.imagined,
+      }
+    }
+  }
   const retriedFailed: { stop: { subject?: string; date?: string }; key: string; at: string; newPart: boolean }[] = []
   for (const stop of earlierStops) {
     const subject = paintSubjectAccepted(String(stop.subject ?? ''), 5)
