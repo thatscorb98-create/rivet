@@ -695,6 +695,12 @@ export function syncProject(state: CreatureState, now: Date = new Date()): Proje
   repairProjectMatch(state)
   const project = openProjectOf(state)
   if (!project) return null
+  // Once a bean grows in the pot, an open empty-pot project is obsolete: close
+  // it as dropped with the real reason, never let it finish as another completion.
+  if (potHasBean(state) && /(?:empty|bean)\s+pot/i.test(`${clean(project.name)} ${clean(project.line)} ${(project.steps ?? []).map((s) => s?.text ?? '').join(' ')}`)) {
+    dropProject(state, 'the bean already grows in the pot', now)
+    return { project, completed: false, advanced: false }
+  }
   const beforeDone = project.steps.filter((s) => s?.done).length
   repairProjectLine(state, project)
   repairProjectSteps(project)

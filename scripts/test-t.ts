@@ -1625,6 +1625,11 @@ check(717, 'the empty pot project is done for good once a bean grows, repeats on
   if (s.projects.length !== before) return 'old done projects were deleted from history'
   const hist = s.projects[0]
   if (hist.status !== 'done' || /\bexists\b/i.test(hist.doneLine) || hist.doneLine !== 'I finished the empty pot. I watered the bean pot and planted the bean sprout.') return `the old done line is not plain: ${hist.doneLine}`
+  s.project = { key: 'open-pot', name: 'the empty pot', line: 'because the bean waits in its pot and I want to help it grow', steps: [{ text: 'plant the bean in new soil', done: false }, { text: 'water the bean and watch it grow', done: false }], startedAt: '2026-12-25T07:25:13.234Z', startedDay: 19, kind: 'garden', status: 'open' }
+  const obsolete = syncProject(s, new Date('2026-12-25T08:00:00.000Z'))
+  if (!obsolete || obsolete.completed) return `an open empty pot project with a bean in the pot completed: ${JSON.stringify(obsolete)}`
+  if (s.project?.status !== 'dropped') return 'the obsolete empty pot project stayed open'
+  if (s.projects.length < before + 1) return 'the dropped obsolete project was not kept in history'
   return null
 })
 
