@@ -153,16 +153,16 @@
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 21.32,
+  "hour": 21.33,
   "localDate": "2026-12-24",
   "lastAction": "house",
   "lastResult": "You sat at the porch of the house and looked out over the yard in the night.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-25T02:19:46.164Z",
+  "thought": "I am sitting here, waiting.",
+  "thoughtAt": "2026-12-25T02:18:29.848Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T02:18:29.697Z",
-  "ticks": 11830,
+  "lastTick": "2026-12-25T02:21:09.578Z",
+  "ticks": 11831,
   "plan": {
     "goal": "open time",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "park",
     "startedAt": "2026-12-25T02:18:30.854Z",
-    "endsAt": "2026-12-25T02:23:30.854Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T02:20:28.164Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: I see the yard at night, quiet and open.",
     "acts": [
       {
         "at": "park",
@@ -730,7 +730,8 @@
         }
       ]
     },
-    "sideIntention": "try sit"
+    "sideIntention": "try sit",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -16240,7 +16241,7 @@
     }
   ],
   "picture": "painting-1798164208920",
-  "signalsSeenId": 23105,
+  "signalsSeenId": 23106,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -16432,27 +16433,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51707763803-b2",
-    "at": "2026-12-25T02:19:46.172Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T02:17:19.103Z",
-      "kind": "decide",
-      "text": "stand: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-25T02:17:19.103Z",
-      "kind": "validate",
-      "text": "stand is allowed now, 22 seconds"
-    },
-    {
-      "at": "2026-12-25T02:17:19.111Z",
-      "kind": "act",
-      "text": "rest quietly where he is (22 s)"
-    },
     {
       "at": "2026-12-25T02:17:19.111Z",
       "kind": "result",
@@ -16643,6 +16625,21 @@
       "at": "2026-12-25T02:19:46.171Z",
       "kind": "memory",
       "text": "kept: You sat at the porch of the house and looked out over the yard in the night."
+    },
+    {
+      "at": "2026-12-25T02:20:28.295Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (447/745 quiet, share 0.60, 189 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-25T02:20:29.355Z",
+      "kind": "observe",
+      "text": "You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are abo"
+    },
+    {
+      "at": "2026-12-25T02:20:29.355Z",
+      "kind": "recall",
+      "text": "i walked to the greenhouse and moved the pot to a new place: liked it"
     }
   ],
   "lastCall": {
@@ -47659,18 +47656,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T02:19:46.164Z",
-      "sentence": "I sit down at the porch this time"
-    },
-    {
-      "at": "2026-12-25T02:19:25.983Z",
-      "sentence": "the empty pot waits and the I go to it"
-    },
-    {
-      "at": "2026-12-25T02:18:31.917Z",
-      "sentence": "I look at what is in front of me"
-    },
-    {
       "at": "2026-12-25T02:08:31.572Z",
       "sentence": "I cleared clutter at the greenhouse."
     },
@@ -47897,6 +47882,18 @@
     {
       "at": "2026-12-24T21:45:08.376Z",
       "sentence": "I cleared old clutter from the paths and grass."
+    },
+    {
+      "at": "2026-12-24T21:45:08.376Z",
+      "sentence": "I moved the pot to the greenhouse today because I want to plant the seed in it."
+    },
+    {
+      "at": "2026-12-24T21:38:03.114Z",
+      "sentence": "I sat at the porch and looked out over the yard."
+    },
+    {
+      "at": "2026-12-24T21:38:03.114Z",
+      "sentence": "I moved the pot to the greenhouse today because I want to plant the seed in it."
     }
   ],
   "existenceBeats": {
@@ -48724,18 +48721,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T00:53:34.551Z",
-      "kind": "worker",
-      "text": "the block closed: 4 acts over 126 of 300 seconds: walk to the garden bed; picking beans from the bean row; stand in the sun; stand and think",
-      "internal": true
-    },
-    {
-      "at": "2026-12-25T00:54:57.939Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T00:56:23.641Z",
       "kind": "decide",
       "text": "empty time: nothing in his state asks for another act",
@@ -49201,6 +49186,18 @@
       "at": "2026-12-25T02:18:30.903Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T02:20:29.355Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T02:20:29.356Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 99 of 300 seconds: clear the old yard clutter; walking to the house; sit down",
       "internal": true
     }
   ],
