@@ -153,7 +153,7 @@
     }
   ],
   "facing": -1.5708,
-  "hour": 4.6,
+  "hour": 4.62,
   "localDate": "2026-12-25",
   "lastAction": "streetbench",
   "lastResult": "You sat at the street bench and looked out over the yard in the deep night.",
@@ -161,8 +161,8 @@
   "thoughtAt": "2026-12-25T09:36:48.439Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T09:34:18.380Z",
-  "ticks": 11957,
+  "lastTick": "2026-12-25T09:38:48.769Z",
+  "ticks": 11958,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "pondtree",
     "startedAt": "2026-12-25T09:34:19.473Z",
-    "endsAt": "2026-12-25T09:39:19.473Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T09:37:30.439Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "4 acts over 141 of 300 seconds: clear the old yard clutter; walk to the street bench; moving something to a new place; sit down. It stopped because every act here is in cool-down. The goal was done: try sit.",
     "acts": [
       {
         "at": "pondtree",
@@ -228,9 +228,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "wake",
         "acts": [
           "sit",
@@ -710,7 +710,8 @@
         }
       ]
     },
-    "sideIntention": "try sit"
+    "sideIntention": "try sit",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -14023,7 +14024,7 @@
     }
   ],
   "picture": "painting-1798189295641",
-  "signalsSeenId": 23604,
+  "signalsSeenId": 23605,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -14215,37 +14216,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51763168630-b2",
-    "at": "2026-12-25T09:36:48.446Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T09:34:20.756Z",
-      "kind": "decide",
-      "text": "picklegacy: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-25T09:34:20.756Z",
-      "kind": "validate",
-      "text": "picklegacy is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-25T09:34:20.764Z",
-      "kind": "act",
-      "text": "clear the old yard clutter (37 s)"
-    },
-    {
-      "at": "2026-12-25T09:34:20.764Z",
-      "kind": "result",
-      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old"
-    },
-    {
-      "at": "2026-12-25T09:34:20.764Z",
-      "kind": "observe",
-      "text": "The yard is clean, the path is swept, and nothing old stands out of place."
-    },
     {
       "at": "2026-12-25T09:34:20.764Z",
       "kind": "memory",
@@ -14428,6 +14400,31 @@
       "at": "2026-12-25T09:36:48.446Z",
       "kind": "memory",
       "text": "kept: You sat at the street bench and looked out over the yard in the deep night."
+    },
+    {
+      "at": "2026-12-25T09:37:32.188Z",
+      "kind": "observe",
+      "text": "It is day 19, 04:37. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the street bench. A plain wooden bench on the paving, between the two fronts."
+    },
+    {
+      "at": "2026-12-25T09:37:32.188Z",
+      "kind": "decide",
+      "text": "examine: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-25T09:37:32.997Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing, so the next step is the walk to real work at workbench"
+    },
+    {
+      "at": "2026-12-25T09:37:32.997Z",
+      "kind": "decide",
+      "text": "mostly pacing: walk to workbench for real work"
+    },
+    {
+      "at": "2026-12-25T09:37:32.997Z",
+      "kind": "decide",
+      "text": "every act here is in cool-down"
     }
   ],
   "lastCall": {
@@ -47180,22 +47177,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T09:36:48.439Z",
-      "sentence": "I sit down at the streetbench"
-    },
-    {
-      "at": "2026-12-25T09:36:05.601Z",
-      "sentence": "I move something to a new place this time"
-    },
-    {
-      "at": "2026-12-25T09:35:45.505Z",
-      "sentence": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder"
-    },
-    {
-      "at": "2026-12-25T09:34:20.756Z",
-      "sentence": "I look at what is in front of me"
-    },
-    {
       "at": "2026-12-25T09:29:51.385Z",
       "sentence": "I sat on the porch and watched the pond rings under the tree."
     },
@@ -47418,6 +47399,22 @@
     {
       "at": "2026-12-25T05:41:19.253Z",
       "sentence": "I tended the bean row and cleared clutter at the greenhouse."
+    },
+    {
+      "at": "2026-12-25T05:32:45.460Z",
+      "sentence": "I pinned a card at the notice board, cleared old clutter from the paths, and sat at the street bench to look over the yard in the deep night."
+    },
+    {
+      "at": "2026-12-25T05:25:41.327Z",
+      "sentence": "The pot stays at the house."
+    },
+    {
+      "at": "2026-12-25T05:25:41.327Z",
+      "sentence": "The yard record shows 0 old pieces remain."
+    },
+    {
+      "at": "2026-12-25T05:25:41.327Z",
+      "sentence": "I bent the bean row and set the plant steady."
     }
   ],
   "existenceBeats": {
@@ -48245,12 +48242,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T07:55:57.553Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T07:57:50.300Z",
       "kind": "decide",
       "text": "empty time: nothing in his state asks for another act",
@@ -48722,6 +48713,12 @@
       "at": "2026-12-25T09:34:19.535Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T09:37:32.997Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 141 of 300 seconds: clear the old yard clutter; walk to the street bench; moving something to a new place; sit down",
       "internal": true
     }
   ],
