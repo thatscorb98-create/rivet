@@ -350,7 +350,7 @@ export function reflectionSubject(
   now: Date,
   slot: ExistenceSlot = existenceSlotOf(now),
 ): SubjectChoice | null {
-  type PaintRow = { at?: string; kind?: string; source?: { subject?: string; why?: string }; subject?: string; title?: string; note?: { reads?: string; verdict?: string } }
+  type PaintRow = { at?: string; kind?: string; source?: { subject?: string; why?: string }; subject?: string; title?: string; note?: { reads?: string; verdict?: string; next?: string } }
   const allPaintings = (((state as unknown as { made?: PaintRow[] }).made ?? []) as PaintRow[]).filter((m) => m && m.kind === 'painting')
   const recent = allPaintings.slice(-8)
   const recentKeys = new Set(
@@ -389,7 +389,7 @@ export function reflectionSubject(
   const earlierStops = [...((state as unknown as { paintStops?: { subject?: string; date?: string; misses?: number }[] }).paintStops ?? [])]
     .filter((p) => p && p.date && p.date !== today && p.subject)
     .sort((a, b) => Math.max(0, Number(b.misses ?? 0)) - Math.max(0, Number(a.misses ?? 0)) || String(b.date).localeCompare(String(a.date)) || String(b.subject).localeCompare(String(a.subject)))
-  const retriedFailed: { stop: { subject?: string; date?: string }; key: string; at: string }[] = []
+  const retriedFailed: { stop: { subject?: string; date?: string }; key: string; at: string; newPart: boolean }[] = []
   for (const stop of earlierStops) {
     const subject = paintSubjectAccepted(String(stop.subject ?? ''), 5)
     const key = paintSubjectKey(subject)
@@ -403,7 +403,12 @@ export function reflectionSubject(
     // the failed retries then take turns, oldest failed painting first, so the
     // judge's next line for that subject is followed on its retry.
     if (triedToday) {
-      if (failed && retryMark) retriedFailed.push({ stop, key, at: latestAt })
+      if (failed && retryMark) {
+        // A judge next line that asks for a new part (such as stars) comes first,
+        // and the oldest failed painting wins among the rest.
+        const newPart = /\b(?:stars?|points?|dots?)\b/i.test(String(latest?.note?.next ?? ''))
+        retriedFailed.push({ stop, key, at: latestAt, newPart })
+      }
       continue
     }
     if (recentKeys.has(key)) continue
@@ -421,7 +426,7 @@ export function reflectionSubject(
       imagined: base.imagined,
     }
   }
-  retriedFailed.sort((a, b) => a.at.localeCompare(b.at) || a.key.localeCompare(b.key))
+  retriedFailed.sort((a, b) => Number(b.newPart) - Number(a.newPart) || a.at.localeCompare(b.at) || a.key.localeCompare(b.key))
   for (const { stop, key } of retriedFailed) {
     if (tried.has(key)) continue
     const subject = paintSubjectAccepted(String(stop.subject ?? ''), 5)

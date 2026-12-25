@@ -1540,7 +1540,7 @@ check(714, 'a subject stopped by blind misses yesterday comes back on the new da
   skyRetry.localDate = '2026-12-25'
   skyRetry.paintStops = s.paintStops
   ;(skyRetry as any).made = [
-    { id: 'sky-old', at: '2026-12-25T10:03:34.583Z', kind: 'painting', title: 'the sky from above', subject: 'the sky', source: { subject: 'the sky', why: 'back for a better try after the blind guess missed it on 2026-12-24' }, note: { reads: 'no', verdict: 'failed' } },
+    { id: 'sky-old', at: '2026-12-25T10:03:34.583Z', kind: 'painting', title: 'the sky from above', subject: 'the sky', source: { subject: 'the sky', why: 'back for a better try after the blind guess missed it on 2026-12-24' }, note: { reads: 'no', verdict: 'failed', next: 'Draw tiny white or yellow points scattered across the dark space for stars.' } },
     { id: 'bean-new', at: '2026-12-25T11:01:45.155Z', kind: 'painting', title: 'the bean row', subject: 'the bean row', source: { subject: 'the bean row', why: 'back for a better try after the blind guess missed it on 2026-12-24' }, note: { reads: 'no', verdict: 'failed' } },
   ] as never
   const back = reflectionSubject(skyRetry, defaultSoul(), new Date('2026-12-25T10:00:00.000Z'))
