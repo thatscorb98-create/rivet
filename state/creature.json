@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 11.3,
+  "hour": 11.32,
   "localDate": "2026-12-25",
   "lastAction": "netcafe",
   "lastResult": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
@@ -161,8 +161,8 @@
   "thoughtAt": "2026-12-25T16:18:40.267Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T16:15:02.161Z",
-  "ticks": 12043,
+  "lastTick": "2026-12-25T16:20:07.443Z",
+  "ticks": 12044,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -177,10 +177,10 @@
     "step": 0,
     "move": "stones",
     "startedAt": "2026-12-25T16:15:03.561Z",
-    "endsAt": "2026-12-25T16:20:03.561Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T16:19:00.267Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "7 acts over 140 of 300 seconds: walk to the loose stones to add a stone to the cairn; walking to the internet cafe to look up questions about his own world; walking to the garden bed; walking to the internet cafe to look up questions about his own world; look at the computer; walk to the sandbox to digging a hole in the sand; walking to the internet cafe to look up questions about his own world. It stopped because every act here is in cool-down. The goal was not done: do mist again. there was nothing to do at netcafe when he got there.",
     "acts": [
       {
         "at": "stones",
@@ -318,9 +318,9 @@
         "startHour": 11,
         "endHour": 14,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "midday",
         "acts": [
           "lookup",
@@ -774,7 +774,8 @@
       ]
     },
     "openTime": false,
-    "sideIntention": "do mist again"
+    "sideIntention": "do mist again",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -1119,6 +1120,13 @@
       "block": "water the bean pot",
       "text": "I paint a bean row. I paint the scrape the stone, sky blue at the top and leaf green at the ground.",
       "source": "own"
+    },
+    {
+      "at": "2026-12-25T16:20:06.125Z",
+      "day": 19,
+      "block": "water the bean pot",
+      "text": "Day 19, late morning, I stepped past the loose stones, then entered the street cafe, sat at the desk and stared at the screen while waiting. I crossed to the gravel patch, walked to the garden bed where dark soil held two rows and a seed beside a can, paused by the clay pot at the studio step, then moved to the sandbox before returning to the cafe.",
+      "source": "glm"
     }
   ],
   "mail": [],
@@ -12001,7 +12009,7 @@
     }
   ],
   "picture": "painting-1798214592048",
-  "signalsSeenId": 24122,
+  "signalsSeenId": 24124,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12193,27 +12201,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51812521078-b3",
-    "at": "2026-12-25T16:18:40.273Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T16:17:37.088Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-25T16:17:37.089Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-25T16:17:37.089Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-25T16:17:37.095Z",
       "kind": "act",
@@ -12401,6 +12390,21 @@
       "at": "2026-12-25T16:18:40.273Z",
       "kind": "memory",
       "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
+    },
+    {
+      "at": "2026-12-25T16:19:00.410Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-25T16:19:00.451Z",
+      "kind": "observe",
+      "text": "It is day 19, 11:19. The light is flat midday light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-onl"
+    },
+    {
+      "at": "2026-12-25T16:19:00.452Z",
+      "kind": "decide",
+      "text": "every act here is in cool-down"
     }
   ],
   "lastCall": {
@@ -46993,34 +46997,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T16:18:40.267Z",
-      "sentence": "I walk to the netcafe this time"
-    },
-    {
-      "at": "2026-12-25T16:18:19.839Z",
-      "sentence": "I walk to the sandbox this time"
-    },
-    {
-      "at": "2026-12-25T16:17:57.509Z",
-      "sentence": "I look at the studio door pot this time"
-    },
-    {
-      "at": "2026-12-25T16:17:37.089Z",
-      "sentence": "I walk to the netcafe this time"
-    },
-    {
-      "at": "2026-12-25T16:17:16.910Z",
-      "sentence": "I walk to the garden this time"
-    },
-    {
-      "at": "2026-12-25T16:16:56.443Z",
-      "sentence": "I walk to the netcafe this time"
-    },
-    {
-      "at": "2026-12-25T16:16:36.219Z",
-      "sentence": "I walk to the stones this time"
-    },
-    {
       "at": "2026-12-25T16:12:11.109Z",
       "sentence": "I was what was left when the walking stops."
     },
@@ -47231,6 +47207,34 @@
     {
       "at": "2026-12-25T10:28:44.817Z",
       "sentence": "The yard record updated."
+    },
+    {
+      "at": "2026-12-25T10:28:44.817Z",
+      "sentence": "I also cleared one old piece of clutter from the paths at the garden bed and put it away."
+    },
+    {
+      "at": "2026-12-25T10:28:44.817Z",
+      "sentence": "I moved the bench from the park to the greenhouse, then returned it to the open park, because the seed pot sat there and I want to see it."
+    },
+    {
+      "at": "2026-12-25T10:03:34.583Z",
+      "sentence": "The yard record was updated."
+    },
+    {
+      "at": "2026-12-25T10:03:34.583Z",
+      "sentence": "I cleared clutter at the greenhouse, at the pond, at the small jetty, and moved things at the internet cafe."
+    },
+    {
+      "at": "2026-12-25T09:53:18.206Z",
+      "sentence": "The yard record showed 0 old pieces remain out of place."
+    },
+    {
+      "at": "2026-12-25T09:53:18.206Z",
+      "sentence": "I sat on the house porch and rested."
+    },
+    {
+      "at": "2026-12-25T09:53:18.206Z",
+      "sentence": "I picked beans from the garden bed row until it was bare soil again."
     }
   ],
   "existenceBeats": {
@@ -48058,12 +48062,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T13:46:40.018Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T13:48:21.051Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 300 seconds: walk to the sandbox to scrape the stone; walking to the internet cafe to look up questions about his own world; walking to the garden bed; walking to the internet cafe to look up questions ab",
@@ -48536,6 +48534,12 @@
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
       "internal": true
+    },
+    {
+      "at": "2026-12-25T16:19:00.452Z",
+      "kind": "worker",
+      "text": "the block closed: 7 acts over 140 of 300 seconds: walk to the loose stones to add a stone to the cairn; walking to the internet cafe to look up questions about his own world; walking to the garden bed; walking to the internet cafe to look u",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -48614,21 +48618,21 @@
     "name": "Cog",
     "colour": "brass",
     "voice": "plain and blunt; says what it would look at next",
-    "place": "garden",
+    "place": "sandbox",
     "spot": {
-      "key": "garden",
-      "label": "the garden bed",
-      "x": -12.1,
-      "z": 14,
-      "face": 3.141592653589793
+      "key": "sandbox",
+      "label": "the sandbox",
+      "x": -7.15,
+      "z": 9.1,
+      "face": -2.2
     },
-    "facing": 3.141592653589793,
-    "activity": "walking to the garden bed",
-    "activityAt": "2026-12-25T16:14:42.181Z",
+    "facing": -2.2,
+    "activity": "walking to the sandbox",
+    "activityAt": "2026-12-25T16:19:00.452Z",
     "lastAction": "walk",
-    "lastResult": "I walked to the garden bed.",
-    "thought": "I walked to the garden bed. The bean row is well grown.",
-    "thoughtAt": "2026-12-25T16:14:42.181Z",
+    "lastResult": "I walked to the sandbox.",
+    "thought": "I walked to the sandbox. The sandbox is level and dry.",
+    "thoughtAt": "2026-12-25T16:19:00.452Z",
     "shelves": {
       "DID": [
         {
@@ -48765,48 +48769,10 @@
       ]
     },
     "lastMeetingAt": "2026-12-25T16:06:22.887Z",
-    "lastActAt": "2026-12-25T16:14:42.181Z",
-    "lastMoveTo": "garden"
+    "lastActAt": "2026-12-25T16:19:00.452Z",
+    "lastMoveTo": "sandbox"
   },
   "robotEvents": [
-    {
-      "id": "meet-1798208101439",
-      "at": "2026-12-25T14:15:01.439Z",
-      "kind": "meeting",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet met Cog at the internet cafe",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I walked to the internet cafe, in through its open door, and stopped inside at the computer desk."
-        },
-        {
-          "who": "Cog",
-          "text": "I came over to the internet cafe. The yard has 0 sticks and 0 stones."
-        },
-        {
-          "who": "Rivet",
-          "text": "The bean row is small. I want to check the garden bed next."
-        },
-        {
-          "who": "Cog",
-          "text": "The sandbox is level and dry. No, I would rather look at the sandbox next."
-        },
-        {
-          "who": "Rivet",
-          "text": "The sand statue is finished."
-        },
-        {
-          "who": "Cog",
-          "text": "The weather is clear. I like the sandbox."
-        }
-      ]
-    },
     {
       "id": "act-1798208342166",
       "at": "2026-12-25T14:19:02.166Z",
@@ -49287,6 +49253,17 @@
       "place": "garden",
       "placeLabel": "the garden bed",
       "title": "Cog walked to the garden bed"
+    },
+    {
+      "id": "act-1798215540452",
+      "at": "2026-12-25T16:19:00.452Z",
+      "kind": "act",
+      "who": [
+        "Cog"
+      ],
+      "place": "sandbox",
+      "placeLabel": "the sandbox",
+      "title": "Cog walked to the sandbox"
     }
   ]
 }
