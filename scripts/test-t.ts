@@ -1630,6 +1630,10 @@ check(717, 'the empty pot project is done for good once a bean grows, repeats on
   if (!potHasBean(s)) return 'the growing bean pot was not seen'
   const again = startProject(s, { name: 'the empty pot', line: 'the bean finds soil to call home, the pot becomes full', steps: ['water the bean in the seed pot'], kind: 'garden', at: new Date('2026-12-25T08:00:00.000Z') }, new Date('2026-12-25T08:00:00.000Z'))
   if (again) return 'a new empty pot project opened after the pot already holds a bean'
+  // Picked clean, the pot still keeps the empty pot project done for good for that day.
+  const picked = { ...s, world: { ...(s.world ?? {}), pots: [{ name: 'the bean', seed: '', stage: 'empty pot', growth: 0, wet: 0, ripe: false, dead: false, picked: 14 }] } } as typeof s
+  if (!potHasBean(picked)) return 'the picked bean pot was not seen as a pot that already had a bean'
+  if (startProject(picked, { name: 'the empty pot', line: 'follow the pot from december to planting', steps: ['walk to greenhouse and examine the seed pot', 'plant the bean in the pot'], kind: 'garden', at: new Date('2026-12-25T09:30:00.000Z') }, new Date('2026-12-25T09:30:00.000Z'))) return 'the empty pot opened again after the bean was picked'
   const before = s.projects.length
   const fixed = repairProjectDoneLines(s)
   if (fixed < 1) return 'the old garbage done line was not repaired'
@@ -1637,6 +1641,7 @@ check(717, 'the empty pot project is done for good once a bean grows, repeats on
   const hist = s.projects[0]
   if (hist.status !== 'done' || /\bexists\b/i.test(hist.doneLine) || hist.doneLine !== 'I finished the empty pot. I watered the bean pot and planted the bean sprout.') return `the old done line is not plain: ${hist.doneLine}`
   s.project = { key: 'open-pot', name: 'the empty pot', line: 'because the bean waits in its pot and I want to help it grow', steps: [{ text: 'plant the bean in new soil', done: false }, { text: 'water the bean and watch it grow', done: false }], startedAt: '2026-12-25T07:25:13.234Z', startedDay: 19, kind: 'garden', status: 'open' }
+  s.world = picked.world as typeof s.world
   const obsolete = syncProject(s, new Date('2026-12-25T08:00:00.000Z'))
   if (!obsolete || obsolete.completed) return `an open empty pot project with a bean in the pot completed: ${JSON.stringify(obsolete)}`
   if (s.project?.status !== 'dropped') return 'the obsolete empty pot project stayed open'

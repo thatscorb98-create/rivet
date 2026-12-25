@@ -542,10 +542,15 @@ export const badProjectDoneLine = (line: unknown): boolean => {
   return /\bexists\b/i.test(t)
 }
 
-/** True when a bean already grows in the seed pot. */
+/** True when the bean pot already holds, or has already grown and yielded, a bean. */
 export function potHasBean(state: CreatureState): boolean {
-  const pots = ((state as unknown as { world?: { pots?: { name?: string; seed?: string; growth?: number; dead?: boolean }[] } }).world?.pots ?? [])
-  return pots.some((p) => p && !p.dead && Number(p.growth ?? 0) > 0 && /bean/i.test(`${clean(p.name)} ${clean(p.seed)}`))
+  const pots = ((state as unknown as { world?: { pots?: { name?: string; seed?: string; stage?: string; growth?: number; picked?: number; dead?: boolean }[] } }).world?.pots ?? [])
+  return pots.some((p) => {
+    if (!p || p.dead || !/bean/i.test(`${clean(p.name)} ${clean(p.seed)}`)) return false
+    if (Number(p.growth ?? 0) > 0 || Number(p.picked ?? 0) > 0) return true
+    const stage = clean(p.stage).toLowerCase()
+    return Boolean(stage) && stage !== 'empty pot'
+  })
 }
 
 /** Rewrite old garbage done lines in place, keeping every old project in history. */
