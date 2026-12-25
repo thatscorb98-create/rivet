@@ -7,7 +7,7 @@
   --dim: #93a0a6;
   --amber: #e8a765;
   --green: #7fb489;
-  --dock-h: 76px;
+  --dock-h: 104px;
   --panel-h: 0px;
 }
 * { box-sizing: border-box; }
@@ -97,11 +97,12 @@ body.walking .head { opacity: 0.85; }
 .dock {
   position: fixed;
   left: 0; right: 0; bottom: 0;
-  height: var(--dock-h);
-  padding: 0 10px calc(6px + env(safe-area-inset-bottom));
+  height: auto;
+  min-height: var(--dock-h);
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 4px;
   background: var(--panel);
   border-top: 1px solid var(--line);
@@ -112,7 +113,7 @@ body.walking .head { opacity: 0.85; }
 .nowLine {
   appearance: none;
   width: 100%;
-  min-height: 32px;
+  min-height: 44px;
   padding: 2px 6px;
   border: 0;
   background: transparent;
@@ -141,7 +142,7 @@ body.walking .head { opacity: 0.85; }
 .dockChips button {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 34px;
+  min-height: 44px;
   padding: 4px 6px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -645,16 +646,16 @@ body.showing .stage, body.showing .dock, body.showing .panel { visibility: hidde
 .robotTalkForm button:disabled { opacity: 0.55; }
 
 /* ---- laptop and up ---- */
-@media (min-width: 760px) {
-  :root { --dock-h: 64px; }
+@media (min-width: 760px) and (min-height: 520px) {
+  :root { --dock-h: 78px; }
   .panel {
     top: 0;
     right: 0;
     left: auto;
-    bottom: 0;
+    bottom: var(--dock-h);
     width: 400px;
     max-height: none;
-    height: 100svh;
+    height: auto;
     border-top: 0;
     border-left: 1px solid var(--line);
     border-radius: 0;
@@ -666,9 +667,9 @@ body.showing .stage, body.showing .dock, body.showing .panel { visibility: hidde
   .panelHead { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 12px; }
   .pane { padding-top: 14px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
   body.panel-open .stage { right: 400px; }
-  body.panel-open .dock { right: 400px; }
   .madeGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .dock { padding-left: 14px; padding-right: 14px; }
+  .dock { padding: 4px 14px calc(6px + env(safe-area-inset-bottom)); }
+  .nowLine { min-height: 32px; }
   .dockChips button { min-height: 32px; }
   .head { padding-right: 18px; }
   .cams { right: 16px; bottom: 14px; }

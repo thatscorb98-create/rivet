@@ -238,6 +238,20 @@ export async function startEnclosure(): Promise<void> {
   }
   if (stageNode && typeof ResizeObserver !== 'undefined') new ResizeObserver(queueResize).observe(stageNode)
 
+  // Piece 55b: the dock is as tall as its own line plus chips and padding.
+  // Its real height drives --dock-h, so the stage and the sheet stop exactly
+  // at the dock's top edge and the dock children can never spill past it.
+  const dockEl = document.getElementById('dock')
+  const syncDockH = () => {
+    if (!dockEl) return
+    const h = dockEl.getBoundingClientRect().height
+    if (h <= 0) return
+    document.documentElement.style.setProperty('--dock-h', `${Math.round(h * 100) / 100}px`)
+  }
+  syncDockH()
+  if (dockEl && typeof ResizeObserver !== 'undefined') new ResizeObserver(syncDockH).observe(dockEl)
+  window.addEventListener('resize', syncDockH)
+
   // what he wished for and the person approved stands in the yard, for real
   const builtGroup = new THREE.Group()
   const stood = new Map<string, THREE.Group>()
