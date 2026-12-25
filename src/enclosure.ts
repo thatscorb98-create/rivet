@@ -380,6 +380,28 @@ export async function startEnclosure(): Promise<void> {
     }
   }
 
+  /** A small reading of each tag and robot on screen, for a live check. Not drawn. */
+  const writeTagProbe = (): void => {
+    const rect = canvas.getBoundingClientRect()
+    const probe = tagPairs.map(({ key, tag, robot }) => {
+      robot.getWorldPosition(tagAt)
+      const away = cam.position.distanceTo(tagAt)
+      tagAt.y += 0.55
+      const p = tagAt.clone().project(cam)
+      return {
+        key,
+        mode: rig.mode,
+        visible: tag.visible,
+        opacity: Math.round((tag.material as THREE.SpriteMaterial).opacity * 1000) / 1000,
+        grey: (tag.material as THREE.SpriteMaterial).sizeAttenuation ? 0 : 1,
+        dist: Math.round(away * 100) / 100,
+        x: Math.round((p.x * 0.5 + 0.5) * rect.width),
+        y: Math.round((-p.y * 0.5 + 0.5) * rect.height),
+      }
+    })
+    ;(window as unknown as { __rivetTags?: unknown }).__rivetTags = probe
+  }
+
   // Clicking any robot opens its page. A click is not a drag.
   const pickables: { key: RobotKey; group: THREE.Group }[] = tagPairs.map((p) => ({ key: p.key, group: p.robot }))
   for (const p of pickables) {
@@ -1683,6 +1705,7 @@ export async function startEnclosure(): Promise<void> {
     }
     rig.update(realDt)
     updateTags()
+    writeTagProbe()
     // a small reading of the camera, for a live check of the two views. Not drawn.
     ;(window as unknown as { __rivetCam?: Record<string, number | string | boolean> }).__rivetCam = {
       mode: rig.mode,
