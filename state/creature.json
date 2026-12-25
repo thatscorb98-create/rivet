@@ -153,16 +153,16 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 21.45,
+  "hour": 21.47,
   "localDate": "2026-12-24",
   "lastAction": "seat",
   "lastResult": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
-  "thought": "clear the old yard clutter",
-  "thoughtAt": "2026-12-25T02:27:51.893Z",
+  "thought": "the timer is done, now I will walk to the big tree and plant a bean",
+  "thoughtAt": "2026-12-25T02:26:26.347Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T02:26:26.208Z",
-  "ticks": 11833,
+  "lastTick": "2026-12-25T02:29:24.870Z",
+  "ticks": 11834,
   "plan": {
     "goal": "open time",
     "steps": [
@@ -172,10 +172,10 @@
     "step": 0,
     "move": "seat",
     "startedAt": "2026-12-25T02:26:27.465Z",
-    "endsAt": "2026-12-25T02:31:27.465Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T02:28:28.893Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "mixed: the reeds sit in the water, still; the yard is clean, 0 old pieces remain I wanted a painting to happen but the timer stopped me.",
     "acts": [
       {
         "at": "seat",
@@ -718,7 +718,8 @@
           "atHour": 21.02
         }
       ]
-    }
+    },
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -16228,7 +16229,7 @@
     }
   ],
   "picture": "painting-1798164208920",
-  "signalsSeenId": 23114,
+  "signalsSeenId": 23115,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -16420,16 +16421,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51708607203-b3",
-    "at": "2026-12-25T02:27:51.901Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T02:24:47.940Z",
-      "kind": "decide",
-      "text": "walk: a real thing to do in this block"
-    },
     {
       "at": "2026-12-25T02:24:47.943Z",
       "kind": "decide",
@@ -16633,6 +16626,11 @@
       "at": "2026-12-25T02:27:51.901Z",
       "kind": "memory",
       "text": "kept: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was"
+    },
+    {
+      "at": "2026-12-25T02:28:29.627Z",
+      "kind": "observe",
+      "text": "It is day 18, 21:28. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are abo"
     }
   ],
   "lastCall": {
@@ -47627,14 +47625,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T02:27:51.893Z",
-      "sentence": "I look at what is in front of me"
-    },
-    {
-      "at": "2026-12-25T02:27:31.782Z",
-      "sentence": "I walk to the seat"
-    },
-    {
       "at": "2026-12-25T02:23:38.502Z",
       "sentence": "I stand at the greenhouse and the pot is mine."
     },
@@ -47865,6 +47855,14 @@
     {
       "at": "2026-12-24T21:53:36.881Z",
       "sentence": "I planted a seed in the pot at the house, carried it to the greenhouse, and cleared old clutter from the paths."
+    },
+    {
+      "at": "2026-12-24T21:45:08.376Z",
+      "sentence": "The yard record was updated."
+    },
+    {
+      "at": "2026-12-24T21:45:08.376Z",
+      "sentence": "I cleared old clutter from the paths and grass."
     }
   ],
   "existenceBeats": {
@@ -48692,18 +48690,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T01:02:37.019Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
-      "at": "2026-12-25T01:03:03.183Z",
-      "kind": "worker",
-      "text": "the block closed: 1 acts over 20 of 300 seconds: walking to the house",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T01:03:55.329Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
@@ -49169,6 +49155,18 @@
       "at": "2026-12-25T02:26:27.525Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T02:28:29.627Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T02:28:29.627Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 57 of 300 seconds: walk to the seat by the water; clear the old yard clutter",
       "internal": true
     }
   ],
