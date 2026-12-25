@@ -285,13 +285,13 @@ export async function startEnclosure(): Promise<void> {
     const tex = new THREE.CanvasTexture(c)
     tex.colorSpace = THREE.SRGBColorSpace
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }))
-    sprite.scale.set(2.0, 0.58, 1)
+    sprite.scale.set(5.2, 1.5, 1)
     return sprite
   }
 
   // Cog, the neighbour: same make and crayon look, his own brass body.
   const cog = makeRobot({ body: 0xb07a45, dark: 0x6d4a2d })
-  cog.group.scale.setScalar(2.2)
+  cog.group.scale.setScalar(2.8)
   cog.group.position.set(start.x + 0.9, 0, start.z + 0.4)
   const cogTag = makeTag('Cog', '#ffd08a')
   const cogTarget = new THREE.Vector3(start.x + 0.9, 0, start.z + 0.4)
@@ -305,14 +305,14 @@ export async function startEnclosure(): Promise<void> {
     { id: 'ruby', name: 'Ruby', colour: '#ffb0a0', body: 0xd9664f, dark: 0x8a3a2e },
   ]
   const FRIEND_OFFSET: Record<string, [number, number]> = {
-    cog: [2.25, -1.25],
-    pip: [-2.25, -1.25],
-    moss: [2.25, 1.35],
-    ruby: [-2.25, 1.35],
+    cog: [3.0, -1.7],
+    pip: [-3.0, -1.7],
+    moss: [3.0, 1.8],
+    ruby: [-3.0, 1.8],
   }
   const extras = EXTRA_DEFS.map((def, i) => {
     const robot = makeRobot({ body: def.body, dark: def.dark })
-    robot.group.scale.setScalar(2.2)
+    robot.group.scale.setScalar(2.8)
     const target = new THREE.Vector3(start.x - 0.9 + i * 0.9, 0, start.z + 0.5 + (i % 2) * 0.5)
     robot.group.position.copy(target)
     const tag = makeTag(def.name, def.colour)
@@ -1316,7 +1316,7 @@ export async function startEnclosure(): Promise<void> {
         cog.group.rotation.y = cogFace
       }
       cogTag.visible = true
-      cogTag.position.set(cogTarget.x, 1.35, cogTarget.z + 1.85)
+      cogTag.position.set(cogTarget.x, 1.35, cogTarget.z + 2.3)
       cog.setPose(neigh.lastAction === 'meet' ? 'talk' : 'stand', '')
     } else {
       cog.group.visible = false
@@ -1342,7 +1342,7 @@ export async function startEnclosure(): Promise<void> {
         extra.robot.group.position.copy(extra.target)
         extra.robot.group.rotation.y = extra.face
       }
-      extra.tag.position.set(extra.target.x, 1.35, extra.target.z + 1.85)
+      extra.tag.position.set(extra.target.x, 1.35, extra.target.z + 2.3)
       extra.robot.setWorking(rec.lastAction === 'work')
       extra.robot.setPose(rec.lastAction === 'meet' ? 'talk' : 'stand', '')
     }
