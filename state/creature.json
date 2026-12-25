@@ -153,16 +153,16 @@
     }
   ],
   "facing": 0,
-  "hour": 4.32,
+  "hour": 4.33,
   "localDate": "2026-12-25",
   "lastAction": "path",
   "lastResult": "You swept the flat stone path clean and left one neat pile of leaves at its edge. The flags are clear, swept 66 times.",
-  "thought": "sweep the flat stone path",
-  "thoughtAt": "2026-12-25T09:19:44.009Z",
+  "thought": "I found no pot in the greenhouse.",
+  "thoughtAt": "2026-12-25T09:18:27.938Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T09:18:27.533Z",
-  "ticks": 11951,
+  "lastTick": "2026-12-25T09:20:57.249Z",
+  "ticks": 11952,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-25T09:18:29.105Z",
-    "endsAt": "2026-12-25T09:23:29.105Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T09:20:11.009Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: the greenhouse is empty, no pot there I wanted water for the bean pot and found none. I am left sitting with the empty pot on my mind.",
     "acts": [
       {
         "at": "house",
@@ -228,9 +228,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "wake",
         "acts": [
           "sit",
@@ -709,7 +709,8 @@
           "atHour": 21.02
         }
       ]
-    }
+    },
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -14043,7 +14044,7 @@
     }
   ],
   "picture": "painting-1798189295641",
-  "signalsSeenId": 23584,
+  "signalsSeenId": 23585,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -14235,16 +14236,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51761028265-b3",
-    "at": "2026-12-25T09:19:44.017Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T09:18:38.479Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
     {
       "at": "2026-12-25T09:18:38.480Z",
       "kind": "decide",
@@ -14443,6 +14436,11 @@
       "at": "2026-12-25T09:19:44.017Z",
       "kind": "memory",
       "text": "kept: You swept the flat stone path clean and left one neat pile of leaves at its edge. The flags are clear, swept 66 times."
+    },
+    {
+      "at": "2026-12-25T09:20:11.438Z",
+      "kind": "observe",
+      "text": "It is day 19, 04:19. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are"
     }
   ],
   "lastCall": {
@@ -47185,22 +47183,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T09:19:44.009Z",
-      "sentence": "I sweep the flat stone path"
-    },
-    {
-      "at": "2026-12-25T09:19:23.577Z",
-      "sentence": "I walk to the path"
-    },
-    {
-      "at": "2026-12-25T09:18:58.651Z",
-      "sentence": "I stand and look around at the house"
-    },
-    {
-      "at": "2026-12-25T09:18:38.482Z",
-      "sentence": "I want to see the fire pit ring with kindling and the dark yard beyond"
-    },
-    {
       "at": "2026-12-25T09:16:28.526Z",
       "sentence": "The yard held these small acts and no more."
     },
@@ -47423,6 +47405,22 @@
     {
       "at": "2026-12-25T05:25:41.327Z",
       "sentence": "The yard record shows 0 old pieces remain."
+    },
+    {
+      "at": "2026-12-25T05:25:41.327Z",
+      "sentence": "I bent the bean row and set the plant steady."
+    },
+    {
+      "at": "2026-12-25T05:20:27.807Z",
+      "sentence": "It stayed there when you."
+    },
+    {
+      "at": "2026-12-25T05:20:27.807Z",
+      "sentence": "I."
+    },
+    {
+      "at": "2026-12-25T05:12:49.753Z",
+      "sentence": "I had sat at the porch of the house and looked out over the yard in the deep night."
     }
   ],
   "existenceBeats": {
@@ -48250,18 +48248,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T07:38:04.462Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 77 of 300 seconds: clear the old yard clutter; walk to the bench in the park; look at the park bench",
-      "internal": true
-    },
-    {
-      "at": "2026-12-25T07:39:25.226Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T07:44:08.732Z",
       "kind": "decide",
       "text": "empty time: nothing in his state asks for another act",
@@ -48727,6 +48713,18 @@
       "at": "2026-12-25T09:18:29.171Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T09:20:11.438Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T09:20:11.438Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 89 of 300 seconds: walking to the house; rest quietly where he is; walk to the flat stone path to sweep the flat stone path; sweep the flat stone path",
       "internal": true
     }
   ],
