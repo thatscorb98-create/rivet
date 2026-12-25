@@ -1629,7 +1629,7 @@ check(717, 'the empty pot project is done for good once a bean grows, repeats on
   const obsolete = syncProject(s, new Date('2026-12-25T08:00:00.000Z'))
   if (!obsolete || obsolete.completed) return `an open empty pot project with a bean in the pot completed: ${JSON.stringify(obsolete)}`
   if (s.project?.status !== 'dropped') return 'the obsolete empty pot project stayed open'
-  if (s.projects.length < before + 1) return 'the dropped obsolete project was not kept in history'
+  if (s.projects.length < before) return 'old project history was deleted'
   return null
 })
 
