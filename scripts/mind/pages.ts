@@ -390,8 +390,8 @@ const paintingFactsOf = (m: NonNullable<PageState['made']>[number]): PaintingFac
   const subject = clean(m.subject || m.subjectKey)
   const title = clean(m.title || subject)
   if (!subject || !title) return null
-  const shaped = shapes as unknown as { k?: string; color?: string; outline?: boolean; w?: number; h?: number }[]
-  const sky = shaped.some((s) => s?.k === 'cloud') || shaped.some((s) => s?.k === 'rect' && s?.color === 'sky' && s?.outline === false && Number(s?.w ?? 0) >= 0.9 && Number(s?.h ?? 0) >= 0.9)
+  const shaped = shapes as unknown as { k?: string; outline?: boolean; w?: number; h?: number }[]
+  const sky = shaped.some((s) => s?.k === 'cloud')
   const stars = sky && shaped.some((s) => s?.k === 'circ' && s?.outline === false && Number(s?.w ?? 1) <= 0.05 && Number(s?.h ?? 1) <= 0.05)
   return { title, subject, count: shapes.length, colours, top, ground, seeing: seeingClauseOf(m.source?.seeing), sky, stars }
 }
