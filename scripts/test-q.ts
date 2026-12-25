@@ -2016,7 +2016,9 @@ check(186, 'the panel starts closed and the dock holds the now line and four chi
   if (!/<div class="dock" id="dock">/.test(html)) return 'the dock is missing'
   if (/rivet\.sheet\.v1|SHEET_KEY/.test(js)) return 'the page still stores or restores the open panel'
   if (!/\.panel\s*\{[^}]*transform:\s*translateY\(115%\);/.test(css)) return 'the closed panel is not moved off screen'
-  if (!/--dock-h:\s*76px/.test(css) || !/--dock-h:\s*64px/.test(css)) return 'the dock height is not 76px on phone and 64px on laptop'
+  if (!/height:\s*auto;[^}]*min-height:\s*var\(--dock-h\)|min-height:\s*var\(--dock-h\)/.test(css)) return 'the dock height is not driven by its own content'
+  if (!/--dock-h:\s*104px/.test(css) && !/--dock-h:\s*105px/.test(css)) return 'the phone dock minimum height is not set'
+  if (!/syncDockH/.test(js)) return 'the measured dock height is not passed to the stage and sheet'
   return null
 })
 
