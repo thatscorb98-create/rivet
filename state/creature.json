@@ -153,16 +153,16 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 2.83,
+  "hour": 2.85,
   "localDate": "2026-12-25",
   "lastAction": "greenhouse",
   "lastResult": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
-  "thought": "clear the old yard clutter",
-  "thoughtAt": "2026-12-25T07:50:24.919Z",
+  "thought": "still waiting for that pot",
+  "thoughtAt": "2026-12-25T07:49:27.071Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T07:49:26.901Z",
-  "ticks": 11927,
+  "lastTick": "2026-12-25T07:52:13.881Z",
+  "ticks": 11928,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -172,10 +172,10 @@
     "step": 0,
     "move": "greenhouse",
     "startedAt": "2026-12-25T07:49:28.647Z",
-    "endsAt": "2026-12-25T07:54:28.647Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T07:51:01.919Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "failed: no pot appeared at the greenhouse, no painting produced nothing happened - the pot never came and I couldn't water it",
     "acts": [
       {
         "at": "greenhouse",
@@ -206,9 +206,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "wake",
         "acts": [
           "sit",
@@ -687,7 +687,8 @@
           "atHour": 21.02
         }
       ]
-    }
+    },
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -14583,7 +14584,7 @@
     }
   ],
   "picture": "painting-1798182044512",
-  "signalsSeenId": 23482,
+  "signalsSeenId": 23483,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -14775,16 +14776,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51749731383-b2",
-    "at": "2026-12-25T07:50:24.931Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T07:47:37.789Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
     {
       "at": "2026-12-25T07:47:37.791Z",
       "kind": "decide",
@@ -14988,6 +14981,11 @@
       "at": "2026-12-25T07:50:24.930Z",
       "kind": "memory",
       "text": "kept: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was"
+    },
+    {
+      "at": "2026-12-25T07:51:03.075Z",
+      "kind": "observe",
+      "text": "It is day 19, 02:51. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are"
     }
   ],
   "lastCall": {
@@ -20982,6 +20980,16 @@
       "thought": "I tried the greenhouse door. I moved the pot, carried to a new place at the greenhouse, because I keep wondering about the greenhouse",
       "closedAt": "2026-12-25T03:31:05.522Z",
       "closedWhy": "answered by what he tried"
+    },
+    {
+      "id": "w-2026-12-25T07:49:27.071Z-15",
+      "at": "2026-12-25T07:49:27.071Z",
+      "what": "the empty pot",
+      "place": "greenhouse",
+      "text": "Why did I made the empty pot at night?",
+      "question": "Why did I made the empty pot at night?",
+      "fromDay": "I made the empty pot at night",
+      "status": "open"
     }
   ],
   "beds": [
@@ -47465,14 +47473,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T07:50:24.919Z",
-      "sentence": "I look at what is in front of me"
-    },
-    {
-      "at": "2026-12-25T07:50:04.513Z",
-      "sentence": "I want to see what soil will let the bean sprout next"
-    },
-    {
       "at": "2026-12-25T07:45:37.954Z",
       "sentence": "215 bundles wait there now."
     },
@@ -47703,6 +47703,14 @@
     {
       "at": "2026-12-25T03:42:57.251Z",
       "sentence": "Separate from the walking."
+    },
+    {
+      "at": "2026-12-25T03:42:57.251Z",
+      "sentence": "The doing sat with me now."
+    },
+    {
+      "at": "2026-12-25T03:36:42.674Z",
+      "sentence": "I cleared old clutter at the greenhouse, moved a pot, and planted a seed, and the doing was enough."
     }
   ],
   "existenceBeats": {
@@ -48530,18 +48538,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T06:12:53.307Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
-      "at": "2026-12-25T06:16:07.319Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T06:16:07.319Z",
       "kind": "worker",
       "text": "the block closed: 5 acts over 139 of 300 seconds: walking to the house; moving something to a new place; bend to examine the pot's contents; walk to the workbench corner to plane a board; plane a board",
@@ -49007,6 +49003,18 @@
       "at": "2026-12-25T07:49:28.737Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T07:51:03.075Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T07:51:03.075Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 57 of 300 seconds: my body moves toward the glass house; clear the old yard clutter",
       "internal": true
     }
   ],
