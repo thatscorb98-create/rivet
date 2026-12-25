@@ -285,14 +285,14 @@ export async function startEnclosure(): Promise<void> {
     const tex = new THREE.CanvasTexture(c)
     tex.colorSpace = THREE.SRGBColorSpace
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }))
-    sprite.scale.set(2.0, 0.56, 1)
-    sprite.position.set(0, 1.5, 0)
+    sprite.scale.set(2.65, 0.78, 1)
+    sprite.position.set(0, 1.48, 0)
     return sprite
   }
 
   // Cog, the neighbour: same make and crayon look, his own brass body.
   const cog = makeRobot({ body: 0xb07a45, dark: 0x6d4a2d })
-  cog.group.scale.setScalar(1.7)
+  cog.group.scale.setScalar(2.2)
   cog.group.position.set(start.x + 0.9, 0, start.z + 0.4)
   cog.group.add(makeTag('Cog', '#ffd08a'))
   const cogTarget = new THREE.Vector3(start.x + 0.9, 0, start.z + 0.4)
@@ -306,14 +306,14 @@ export async function startEnclosure(): Promise<void> {
     { id: 'ruby', name: 'Ruby', colour: '#ffb0a0', body: 0xd9664f, dark: 0x8a3a2e },
   ]
   const FRIEND_OFFSET: Record<string, [number, number]> = {
-    cog: [1.65, -0.95],
-    pip: [-1.65, -0.95],
-    moss: [1.65, 1.05],
-    ruby: [-1.65, 1.05],
+    cog: [2.25, -1.25],
+    pip: [-2.25, -1.25],
+    moss: [2.25, 1.35],
+    ruby: [-2.25, 1.35],
   }
   const extras = EXTRA_DEFS.map((def, i) => {
     const robot = makeRobot({ body: def.body, dark: def.dark })
-    robot.group.scale.setScalar(1.7)
+    robot.group.scale.setScalar(2.2)
     const target = new THREE.Vector3(start.x - 0.9 + i * 0.9, 0, start.z + 0.5 + (i % 2) * 0.5)
     robot.group.position.copy(target)
     robot.group.add(makeTag(def.name, def.colour))
