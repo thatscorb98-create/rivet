@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 19,
   "mood": 1,
-  "energy": 0.942,
+  "energy": 0.961,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0,
+    "making": 0.015,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "finding that it cannot be done just now",
+  "activity": "looking at the sky",
   "place": "jetty",
   "spot": {
     "x": 8.5,
@@ -153,10 +153,10 @@
     }
   ],
   "facing": 3.141592653589793,
-  "hour": 3.27,
+  "hour": 3.28,
   "localDate": "2026-12-25",
   "lastAction": "jetty",
-  "lastResult": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
+  "lastResult": "You looked up. It is a dark sky with a few stars left in it.",
   "thought": "bail the jetty",
   "thoughtAt": "2026-12-25T08:16:08.303Z",
   "resting": false,
@@ -169,7 +169,8 @@
       "walking to the house",
       "moving something to a new place",
       "walk to the small jetty",
-      "bail the jetty"
+      "bail the jetty",
+      "look at the sky"
     ],
     "step": 0,
     "move": "house",
@@ -218,9 +219,19 @@
         "look": "the planks and rope of the jetty",
         "startedAt": "2026-12-25T08:16:08.303Z",
         "endedAt": "2026-12-25T08:16:40.303Z"
+      },
+      {
+        "at": "jetty",
+        "do": "look at the sky",
+        "secs": 20,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-25T08:17:14.189Z",
+        "endedAt": "2026-12-25T08:17:34.189Z"
       }
     ],
-    "decided": 5,
+    "decided": 6,
     "day": "2026-12-25",
     "parts": [
       {
@@ -228,9 +239,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "water the bean pot",
-        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
+        "why": "I want to see the bean pot grow",
         "status": "planned",
-        "note": "I look closely at the garden.",
+        "note": "I want to see the bean pot grow",
         "key": "wake",
         "acts": [
           "sit",
@@ -371,7 +382,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I bail water from the jetty",
+    "partNote": "I look at the sky this time",
     "daySource": "model",
     "dayMadeAt": "2026-12-24T05:01:13.736Z",
     "carry": {
@@ -719,11 +730,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-25T08:00:31.715Z",
-      "kind": "act",
-      "text": "You looked at the porch and the pot on it. a bean grows in it, 100 of 100 grown."
-    },
-    {
       "at": "2026-12-25T08:02:14.560Z",
       "kind": "act",
       "text": "You walked to the flat stone path. Flat flags worn from the door to the seat."
@@ -797,6 +803,11 @@
       "at": "2026-12-25T08:16:41.438Z",
       "kind": "act",
       "text": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
+    },
+    {
+      "at": "2026-12-25T08:17:14.189Z",
+      "kind": "act",
+      "text": "You looked up. It is a dark sky with a few stars left in it."
     }
   ],
   "letters": [
@@ -1213,11 +1224,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.977,
-    "energy": 0.942,
-    "wonder": 0.93,
-    "joy": 0.931,
-    "calm": 0.49
+    "fullness": 0.98,
+    "energy": 0.961,
+    "wonder": 0.97,
+    "joy": 0.921,
+    "calm": 0.5
   },
   "frustration": 0,
   "project": {
@@ -1259,7 +1270,7 @@
         "place": "middle"
       }
     ],
-    "last": "You bailed the rainwater off the jetty planks with a tin can. 215 times the boards are dry enough to walk.",
+    "last": "You looked up. It is a dark sky with a few stars left in it.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1278,10 +1289,10 @@
         "seed": "beans",
         "plantedAt": "2026-12-25T01:37:34.367Z",
         "growth": 1,
-        "hoursGrown": 7.639968333333335,
+        "hoursGrown": 7.658270000000002,
         "waterings": 2,
         "lastWateredAt": "2026-12-25T07:59:15.314Z",
-        "at": "2026-12-25T08:16:08.303Z",
+        "at": "2026-12-25T08:17:14.189Z",
         "picked": 28,
         "pickedAt": "2026-12-25T00:51:44.844Z",
         "tends": 2,
@@ -1441,10 +1452,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
         "growth": 1,
-        "hoursGrown": 12.580541666666658,
+        "hoursGrown": 12.598843333333324,
         "waterings": 2,
         "lastWateredAt": "2026-12-25T05:04:48.008Z",
-        "at": "2026-12-25T08:16:08.303Z",
+        "at": "2026-12-25T08:17:14.189Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1570,13 +1581,13 @@
         "seed": "a bean",
         "stage": "pods with beans filling them",
         "growth": 1,
-        "wet": 0.712,
+        "wet": 0.711,
         "ripe": true,
         "dead": false,
         "picked": 13
       }
     ],
-    "at": "2026-12-25T08:16:08.303Z",
+    "at": "2026-12-25T08:17:14.189Z",
     "work": [
       {
         "at": "2026-12-23T07:34:38.013Z",
@@ -14672,7 +14683,7 @@
     }
   ],
   "picture": "painting-1798185601713",
-  "signalsSeenId": 23512,
+  "signalsSeenId": 23513,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -14866,55 +14877,9 @@
   ],
   "worker": {
     "run": "51752954044-b2",
-    "at": "2026-12-25T08:16:41.453Z"
+    "at": "2026-12-25T08:17:14.197Z"
   },
   "events": [
-    {
-      "at": "2026-12-25T08:14:59.527Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (136/225 quiet, share 0.60, 59 real change), so the act is real work here: shift"
-    },
-    {
-      "at": "2026-12-25T08:14:59.548Z",
-      "kind": "observe",
-      "text": "It is day 19, 03:13. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-25T08:14:59.548Z",
-      "kind": "decide",
-      "text": "arrival: stand at house"
-    },
-    {
-      "at": "2026-12-25T08:14:59.548Z",
-      "kind": "decide",
-      "text": "high making need: shift is a real change act at house"
-    },
-    {
-      "at": "2026-12-25T08:14:59.550Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-25T08:14:59.551Z",
-      "kind": "decide",
-      "text": "shift: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-25T08:14:59.551Z",
-      "kind": "validate",
-      "text": "shift is allowed now, 42 seconds"
-    },
-    {
-      "at": "2026-12-25T08:14:59.557Z",
-      "kind": "act",
-      "text": "moving something to a new place (42 s)"
-    },
-    {
-      "at": "2026-12-25T08:14:59.557Z",
-      "kind": "result",
-      "text": "You moved the pot, carried to a new place at the house, because I am keeping to water the bean pot. It stays there when you go."
-    },
     {
       "at": "2026-12-25T08:14:59.557Z",
       "kind": "observe",
@@ -15075,6 +15040,52 @@
       "at": "2026-12-25T08:16:41.449Z",
       "kind": "error",
       "text": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
+    },
+    {
+      "at": "2026-12-25T08:17:14.185Z",
+      "kind": "observe",
+      "text": "It is day 19, 03:16. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
+    },
+    {
+      "at": "2026-12-25T08:17:14.185Z",
+      "kind": "decide",
+      "text": "sky: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-25T08:17:14.188Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-25T08:17:14.189Z",
+      "kind": "decide",
+      "text": "sky: It is late and the yard is holding its breath.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-25T08:17:14.189Z",
+      "kind": "validate",
+      "text": "sky is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-25T08:17:14.196Z",
+      "kind": "act",
+      "text": "look at the sky (20 s)"
+    },
+    {
+      "at": "2026-12-25T08:17:14.196Z",
+      "kind": "result",
+      "text": "You looked up. It is a dark sky with a few stars left in it."
+    },
+    {
+      "at": "2026-12-25T08:17:14.196Z",
+      "kind": "observe",
+      "text": "You did nothing else for a minute."
+    },
+    {
+      "at": "2026-12-25T08:17:14.196Z",
+      "kind": "memory",
+      "text": "kept: You looked up. It is a dark sky with a few stars left in it."
     }
   ],
   "lastCall": {
@@ -15086,71 +15097,20 @@
     "response": "{\"consider\":\"the bean in dark soil, why one pot's soil matters across the yard\",\"notice\":\"the pot at the house, carried to a new place, waiting for water\",\"interest\":\"what soil the bean needs to grow\",\"action\":{\"name\":\"water\",\"params\":{\"subject\":\"bean pot\"}},\"doing\":\"water the bean pot\",\"because\":\"the bean needs water to grow\",\"narration\":\"I water the bean pot\",\"think\":\"the soil is still dark, will water help it grow\",\"next_intention\":\"wait to see if the bean grows\",\"intention\":\"keep\",\"task\":{\"title\":\"bean pot\",\"step\":2,\"of\":3},\"liked\":{\"kind\":\"place\",\"words\":\"the bean pot at the house\",\"8 words or fewer\":\"the bean pot by the house\"},\"plan_choice\":\"follow\",\"plan_why\":\"\",\"plan_part\":null,\"want\":null,\"project\":{\"name\":\"the empty pot\",\"line\":\"why I keep returning to the doing\",\"steps\":[\"water the bean pot at the house\",\"watch if the bean grows\",\"decide what soil it needs\"],\"project_drop\":\"\"},\"want\":{\"text\":\"wait for Corbin's answer about soil\",\"why\":\"cannot decide alone what soil the bean needs\",\"ask\":\"\"},\"project_drop\":\"\",\"pace\":\"keep\"}"
   },
   "last": {
-    "success": false,
-    "action": "wonder",
-    "message": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
-    "changes": {},
-    "observations": [],
-    "timestamp": "2026-12-25T08:16:41.438Z",
-    "secs": 32
+    "success": true,
+    "action": "sky",
+    "message": "You looked up. It is a dark sky with a few stars left in it.",
+    "changes": {
+      "sky": "a dark sky with a few stars left in it"
+    },
+    "observations": [
+      "You did nothing else for a minute."
+    ],
+    "timestamp": "2026-12-25T08:17:14.189Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-25T06:55:31.764Z",
-      "startedAt": "2026-12-25T06:55:31.764Z",
-      "endedAt": "2026-12-25T06:55:31.764Z",
-      "changes": {
-        "watered": 206,
-        "place": "greenhouse",
-        "station": "the seed trays"
-      },
-      "consider": "I notice the garden bed and wonder how the bean fares in its pot",
-      "notice": "the yard holds its breath; light shifts across the greenhouse glass",
-      "interest": "what soil will let the bean truly grow",
-      "action": "mist",
-      "params": {
-        "subject": "seed trays"
-      },
-      "because": "I want to water the seedlings in the greenhouse",
-      "say": "I water the seedlings in the greenhouse.",
-      "sayRepaired": true,
-      "sayFrom": "the soil drinks deep as mist meets it",
-      "think": "the mist is a small touch; the bean sits in dark soil already",
-      "next": "watch the soil change colour",
-      "ok": true,
-      "result": "You watered the seed trays in the greenhouse until the soil went dark. The can is empty and the trays have had a can 206 times.",
-      "learned": "Water runs off the trays and the green shoots stand up a little.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I water the seedlings in the greenhouse",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the garden bed",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "the house — stone walls, a sound roof, a door that shuts.",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "The simple peaked roof shape is clear.",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 27,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-25T06:56:48.118Z",
       "startedAt": "2026-12-25T06:56:48.118Z",
@@ -19366,14 +19326,59 @@
       ],
       "secs": 32,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-25T08:17:14.189Z",
+      "startedAt": "2026-12-25T08:17:14.189Z",
+      "endedAt": "2026-12-25T08:17:14.189Z",
+      "changes": {
+        "sky": "a dark sky with a few stars left in it",
+        "place": "jetty"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "sky",
+      "params": {},
+      "because": "I want to look at the sky",
+      "say": "I look at the sky",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You looked up. It is a dark sky with a few stars left in it.",
+      "learned": "You did nothing else for a minute.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at the sky",
+      "memories": [
+        {
+          "kind": "wonder",
+          "text": "Why did I make the notebook (2026-12-25)?",
+          "why": "it is a curiosity I have not gone back to yet",
+          "feeling": "wonder",
+          "source": "wonder"
+        },
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"Why did I make myself in a wide view as a small robot in my little world?\", so I went to the computer and looked it up. I read that danish robotics manufacturer. It left me feeling fullness.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "an act",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-25T06:50:56.948Z",
-      "text": "the house — stone walls, a sound roof, a door that shuts.",
-      "place": "house"
-    },
     {
       "at": "2026-12-25T06:55:04.290Z",
       "text": "stood at the greenhouse and did nothing",
@@ -19468,6 +19473,11 @@
       "at": "2026-12-25T08:14:59.551Z",
       "text": "the pot, carried to a new place at the house.",
       "place": "house"
+    },
+    {
+      "at": "2026-12-25T08:17:14.189Z",
+      "text": "looked at the sky: a dark sky with a few stars left in it",
+      "place": "jetty"
     }
   ],
   "lowDay": null,
@@ -19739,20 +19749,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-25T07:37:21.659Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "parkbench",
-      "felt": {
-        "fullness": 97,
-        "energy": 93,
-        "wonder": 99,
-        "joy": 98,
-        "calm": 51
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-25T07:37:41.906Z",
       "action": "examine",
@@ -20298,6 +20294,20 @@
         "calm": 49
       },
       "said": "bail the jetty"
+    },
+    {
+      "at": "2026-12-25T08:17:14.189Z",
+      "action": "sky",
+      "what": "look at the sky",
+      "place": "jetty",
+      "felt": {
+        "fullness": 98,
+        "energy": 96,
+        "wonder": 97,
+        "joy": 92,
+        "calm": 50
+      },
+      "said": "look at the sky"
     }
   ],
   "lastLine": "bail the jetty",
@@ -20742,7 +20752,7 @@
       "text": "I walked to the art studio, but I did not paint: That would be the picture you already have of cat, the same blocks in the same place. Change the view or the light and paint it again"
     }
   ],
-  "activityAt": "2026-12-25T08:16:08.303Z",
+  "activityAt": "2026-12-25T08:17:14.189Z",
   "ask": {
     "at": "2026-12-25T06:14:47.296Z",
     "text": "what kind of soil should the bean find at the greenhouse?"
@@ -21057,10 +21067,10 @@
       "seed": "beans",
       "plantedAt": "2026-12-25T01:37:34.367Z",
       "growth": 1,
-      "hoursGrown": 7.639968333333335,
+      "hoursGrown": 7.658270000000002,
       "waterings": 2,
       "lastWateredAt": "2026-12-25T07:59:15.314Z",
-      "at": "2026-12-25T08:16:08.303Z",
+      "at": "2026-12-25T08:17:14.189Z",
       "picked": 28,
       "pickedAt": "2026-12-25T00:51:44.844Z",
       "tends": 2,
@@ -21220,10 +21230,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
       "growth": 1,
-      "hoursGrown": 12.580541666666658,
+      "hoursGrown": 12.598843333333324,
       "waterings": 2,
       "lastWateredAt": "2026-12-25T05:04:48.008Z",
-      "at": "2026-12-25T08:16:08.303Z",
+      "at": "2026-12-25T08:17:14.189Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -21416,12 +21426,6 @@
     "scrapes": 311
   },
   "trace": [
-    {
-      "at": "2026-12-24T22:13:40.266Z",
-      "action": "cairn",
-      "place": "stones",
-      "station": "add a stone to the cairn"
-    },
     {
       "at": "2026-12-24T22:15:35.018Z",
       "action": "answer",
@@ -26840,6 +26844,11 @@
       "place": "jetty",
       "refused": true,
       "why": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
+    },
+    {
+      "at": "2026-12-25T08:17:14.189Z",
+      "action": "sky",
+      "place": "jetty"
     }
   ],
   "sitting": null,
@@ -47408,6 +47417,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-25T08:17:14.189Z",
+      "sentence": "I look at the sky this time"
+    },
+    {
       "at": "2026-12-25T08:16:41.450Z",
       "sentence": "I look at what is in front of me"
     },
@@ -47642,10 +47655,6 @@
     {
       "at": "2026-12-25T04:44:53.564Z",
       "sentence": "I spent the night at the tree."
-    },
-    {
-      "at": "2026-12-25T04:39:51.561Z",
-      "sentence": "Checked the seed pot at the greenhouse."
     }
   ],
   "existenceBeats": {
