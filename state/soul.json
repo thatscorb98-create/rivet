@@ -5,16 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "picklegacy: You cleared 1 old piece of yard clutter (repair) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 st",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "examine: You looked out from the porch over the yard. The chair faces the open grass and the path lies below.",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "ponder: You stood still at the porch of the house and turned the house over. Nothing came of it, and that was the point.",
         "liked": null
       },
@@ -202,16 +192,19 @@
         "at": "",
         "did": "dropped a place nothing reads: garden",
         "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "shift: You moved the pot, carried to a new place at the house, because I want to walk to greenhouse and examine the seed pot. It stays there when you go.",
+        "liked": null
       }
     ],
     "likes": [
-      {
-        "at": "2026-12-25T02:39:01.342Z",
-        "act": "walk",
-        "words": "the greenhouse door",
-        "thing": "the greenhouse door",
-        "kind": "place"
-      },
       {
         "at": "2026-12-25T02:37:50.347Z",
         "act": "i mended a patch on the house at the house",
@@ -298,6 +291,13 @@
         "at": "2026-12-25T09:25:42.315Z",
         "act": "i walked to the garden bed, looked at dark soil with beans on sticks and a row of greens, then cleared old yard clutter. i stepped closer to the garden bed.",
         "words": ""
+      },
+      {
+        "at": "2026-12-25T09:29:58.892Z",
+        "act": "walk",
+        "words": "the greenhouse glass roof",
+        "thing": "the greenhouse glass roof",
+        "kind": "place"
       }
     ],
     "interests": [
@@ -307,7 +307,7 @@
         "likeCount": 86,
         "firstLikeAt": "2026-12-15T22:47:12.606Z",
         "lastLikeAt": "2026-12-25T03:58:50.357Z",
-        "lastSeenAt": "2026-12-25T09:28:06.844Z",
+        "lastSeenAt": "2026-12-25T09:29:58.892Z",
         "formedAt": "2026-12-15T23:51:31.593Z",
         "likes": [
           {
@@ -682,7 +682,7 @@
         "likeCount": 113,
         "firstLikeAt": "2026-12-16T01:43:17.869Z",
         "lastLikeAt": "2026-12-25T09:25:42.315Z",
-        "lastSeenAt": "2026-12-25T09:28:06.844Z",
+        "lastSeenAt": "2026-12-25T09:29:58.892Z",
         "formedAt": "2026-12-16T03:53:32.070Z",
         "likes": [
           {
@@ -1314,10 +1314,21 @@
             "kind": "place"
           }
         ]
+      },
+      {
+        "key": "greenhouse glass roof",
+        "thing": "the greenhouse glass roof",
+        "words": "the greenhouse glass roof",
+        "likes": [
+          {
+            "at": "2026-12-25T09:29:58.892Z",
+            "words": "the greenhouse glass roof",
+            "kind": "place"
+          }
+        ]
       }
     ],
     "interestMarks": [
-      "2026-12-22T19:09:37.968Z||sat at the porch of the house and looked out over the yard in the midday · next|return to the water seat and complete the five minute sit before walking to the big tree",
       "2026-12-22T19:12:43.442Z||sat at the water seat and waited the five minutes before walking to the big tree · next|return to the easel and paint the water band with three colours and the dark edge line",
       "2026-12-22T19:13:21.003Z||stood at the house and did nothing at all for a while · next|return to the water seat and complete the five minute sit before walking to the big tree",
       "2026-12-22T19:15:06.027Z||you walked to the sandbox, stood and thought, looked at the statue, looked at the sky, and scraped the chisel along the|sit at the water seat for the full five min",
@@ -1516,7 +1527,8 @@
       "2026-12-25T08:38:57.945Z|place|one real thing from this act that I|one real thing from this act that I",
       "2026-12-25T08:57:55.247Z|place|the greenhouse bench|the greenhouse bench",
       "2026-12-25T09:22:10.911Z||picked a bean from the seed pot; pot is now empty soil ready for seed|",
-      "2026-12-25T09:25:42.315Z||i walked to the garden bed, looked at dark soil with beans on sticks and a row of greens, then cleared old yard|"
+      "2026-12-25T09:25:42.315Z||i walked to the garden bed, looked at dark soil with beans on sticks and a row of greens, then cleared old yard|",
+      "2026-12-25T09:29:58.892Z|place|the greenhouse glass roof|the greenhouse glass roof"
     ],
     "innerLife": {
       "insights": [
@@ -11574,10 +11586,10 @@
     ]
   },
   "runs": {
-    "cycles": 60013,
+    "cycles": 60015,
     "failures": 161,
-    "tokensIn": 62783411,
-    "tokensOut": 13527412,
+    "tokensIn": 62791861,
+    "tokensOut": 13527711,
     "lastCycleAt": "2026-12-25T09:25:42.315Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
