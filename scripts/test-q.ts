@@ -8299,9 +8299,10 @@ await checkAsync(306, 'sky paints outlined sun and clouds on a ground line, wate
   // ball standing in for the word sky. A yellow ball is a sun.
   if (skyHero.some((s) => s.k === 'circ' && s.color === 'glow' && s.w >= 0.4)) return 'a big yellow ball stands in for the sky'
   if (!skyHero.some((s) => s.k === 'circ' && s.color === 'paper' && s.outline !== false)) return 'the sky look has no outlined cloud bank'
-  if (!sky.shapes.some((s) => s.k === 'rect' && s.color === 'sky' && s.outline === false)) return 'the sky picture has no pale blue sky background by day'
-  if (sky.shapes.some((s) => s.k === 'rect' && s.w >= 1 && s.h >= 1)) return 'the sky still fills the whole page with no ground'
-  if (!sky.shapes.some((s) => s.k === 'line' && s.y > 0.6)) return 'the sky look has no ground line'
+  if (!sky.shapes.some((s) => s.k === 'rect' && s.color === 'sky' && s.outline === false && s.w >= 1 && s.h >= 1)) return 'the sky picture has no full pale blue sky field by day'
+  if (sky.shapes.some((s) => s.k === 'tri')) return 'the sky has yellow triangles instead of weather'
+  if (sky.shapes.some((s) => s.k === 'line' && s.y > 0.6)) return 'the sky look still has a ground stripe'
+  if (!sky.shapes.some((s) => s.k === 'circ' && s.color === 'wall' && s.outline !== false)) return 'the sky has no soft grey cloud'
   const skyFills = [...new Set(sky.shapes.map((s) => s.color))].filter((c) => c !== 'dark')
   if (skyFills.length < 3 || skyFills.length > 4) return `the sky look has ${skyFills.length} flat colours, not 3 or 4`
   if (sky.sign !== false) return 'the sky look added a title sign'
@@ -17123,7 +17124,7 @@ check(453, 'on the exact q41 state a project starts, takes one real step, closes
   made.push({ id: 'q41-step-two', at: new Date(q41At.getTime() + 180_000).toISOString(), kind: 'painting', title: 'the gate at dusk', subject: 'the gate' } as unknown as Made)
   s.paintTries = [...(s.paintTries ?? []), { id: 'q41-step-two', at: new Date(q41At.getTime() + 180_000).toISOString(), action: 'paint', subject: 'the gate at dusk', drawing: { kind: 'crayon' }, outcome: 'unjudged', verdict: 'unjudged', passed: false } as never]
   const end = syncProject(s, new Date(q41At.getTime() + 240_000))
-  const wantDoneLine = 'I finished the gate paintings: the painting "the gate at dusk" exists.'
+  const wantDoneLine = 'I finished the gate paintings. I painted the gate at dawn and painted the gate at dusk.'
   if (!end || !end.completed || end.doneLine !== wantDoneLine) return `the project did not close with his own line: ${JSON.stringify(end)}`
   if (project.status !== 'done' || !project.doneAt || openProjectOf(s)) return 'the done project is not closed'
   if (!(s.finished ?? []).some((f) => f.text === wantDoneLine)) return 'the done line is not kept in his own record'
@@ -17241,7 +17242,7 @@ check(457, 'on the exact q44 state walk, look and paint steps are repaired to on
   s.paintTries = [...(s.paintTries ?? []), { id: 'q44-water-band', at: matchAt, action: 'paint', subject: 'the water band edge', drawing: { kind: 'crayon' }, outcome: 'unjudged', verdict: 'unjudged', passed: false } as never]
   const matched = syncProject(s, new Date(q44At.getTime() + 420_000))
   if (!matched || !matched.completed || !matched.doneLine) return `the repaired q44 project did not close after its matching painting: ${JSON.stringify(matched)}`
-  if (!matched.doneLine.includes('water band edge') || !/exists/i.test(matched.doneLine)) return `the done line does not say what now exists: ${matched.doneLine}`
+  if (!matched.doneLine.includes('water band edge') || !/^I finished .*\. I painted the water band edge\.$/.test(matched.doneLine)) return `the done line does not say plainly what he painted: ${matched.doneLine}`
   if (/flat watercolour wash/i.test(matched.doneLine)) return `the done line named a stranger wash: ${matched.doneLine}`
   if (/%|percent/i.test(matched.doneLine)) return 'the done line has an invented percent'
   // a new project repairs on start too, and a project with no real step is refused
@@ -18629,7 +18630,7 @@ check(495, 'on the exact q52 state a matching reed painting later closes step 2 
     return `the q52 step 2 did not close on the new reed painting: ${JSON.stringify(s.project?.steps[1])}`
   if (!/reeds/i.test(out.doneLine)) return `the q52 done line does not name the reeds: ${out.doneLine}`
   if (/house/i.test(out.doneLine)) return `the q52 done line names the stranger house title: ${out.doneLine}`
-  if (!/exists/i.test(out.doneLine)) return `the q52 done line does not say what exists: ${out.doneLine}`
+  if (!/^I finished .*\. I .*reed.*\.$/.test(out.doneLine) || /\bexists\b/i.test(out.doneLine)) return `the q52 done line does not say plainly what he painted: ${out.doneLine}`
   return null
 })
 

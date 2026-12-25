@@ -69,6 +69,123 @@ export type SettleResult = {
 /** A real short pause between judge tries, so retries never share one second. */
 export const PAINT_RETRY_PAUSE_MS = 3000
 
+const cleanText = (raw: unknown): string => String(raw ?? '').replace(/\s+/g, ' ').trim()
+const artPrefix = (title: unknown): string => `You painted ${cleanText(title) || 'a drawing'} in the art studio.`
+
+/** One short true line the judge really said, cut only at a word. */
+const shortSaid = (raw: unknown, max = 100): string => {
+  const t = cleanText(raw).replace(/[.!?]+$/, '')
+  if (!t) return ''
+  if (t.length <= max) return t
+  const cut = t.slice(0, max)
+  const at = cut.lastIndexOf(' ')
+  return `${(at > 20 ? cut.slice(0, at) : cut).replace(/[,;:]+$/, '')}...`
+}
+
+/** The finished line once the judge answers, with the real outcome and its own words. */
+export function paintingOutcomeLine(
+  title: unknown,
+  note: { works?: string; weak?: string; next?: string; reads?: string; verdict?: string },
+): string {
+  const reads = cleanText(note.reads).toLowerCase()
+  const verdict = cleanText(note.verdict).toLowerCase()
+  const head =
+    reads === 'yes'
+      ? 'The judge said it reads'
+      : reads === 'partly'
+        ? 'The judge said it reads partly'
+        : reads === 'no'
+          ? 'The judge said it does not read'
+          : `The judge said it ${verdict || 'gave a note'}`
+  const said =
+    reads === 'yes'
+      ? shortSaid(note.works) || shortSaid(note.weak) || shortSaid(note.next)
+      : shortSaid(note.weak) || shortSaid(note.next) || shortSaid(note.works) || 'no reason was given'
+  const quote = /[.!?]$/.test(said) ? said : `${said}.`
+  return `${artPrefix(title)} ${head}: ${quote}`
+}
+
+/**
+ * Write the one finished line of a painting, in place. The same painting's old
+ * line is replaced, never doubled; a second old copy for the same moment is
+ * dropped.
+ */
+export function setPaintingFinished(
+  state: CreatureState,
+  title: unknown,
+  at: string | undefined,
+  text: string,
+  create = true,
+): boolean {
+  const list = [...(state.finished ?? [])]
+  const prefix = artPrefix(title)
+  let hits: number[] = []
+  if (at) {
+    for (let i = 0; i < list.length; i += 1) {
+      const f = list[i]
+      if (f && f.at === at && /^You painted /i.test(cleanText(f.text))) hits.push(i)
+    }
+  }
+  if (!hits.length) {
+    for (let i = 0; i < list.length; i += 1) {
+      const f = list[i]
+      if (f && cleanText(f.text).startsWith(prefix)) hits.push(i)
+    }
+  }
+  if (!hits.length) {
+    if (!create) return false
+    state.finished = [...list, { at: at ?? new Date().toISOString(), text }].slice(-24)
+    return true
+  }
+  const keep = hits[hits.length - 1]!
+  const next = list.filter((_, i) => !hits.includes(i) || i === keep)
+  const keepNow = next.findIndex((f) => f === list[keep])
+  if (keepNow >= 0) next[keepNow] = { ...next[keepNow]!, at: next[keepNow]!.at ?? at ?? new Date().toISOString(), text }
+  state.finished = next
+  return true
+}
+
+/** Repair every stored painting finished line from its real judge note. */
+export function repairPaintingFinishedLines(state: CreatureState): number {
+  const made = (((state as unknown as { made?: Made[] }).made ?? []) as Made[])
+  const usedFinished = new WeakSet<object>()
+  let changed = 0
+  for (const m of [...made].reverse()) {
+    if (!m || m.kind !== 'painting' || !m.note) continue
+    const note = m.note as { works?: string; weak?: string; next?: string; reads?: string; verdict?: string }
+    if (!cleanText(note.works) && !cleanText(note.weak) && !cleanText(note.next)) continue
+    const title = m.title || m.subject || 'a drawing'
+    const line = paintingOutcomeLine(title, note)
+    const prefix = artPrefix(title)
+    const list = [...(state.finished ?? [])]
+    const exact: number[] = []
+    for (let i = 0; i < list.length; i += 1) {
+      const f = list[i]
+      const text = cleanText(f?.text)
+      if (!f || !/^You painted /i.test(text)) continue
+      if (m.at && f.at === m.at) exact.push(i)
+    }
+    let hits = exact
+    if (!hits.length) {
+      for (let i = 0; i < list.length; i += 1) {
+        const f = list[i]
+        if (f && cleanText(f.text).startsWith(prefix) && !usedFinished.has(f)) hits.push(i)
+      }
+    }
+    if (!hits.length) continue
+    const keep = hits[hits.length - 1]!
+    for (const i of hits) if (list[i]) usedFinished.add(list[i]!)
+    if (cleanText(list[keep]!.text) !== line || hits.length > 1) {
+      const next = list.filter((_, i) => !hits.includes(i) || i === keep)
+      const keepNow = next.indexOf(list[keep]!)
+      next[keepNow] = { ...list[keep]!, text: line }
+      state.finished = next
+      changed += 1
+    }
+  }
+  return changed
+}
+
 /**
  * A picture passes when the honest judge says it reads as the thing at once
  * (`reads: yes`) and did not fail it outright. Plain crayon drawing can get a
@@ -294,10 +411,7 @@ const landUnjudged = (args: {
   state.activity = `painting ${accepted.subject ?? title} in the art studio`
   state.activityAt = accepted.at ?? now.toISOString()
   const message = `You painted ${title} in the art studio. The judge did not answer this time, so it is not judged yet. The picture is safe in what you made.`
-  state.finished = [
-    ...(state.finished ?? []),
-    { at: accepted.at, text: `You painted ${title} in the art studio. It is not judged yet.`.slice(0, 120) },
-  ].slice(-24)
+  setPaintingFinished(state, title, accepted.at, `${artPrefix(title)} It is not judged yet.`)
   state.lastResult = message
   state.last = {
     success: true,
@@ -564,10 +678,7 @@ export async function settlePendingPainting(args: {
       const message = `You painted ${accepted.title} in the art studio. The judge read it as ${accepted.subject ?? accepted.title} and passed it.`
       state.activity = `painting ${accepted.subject ?? accepted.title} in the art studio`
       state.activityAt = (accepted.at ?? currentNow.toISOString())
-      state.finished = [
-        ...(state.finished ?? []),
-        { at: accepted.at, text: `You painted ${accepted.title} in the art studio. The judge said it reads.`.slice(0, 120) },
-      ].slice(-24)
+      setPaintingFinished(state, accepted.title, accepted.at, paintingOutcomeLine(accepted.title, note))
       state.lastResult = message
       state.last = {
         success: true,
@@ -684,10 +795,7 @@ export async function settlePendingPainting(args: {
     }. The judge said a person could not tell it yet: ${why}`
     state.activity = `painting ${accepted.subject ?? accepted.title} in the art studio`
     state.activityAt = accepted.at ?? currentNow.toISOString()
-    state.finished = [
-      ...(state.finished ?? []),
-      { at: accepted.at, text: `You painted ${accepted.title} and kept the better try. The judge said it still does not read clearly.`.slice(0, 120) },
-    ].slice(-24)
+    setPaintingFinished(state, accepted.title, accepted.at, paintingOutcomeLine(accepted.title, keepNote))
     state.lastResult = message
     state.last = {
       success: true,
@@ -1246,10 +1354,7 @@ export async function processPaintQueue(args: {
     const message = `You painted ${accepted.title} in the art studio. The judge read it as ${accepted.subject ?? accepted.title} and passed it.`
     state.activity = `painting ${accepted.subject ?? accepted.title} in the art studio`
     state.activityAt = now.toISOString()
-    state.finished = [
-      ...(state.finished ?? []),
-      { at: accepted.at, text: `You painted ${accepted.title} in the art studio. The judge said it reads.`.slice(0, 120) },
-    ].slice(-24)
+    setPaintingFinished(state, accepted.title, accepted.at, paintingOutcomeLine(accepted.title, note!))
     state.lastResult = message
     state.last = {
       success: true,
@@ -1285,6 +1390,7 @@ export async function processPaintQueue(args: {
     }
   }
   const noteLine = note!.weak.trim() || note!.next.trim() || note!.works.trim()
+  setPaintingFinished(state, title, head.at, paintingOutcomeLine(title, note!), false)
   const message = `You drew ${tryRecord.subject || title} at the easel, and the judge looked at it at last, but it did not pass (the judge said: ${noteLine}). It is not added to what you made.`
   state.activity = 'standing at the easel'
   state.activityAt = now.toISOString()
@@ -1525,6 +1631,7 @@ export async function judgePendingPaintings(args: {
       break
     }
     state.paintTries = tries
+    setPaintingFinished(state, page.title || page.subject || 'a drawing', page.at, paintingOutcomeLine(page.title || page.subject || 'a drawing', note))
     drop.add(id)
     judged += 1
     log?.(`pending judge: ${page.title || id} judged ${note.verdict}, reads ${note.reads}`)
@@ -1781,6 +1888,7 @@ export async function retryWaitingPaintTries(args: {
         note: noteObj,
       }
       ;(state as unknown as { made?: Made[] }).made = madeList
+      setPaintingFinished(state, pageNow.title || title, pageNow.at ?? t.at ?? nowIso, paintingOutcomeLine(pageNow.title || title, note!))
     } else if (passed) {
       const accepted: Made = {
         id: t.id,
@@ -1804,10 +1912,7 @@ export async function retryWaitingPaintTries(args: {
       const message = `You painted ${title} in the art studio. The judge read it as ${t.subject ?? title} and passed it.`
       state.activity = `painting ${t.subject ?? title} in the art studio`
       state.activityAt = nowIso
-      state.finished = [
-        ...(state.finished ?? []),
-        { at: t.at ?? nowIso, text: `You painted ${title} in the art studio. The judge said it reads.`.slice(0, 120) },
-      ].slice(-24)
+      setPaintingFinished(state, title, t.at ?? nowIso, paintingOutcomeLine(title, note!))
       state.lastResult = message
       state.last = {
         success: true,

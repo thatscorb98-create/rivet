@@ -16,7 +16,7 @@ import { dropDoubledArticle, plainActPhrase, plainBecauseFor, plainJournalText, 
 import { blindMissStreak, blindOrder, compose, freshTitle, guessMatchesTitle, horizonOf, nextOrder, uniqueTitle } from '../shared/subjects'
 import { VOCAB_DEFS, VOCABULARY, vocabFor, vocabParts, vocabShapes, type VocabName } from '../shared/vocabulary'
 import { cleanBlindGuess } from './mind/art'
-import { repairMissingBlindGuesses, settlePendingPainting } from './mind/easel'
+import { paintingOutcomeLine, repairMissingBlindGuesses, repairPaintingFinishedLines, setPaintingFinished, settlePendingPainting } from './mind/easel'
 import { BAG_MAX, bagOf, bagLine, syncBag } from '../shared/bag'
 import { measure } from '../shared/reads'
 import { catEars, catLeg, catLegs, catShapes, catTail, catWhiskers } from '../shared/looks'
@@ -27,6 +27,7 @@ import { paintBlindMissesToday, paintSubjectKey, paintStopToday, repairPaintStop
 import { defaultSoul } from '../shared/soul'
 import { paintedNote, spotOf, type Made } from '../shared/zoo'
 import { buildDiaryExcerpt, diaryExcerptFault, existenceSlotOf, reflectionSubject } from './mind/existence'
+import { potHasBean, repairProjectDoneLines, startProject, syncProject } from '../shared/projects'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -360,7 +361,7 @@ check(685, 'the drawn vocabulary has all 25 things with 3 to 6 fixed shapes, fix
     if (vocabFor('', def.keys[0]) !== key) return `${key} first key "${def.keys[0]}" did not pick ${key}`
     for (const p of def.parts) if (!p.label || !p.shape || !(p.shape.w > 0) || !(p.shape.h > 0)) return `${key} has a bad part`
     for (const p of def.parts) {
-      if (p.shape.w * p.shape.h > 0.55) return `${key} ${p.label} is over 55% of the canvas`
+      if (!(key === 'sky' && p.shape.outline === false) && p.shape.w * p.shape.h > 0.55) return `${key} ${p.label} is over 55% of the canvas`
     }
     const a = JSON.stringify(vocabShapes(key, { fix: false }))
     const b = JSON.stringify(vocabShapes(key, { fix: false }))
@@ -1532,5 +1533,126 @@ check(714, 'a subject stopped by blind misses yesterday comes back on the new da
   const d = compose(pick.subject, pick.subject, { hour: 12, day: 19, count: 30 })
   const hero = d.hero ? d.shapes.slice(d.hero.from, d.hero.to + 1) : []
   if (hero.filter((x) => x.k === 'circ' && x.color === 'plant' && x.h <= 0.12).length < 4) return 'the returning bean row has no leaves on stems'
+  return null
+})
+
+// Check 715: a judged painting's finished line states the real outcome, replaces
+// the "not judged yet" line in place, and never doubles or says not judged once a note exists.
+check(715, 'a judged painting finished line states the judge outcome in place and has no "not judged yet" or second line', () => {
+  const note = { works: 'The white cloud blobs have a nice clean outline.', weak: 'The yellow triangles make it look like a video game instead of weather.', next: 'Fill the whole page with dark blue and soft white clouds without any ground stripe.', reads: 'partly', verdict: 'failed', fixes: [] }
+  const line = paintingOutcomeLine('the sky', note)
+  if (line !== 'You painted the sky in the art studio. The judge said it reads partly: The yellow triangles make it look like a video game instead of weather.')
+    return `the outcome line is wrong: ${line}`
+  if (/not judged yet/i.test(line)) return 'the judged line still says not judged yet'
+  const pass = paintingOutcomeLine('the notebook', { works: 'The dark spine down the middle', weak: 'The floating brown shapes on the pages', next: 'Draw thin lines', reads: 'yes', verdict: 'good' })
+  if (!pass.includes('The judge said it reads: The dark spine down the middle.')) return `a passing line does not quote what worked: ${pass}`
+  const s = blank() as any
+  s.made = [{ id: 'p715', at: '2026-12-25T07:00:44.512Z', kind: 'painting', title: 'the sky', subject: 'the sky', note }]
+  s.finished = [
+    { at: '2026-12-25T07:00:44.512Z', text: 'You painted the sky in the art studio. It is not judged yet.' },
+    { at: '2026-12-25T07:00:44.512Z', text: 'You painted the sky in the art studio. The judge said it reads.' },
+  ]
+  if (repairPaintingFinishedLines(s) < 1) return 'the old judged finished line was not repaired'
+  const skyLines = s.finished.filter((f: any) => /^You painted the sky in the art studio\./.test(f.text))
+  if (skyLines.length !== 1) return `the sky has ${skyLines.length} finished lines, not one`
+  if (skyLines[0].text !== line) return `the repaired line is wrong: ${skyLines[0].text}`
+  if (s.finished.some((f: any) => /not judged yet/i.test(f.text))) return 'a judged painting still says not judged yet'
+  if (repairPaintingFinishedLines(s) !== 0) return 'the painting line repair is not idempotent'
+  setPaintingFinished(s, 'the sky', '2026-12-25T07:00:44.512Z', line)
+  setPaintingFinished(s, 'the sky', '2026-12-25T07:00:44.512Z', line)
+  if (s.finished.filter((f: any) => /^You painted the sky in the art studio\./.test(f.text)).length !== 1) return 'setPaintingFinished added a second line'
+  return null
+})
+
+// Check 716: a garden project ticks only by matching acts for each step, and its
+// done line is one plain sentence with no action label, raw action text or "exists."
+check(716, 'project steps tick only by matching acts and the done line is one plain sentence with no exists', () => {
+  const s = blank() as any
+  s.day = 19
+  s.localDate = '2026-12-25'
+  s.projects = []
+  s.decisions = []
+  s.finished = []
+  s.events = []
+  s.world = { ...(s.world ?? {}), pots: [] }
+  const t0 = new Date('2026-12-25T05:04:48.000Z')
+  const p = startProject(s, { name: 'the empty pot', line: 'follow the pot from seed to sprout', steps: ['walk to the greenhouse', 'water the bean pot', 'plant the bean sprout'], kind: 'garden', at: t0 }, t0)
+  if (!p) return 'the pot project did not start'
+  const add = (min: number, action: string, result: string, params: Record<string, unknown> = {}) => {
+    s.decisions.push({ at: new Date(t0.getTime() + min * 60_000).toISOString(), action, ok: true, params, result })
+  }
+  add(1, 'tend', 'You loosened the soil around beans in the bean row and set the plant steady. Tended 2 times.', { where: 'the bean row' })
+  add(2, 'rake', 'You raked the garden bed smooth around the rows.')
+  let out = syncProject(s, new Date(t0.getTime() + 3 * 60_000))
+  if (!out || out.completed) return 'tend and rake closed the pot project'
+  if (p.steps.some((x) => !x.text.startsWith('walk') && x.done)) return `tend or rake ticked a pot step: ${JSON.stringify(p.steps)}`
+  add(4, 'walk', 'You walked to the greenhouse.', { to: 'greenhouse' })
+  add(5, 'water', 'You watered the seed pot until the can was empty.', { watered: 1 })
+  out = syncProject(s, new Date(t0.getTime() + 6 * 60_000))
+  if (!out || out.completed) return 'watering alone closed the pot project'
+  if (!p.steps[1].done || p.steps[2].done) return `the water step did not match its own act: ${JSON.stringify(p.steps)}`
+  add(7, 'plant', 'You planted a bean in the seed pot and watered it in.')
+  out = syncProject(s, new Date(t0.getTime() + 8 * 60_000))
+  if (!out || !out.completed || !out.doneLine) return `the matching plant act did not close the pot project: ${JSON.stringify(out)}`
+  if (out.doneLine !== 'I finished the empty pot. I watered the bean pot and planted the bean sprout.') return `the done line is not one plain sentence: ${out.doneLine}`
+  if (/\bexists\b/i.test(out.doneLine) || /\b(?:tended|raked)\b/i.test(out.doneLine)) return `the done line still has raw act text: ${out.doneLine}`
+  return null
+})
+
+// Check 717: once the pot has a bean the empty pot project never opens again,
+// the same name and line never open twice on one day, and old projects stay in history.
+check(717, 'the empty pot project is done for good once a bean grows, repeats on one day are refused, and old done projects stay in history', () => {
+  const s = blank() as any
+  s.day = 19
+  s.localDate = '2026-12-25'
+  s.finished = []
+  s.events = []
+  s.decisions = []
+  s.projects = [
+    { key: 'old-1', name: 'the empty pot', line: 'follow the pot from seed to sprout', steps: [{ text: 'water the bean pot', done: true, at: '2026-12-25T05:04:48.000Z' }, { text: 'plant the bean sprout', done: true, at: '2026-12-25T05:18:37.000Z' }], startedAt: '2026-12-25T05:00:00.000Z', startedDay: 19, kind: 'garden', status: 'done', doneAt: '2026-12-25T05:18:37.495Z', doneLine: 'I finished the empty pot: tend loosened the soil. exists.' },
+  ]
+  s.world = { ...(s.world ?? {}), pots: [] }
+  const t0 = new Date('2026-12-25T07:30:00.000Z')
+  const sameDay = startProject(s, { name: 'the empty pot', line: 'follow the pot from seed to sprout', steps: ['water the bean pot', 'plant the bean sprout'], kind: 'garden', at: t0 }, t0)
+  if (sameDay) return 'the same empty pot line opened again on the same day'
+  s.world = { ...(s.world ?? {}), pots: [{ name: 'the bean', seed: 'a bean', growth: 1, wet: 0.7, ripe: true, dead: false, stage: 'pods with beans filling them', picked: 13 }] }
+  if (!potHasBean(s)) return 'the growing bean pot was not seen'
+  const again = startProject(s, { name: 'the empty pot', line: 'the bean finds soil to call home, the pot becomes full', steps: ['water the bean in the seed pot'], kind: 'garden', at: new Date('2026-12-25T08:00:00.000Z') }, new Date('2026-12-25T08:00:00.000Z'))
+  if (again) return 'a new empty pot project opened after the pot already holds a bean'
+  const before = s.projects.length
+  const fixed = repairProjectDoneLines(s)
+  if (fixed < 1) return 'the old garbage done line was not repaired'
+  if (s.projects.length !== before) return 'old done projects were deleted from history'
+  const hist = s.projects[0]
+  if (hist.status !== 'done' || /\bexists\b/i.test(hist.doneLine) || hist.doneLine !== 'I finished the empty pot. I watered the bean pot and planted the bean sprout.') return `the old done line is not plain: ${hist.doneLine}`
+  return null
+})
+
+// Check 718: the sky draws a full blue field and soft white and grey clouds,
+// with no ground stripe and no yellow triangles, and the next try follows the judge next line.
+check(718, 'the sky is a full blue field with white and grey clouds, no ground stripe, no yellow triangles, and the next try uses the judge next line', () => {
+  const def = VOCAB_DEFS.sky
+  const labels = def.parts.map((p) => p.label.toLowerCase()).join(' | ')
+  if (!/full blue sky field/.test(labels)) return `the sky has no full blue field part: ${labels}`
+  if (!/white cloud/.test(labels) || !/grey cloud/.test(labels)) return `the sky has no white and grey cloud parts: ${labels}`
+  if (!def.parts.some((p) => p.shape.k === 'rect' && p.shape.color === 'sky' && p.shape.outline === false)) return 'the sky field part is not a blue full field'
+  for (const hour of [12, 3]) {
+    const sky = compose('the sky', 'the sky', { hour, day: 19, count: 22 })
+    if (sky.shapes.some((s) => s.k === 'tri' || s.color === 'glow')) return `the sky at ${hour} has a yellow triangle or glow shape`
+    if (sky.shapes.some((s) => s.k === 'line' && s.y > 0.6)) return `the sky at ${hour} has a ground stripe`
+    const field = sky.shapes.find((s) => s.k === 'rect' && s.outline === false && s.w >= 1 && s.h >= 1)
+    if (!field) return `the sky at ${hour} has no full-page field`
+    if (field.color !== (hour === 3 ? 'iron' : 'sky')) return `the sky at ${hour} field color is ${field.color}`
+    if (!sky.shapes.some((s) => s.k === 'circ' && s.color === 'paper') || !sky.shapes.some((s) => s.k === 'circ' && s.color === 'wall')) return `the sky at ${hour} has no soft white and grey clouds`
+    if (sky.plan?.shapes?.some((x: any) => /ground/i.test(x.name || ''))) return `the sky at ${hour} plan still names a ground stripe`
+  }
+  const note = { works: 'The white cloud blobs have a nice clean outline.', weak: 'The yellow triangles make it look like a video game instead of weather.', next: 'Fill the whole page with dark blue and soft white clouds without any ground stripe.', reads: 'partly', verdict: 'failed', fixes: [] }
+  const order = nextOrder(note)
+  if (!order?.next || !order.next.includes('without any ground stripe')) return `the sky judge next line was lost: ${JSON.stringify(order)}`
+  const nextSky = compose('the sky', 'the sky', { hour: 23, day: 19, count: 23 }, undefined, order)
+  const nextPlan = (nextSky.plan?.shapes ?? []).map((x: any) => x.name).join(' | ').toLowerCase()
+  if (!/full blue sky field/.test(nextPlan) || !/cloud/.test(nextPlan)) return `the next sky try lost its sky parts: ${nextPlan}`
+  if (nextSky.shapes.some((s) => s.k === 'tri' || s.color === 'glow') || nextSky.shapes.some((s) => s.k === 'line' && s.y > 0.6)) return 'the next sky try kept yellow triangles or a ground stripe'
+  if (!nextSky.shapes.some((s) => s.k === 'rect' && s.color === 'iron' && s.outline === false && s.w >= 1 && s.h >= 1)) return 'the next night sky has no full dark blue field'
   return null
 })

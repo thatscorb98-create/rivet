@@ -38,7 +38,7 @@ import { tidyWonders } from '../shared/wonders'
 import { cleanThoughtsAndTopics, isLookupFailureNote } from '../shared/thought-topics'
 import { loadSoul, saveSoul, SOUL_PATH } from './mind/soul'
 import { blindGuess, critique, toPng, type Critique } from './mind/art'
-import { flushPaintQueue, repairMissingBlindGuesses, repairPaintRecords, retryWaitingPaintTries, settlePendingPainting, type SettleResult } from './mind/easel'
+import { flushPaintQueue, repairMissingBlindGuesses, repairPaintingFinishedLines, repairPaintRecords, retryWaitingPaintTries, settlePendingPainting, type SettleResult } from './mind/easel'
 import { repairAnswerReadClaims, traceTruth, traceSummaryLine, untracedClaim } from '../shared/dayacts'
 import { applyJudgement, judgePrompt, parseJudgement } from './mind/judge'
 import { storyFault, storyLineOf } from '../shared/story'
@@ -71,7 +71,7 @@ import { repairPaintStops } from '../shared/painting'
 import { purposeSources, repairPurpose, repairPurposeSource } from '../shared/purpose'
 import { normalizeActLog } from './mind/trace'
 import { ensureDayDream, ensureOwnAspirations, refreshInnerLife, repairVerbatimAspirations } from './mind/inner-life'
-import { syncProject } from '../shared/projects'
+import { repairProjectDoneLines, syncProject } from '../shared/projects'
 import { repairWantWhys } from '../shared/wants'
 import { repairRequestAnswerLeaks, repairSelfAnsweredRequests } from '../shared/requests'
 import { repairStaleState } from '../shared/stale-state'
@@ -420,6 +420,13 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
       `paint repair: moved ${paintRepair.pendingMoved ? 1 : 0} pending drawing(s) and ${paintRepair.triesMoved} paintTries drawing(s) into the paint queue`,
     )
   }
+  // A judged painting's one finished line states the real outcome, never
+  // "not judged yet"; old copies are updated in place, never doubled.
+  const paintFinishedFix = repairPaintingFinishedLines(state)
+  if (paintFinishedFix) {
+    write(state)
+    console.log(`paint finished: repaired ${paintFinishedFix} judged painting line(s) from the judge note`)
+  }
   // Readable record of any subject already three blind misses deep today.
   const newStops = repairPaintStops(state, now)
   if (newStops.length) {
@@ -476,6 +483,11 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     console.log(`meter phrases: repaired ${meterFixes} stored line(s)`)
   }
   const plainFixes = tidyPlainText(state)
+  const doneLineFix = repairProjectDoneLines(state)
+  if (doneLineFix) {
+    write(state)
+    console.log(`project done lines: repaired ${doneLineFix} plain line(s)`)
+  }
   const journalFixes = tidyJournal(state)
   if (planFixes.length || wonderFixes.length || plainFixes.length || journalFixes.length) {
     write(state)

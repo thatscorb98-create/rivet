@@ -696,13 +696,20 @@ export function compose(
   // the subject itself is already named in the line.
   const nextName = nextLine ? vocabFor('', nextLine) : null
   const vName: VocabName | null =
-    baseName && nextName && nextName !== baseName && !vocabMentions(nextLine, baseName) ? nextName : baseName ?? nextName
+    baseName === 'sky'
+      ? 'sky'
+      : baseName && nextName && nextName !== baseName && !vocabMentions(nextLine, baseName)
+        ? nextName
+        : baseName ?? nextName
   const vDef = vName ? vocabDef(vName) : null
   const vFix = Boolean(order?.blind)
   // Every subject keeps its own part colours. Sky and ground are chosen so
   // they do not use any of those colours, and the subject's main colour is the
   // third colour of the composition.
-  const madeShapes = vName ? vocabShapes(vName, { fix: vFix }) : paintMatter(key, rand, light)
+  const madeShapesAll = vName ? vocabShapes(vName, { fix: vFix }) : paintMatter(key, rand, light)
+  // The sky's own full field is the background, never a hero cloud to cap.
+  const skyFieldPart = vDef?.sky ? madeShapesAll.find((s) => s.outline === false && s.w >= 0.9 && s.h >= 0.9) : undefined
+  const madeShapes = skyFieldPart ? madeShapesAll.filter((s) => s !== skyFieldPart) : madeShapesAll
   const fitted = fitFrame(choice, madeShapes, key, { dark: light.dark })
   let chosen = fitted.comp
   // For a library thing, the composition's third colour is the thing's own
@@ -718,17 +725,15 @@ export function compose(
     const third = libMain && libMain !== sC && libMain !== gC ? libMain : (chosen.colors[2] === sC || chosen.colors[2] === gC ? 'paper' : chosen.colors[2])
     chosen = { ...chosen, colors: [sC, gC, third], ...(vDef.name === 'cloud' ? { horizon: 'low' as const } : {}) }
   }
-  // A sky picture is sky colours: pale blue by day, dark iron at night, with
-  // the ground line low. No yellow ball stands in for the word sky.
+  // A sky picture is sky colours: a full blue field by day, dark blue at night,
+  // soft white and grey clouds, and no ground stripe, sun or yellow triangles.
   if (vDef?.sky) {
-    // Night dark before dawn and after dusk, pale blue by day; stars and small
-    // high clouds sit in the big sky over a low ground line.
     const nightSky = light.dark || Number(hour) < 6 || Number(hour) >= 18
     chosen = {
       ...chosen,
       horizon: 'high',
       sky: 'clear',
-      colors: [nightSky ? 'iron' : 'sky', nightSky ? 'wall' : 'plant', 'paper'],
+      colors: [nightSky ? 'iron' : 'sky', 'wall', 'paper'],
     }
   }
   // A bean row is a wide, low planting scene: a thin sky band across the top,
@@ -750,15 +755,17 @@ export function compose(
   // water fills the whole paper: no horizon frame, ground or corner detail
   const wholePage = key === 'sea'
   // a dark hour gets a pale paper moon; a day picture keeps the warm sun
-  const frame0 = wholePage
-    ? []
-    : beanRow
-      ? [
-          { ...rect(0.5, horizon / 2, 1.06, horizon + 0.04, skyC2), outline: false },
-          { ...rect(0.5, (1 + horizon) / 2, 1.06, 1 - horizon + 0.04, 'wood'), outline: false },
-          { ...line(0.5, horizon, 1.08, 0.014, 'dark'), outline: false },
-        ]
-      : paintFrame(chosen, rand, fitted.farC, light.dark ? 'paper' : 'glow')
+  const frame0 = vDef?.sky
+    ? [{ ...rect(0.5, 0.5, 1.06, 1.06, skyC2), outline: false }]
+    : wholePage
+      ? []
+      : beanRow
+        ? [
+            { ...rect(0.5, horizon / 2, 1.06, horizon + 0.04, skyC2), outline: false },
+            { ...rect(0.5, (1 + horizon) / 2, 1.06, 1 - horizon + 0.04, 'wood'), outline: false },
+            { ...line(0.5, horizon, 1.08, 0.014, 'dark'), outline: false },
+          ]
+        : paintFrame(chosen, rand, fitted.farC, light.dark ? 'paper' : 'glow')
   const frameBase = catLight
     ? frame0.map((s) => (s.k === 'circ' && Math.abs(s.w - 0.13) < 1e-6 && Math.abs(s.h - 0.15) < 1e-6 ? { ...s, ...catLight } : s))
     : frame0
@@ -820,7 +827,7 @@ export function compose(
   })
   const guard = new Set<PaletteKey>([skyC2, groundC2, thingC2])
   // the small detail belongs in the corner away from the subject, never on it
-  const detailShapes: Shape[] = wholePage || beanRow
+  const detailShapes: Shape[] = wholePage || beanRow || Boolean(vDef?.sky)
     ? []
     : detail.make(rand, light).map((s): Shape => {
         const placed = side === 1 ? { ...s, x: 1 - s.x } : s

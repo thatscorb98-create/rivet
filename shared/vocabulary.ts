@@ -422,16 +422,16 @@ const DEFS: Record<VocabName, VocabDef> = {
   sky: {
     name: 'sky',
     keys: ['sky', 'skies', 'sunrise', 'sunset', 'dawn', 'clouds', 'the sky at night', 'night sky'],
-    missing: 'a wide blue or dark night sky, a low ground line and a cloud bank or stars',
+    missing: 'a full blue sky with soft white and grey clouds and no ground stripe',
     parts: [
-      p('a small cloud high left', circ(0.28, 0.22, 0.30, 0.15, 'paper')),
-      p('a small cloud high right', circ(0.72, 0.20, 0.26, 0.13, 'paper')),
-      p('a pointed star high left', tri(0.16, 0.14, 0.10, 0.11, 'glow')),
-      p('a pointed star high right', tri(0.56, 0.10, 0.09, 0.10, 'glow')),
-      p('a pointed star low middle', tri(0.42, 0.44, 0.09, 0.10, 'glow')),
+      p('a full blue sky field', { ...rect(0.5, 0.5, 1.06, 1.06, 'sky'), outline: false }),
+      p('a soft white cloud high left', circ(0.28, 0.24, 0.34, 0.18, 'paper')),
+      p('a soft white cloud high right', circ(0.72, 0.22, 0.28, 0.15, 'paper')),
+      p('a soft grey cloud low left', circ(0.32, 0.50, 0.30, 0.15, 'wall')),
+      p('a soft grey cloud low right', circ(0.66, 0.46, 0.24, 0.13, 'wall')),
     ],
     sky: true,
-    fixParts: [p('a second small cloud', circ(0.50, 0.12, 0.12, 0.06, 'paper'))],
+    fixParts: [p('a third soft white cloud', circ(0.50, 0.34, 0.20, 0.10, 'paper'))],
   },
 }
 
