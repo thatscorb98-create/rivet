@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.24,
-  "hour": 4.73,
+  "hour": 4.75,
   "localDate": "2026-12-25",
   "lastAction": "house",
   "lastResult": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
@@ -161,8 +161,8 @@
   "thoughtAt": "2026-12-25T09:44:18.035Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T09:41:55.896Z",
-  "ticks": 11959,
+  "lastTick": "2026-12-25T09:46:17.452Z",
+  "ticks": 11960,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-25T09:41:57.096Z",
-    "endsAt": "2026-12-25T09:46:57.096Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T09:44:58.263Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "4 acts over 112 of 300 seconds: walking to the house; mending what is worn; step forward and look at the house because the patch; look at the porch. It stopped because empty time: nothing in his state asks for another act. The goal was done: try examine.",
     "acts": [
       {
         "at": "house",
@@ -228,9 +228,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "wake",
         "acts": [
           "sit",
@@ -710,7 +710,8 @@
         }
       ]
     },
-    "sideIntention": "try examine"
+    "sideIntention": "try examine",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -14023,7 +14024,7 @@
     }
   ],
   "picture": "painting-1798189295641",
-  "signalsSeenId": 23610,
+  "signalsSeenId": 23611,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -14215,21 +14216,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51764382335-b2",
-    "at": "2026-12-25T09:44:38.271Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T09:41:58.201Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it"
-    },
-    {
-      "at": "2026-12-25T09:41:58.201Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-25T09:41:58.209Z",
       "kind": "act",
@@ -14426,6 +14414,16 @@
       "at": "2026-12-25T09:44:38.271Z",
       "kind": "memory",
       "text": "kept: You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2026-12-25T09:44:58.631Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (203/338 quiet, share 0.60, 92 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-25T09:45:00.458Z",
+      "kind": "observe",
+      "text": "You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You looked at the por"
     }
   ],
   "lastCall": {
@@ -47169,22 +47167,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T09:44:38.263Z",
-      "sentence": "I look closely at the house"
-    },
-    {
-      "at": "2026-12-25T09:44:18.035Z",
-      "sentence": "the empty pot has waited since december, and I am at the house in the deep"
-    },
-    {
-      "at": "2026-12-25T09:42:18.354Z",
-      "sentence": "I mend what is worn in the house this time"
-    },
-    {
-      "at": "2026-12-25T09:41:58.201Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
       "at": "2026-12-25T09:39:12.780Z",
       "sentence": "The bean row was now empty soil ready for seed."
     },
@@ -47407,6 +47389,22 @@
     {
       "at": "2026-12-25T05:48:37.755Z",
       "sentence": "I cleared old clutter from paths and opened grass at both the footbridge and garden bed."
+    },
+    {
+      "at": "2026-12-25T05:41:19.253Z",
+      "sentence": "I tended the bean row and cleared clutter at the greenhouse."
+    },
+    {
+      "at": "2026-12-25T05:32:45.460Z",
+      "sentence": "I pinned a card at the notice board, cleared old clutter from the paths, and sat at the street bench to look over the yard in the deep night."
+    },
+    {
+      "at": "2026-12-25T05:25:41.327Z",
+      "sentence": "The pot stays at the house."
+    },
+    {
+      "at": "2026-12-25T05:25:41.327Z",
+      "sentence": "The yard record shows 0 old pieces remain."
     }
   ],
   "existenceBeats": {
@@ -48234,18 +48232,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T07:59:52.495Z",
-      "kind": "worker",
-      "text": "the block closed: 1 acts over 32 of 300 seconds: water the bean row until the can is empty",
-      "internal": true
-    },
-    {
-      "at": "2026-12-25T08:00:05.623Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T08:03:24.966Z",
       "kind": "decide",
       "text": "empty time: nothing in his state asks for another act",
@@ -48711,6 +48697,18 @@
       "at": "2026-12-25T09:41:57.164Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T09:45:00.458Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T09:45:00.458Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 112 of 300 seconds: walking to the house; mending what is worn; step forward and look at the house because the patch; look at the porch",
       "internal": true
     }
   ],
