@@ -153,7 +153,7 @@
     }
   ],
   "facing": 0,
-  "hour": 5.5,
+  "hour": 5.52,
   "localDate": "2026-12-25",
   "lastAction": "park",
   "lastResult": "You moved the bench, carried to a new place at the open park, because I want to walk to greenhouse and examine the seed pot. It stays there when you go.",
@@ -161,8 +161,8 @@
   "thoughtAt": "2026-12-25T10:30:28.932Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T10:28:44.671Z",
-  "ticks": 11968,
+  "lastTick": "2026-12-25T10:32:19.767Z",
+  "ticks": 11969,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -175,10 +175,10 @@
     "step": 0,
     "move": "garden",
     "startedAt": "2026-12-25T10:28:45.706Z",
-    "endsAt": "2026-12-25T10:33:45.706Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T10:31:10.932Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "5 acts over 139 of 300 seconds: walk to the garden bed; looking at the garden bed; clear the old yard clutter; walk to the open park; moving something to a new place. It stopped because empty time: nothing in his state asks for another act. The goal was not done: do mist again. the block filled with other real work first.",
     "acts": [
       {
         "at": "garden",
@@ -264,9 +264,9 @@
         "startHour": 8,
         "endHour": 11,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "morning",
         "acts": [
           "paint",
@@ -736,7 +736,8 @@
         }
       ]
     },
-    "sideIntention": "do mist again"
+    "sideIntention": "do mist again",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -13281,7 +13282,7 @@
     }
   ],
   "picture": "painting-1798193014583",
-  "signalsSeenId": 23661,
+  "signalsSeenId": 23662,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13473,16 +13474,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51770005766-b2",
-    "at": "2026-12-25T10:30:28.939Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T10:29:06.696Z",
-      "kind": "decide",
-      "text": "arrival: examine at garden"
-    },
     {
       "at": "2026-12-25T10:29:06.697Z",
       "kind": "decide",
@@ -13684,6 +13677,11 @@
       "at": "2026-12-25T10:30:28.939Z",
       "kind": "memory",
       "text": "kept: You moved the bench, carried to a new place at the open park, because I want to walk to greenhouse and examine the seed"
+    },
+    {
+      "at": "2026-12-25T10:31:11.659Z",
+      "kind": "observe",
+      "text": "It is day 19, 05:31. The light is first grey light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world "
     }
   ],
   "lastCall": {
@@ -20134,18 +20132,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-25T00:26:13.360Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
-    {
       "at": "2026-12-25T00:26:33.578Z",
       "action": "picklegacy",
       "place": "house"
@@ -25554,6 +25540,13 @@
       "place": "tree"
     },
     {
+      "at": "2026-12-25T10:28:44.817Z",
+      "action": "answer",
+      "place": "park",
+      "words": "I moved the bench from the park to the greenhouse, then returned it to the open park, because the seed pot sat there and I want to see it. I also cleared one old piece of clutter from the paths at the garden bed and put it away. The yard record updated.",
+      "datedAt": "2026-12-25T10:28:44.817Z"
+    },
+    {
       "at": "2026-12-25T10:28:46.532Z",
       "action": "walk",
       "place": "garden"
@@ -26569,6 +26562,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798194524817-1878",
+      "at": "2026-12-25T10:28:44.817Z",
+      "words": "I moved the bench from the park to the greenhouse, then returned it to the open park, because the seed pot sat there and I want to see it. I also cleared one old piece of clutter from the paths at the garden bed and put it away. The yard record updated."
+    },
     {
       "id": "ans-1798193014583-1877",
       "at": "2026-12-25T10:03:34.583Z",
@@ -46553,24 +46551,16 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T10:30:28.932Z",
-      "sentence": "I move something to a new place this time"
+      "at": "2026-12-25T10:28:44.817Z",
+      "sentence": "The yard record updated."
     },
     {
-      "at": "2026-12-25T10:30:08.778Z",
-      "sentence": "I walk to the park"
+      "at": "2026-12-25T10:28:44.817Z",
+      "sentence": "I also cleared one old piece of clutter from the paths at the garden bed and put it away."
     },
     {
-      "at": "2026-12-25T10:29:26.927Z",
-      "sentence": "I look at what is in front of me"
-    },
-    {
-      "at": "2026-12-25T10:29:06.698Z",
-      "sentence": "I look closely at the garden"
-    },
-    {
-      "at": "2026-12-25T10:28:46.532Z",
-      "sentence": "I walk to the garden this time"
+      "at": "2026-12-25T10:28:44.817Z",
+      "sentence": "I moved the bench from the park to the greenhouse, then returned it to the open park, because the seed pot sat there and I want to see it."
     },
     {
       "at": "2026-12-25T10:03:34.583Z",
@@ -46790,6 +46780,14 @@
     },
     {
       "at": "2026-12-25T06:11:11.794Z",
+      "sentence": "I cleared clutter at the garden bed and raked it smooth."
+    },
+    {
+      "at": "2026-12-25T06:04:10.667Z",
+      "sentence": "I moved the bench to the big tree."
+    },
+    {
+      "at": "2026-12-25T06:04:10.667Z",
       "sentence": "I cleared clutter at the garden bed and raked it smooth."
     }
   ],
@@ -47618,18 +47616,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T08:40:54.100Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
-      "at": "2026-12-25T08:40:54.100Z",
-      "kind": "worker",
-      "text": "the block closed: 5 acts over 154 of 300 seconds: walk to the garden bed; look at the garden bed; walking to the house; mending what is worn; sit down",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T08:42:34.684Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
@@ -48095,6 +48081,18 @@
       "at": "2026-12-25T10:28:45.759Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T10:31:11.660Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T10:31:11.660Z",
+      "kind": "worker",
+      "text": "the block closed: 5 acts over 139 of 300 seconds: walk to the garden bed; looking at the garden bed; clear the old yard clutter; walk to the open park; moving something to a new place",
       "internal": true
     }
   ],
