@@ -161,8 +161,8 @@
   "thoughtAt": "2026-12-25T13:02:04.299Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T13:04:32.916Z",
-  "ticks": 11997,
+  "lastTick": "2026-12-25T13:08:36.014Z",
+  "ticks": 11998,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -172,10 +172,10 @@
     "step": 0,
     "move": "netcafe",
     "startedAt": "2026-12-25T13:05:06.233Z",
-    "endsAt": "2026-12-25T13:10:06.233Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T13:07:20.374Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "2 acts over 42 of 300 seconds: rest quietly where he is; walking to the house. It stopped because every act here is in cool-down.",
     "acts": [
       {
         "at": "netcafe",
@@ -231,9 +231,9 @@
         "startHour": 8,
         "endHour": 11,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "morning",
         "acts": [
           "paint",
@@ -702,7 +702,8 @@
         }
       ]
     },
-    "openTime": false
+    "openTime": false,
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -11869,7 +11870,7 @@
     }
   ],
   "picture": "painting-1798203724299",
-  "signalsSeenId": 23849,
+  "signalsSeenId": 23850,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12061,27 +12062,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51789124828-b2",
-    "at": "2026-12-25T13:07:00.379Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T13:02:56.963Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-25T13:02:56.963Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-25T13:02:56.968Z",
-      "kind": "act",
-      "text": "walk to the loose stones (20 s)"
-    },
     {
       "at": "2026-12-25T13:02:56.968Z",
       "kind": "result",
@@ -12269,6 +12251,21 @@
       "at": "2026-12-25T13:07:00.379Z",
       "kind": "memory",
       "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
+    },
+    {
+      "at": "2026-12-25T13:07:20.501Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (340/555 quiet, share 0.61, 144 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2026-12-25T13:07:20.518Z",
+      "kind": "observe",
+      "text": "It is day 19, 08:07. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2026-12-25T13:07:20.518Z",
+      "kind": "decide",
+      "text": "every act here is in cool-down"
     }
   ],
   "lastCall": {
@@ -18427,6 +18424,15 @@
       "text": "Why did I paint the sky from above?",
       "question": "Why did I paint the sky from above?",
       "fromDay": "I made paint the sky from above",
+      "status": "open"
+    },
+    {
+      "id": "w-2026-12-25T13:04:33.068Z-18",
+      "at": "2026-12-25T13:04:33.068Z",
+      "what": "the scrape the stone",
+      "text": "Why did I make scrape the stone?",
+      "question": "Why did I make scrape the stone?",
+      "fromDay": "I made scrape the stone",
       "status": "open"
     }
   ],
@@ -45978,14 +45984,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T13:07:00.374Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
-      "at": "2026-12-25T13:05:06.547Z",
-      "sentence": "I stand and look around at the netcafe this time"
-    },
-    {
       "at": "2026-12-25T13:02:04.299Z",
       "sentence": "I cleared old clutter at the internet cafe and stood in the sun"
     },
@@ -46216,6 +46214,14 @@
     {
       "at": "2026-12-25T07:59:05.514Z",
       "sentence": "The bean row was full and the soil was dark."
+    },
+    {
+      "at": "2026-12-25T07:52:37.882Z",
+      "sentence": "I pinned the empty pot to the notice board."
+    },
+    {
+      "at": "2026-12-25T07:52:37.882Z",
+      "sentence": "I moved the bench at the tree."
     }
   ],
   "existenceBeats": {
@@ -47043,12 +47049,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T10:40:35.222Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T10:41:41.746Z",
       "kind": "decide",
       "text": "empty time: nothing in his state asks for another act",
@@ -47520,6 +47520,12 @@
       "at": "2026-12-25T13:05:06.282Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T13:07:20.518Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 42 of 300 seconds: rest quietly where he is; walking to the house",
       "internal": true
     }
   ],
