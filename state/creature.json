@@ -153,74 +153,28 @@
     }
   ],
   "facing": 0,
-  "hour": 21.28,
+  "hour": 21.3,
   "localDate": "2026-12-24",
   "lastAction": "park",
   "lastResult": "You stood at the open park and did nothing at all for a while.",
-  "thought": "moving something to a new place",
-  "thoughtAt": "2026-12-25T02:16:16.741Z",
+  "thought": "The timer did not finish.",
+  "thoughtAt": "2026-12-25T02:15:01.673Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T02:14:39.462Z",
-  "ticks": 11829,
+  "lastTick": "2026-12-25T02:18:29.697Z",
+  "ticks": 11830,
   "plan": {
     "goal": "open time",
-    "steps": [
-      "walking to the house",
-      "moving something to a new place",
-      "walk to the open park",
-      "rest quietly where he is"
-    ],
+    "steps": [],
     "step": 0,
-    "move": "house",
-    "startedAt": "2026-12-25T02:15:50.573Z",
-    "endsAt": "2026-12-25T02:20:50.573Z",
+    "move": "",
+    "startedAt": "2026-12-25T02:18:30.854Z",
+    "endsAt": "2026-12-25T02:23:30.854Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [
-      {
-        "at": "house",
-        "do": "walking to the house",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the house",
-        "startedAt": "2026-12-25T02:15:56.540Z",
-        "endedAt": "2026-12-25T02:16:16.540Z"
-      },
-      {
-        "at": "house",
-        "do": "moving something to a new place",
-        "secs": 42,
-        "anim": "reach",
-        "tool": "",
-        "look": "the thing you are moving",
-        "startedAt": "2026-12-25T02:16:16.741Z",
-        "endedAt": "2026-12-25T02:16:58.741Z"
-      },
-      {
-        "at": "park",
-        "do": "walk to the open park",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the open park",
-        "startedAt": "2026-12-25T02:16:58.959Z",
-        "endedAt": "2026-12-25T02:17:18.959Z"
-      },
-      {
-        "at": "park",
-        "do": "rest quietly where he is",
-        "secs": 22,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2026-12-25T02:17:19.103Z",
-        "endedAt": "2026-12-25T02:17:41.103Z"
-      }
-    ],
-    "decided": 4,
+    "acts": [],
+    "decided": 0,
     "day": "2026-12-24",
     "parts": [
       {
@@ -401,7 +355,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I stand and look around at the park",
+    "partNote": "",
     "daySource": "model",
     "dayMadeAt": "2026-12-24T05:01:13.736Z",
     "carry": {
@@ -893,11 +847,11 @@
         "seed": "a bean",
         "plantedAt": "2026-12-24T21:01:21.639Z",
         "plantedDay": 18,
-        "growth": 0.804168083333333,
-        "hoursGrown": 5.227787222222223,
+        "growth": 0.8128420416666663,
+        "hoursGrown": 5.285613611111112,
         "waterings": 1,
         "lastWateredAt": "2026-12-24T21:01:21.639Z",
-        "at": "2026-12-25T02:15:01.673Z",
+        "at": "2026-12-25T02:18:29.848Z",
         "dead": false,
         "lastPrunedAt": "2026-12-24T21:05:25.853Z",
         "pruned": 1
@@ -1228,11 +1182,6 @@
       "lastAt": "2026-12-24T22:37:28.592Z",
       "lastText": "walked to the street bench",
       "count": 372
-    },
-    "park": {
-      "lastAt": "2026-12-25T02:16:58.959Z",
-      "lastText": "walked to the open park",
-      "count": 1
     }
   },
   "feelings": {
@@ -1904,18 +1853,27 @@
       "sweptAt": "2026-12-15T19:18:53.824Z",
       "lastAt": "2026-12-25T02:00:21.322Z",
       "job": {
-        "active": false,
+        "active": true,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
-        "startedAt": "2026-12-25T01:59:52.957Z",
-        "doneAt": "2026-12-25T02:00:21.322Z",
-        "acts": 1,
-        "blocks": 1,
-        "block": "2026-12-25T01:59:54.402Z"
+        "startedAt": "2026-12-25T02:18:29.848Z",
+        "doneAt": null,
+        "acts": 0,
+        "blocks": 0,
+        "block": ""
       },
-      "legacy": [],
+      "legacy": [
+        {
+          "id": "c-1798164976741-1",
+          "kind": "move",
+          "what": "pot",
+          "label": "the pot, carried to a new place",
+          "x": -7.81,
+          "z": -13.31
+        }
+      ],
       "legacyBefore": 70,
-      "legacyCleared": 70
+      "legacyCleared": 69
     },
     "sandbox": {
       "holes": [
@@ -9178,7 +9136,7 @@
     },
     {
       "id": "bag-row",
-      "at": "2026-12-25T02:15:01.673Z",
+      "at": "2026-12-25T02:18:29.848Z",
       "kind": "bag",
       "title": "my bag",
       "text": "my bag holds a seed pot you can plant in, a stone monument with your mark on it and a leaf boat folded from the wide view",
@@ -9187,13 +9145,13 @@
         {
           "id": "bag-1-a-seed-pot-you-can-plant",
           "name": "a seed pot you can plant in",
-          "at": "2026-12-25T02:15:01.673Z",
+          "at": "2026-12-25T02:18:29.848Z",
           "kind": "made"
         },
         {
           "id": "bag-2-a-stone-monument-with-yo",
           "name": "a stone monument with your mark on it",
-          "at": "2026-12-25T02:15:01.673Z",
+          "at": "2026-12-25T02:18:29.848Z",
           "kind": "made"
         },
         {
@@ -16255,7 +16213,7 @@
     }
   ],
   "picture": "painting-1798164208920",
-  "signalsSeenId": 23102,
+  "signalsSeenId": 23103,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -16448,25 +16406,10 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
   "worker": {
-    "run": "51707763803",
-    "at": "2026-12-25T02:17:19.111Z"
+    "run": "51707763803-b2",
+    "at": "2026-12-25T02:18:30.903Z"
   },
   "events": [
-    {
-      "at": "2026-12-25T02:15:56.517Z",
-      "kind": "decide",
-      "text": "walk: narration repaired from \"I am going to the greenhouse now\" to \"I am walking to the small jetty to skip a stone from the jetty.\""
-    },
-    {
-      "at": "2026-12-25T02:15:56.538Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-25T02:15:56.539Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
     {
       "at": "2026-12-25T02:15:56.540Z",
       "kind": "observe",
@@ -16655,6 +16598,21 @@
       "at": "2026-12-25T02:17:19.111Z",
       "kind": "memory",
       "text": "kept: You stood at the open park and did nothing at all for a while."
+    },
+    {
+      "at": "2026-12-25T02:17:42.230Z",
+      "kind": "observe",
+      "text": "You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You stood at the open"
+    },
+    {
+      "at": "2026-12-25T02:17:42.709Z",
+      "kind": "decide",
+      "text": "walk: a real thing to do in this block"
+    },
+    {
+      "at": "2026-12-25T02:17:42.723Z",
+      "kind": "decide",
+      "text": "every act here is in cool-down"
     }
   ],
   "lastCall": {
@@ -21144,8 +21102,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 67394,
-  "actionsAt": "2026-12-25T02:12:55.339Z",
+  "actions": 67398,
+  "actionsAt": "2026-12-25T02:17:19.103Z",
   "thoughtLog": [
     {
       "at": "2026-12-24T12:54:26.716Z",
@@ -21926,7 +21884,7 @@
     {
       "at": "2026-12-25T02:16:58.959Z",
       "action": "walk",
-      "what": "walk to the open park",
+      "what": "an act",
       "place": "park",
       "felt": {
         "fullness": 96,
@@ -21935,12 +21893,12 @@
         "joy": 99,
         "calm": 49
       },
-      "said": "walk to the open park"
+      "said": ""
     },
     {
       "at": "2026-12-25T02:17:19.103Z",
       "action": "stand",
-      "what": "rest quietly where he is",
+      "what": "an act",
       "place": "park",
       "felt": {
         "fullness": 95,
@@ -21949,7 +21907,7 @@
         "joy": 98,
         "calm": 50
       },
-      "said": "rest quietly where he is"
+      "said": ""
     }
   ],
   "lastLine": "You walked to the open park. Open grass with the pond, the garden and the trees in view.",
@@ -47642,22 +47600,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T02:17:19.103Z",
-      "sentence": "I stand and look around at the park"
-    },
-    {
-      "at": "2026-12-25T02:16:58.959Z",
-      "sentence": "I walk to the park"
-    },
-    {
-      "at": "2026-12-25T02:16:16.741Z",
-      "sentence": "I move something to a new place this time"
-    },
-    {
-      "at": "2026-12-25T02:15:56.540Z",
-      "sentence": "I want to see the lamp light and the yard holding its breath"
-    },
-    {
       "at": "2026-12-25T02:08:31.572Z",
       "sentence": "I cleared clutter at the greenhouse."
     },
@@ -47880,6 +47822,22 @@
     {
       "at": "2026-12-24T21:45:08.376Z",
       "sentence": "The yard record was updated."
+    },
+    {
+      "at": "2026-12-24T21:45:08.376Z",
+      "sentence": "I cleared old clutter from the paths and grass."
+    },
+    {
+      "at": "2026-12-24T21:45:08.376Z",
+      "sentence": "I moved the pot to the greenhouse today because I want to plant the seed in it."
+    },
+    {
+      "at": "2026-12-24T21:38:03.114Z",
+      "sentence": "I sat at the porch and looked out over the yard."
+    },
+    {
+      "at": "2026-12-24T21:38:03.114Z",
+      "sentence": "I moved the pot to the greenhouse today because I want to plant the seed in it."
     }
   ],
   "existenceBeats": {
@@ -48707,18 +48665,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T00:51:23.448Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
-      "at": "2026-12-25T00:53:34.551Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T00:53:34.551Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 126 of 300 seconds: walk to the garden bed; picking beans from the bean row; stand in the sun; stand and think",
@@ -49185,6 +49131,18 @@
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
       "internal": true
+    },
+    {
+      "at": "2026-12-25T02:17:42.723Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 104 of 300 seconds: walking to the house; moving something to a new place; walk to the open park; rest quietly where he is",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T02:18:30.903Z",
+      "kind": "worker",
+      "text": "the worker started a block of 300 seconds",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -49193,13 +49151,13 @@
       {
         "id": "bag-1-a-seed-pot-you-can-plant",
         "name": "a seed pot you can plant in",
-        "at": "2026-12-25T02:15:01.673Z",
+        "at": "2026-12-25T02:18:29.848Z",
         "kind": "made"
       },
       {
         "id": "bag-2-a-stone-monument-with-yo",
         "name": "a stone monument with your mark on it",
-        "at": "2026-12-25T02:15:01.673Z",
+        "at": "2026-12-25T02:18:29.848Z",
         "kind": "made"
       },
       {
@@ -49209,7 +49167,7 @@
         "kind": "made"
       }
     ],
-    "at": "2026-12-25T02:15:01.673Z"
+    "at": "2026-12-25T02:18:29.848Z"
   },
   "paintStops": [
     {
