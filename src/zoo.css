@@ -791,6 +791,8 @@ body {
   flex: 1 1 auto;
   height: auto;
   min-height: 0;
+  /* the world ends above the closed cards, so no card covers it */
+  bottom: var(--panel-h, var(--sheet-bar));
   overflow: hidden;
 }
 
@@ -838,11 +840,11 @@ body {
   max-width: 52vw;
 }
 
-/* the camera buttons stay in the map area, above the sheet and clear of it */
+/* the camera button stays in the map area, above the sheet and clear of it */
 .cams {
   left: 50%;
   right: auto;
-  bottom: calc(var(--panel-h) + 10px);
+  bottom: 10px;
   transform: translateX(-50%);
   flex-direction: row;
   align-items: center;

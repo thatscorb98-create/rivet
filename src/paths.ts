@@ -73,6 +73,51 @@ export const BRIDGE_DECK_Y = 0.16
 
 const POND = { x: 8.5, z: 14.2, rx: 2.7, rz: 1.82 }
 
+/**
+ * Real things a person on the ground cannot walk through (piece 53).
+ * The open standing places (middle, street, crossing, sidewalk), the flat park
+ * and the stone path are left clear; the pond is handled as a shape below.
+ */
+const PERSON_SKIP = new Set([
+  'middle',
+  'street',
+  'crossing',
+  'sidewalk',
+  'park',
+  'path',
+  'stones',
+  'reeds',
+  'pond',
+  'footbridge',
+  'jetty',
+])
+const PERSON_PROPS = [
+  ...SPOTS.filter((s) => !PERSON_SKIP.has(s.key) && !roomOfPlace(s.key)).map((s) => ({ key: s.key, x: s.x, z: s.z })),
+  ...STREET_LAMPS.map((lamp, i) => ({ key: `streetlamp-${i}`, x: lamp.x, z: lamp.z })),
+]
+const PERSON_R = 0.42
+const PERSON_PROP_PAD = 0.72
+
+/** True when a person standing at this yard point is on free ground. */
+export function personFreeAt(x: number, z: number): boolean {
+  if (x < LIMIT.x0 + PERSON_R || x > LIMIT.x1 - PERSON_R) return false
+  if (z < LIMIT.z0 + PERSON_R || z > LIMIT.z1 - PERSON_R) return false
+  // walls: test the centre and a ring the width of the person
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2
+    const px = x + Math.cos(a) * PERSON_R
+    const pz = z + Math.sin(a) * PERSON_R
+    if (roomWallBlocked(px, pz)) return false
+  }
+  if (roomWallBlocked(x, z)) return false
+  if (inPond(x, z) && !onBridge(x, z)) return false
+  for (const p of PERSON_PROPS) {
+    if (Math.hypot(x - p.x, z - p.z) < PERSON_PROP_PAD + PERSON_R) return false
+  }
+  return true
+}
+
+
 const inPond = (x: number, z: number): boolean => {
   const dx = (x - POND.x) / POND.rx
   const dz = (z - POND.z) / POND.rz

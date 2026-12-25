@@ -1,23 +1,26 @@
 import * as THREE from 'three'
-import { toWorld, YARD } from '../shared/zoo'
+import { toWorld, toYard, YARD, YARD_SCALE } from '../shared/zoo'
 import { MAP_BOUNDS } from '../shared/street-plan'
+import { floorAt } from '../shared/rooms'
+import { personFreeAt } from './paths'
 
 /**
- * The camera on a phone, with two modes.
+ * Piece 53: the camera, two views.
  *
- *   roam   (the default)  one finger turns the yard, two fingers pinch and pan
- *   lock                  the eye stays on him at eye level, set back to hold
- *                         his whole body and the thing he is doing
+ *   overview (the default)  the whole map, old yard and new street, fitted
+ *                           inside the world area above the bottom cards
+ *   ground                  a free camera at a walking person's eye height on
+ *                           the real map: arrow keys (and WASD) walk, the
+ *                           mouse aims (pointer lock on click, drag fallback)
  *
- * The finger changes a target, never the eye itself. The eye eases toward the
- * target every frame, so a turn is smooth and nothing snaps. When the finger
- * lifts the target is already where the finger stopped, so the eye settles in
- * a tenth of a second and then stays still: no coasting, no drift, no fight.
+ * The ground camera never moves Rivet or any robot. It walks the same yard
+ * coordinates as the rest of the world and stops at real walls, props, the
+ * pond and the map edge.
  */
 
-export type CamMode = 'roam' | 'lock'
+export type CamMode = 'overview' | 'ground'
 
-/** The named views a phone screenshot can ask for: `?view=street` or setView. */
+/** The named views a screenshot can ask for: `?view=street` or setView. */
 export type ViewName =
   | 'above'
   | 'yard'
@@ -46,11 +49,23 @@ export type ViewName =
   | 'pondtree'
   | 'path'
 
+export type GroundInfo = {
+  x: number
+  z: number
+  yardX: number
+  yardZ: number
+  y: number
+  yaw: number
+  pitch: number
+  locked: boolean
+}
+
 export type Rig = {
   camera: THREE.PerspectiveCamera
   readonly mode: CamMode
+  readonly info: GroundInfo
   setMode: (mode: CamMode) => void
-  /** where he is, so the eye can follow him */
+  /** where Rivet is, kept so the overview and an old named view can use it */
   follow: (x: number, z: number) => void
   /** put the eye straight on one named thing, in the ground's own coordinates */
   setView: (name: ViewName) => void
@@ -59,32 +74,62 @@ export type Rig = {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 
-const ROAM = { yaw: 0, pitch: 1.05, dist: 65 }
-// eye level, set back far enough that his whole body and the thing he is doing
-// stay in the frame at 390 x 844
-const LOCK = { yaw: 0.2, pitch: 0.18, dist: 11 }
+const FOV = 52
+/** near straight down, a little tilted so the drawn things still show their sides */
+const OVERVIEW_PITCH = 1.3
+const OVERVIEW_YAW = 0
 
-const LIMITS = {
-  roam: { minDist: 7.5, maxDist: 80, minPitch: 0.16, maxPitch: 1.28 },
-  lock: { minDist: 8.5, maxDist: 18, minPitch: 0.08, maxPitch: 0.7 },
+/** The whole map on the ground: the old yard, the small street and its lots. */
+const MAP = (() => {
+  const a = toWorld(MAP_BOUNDS.x0, MAP_BOUNDS.z0)
+  const b = toWorld(MAP_BOUNDS.x1, MAP_BOUNDS.z1)
+  return {
+    cx: (a.x + b.x) / 2,
+    cz: (a.z + b.z) / 2,
+    halfW: (b.x - a.x) / 2,
+    halfD: (b.z - a.z) / 2,
+  }
+})()
+
+/** The distance that fits the whole map inside the current aspect, with a margin. */
+function fitDistance(aspect: number): number {
+  const tan = Math.tan((FOV * Math.PI) / 360)
+  const margin = 1.6
+  const byDepth = (MAP.halfD + margin) * Math.sin(OVERVIEW_PITCH) / tan
+  const byWidth = (MAP.halfW + margin) / (tan * Math.max(0.2, aspect))
+  return Math.max(byDepth, byWidth)
 }
 
-export function makeRig(canvas: HTMLCanvasElement): Rig {
-  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 400)
-  let mode: CamMode = 'roam'
+const OVERVIEW = {
+  minDist: 7.5,
+  maxDist: 200,
+  minPitch: 0.16,
+  maxPitch: 1.32,
+}
 
-  let yawT = ROAM.yaw
-  let pitchT = ROAM.pitch
-  let distT = ROAM.dist
-  // the middle of the yard, where it really stands now: a smaller yard set to
-  // one side is still what the eye opens on
-  const home = toWorld(0, 0)
-  const focusT = new THREE.Vector3(home.x, 0, home.z)
-  const him = new THREE.Vector3(home.x, 0, home.z)
+const EYE_HEIGHT = 1.6
+const WALK_SPEED = 3.4
+const LOOK_SPEED = 0.0024
+const PITCH_MIN = -1.15
+const PITCH_MAX = 1.15
 
+/** The walker's first feet: open ground in the old yard, looking at the house. */
+const GROUND_START = { x: 2.0, z: 6.0, yaw: 0.55, pitch: -0.02 }
+
+export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamMode) => void }): Rig {
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400)
+  let mode: CamMode = 'overview'
+
+  // ---- overview state -----------------------------------------------------
+  let yawT = OVERVIEW_YAW
+  let pitchT = OVERVIEW_PITCH
+  let distT = fitDistance(1)
+  const focusT = new THREE.Vector3(MAP.cx, 0, MAP.cz)
+  const him = new THREE.Vector3(MAP.cx, 0, MAP.cz)
   let yaw = yawT
   let pitch = pitchT
   let dist = distT
+  let fitOverview = true
   const focus = focusT.clone()
   const eye = new THREE.Vector3(0, 15, 21)
   const at = new THREE.Vector3(0, 0.6, 0.6)
@@ -94,22 +139,38 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   camera.position.copy(eye)
   camera.lookAt(at)
 
-  // ---- the named views -----------------------------------------------------
-  // Every number is in the ground's coordinates (toWorld), the same space the
-  // camera and the hand already work in. A view holds until a finger touches the
-  // canvas, so a shot taken after a reload is the view that was asked for.
+  // ---- ground state -------------------------------------------------------
+  let gx = toWorld(GROUND_START.x, GROUND_START.z).x
+  let gz = toWorld(GROUND_START.x, GROUND_START.z).z
+  // if the first point is ever not free, step out to the nearest free one
+  if (!personFreeAt(GROUND_START.x, GROUND_START.z)) {
+    outer: for (let r = 0.5; r <= 8; r += 0.5) {
+      for (let a = 0; a < 12; a++) {
+        const ax = GROUND_START.x + Math.cos((a / 12) * Math.PI * 2) * r
+        const az = GROUND_START.z + Math.sin((a / 12) * Math.PI * 2) * r
+        if (personFreeAt(ax, az)) {
+          gx = toWorld(ax, az).x
+          gz = toWorld(ax, az).z
+          break outer
+        }
+      }
+    }
+  }
+  let gyaw = GROUND_START.yaw
+  let gpitch = GROUND_START.pitch
+  let locked = false
+  const keys = new Set<string>()
+
+  // ---- named views (overview camera at a chosen place) --------------------
   const VIEWS: Record<ViewName, { at: [number, number]; yaw: number; pitch: number; dist: number }> = (() => {
     const v = (x: number, z: number) => {
       const w = toWorld(x, z)
       return [w.x, w.z] as [number, number]
     }
     return {
-      // a straight-down plan of the whole yard, for checking the layout on a phone
       above: { at: v(0, 0), yaw: 0, pitch: 1.32, dist: 95 },
-      // the whole yard and all five robots above the bottom card, for a 390-wide shot
       five: { at: v(0, 9), yaw: 0, pitch: 1.32, dist: 87 },
       yard: { at: v(0, 0), yaw: 0, pitch: 1.05, dist: 65 },
-      // the old yard and the new small street and its lots, for the 52a map shot
       street: { at: v(11.9, 28), yaw: 0, pitch: 1.3, dist: 112 },
       studio: { at: v(5.8, -14.5), yaw: -1.7, pitch: 0.46, dist: 14 },
       journal: { at: v(-6.25, -6.4), yaw: 1.57, pitch: 0.46, dist: 14 },
@@ -135,52 +196,34 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       path: { at: v(-6.0, 1.2), yaw: 0.3, pitch: 0.44, dist: 9 },
     }
   })()
-  let heldView: ViewName | null = null
+  const releaseKeys = (): void => keys.clear()
 
-  let roamSaved = { ...ROAM }
-
-  const limits = () => LIMITS[mode === 'lock' ? 'lock' : 'roam']
-
-  const setMode = (next: CamMode): void => {
-    // asking for the mode he is already in leaves a named view held
-    if (next === mode) return
-    heldView = null
-    if (mode === 'roam') roamSaved = { yaw: yawT, pitch: pitchT, dist: distT }
-    mode = next
-    if (mode === 'roam') {
-      yawT = roamSaved.yaw
-      pitchT = roamSaved.pitch
-      distT = roamSaved.dist
-    } else if (mode === 'lock') {
-      yawT = LOCK.yaw
-      pitchT = LOCK.pitch
-      distT = LOCK.dist
+  const exitPointerLock = (): void => {
+    if (locked && document.pointerLockElement === canvas) {
+      try {
+        document.exitPointerLock()
+      } catch {
+        // nothing to unlock
+      }
     }
-    const l = limits()
-    pitchT = clamp(pitchT, l.minPitch, l.maxPitch)
-    distT = clamp(distT, l.minDist, l.maxDist)
+    locked = false
   }
 
-  const follow = (x: number, z: number): void => {
-    him.set(x, 0, z)
+  /** put the overview eye on the whole map, fitted to the current frame */
+  const frameOverview = (): void => {
+    fitOverview = true
+    yawT = OVERVIEW_YAW
+    pitchT = OVERVIEW_PITCH
+    distT = fitDistance(camera.aspect)
+    focusT.set(MAP.cx, 0, MAP.cz)
   }
 
-  const setView = (name: ViewName): void => {
-    const view = VIEWS[name]
-    if (!view) return
-    heldView = name
-    if (mode !== 'roam') {
-      mode = 'roam'
-    }
-    focusT.set(view.at[0], 0, view.at[1])
+  /** snap the overview eye to its current target at once (no glide across the map) */
+  const snapOverview = (): void => {
     focus.copy(focusT)
-    yawT = view.yaw
-    pitchT = view.pitch
-    distT = view.dist
     yaw = yawT
     pitch = pitchT
     dist = distT
-    // straight there on the first frame: no glide across the yard for a shot
     wantAt.set(focus.x, 0.55, focus.z)
     wantEye.set(
       focus.x + Math.sin(yaw) * dist * Math.cos(pitch),
@@ -191,7 +234,42 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     at.copy(wantAt)
   }
 
-  // ---- fingers ------------------------------------------------------------
+  const setMode = (next: CamMode): void => {
+    if (next === mode) return
+    if (mode === 'ground') {
+      releaseKeys()
+      exitPointerLock()
+    }
+    mode = next
+    if (mode === 'overview') {
+      frameOverview()
+      snapOverview()
+    }
+    opts?.onMode?.(mode)
+  }
+
+  const follow = (x: number, z: number): void => {
+    him.set(x, 0, z)
+  }
+
+  const setView = (name: ViewName): void => {
+    const view = VIEWS[name]
+    if (!view) return
+    if (mode === 'ground') {
+      releaseKeys()
+      exitPointerLock()
+      mode = 'overview'
+      opts?.onMode?.(mode)
+    }
+    fitOverview = false
+    focusT.set(view.at[0], 0, view.at[1])
+    yawT = view.yaw
+    pitchT = view.pitch
+    distT = view.dist
+    snapOverview()
+  }
+
+  // ---- overview fingers (orbit, pinch, pan), ground mouse look ------------
 
   type Held = { x: number; y: number }
   const held = new Map<number, Held>()
@@ -211,13 +289,11 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
 
   /** move the place the eye looks at, in the plane of the ground */
   const panBy = (dx: number, dy: number): void => {
-    if (mode !== 'roam') return
     const scale = 0.0017 * Math.max(8, distT)
     const rightX = Math.cos(yawT)
     const rightZ = -Math.sin(yawT)
     const aheadX = -Math.sin(yawT)
     const aheadZ = -Math.cos(yawT)
-    // the finger stays on the ground the whole map covers, old yard and new street
     const left = toWorld(MAP_BOUNDS.x0 + 2, 0).x
     const right = toWorld(MAP_BOUNDS.x1 - 2, 0).x
     const back = toWorld(0, -YARD.d / 2 + 2).z
@@ -226,8 +302,29 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     focusT.z = clamp(focusT.z - rightZ * dx * scale + aheadZ * dy * scale, back, front)
   }
 
+  const lookBy = (dx: number, dy: number): void => {
+    gyaw -= dx * LOOK_SPEED
+    gpitch = clamp(gpitch - dy * LOOK_SPEED, PITCH_MIN, PITCH_MAX)
+  }
+
+  let dragging = false
+  let dragX = 0
+  let dragY = 0
+
   canvas.addEventListener('pointerdown', (e) => {
-    heldView = null
+    if (mode === 'ground') {
+      if (locked) return
+      dragging = true
+      dragX = e.clientX
+      dragY = e.clientY
+      try {
+        canvas.setPointerCapture(e.pointerId)
+      } catch {
+        // a made-up pointer has no capture
+      }
+      return
+    }
+    fitOverview = false
     try {
       canvas.setPointerCapture(e.pointerId)
     } catch {
@@ -244,6 +341,15 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   })
 
   canvas.addEventListener('pointermove', (e) => {
+    if (mode === 'ground') {
+      if (locked || !dragging) return
+      const dx = e.clientX - dragX
+      const dy = e.clientY - dragY
+      dragX = e.clientX
+      dragY = e.clientY
+      lookBy(dx, dy)
+      return
+    }
     const point = held.get(e.pointerId)
     if (!point) return
     const dx = e.clientX - point.x
@@ -253,7 +359,7 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
 
     if (held.size === 1) {
       yawT -= dx * 0.0068
-      pitchT = clamp(pitchT + dy * 0.0052, limits().minPitch, limits().maxPitch)
+      pitchT = clamp(pitchT + dy * 0.0052, OVERVIEW.minPitch, OVERVIEW.maxPitch)
       return
     }
 
@@ -264,15 +370,18 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
       midY = m.y
       const now = spread()
       if (spreadStart > 30 && now > 30) {
-        distT = clamp(distStart * (spreadStart / now), limits().minDist, limits().maxDist)
+        distT = clamp(distStart * (spreadStart / now), OVERVIEW.minDist, OVERVIEW.maxDist)
       }
     }
   })
 
   const release = (e: PointerEvent): void => {
+    if (mode === 'ground') {
+      if (!locked) dragging = false
+      return
+    }
     held.delete(e.pointerId)
     if (held.size < 2) spreadStart = 0
-    // one finger left after a pinch: start again from where it is, no jump
     if (held.size === 1) {
       const rest = [...held.values()][0]
       midX = rest.x
@@ -284,54 +393,138 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
   canvas.addEventListener('pointerleave', release)
   window.addEventListener('pointerup', release)
   window.addEventListener('pointercancel', release)
+  window.addEventListener('blur', () => {
+    dragging = false
+    releaseKeys()
+  })
 
-  canvas.addEventListener(
-    'wheel',
-    (e) => {
+  canvas.addEventListener('wheel', (e) => {
+    if (mode === 'ground') return
+    e.preventDefault()
+    fitOverview = false
+    distT = clamp(distT * Math.exp(e.deltaY * 0.0012), OVERVIEW.minDist, OVERVIEW.maxDist)
+  }, { passive: false })
+
+  // pointer lock on click in ground view, with drag as the fallback
+  canvas.addEventListener('click', () => {
+    if (mode !== 'ground' || locked) return
+    const ask = canvas.requestPointerLock as (() => void | Promise<void>) | undefined
+    if (!ask) return
+    try {
+      const p = ask.call(canvas)
+      if (p && typeof (p as Promise<void>).catch === 'function') (p as Promise<void>).catch(() => {})
+    } catch {
+      // pointer lock is not available here: dragging still aims the view
+    }
+  })
+
+  document.addEventListener('pointerlockchange', () => {
+    locked = document.pointerLockElement === canvas
+  })
+
+  document.addEventListener('mousemove', (e) => {
+    if (mode !== 'ground' || !locked) return
+    lookBy(e.movementX || 0, e.movementY || 0)
+  })
+
+  // ---- keyboard: arrows (and WASD) walk, Esc returns to the overview ------
+  const isTyping = (target: EventTarget | null): boolean => {
+    const el = target as HTMLElement | null
+    if (!el) return false
+    const tag = el.tagName
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable === true
+  }
+  const MOVE_KEYS = new Set([
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'KeyW',
+    'KeyA',
+    'KeyS',
+    'KeyD',
+  ])
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && mode === 'ground') {
+      setMode('overview')
+      return
+    }
+    if (mode !== 'ground' || isTyping(e.target)) return
+    if (MOVE_KEYS.has(e.code) || e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      keys.add(e.code || e.key)
       e.preventDefault()
-      distT = clamp(distT * Math.exp(e.deltaY * 0.0012), limits().minDist, limits().maxDist)
-    },
-    { passive: false },
-  )
+    }
+  })
+  window.addEventListener('keyup', (e) => {
+    keys.delete(e.code || e.key)
+  })
 
   // ---- every frame --------------------------------------------------------
 
   const update = (dt: number): void => {
     const step = Math.min(dt, 0.1)
 
+    if (mode === 'ground') {
+      // walk: forward/back on up/down (W/S), strafe on left/right (A/D)
+      const fwd = (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0)
+      const side = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0)
+      if (fwd || side) {
+        const sin = Math.sin(gyaw)
+        const cos = Math.cos(gyaw)
+        const fx = -sin
+        const fz = -cos
+        const rx = cos
+        const rz = -sin
+        let mx = fx * fwd + rx * side
+        let mz = fz * fwd + rz * side
+        const len = Math.hypot(mx, mz) || 1
+        mx /= len
+        mz /= len
+        const move = WALK_SPEED * step
+        // move each axis on its own so the walker slides along a wall
+        const tryStep = (nx: number, nz: number): boolean => {
+          const yard = toYard(nx, nz)
+          return personFreeAt(yard.x, yard.z)
+        }
+        const nx = gx + mx * move
+        if (tryStep(nx, gz)) gx = nx
+        const nz = gz + mz * move
+        if (tryStep(gx, nz)) gz = nz
+      }
+
+      const yard = toYard(gx, gz)
+      const floorY = floorAt(yard.x, yard.z) * YARD_SCALE
+      const eyeY = EYE_HEIGHT + floorY
+      const cp = Math.cos(gpitch)
+      eye.set(gx, eyeY, gz)
+      wantAt.set(gx - Math.sin(gyaw) * cp, eyeY + Math.sin(gpitch), gz - Math.cos(gyaw) * cp)
+      at.copy(wantAt)
+      camera.position.copy(eye)
+      camera.lookAt(at)
+      return
+    }
+
+    // overview: keep the whole map fitted whenever the world area changes
+    if (fitOverview) {
+      yawT = OVERVIEW_YAW
+      pitchT = OVERVIEW_PITCH
+      distT = fitDistance(camera.aspect)
+      focusT.set(MAP.cx, 0, MAP.cz)
+    }
+
     const ease = 1 - Math.exp(-9 * step)
     yaw += (yawT - yaw) * ease
     pitch += (pitchT - pitch) * ease
     dist += (distT - dist) * ease
-
-    if (mode === 'lock') {
-      focusT.copy(him)
-    } else if (mode === 'roam' && !heldView) {
-      // it keeps him in the picture without taking the yard out of his hands:
-      // the eye only walks over when he has gone well out of the middle
-      if (Math.hypot(focusT.x - him.x, focusT.z - him.z) > Math.max(9, distT * 0.8)) {
-        focusT.lerp(him, 1 - Math.exp(-1.4 * step))
-      }
-    }
     focus.lerp(focusT, 1 - Math.exp(-7 * step))
 
-    if (mode === 'lock') {
-      // his feet and the work in front of him sit low in the frame, with the
-      // eye at about head height and set back to show his whole body
-      wantAt.set(him.x, 1.0, him.z)
-      wantEye.set(
-        him.x + Math.sin(yaw) * dist * Math.cos(pitch),
-        1.0 + Math.sin(pitch) * dist,
-        him.z + Math.cos(yaw) * dist * Math.cos(pitch),
-      )
-    } else {
-      wantAt.set(focus.x, 0.55, focus.z)
-      wantEye.set(
-        focus.x + Math.sin(yaw) * dist * Math.cos(pitch),
-        0.55 + Math.sin(pitch) * dist,
-        focus.z + Math.cos(yaw) * dist * Math.cos(pitch),
-      )
-    }
+    wantAt.set(focus.x, 0.55, focus.z)
+    wantEye.set(
+      focus.x + Math.sin(yaw) * dist * Math.cos(pitch),
+      0.55 + Math.sin(pitch) * dist,
+      focus.z + Math.cos(yaw) * dist * Math.cos(pitch),
+    )
 
     const glide = 1 - Math.exp(-8 * step)
     eye.lerp(wantEye, glide)
@@ -343,18 +536,46 @@ export function makeRig(canvas: HTMLCanvasElement): Rig {
     camera.lookAt(at)
   }
 
-  // A page opened with ?view=street starts framed on the street.
+  // A page opened with ?view=street starts on that named overview view.
   try {
-    const asked = new URLSearchParams(location.search).get('view') as ViewName | null
-    if (asked && VIEWS[asked]) setView(asked)
+    const params = new URLSearchParams(location.search)
+    const asked = params.get('view')
+    if (asked === 'ground') {
+      mode = 'ground'
+    } else if (asked && VIEWS[asked as ViewName]) {
+      setView(asked as ViewName)
+    }
   } catch {
-    // no location (a test without a window): the default view is the yard
+    // no location (a test without a window): the default overview is used
+  }
+
+  const info: GroundInfo = {
+    x: 0,
+    z: 0,
+    yardX: 0,
+    yardZ: 0,
+    y: 0,
+    yaw: 0,
+    pitch: 0,
+    locked: false,
   }
 
   return {
     camera,
     get mode() {
       return mode
+    },
+    get info() {
+      const yard = toYard(gx, gz)
+      info.x = Math.round(gx * 1000) / 1000
+      info.z = Math.round(gz * 1000) / 1000
+      info.yardX = Math.round(yard.x * 1000) / 1000
+      info.yardZ = Math.round(yard.z * 1000) / 1000
+      info.y = Math.round(camera.position.y * 1000) / 1000
+      info.yaw = Math.round(gyaw * 1000) / 1000
+      info.pitch = Math.round(gpitch * 1000) / 1000
+      info.locked = locked
+      return info
     },
     setMode,
     follow,

@@ -174,23 +174,22 @@ export async function startEnclosure(): Promise<void> {
   // smaller, and moved to one side, so the street has room on the other side.
   // The page still draws one world, and his file still names one place.
 
-  const rig = makeRig(canvas)
-  const cam = rig.camera
-  const camButtons: { id: string; mode: CamMode }[] = [
-    { id: 'roamBtn', mode: 'roam' },
-    { id: 'lockBtn', mode: 'lock' },
-  ]
+  // Piece 53: one camera button. It goes down to the ground and comes back.
+  const walkBtn = document.getElementById('walkBtn') as HTMLButtonElement | null
   const paintMode = (mode: CamMode) => {
-    for (const b of camButtons) document.getElementById(b.id)?.classList.toggle('on', b.mode === mode)
+    if (!walkBtn) return
+    const ground = mode === 'ground'
+    const label = ground ? 'back to overview' : 'walk the map'
+    walkBtn.textContent = label
+    walkBtn.setAttribute('aria-label', label)
+    walkBtn.classList.toggle('on', ground)
   }
-  for (const b of camButtons) {
-    document.getElementById(b.id)?.addEventListener('click', () => {
-      rig.setMode(b.mode)
-      paintMode(b.mode)
-    })
-  }
-  rig.setMode('roam')
-  paintMode('roam')
+  const rig = makeRig(canvas, { onMode: paintMode })
+  const cam = rig.camera
+  walkBtn?.addEventListener('click', () => {
+    rig.setMode(rig.mode === 'ground' ? 'overview' : 'ground')
+  })
+  paintMode(rig.mode)
 
   const resize = () => {
     const w = canvas.clientWidth || window.innerWidth
@@ -201,6 +200,25 @@ export async function startEnclosure(): Promise<void> {
   }
   resize()
   window.addEventListener('resize', resize)
+
+  // The closed cards sit below the world; the world area ends where they begin,
+  // so the whole map fits in the window and no card covers it.
+  const panelEl = document.getElementById('bottomSheet')
+  let closedPanelH = 0
+  const syncPanelH = () => {
+    if (!panelEl) return
+    if (panelEl.classList.contains('open') || panelEl.classList.contains('closing')) return
+    if (sheetDragging) return
+    const h = Math.round(panelEl.getBoundingClientRect().height)
+    if (h > 0 && Math.abs(h - closedPanelH) > 0.5) {
+      closedPanelH = h
+      document.documentElement.style.setProperty('--panel-h', `${h}px`)
+    }
+  }
+  syncPanelH()
+  if (panelEl && typeof ResizeObserver !== 'undefined') new ResizeObserver(syncPanelH).observe(panelEl)
+  window.addEventListener('resize', syncPanelH)
+
   // the bottom sheet changes the height of the world view when it is dragged
   const stageNode = document.querySelector('.stage')
   if (stageNode && typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(stageNode)
@@ -1564,6 +1582,14 @@ export async function startEnclosure(): Promise<void> {
       label.position.set(p.x, 1.75, p.z)
     }
     rig.update(realDt)
+    // a small reading of the camera, for a live check of the two views. Not drawn.
+    ;(window as unknown as { __rivetCam?: Record<string, number | string | boolean> }).__rivetCam = {
+      mode: rig.mode,
+      ...rig.info,
+      stageW: canvas.clientWidth,
+      stageH: canvas.clientHeight,
+      panelH: closedPanelH,
+    }
     r.render(sc, cam)
     // the cost of the script of this frame, smoothed over a few frames
     costMs = costMs * 0.9 + (performance.now() - costFrom) * 0.1
