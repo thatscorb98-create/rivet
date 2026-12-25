@@ -1492,8 +1492,12 @@ export async function startEnclosure(): Promise<void> {
     }
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
-    // his newest note shows on the paper in the journaling place
-    yard.setNote((next.journal ?? []).slice(-1)[0]?.text ?? '')
+    // piece 52b: the shelf of finished canvases in the new street art studio
+    yard.setPictures(madeList(next).filter((m) => m.kind === 'painting').slice(0, 3).reverse())
+    // his newest note shows on the paper in the journaling place; a robot line
+    // left at the new nook shows there too
+    const nookLast = (next as unknown as { journaling?: { text?: string }[] }).journaling?.slice(-1)[0]?.text
+    yard.setNote(nookLast || (next.journal ?? []).slice(-1)[0]?.text || '')
     syncBuilt(next.wishes)
     paintDom()
   }

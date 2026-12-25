@@ -123,5 +123,15 @@ export const STREET_LOTS: StreetLot[] = [
   },
 ]
 
+/** What piece 52b built on the three lots, and the fixed spot of each. */
+export const STREET_PLACES = {
+  artstudio: { key: 'artstudio', label: 'the art studio', x: 20.68, z: -9.0, face: Math.PI / 2 },
+  journalnook: { key: 'journalnook', label: 'the journaling place', x: 20.68, z: 7.5, face: Math.PI / 2 },
+  bench: { key: 'bench', label: 'the bench', x: 35.32, z: 0.0, face: Math.PI / 2 },
+} as const
+
+/** The small tree beside the bench on the east lot. It is solid. */
+export const BENCH_TREE = { x: 37.1, z: 2.1 } as const
+
 /** The ground the page may pan over once the new street is part of the map. */
 export const MAP_BOUNDS = { x0: -16, x1: 40.5, z0: -19, z1: 19 } as const

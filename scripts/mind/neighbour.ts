@@ -394,7 +394,7 @@ export const ROBOT_SPECS: RobotSpec[] = [
     dark: 0x6d4a2d,
     voice: COG_VOICE,
     homePlace: 'workbench',
-    places: ['street', ...COG_PLACES],
+    places: ['street', ...COG_PLACES, 'artstudio', 'journalnook', 'bench'],
     likeThing: 'the sandbox',
     likeLine: 'I like the sandbox. The sandbox is level and dry.',
     wantThing: 'the sandbox',
@@ -411,7 +411,7 @@ export const ROBOT_SPECS: RobotSpec[] = [
     dark: 0x2f5f8a,
     voice: 'quick and curious; asks about small growing things',
     homePlace: 'pond',
-    places: ['crossing', 'pond', 'greenhouse', 'garden', 'sandbox', 'seat', 'park', 'middle', 'street', 'sidewalk'],
+    places: ['crossing', 'pond', 'greenhouse', 'garden', 'sandbox', 'seat', 'park', 'middle', 'street', 'sidewalk', 'artstudio', 'journalnook', 'bench'],
     likeThing: 'the greenhouse',
     likeLine: 'I like the greenhouse. Its glass roof keeps the wind off the plants.',
     wantThing: 'the greenhouse',
@@ -428,7 +428,7 @@ export const ROBOT_SPECS: RobotSpec[] = [
     dark: 0x3f6234,
     voice: 'slow and steady; watches the garden',
     homePlace: 'greenhouse',
-    places: ['sidewalk', 'greenhouse', 'garden', 'pond', 'seat', 'park', 'sandbox', 'middle', 'street', 'crossing'],
+    places: ['sidewalk', 'greenhouse', 'garden', 'pond', 'seat', 'park', 'sandbox', 'middle', 'street', 'crossing', 'artstudio', 'journalnook', 'bench'],
     likeThing: 'the garden bed',
     likeLine: 'I like the garden bed. The bean row grows there in dark soil.',
     wantThing: 'the garden bed',
@@ -445,7 +445,7 @@ export const ROBOT_SPECS: RobotSpec[] = [
     dark: 0x8a3a2e,
     voice: 'warm and firm; likes the water and the open path',
     homePlace: 'sandbox',
-    places: ['street', 'sandbox', 'pond', 'seat', 'path', 'park', 'garden', 'middle', 'crossing', 'sidewalk'],
+    places: ['street', 'sandbox', 'pond', 'seat', 'path', 'park', 'garden', 'middle', 'crossing', 'sidewalk', 'artstudio', 'journalnook', 'bench'],
     likeThing: 'the pond',
     likeLine: 'I like the pond. The water is still and the seat is close.',
     wantThing: 'the pond',
@@ -717,6 +717,9 @@ const JOBS: Record<string, { task: string; fact: (f: YardFacts) => string }> = {
   crossing: { task: 'looked both ways at the crossing', fact: (f) => f.weatherLine },
   sidewalk: { task: 'checked the sidewalk', fact: (f) => f.weatherLine },
   middle: { task: 'looked around', fact: (f) => f.tidyLine || f.weatherLine },
+  artstudio: { task: 'painted at the easel and looked at the finished canvases', fact: (f) => f.weatherLine },
+  journalnook: { task: 'wrote a diary line at the quiet desk and read the old entries', fact: (f) => f.gardenLine || f.weatherLine },
+  bench: { task: 'sat on the bench and watched the new street', fact: (f) => f.tidyLine || f.weatherLine },
 }
 
 const sharedJobRecent = (state: CreatureState, place: string, a: Neighbour, b: Neighbour, atMs: number): boolean =>
@@ -780,8 +783,19 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
   const spec = specOf(n.id)
   const cur = placeOf(n.place)
   const options = spec.places.filter((p) => p !== cur && p !== n.lastMoveTo)
+  // piece 52b: every robot visits each of the three new places and does its real
+  // act there once, in a rotated order so one block covers all three places.
+  const newMarks: Record<string, string> = {
+    artstudio: 'I painted at the easel',
+    journalnook: 'I wrote a diary line',
+    bench: 'I sat on the bench and watched',
+  }
+  const offsets: Record<string, number> = { cog: 0, pip: 1, moss: 2, ruby: 0 }
+  const start = offsets[n.id] ?? 0
+  const rotated = [...['artstudio', 'journalnook', 'bench'].slice(start), ...['artstudio', 'journalnook', 'bench'].slice(0, start)]
+  const newPlace = rotated.find((p) => options.includes(p) && !n.shelves.DID.some((d) => d && d.text.includes(newMarks[p])))
   const next =
-    options.find((p) => p === spec.wantPlace) ?? options[0] ?? spec.places.find((p) => p !== cur) ?? 'middle'
+    newPlace ?? options.find((p) => p === spec.wantPlace) ?? options[0] ?? spec.places.find((p) => p !== cur) ?? 'middle'
   const spot = spotOfPlace(next)
   const f = yardFacts(state)
   const fact =
@@ -794,20 +808,47 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
           : next === 'pond'
             ? f.tidyLine || f.weatherLine
             : f.weatherLine
+  // piece 52b: a robot that walks to one of the three new places does a real act
+  // there, and writes the result on its own shelves (and a shared diary line at
+  // the journaling place).
+  let didLine = `I walked to ${spot.label}.`
+  let actLine = ''
+  let activity = `walking to ${spot.label}`
+  let title = `${n.name} walked to ${spot.label}`
+  if (next === 'artstudio') {
+    actLine = 'I painted at the easel and looked at the shelf of finished canvases.'
+    activity = 'painting at the easel in the art studio'
+    title = `${n.name} painted at the easel at the art studio`
+  } else if (next === 'journalnook') {
+    const line = `${n.name} sat at the quiet desk and wrote: ${f.gardenLine || f.weatherLine}`.replace(/\s+/g, ' ').trim()
+    if (Array.isArray(state.journaling)) state.journaling = [...state.journaling, { at, who: n.name, text: line }].slice(-60)
+    else state.journaling = [{ at, who: n.name, text: line }]
+    actLine = `I wrote a diary line at the journaling place: "${f.gardenLine || f.weatherLine}"`
+    activity = 'sitting at the writing desk, writing a diary line in the journaling place'
+    title = `${n.name} wrote a diary line at the journaling place`
+  } else if (next === 'bench') {
+    actLine = `I sat on the bench and watched the new street. ${f.weatherLine} ${f.gardenLine || f.potLine || ''}`.trim()
+    activity = 'sitting on the bench, watching the new street'
+    title = `${n.name} sat on the bench and watched the street`
+  }
   n.place = next
   n.spot = spot
   n.facing = spot.face
   n.lastMoveTo = next
-  n.activity = `walking to ${spot.label}`
+  n.activity = activity
   n.activityAt = at
-  n.lastAction = 'walk'
-  n.lastResult = `I walked to ${spot.label}.`
+  n.lastAction = next === 'artstudio' || next === 'journalnook' || next === 'bench' ? 'act' : 'walk'
+  n.lastResult = actLine ? `${didLine} ${actLine}` : didLine
   n.lastActAt = at
-  n.thought = `I walked to ${spot.label}. ${fact}`.trim()
+  n.thought = `I walked to ${spot.label}. ${fact}${actLine ? ` ${actLine}` : ''}`.trim()
   n.thoughtAt = at
   pushThought(n, at, n.thought)
-  pushUnique(n.shelves.DID, { at, text: `I walked to ${spot.label}.` }, 80)
+  pushUnique(n.shelves.DID, { at, text: didLine }, 80)
+  if (actLine) pushUnique(n.shelves.DID, { at, text: actLine }, 80)
   pushUnique(n.shelves.LEARNED, { at, text: `At ${spot.label}: ${fact}` }, 60)
+  if (next === 'artstudio' || next === 'journalnook' || next === 'bench') {
+    pushUnique(n.shelves.LEARNED, { at, text: actLine }, 60)
+  }
   if (!n.shelves.LIKE.length) {
     pushUnique(n.shelves.LIKE, { at, text: spec.likeLine, thing: spec.likeThing }, 24)
   }
@@ -818,7 +859,7 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
     who: [n.name],
     place: next,
     placeLabel: spot.label,
-    title: `${n.name} walked to ${spot.label}`,
+    title,
   }
   state.robotEvents = [...(state.robotEvents ?? []), event].slice(-40)
   return event

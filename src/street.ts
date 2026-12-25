@@ -267,23 +267,226 @@ export function makeSmallStreet(): THREE.Group {
       edge.position.set(lot.cx + ox, 0.038, lot.cz + oz)
       g.add(shadowy(edge))
     }
-    for (const [sx, sz] of [
-      [-1, -1],
-      [1, -1],
-      [-1, 1],
-      [1, 1],
-    ] as [number, number][]) {
-      const stake = box(0.15, 0.6, 0.15, WOOD2())
-      stake.position.set(lot.cx + sx * (lot.w / 2 - 0.12), 0.3, lot.cz + sz * (lot.d / 2 - 0.12))
-      stake.rotation.y = jitter(0.12)
-      g.add(shadowy(stake))
-      const cap = box(0.19, 0.075, 0.19, std(0xe0d2ae, 0.95))
-      cap.position.set(stake.position.x, 0.63, stake.position.z)
-      g.add(shadowy(cap))
-    }
   }
 
   return g
+}
+
+/**
+ * Piece 52b: the art studio on artStudioLot, at (20.68, -9.00).
+ * A small open storefront facing east onto the new street, with a real room
+ * to stand in, an easel with a canvas, paint pots and a shelf of finished
+ * canvases. Local front is -x (like every makeShell front) and the caller
+ * turns it a half circle so the door opens east. Origin is the room centre.
+ */
+export function makeLotArtStudio(): Front & { setPictures: (list: Made[]) => void } {
+  const g = makeShell({
+    W: 4.4,
+    D: 4.8,
+    H: 3.0,
+    doorZ: 0,
+    doorW: 1.15,
+    doorColor: C.doorTeal,
+    winZ: [-1.4, 1.4],
+    sign: 'brush',
+  })
+  // the easel near the west (back) wall, local +x, facing the open room
+  const ex = 1.35
+  for (const z of [-0.55, 0.55]) {
+    const leg = box(0.09, 1.95, 0.09, WOOD2())
+    leg.position.set(ex, 0.98, z)
+    leg.rotation.z = -0.08
+    g.add(shadowy(leg))
+  }
+  const brace = box(0.09, 0.09, 1.25, WOOD())
+  brace.position.set(ex, 0.84, 0)
+  g.add(shadowy(brace))
+  const backLeg = box(0.08, 1.75, 0.08, WOOD2())
+  backLeg.position.set(ex + 0.35, 0.88, 0)
+  backLeg.rotation.z = -0.22
+  g.add(shadowy(backLeg))
+  const { sheet, setPicture } = canvasSheet(1.45, 1.08)
+  sheet.position.set(ex - 0.08, 1.62, 0)
+  sheet.rotation.y = -Math.PI / 2
+  sheet.rotation.x = -0.05
+  g.add(shadowy(sheet))
+  const easelShelf = box(0.3, 0.06, 1.55, WOOD())
+  easelShelf.position.set(ex - 0.06, 1.02, 0)
+  g.add(shadowy(easelShelf))
+  // paint pots in a row on a low bench beside the easel
+  const potBench = box(0.52, 0.08, 0.9, WOOD())
+  potBench.position.set(1.2, 0.62, 1.22)
+  g.add(shadowy(potBench))
+  const potLegs = box(0.46, 0.58, 0.74, WOOD2())
+  potLegs.position.set(1.2, 0.3, 1.22)
+  g.add(shadowy(potLegs))
+  const paintColours = [0xc8553f, 0x3f6dc8, 0xd8b449, 0x5a8a3f, 0x8a5a9a]
+  for (let i = 0; i < paintColours.length; i++) {
+    const pot = cyl(0.1, 0.12, 0.17, std(paintColours[i], 0.82), 10)
+    pot.position.set(1.2 - 0.17 + (i % 2) * 0.3, 0.75 + Math.floor(i / 2) * 0.02, 0.92 + Math.floor(i / 2) * 0.28)
+    g.add(shadowy(pot))
+  }
+  // a wall shelf of finished canvases along the north wall (local +z)
+  const rack = box(0.16, 0.07, 1.75, WOOD())
+  rack.position.set(0.3, 1.42, 2.12)
+  g.add(shadowy(rack))
+  const shelfSheets = [canvasSheet(0.72, 0.54), canvasSheet(0.72, 0.54), canvasSheet(0.72, 0.54)]
+  for (let i = 0; i < shelfSheets.length; i++) {
+    const s = shelfSheets[i].sheet
+    s.position.set(-0.28 + i * 0.56, 1.74, 2.14)
+    s.rotation.y = 0
+    s.rotation.x = -0.12
+    g.add(shadowy(s))
+  }
+  const setPictures = (list: Made[]): void => {
+    const done = list.filter((m) => m && m.kind === 'painting' && m.drawing).slice(-3)
+    shelfSheets.forEach((s, i) => {
+      if (done[i]) s.setPicture(done[i])
+    })
+  }
+  return { group: g, setPicture, setPictures }
+}
+
+/**
+ * Piece 52b: the journaling place on journalingLot, at (20.68, 7.50).
+ * A quiet nook facing east onto the new street: a writing desk with a stool,
+ * a small lamp, paper and a small quill sign over the door. Origin is the room
+ * centre; the caller turns it so the door opens east.
+ */
+export function makeLotJournalNook(): Front & { setNote: (text: string) => void } {
+  const g = makeShell({
+    W: 4.4,
+    D: 4.8,
+    H: 3.0,
+    doorZ: 0,
+    doorW: 1.15,
+    doorColor: C.doorBlue,
+    winZ: [-1.4, 1.4],
+    sign: 'quill',
+  })
+  const desk = box(0.95, 0.08, 2.3, WOOD())
+  desk.position.set(1.55, 0.9, 0)
+  g.add(shadowy(desk))
+  for (const z of [-0.95, 0.95]) {
+    for (const x of [1.2, 1.9]) {
+      const leg = box(0.09, 0.88, 0.09, WOOD2())
+      leg.position.set(x, 0.44, z)
+      g.add(shadowy(leg))
+    }
+  }
+  const stool = cyl(0.26, 0.29, 0.5, WOOD2(), 10)
+  stool.position.set(0.55, 0.25, 0)
+  g.add(shadowy(stool))
+  const lampBase = cyl(0.11, 0.13, 0.06, MAT.beam, 8)
+  lampBase.position.set(1.35, 0.97, -0.85)
+  g.add(shadowy(lampBase))
+  const lampPost = box(0.05, 0.4, 0.05, MAT.beam)
+  lampPost.position.set(1.35, 1.18, -0.85)
+  g.add(shadowy(lampPost))
+  const shade = cyl(0.2, 0.13, 0.17, MAT.beam, 8)
+  shade.position.set(1.35, 1.44, -0.85)
+  g.add(shadowy(shade))
+  const glow = box(0.16, 0.06, 0.16, MAT.lampGlass)
+  glow.position.set(1.35, 1.33, -0.85)
+  g.add(glow)
+  const pencil = box(0.04, 0.03, 0.4, WOOD2())
+  pencil.position.set(1.3, 0.96, 0.65)
+  pencil.rotation.y = 0.2
+  g.add(shadowy(pencil))
+  // a small house-style sign on a short post by the door path
+  const little = signBoard('quill')
+  little.scale.set(0.62, 0.62, 1)
+  little.position.set(-2.72, 1.22, 0.98)
+  little.rotation.y = -Math.PI / 2
+  g.add(shadowy(little))
+  const post = box(0.07, 1.0, 0.07, MAT.beam)
+  post.position.set(-2.74, 0.5, 0.98)
+  g.add(shadowy(post))
+  // the paper shows the newest shared entry left at this nook
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 190
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  const paint = (text: string): void => {
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = '#f6f1e2'
+    ctx.fillRect(0, 0, 256, 190)
+    ctx.fillStyle = '#b9b2a0'
+    for (let i = 0; i < 7; i++) ctx.fillRect(16, 52 + i * 19, 224, 1)
+    if (!text) {
+      ctx.fillStyle = '#c9c2b0'
+      ctx.font = '600 15px ui-sans-serif, system-ui, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('quiet page', 128, 95)
+      tex.needsUpdate = true
+      return
+    }
+    ctx.fillStyle = '#3a3f42'
+    ctx.font = '600 14px ui-sans-serif, system-ui, sans-serif'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'alphabetic'
+    const rows: string[] = []
+    let row = ''
+    for (const word of text.split(/\s+/)) {
+      const next = row ? `${row} ${word}` : word
+      if (ctx.measureText(next).width > 218 && row) {
+        rows.push(row)
+        row = word
+      } else row = next
+      if (rows.length >= 7) break
+    }
+    if (row && rows.length < 8) rows.push(row)
+    rows.slice(0, 8).forEach((r, i) => ctx.fillText(r, 16, 46 + i * 19))
+    tex.needsUpdate = true
+  }
+  paint('')
+  const paper = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.75, 0.55),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }),
+  )
+  paper.position.set(1.32, 1.0, 0.05)
+  paper.rotation.y = -Math.PI / 2
+  paper.rotation.x = -0.72
+  g.add(shadowy(paper))
+  let shown = ''
+  const setNote = (text: string): void => {
+    const clean = (text || '').trim()
+    if (clean === shown) return
+    shown = clean
+    paint(clean)
+  }
+  return { group: g, setNote }
+}
+
+/**
+ * Piece 52b: one crayon bench facing the street on benchLot, at (35.32, 0.00),
+ * with a small tree beside it. The bench keeps the same wood and shape as the
+ * other crayon benches in the yard.
+ */
+export function makeLotBench(): { group: THREE.Group } {
+  const g = new THREE.Group()
+  const bench = makeBench()
+  bench.group.position.set(35.55, 0, 0)
+  // makeBench has its back at +x and faces -x (west, to the street): no turn.
+  g.add(bench.group)
+  // a small tree beside the bench on the east side of the lot
+  const trunk = cyl(0.14, 0.2, 1.5, WOOD2(), 8)
+  trunk.position.set(37.1, 0.75, 2.1)
+  g.add(shadowy(trunk))
+  const leaves = [
+    [37.1, 2.0, 2.1, 0.85, 0x5f8d4c],
+    [37.55, 1.75, 1.8, 0.6, 0x6f9c5f],
+    [36.7, 1.8, 2.35, 0.58, 0x548046],
+  ] as const
+  for (const [x, y, z, r, col] of leaves) {
+    const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), std(col, 0.95))
+    blob.position.set(x, y, z)
+    blob.castShadow = true
+    g.add(blob)
+  }
+  return { group: g }
 }
 
 /** A flat board with a painted shape on it: a brush for the studio, a quill for

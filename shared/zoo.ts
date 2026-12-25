@@ -1,6 +1,6 @@
 import type { Drawing } from './types'
 import type { PaintSource } from './painting'
-import { SMALL_STREET } from './street-plan'
+import { SMALL_STREET, STREET_PLACES } from './street-plan'
 
 /**
  * The contract between his mind and the page.
@@ -183,6 +183,9 @@ export type SpotKey =
   | 'street'
   | 'crossing'
   | 'sidewalk'
+  | 'artstudio'
+  | 'journalnook'
+  | 'bench'
   | 'greenhouse'
   | 'workbench'
   | 'footbridge'
@@ -240,6 +243,10 @@ export const SPOTS: Spot[] = [
   { key: 'street', label: 'the street', x: SMALL_STREET.x, z: -5.0, face: 0 },
   { key: 'crossing', label: 'the street crossing', x: SMALL_STREET.x, z: 2.2, face: 0 },
   { key: 'sidewalk', label: 'the sidewalk', x: SMALL_STREET.walkWest, z: 0.5, face: 0 },
+  // piece 52b: the three lots on the new street are real places now.
+  { key: 'artstudio', label: STREET_PLACES.artstudio.label, x: STREET_PLACES.artstudio.x, z: STREET_PLACES.artstudio.z, face: STREET_PLACES.artstudio.face },
+  { key: 'journalnook', label: STREET_PLACES.journalnook.label, x: STREET_PLACES.journalnook.x, z: STREET_PLACES.journalnook.z, face: STREET_PLACES.journalnook.face },
+  { key: 'bench', label: STREET_PLACES.bench.label, x: STREET_PLACES.bench.x, z: STREET_PLACES.bench.z, face: STREET_PLACES.bench.face },
   // the six places added to the park: each has its own ground, its own view on
   // a phone and its own real jobs in `scripts/mind/manifest.ts`.
   { key: 'greenhouse', label: 'the greenhouse', x: -13.05, z: -6.4, face: Math.PI },

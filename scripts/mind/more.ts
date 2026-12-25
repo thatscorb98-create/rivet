@@ -338,6 +338,80 @@ export const ACTIVITY_OF: Record<string, string> = {
   ponder: 'standing and thinking',
   wonder: 'wondering about something',
   stand: 'standing still',
+  readentries: 'reading the old entries at the journaling place',
+  watchstreet: 'watching the new street from the bench',
+}
+
+/** One honest thought at the bench, built only from real facts in his state. */
+export function benchThought(state: CreatureState, now: Date): string {
+  const hour = Number.isFinite(Number(state.hour)) ? Number(state.hour) : now.getHours()
+  const part = hour < 6 ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'night'
+  const seen = seenFrom(35.32, 0, 9).filter((t) => t.kind !== 'sky' && t.kind !== 'light' && t.name !== 'the bench')
+  const near = seen[0]?.name ?? 'the road'
+  const robots = [...(state.neighbours ?? [])]
+    .filter((r) => r && r.place && r.place !== 'middle')
+    .slice(0, 3)
+    .map((r) => `${r.name} is at ${placeLabel(String(r.place))}`)
+  const firstSentence = (raw: unknown): string => {
+    const t = String(raw ?? '').replace(/^You\s+/i, '').replace(/\s+/g, ' ').trim()
+    const one = (t.split(/(?<=[.!?])\s+/)[0] ?? t).replace(/[.!?]+$/, '')
+    return one.length > 140 ? `${one.slice(0, 137).trim()}...` : one
+  }
+  const last = firstSentence(state.lastResult || state.activity || '')
+  const rawCarry = firstSentence(state.thought ?? '')
+  const carry = /^From the bench/i.test(rawCarry) ? '' : rawCarry
+  const parts = [
+    `From the bench on day ${state.day}, in the ${part}, I look at ${near} and the new street.`,
+    robots.length ? `${robots.join('; ')}.` : 'No other robot is close to the street just now.',
+    last ? `Before this I did this: ${last}.` : '',
+    carry && carry !== last ? `What stays with me is this: ${carry}.` : 'What stays with me is the quiet of the road.',
+  ]
+  return parts.filter(Boolean).join(' ')
+}
+
+/** Read the real diary lines other robots left at the journaling place. */
+function readEntries(args: MoreArgs): MoreResult | string {
+  const { state, now } = args
+  if (args.place !== 'journalnook') return 'The old entries are kept at the journaling place on the new street, and you are not there.'
+  const rows = [...(state.journaling ?? [])].filter((e) => e && e.text)
+  const at = now.toISOString()
+  if (!rows.length) {
+    discovered(state, at, 'read the empty desk at the journaling place; no robot has left a line yet', args.place)
+    return {
+      message: 'You read the old entries at the desk. The page is still clean; no robot has left a line at the journaling place yet.',
+      changes: { readEntries: 0 },
+      observations: ['The desk is quiet and the paper waits for the first line.'],
+    }
+  }
+  const last = rows[rows.length - 1]
+  const lines = rows.slice(-3).map((e) => `${e.who}: "${e.text}"`)
+  state.activity = 'reading the old entries at the journaling place'
+  discovered(state, at, `read ${rows.length} old entries at the journaling place`, args.place)
+  return {
+    message: `You read the old entries left at the desk. There are ${rows.length}. The newest is from ${last.who}: "${last.text}"`,
+    changes: { readEntries: rows.length, newestEntry: `${last.who}: ${last.text}`.slice(0, 120) },
+    observations: lines,
+  }
+}
+
+/** Sit on the bench and watch the street; the thought is built from real state. */
+function watchstreet(args: MoreArgs): MoreResult | string {
+  const { state, now } = args
+  if (args.place !== 'bench') return 'The bench faces the new street, and you are not sitting at it.'
+  const at = now.toISOString()
+  const line = benchThought(state, now)
+  state.sitting = { chair: 'the bench', place: 'bench', at, pondering: false }
+  state.activity = 'sitting on the bench, watching the street'
+  state.thought = line
+  state.thoughtAt = at
+  state.thoughtLog = [...(state.thoughtLog ?? []), { at, text: line, from: 'him' as const }].slice(-40)
+  state.thoughts = [...(state.thoughts ?? []), { at, day: state.day, kind: 'thought' as const, text: line }].slice(-12)
+  discovered(state, at, 'sat on the bench and watched the new street', args.place)
+  return {
+    message: `You sat on the bench and watched the street. ${line}`,
+    changes: { watched: 'the street', thought: line, sitting: true, chair: 'the bench', bench: 'the bench', place: 'bench' },
+    observations: ['The road stays empty and the lamps stand still.'],
+  }
 }
 
 /**
@@ -349,6 +423,24 @@ export const ACTIVITY_OF: Record<string, string> = {
  */
 function ponder(args: MoreArgs): MoreResult | string {
   const { state, now } = args
+  if (args.place === 'bench') {
+    const at = now.toISOString()
+    const hostB = state as unknown as { ponders?: { at: string; what: string }[] }
+    hostB.ponders = [...(hostB.ponders ?? []), { at, what: 'the street from the bench' }].slice(-12)
+    const line = benchThought(state, now)
+    state.sitting = state.sitting?.place === 'bench' ? { ...state.sitting, pondering: true } : { chair: 'the bench', place: 'bench', at, pondering: true }
+    state.activity = 'sitting on the bench, pondering'
+    state.thought = line
+    state.thoughtAt = at
+    state.thoughtLog = [...(state.thoughtLog ?? []), { at, text: line, from: 'him' as const }].slice(-40)
+    state.thoughts = [...(state.thoughts ?? []), { at, day: state.day, kind: 'thought' as const, text: line }].slice(-12)
+    discovered(state, at, 'sat on the bench and pondered the street', args.place)
+    return {
+      message: `You sat on the bench and turned the street over until it settled. ${line}`,
+      changes: { pondered: 'the street from the bench', sitting: true, chair: 'the bench', bench: 'the bench', thought: line, place: 'bench', station: 'the bench' },
+      observations: ['There is nothing to show for this, and nothing is needed.'],
+    }
+  }
   const spot = spotOf(args.place)
   const near = seenFrom(spot.x, spot.z, 12).filter((t) => t.kind !== 'sky' && t.kind !== 'light')
   const host = state as unknown as { ponders?: { at: string; what: string }[] }
@@ -727,6 +819,8 @@ export const MORE: Record<string, (args: MoreArgs) => MoreResult | string> = {
   sky,
   roost,
   ponder,
+  readentries: readEntries,
+  watchstreet,
   wonder,
   stand,
 }

@@ -110,7 +110,7 @@ import {
   type BuildSpec,
   type WishLive,
 } from '../../shared/mind'
-import { ACTIVITY_OF, MORE, runMore } from './more'
+import { ACTIVITY_OF, MORE, benchThought, runMore } from './more'
 import { SETTLES_MAKING } from './rhythm'
 import { CHORE_ACTIONS, CHORE_COOLDOWN_WHY, choreDoneTwiceToday, recordChoreToday } from '../../shared/dayacts'
 import { KEEPSAKE_JOBS, KEEPSAKE_JOB_NAMES, keepsakesOf } from '../../shared/keepsakes'
@@ -760,7 +760,7 @@ export function perform(args: ActArgs): ActionResult {
   // stone, reading the board, taking a line down, the sun, the sky, the roost
   // the three new tidies (studio brushes, house porch, journal paper) are below,
   // each on its own; the crayons tidy stays where it was, at the easel only
-  if (MORE[name] && !(name === 'tidy' && (place === 'studio' || place === 'house' || place === 'journal'))) {
+  if (MORE[name] && !(name === 'tidy' && (place === 'studio' || place === 'house' || place === 'journal' || place === 'artstudio' || place === 'journalnook'))) {
     const out = runMore(name, { state, soul, place, params: params as Record<string, string>, now, yard: args.yard })
     if (!out.ok) {
       state.activity = 'finding that it cannot be done just now'
@@ -1663,9 +1663,9 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'paint') {
-    if (place !== 'studio') return no('The canvas is in the art studio, and you are not there.')
+    if (place !== 'studio' && place !== 'artstudio') return no('The canvas is in the art studio, and you are not there.')
     // the live rule: he must stand at the easel spot itself, not just be in the room
-    const easelSpot = spotOf('studio')
+    const easelSpot = spotOf(place)
     if (args.stagePaint && Math.hypot((state.spot?.x ?? 0) - easelSpot.x, (state.spot?.z ?? 0) - easelSpot.z) > 0.5)
       return no('You are not standing at the easel in the art studio.')
     const earlier = madeOf(state).filter((m) => m.kind === 'painting')
@@ -1995,7 +1995,7 @@ export function perform(args: ActArgs): ActionResult {
       drawing,
       subject,
       subjectKey: paintKeyForSubject(subject),
-      place: 'studio',
+      place,
       ...(self ? { self: true } : {}),
       source: stored,
       day: state.day,
@@ -2021,7 +2021,7 @@ export function perform(args: ActArgs): ActionResult {
     const drew = source.imagined && !coreUsed ? `${drewShape}, drawn as you imagine it` : drewShape
     const simple = !lookCore && look === 'generic'
     const simpleLine = simple ? ` The crayon only has a simple shape for ${subject}, so it came out simple.` : ''
-    state.room = roomNameOf('studio')
+    state.room = roomNameOf(place)
     state.lastAction = 'easel'
     if (args.stagePaint) {
       // The drawing waits on the easel. It is not in made, not the new picture,
@@ -2040,8 +2040,8 @@ export function perform(args: ActArgs): ActionResult {
           pending: true,
           drawing: title,
           attempt: retryNo + 1,
-          place: 'studio',
-          station: roomOfPlace('studio')?.station ?? 'the easel',
+          place,
+          station: roomOfPlace(place)?.station ?? 'the easel',
           easel: true,
           subject,
           source: source.shelf,
@@ -2052,7 +2052,7 @@ export function perform(args: ActArgs): ActionResult {
           colours: colours.size,
           reads: source.imagined && !core ? 'imagined' : (seen.key ?? 'nothing'),
           simple,
-          room: roomNameOf('studio') ?? 'the art studio',
+          room: roomNameOf(place) ?? 'the art studio',
           indoors: true,
           activity: `drawing ${subject} at the easel`,
           ...(order ? { change: `${order.rule}, ${order.because}` } : {}),
@@ -2068,13 +2068,13 @@ export function perform(args: ActArgs): ActionResult {
     put(state, madeItem)
     state.picture = id
     // where he really painted: inside the art studio at the easel
-    const where = place === 'studio' ? ' in the art studio' : ''
-    state.activity = place === 'studio' ? `painting ${subject} in the art studio` : `painting ${subject} at the easel`
+    const where = place === 'studio' || place === 'artstudio' ? ' in the art studio' : ''
+    state.activity = place === 'studio' || place === 'artstudio' ? `painting ${subject} in the art studio` : `painting ${subject} at the easel`
     return ok(
       `You painted ${words}${where}. It is ${drew}. ${drawing.shapes.length} shapes in ${colours.size} colours, on the canvas.${simpleLine}`,
       {
         painting: title,
-        place: 'studio',
+        place,
         subject,
         source: source.shelf,
         imagined: source.imagined,
@@ -2084,8 +2084,8 @@ export function perform(args: ActArgs): ActionResult {
         colours: colours.size,
         reads: source.imagined && !core ? 'imagined' : (seen.key ?? 'nothing'),
         simple,
-        room: roomNameOf('studio') ?? 'the art studio',
-        station: roomOfPlace('studio')?.station ?? 'the easel',
+        room: roomNameOf(place) ?? 'the art studio',
+        station: roomOfPlace(place)?.station ?? 'the easel',
         indoors: true,
         ...(order ? { change: `${order.rule}, ${order.because}` } : {}),
       },
@@ -2098,6 +2098,26 @@ export function perform(args: ActArgs): ActionResult {
     )
   }
 
+  if (name === 'examine' && place === 'artstudio') {
+    const pics = madeOf(state).filter((m) => m.kind === 'painting' && m.drawing).slice(-3).reverse()
+    state.activity = 'looking at the finished canvases in the art studio'
+    drift(state, { curiosity: 0.01, quiet: -0.02 }, -0.002)
+    return ok(
+      pics.length
+        ? `You looked at the shelf of finished canvases in the art studio. ${pics.length === 1 ? 'One canvas hangs there' : `${pics.length} canvases hang there`}: ${pics.map((p) => `"${p.title}"`).join(', ')}.`
+        : 'You looked at the shelf of finished canvases in the art studio. The shelf is ready, with bare canvases waiting for the first picture.',
+      { examined: 'the finished canvases', canvases: pics.length },
+    )
+  }
+  if (name === 'examine' && place === 'journalnook') {
+    state.activity = 'looking at the writing desk in the journaling place'
+    return ok('You looked at the writing desk in the journaling place. The paper is squared under a small lamp, the stool waits beside it and the quill sign points to the door.', { examined: 'the writing desk' })
+  }
+  if (name === 'examine' && place === 'bench') {
+    state.activity = 'looking at the bench and the new street'
+    drift(state, { curiosity: 0.01, quiet: -0.02 }, -0.002)
+    return ok('You looked at the bench on the east lot. It is one wooden bench facing the new street, and a small tree stands beside it.', { examined: 'the bench' })
+  }
   if (name === 'examine' && place === 'journal') {
     const last = [...(state.journal ?? [])].reverse().find((j) => j.text)
     state.activity = 'looking at the notebook'
@@ -2138,11 +2158,13 @@ export function perform(args: ActArgs): ActionResult {
     drift(state, { curiosity: 0.01, quiet: -0.02 }, -0.002)
     return ok('You looked at the bench in the open park. It faces the pond, and the water lies flat beyond it.', { examined: 'the park bench' })
   }
-  if (name === 'tidy' && (place === 'studio' || place === 'house' || place === 'journal')) {
+  if (name === 'tidy' && (place === 'studio' || place === 'house' || place === 'journal' || place === 'artstudio' || place === 'journalnook')) {
     const said: Record<string, { note: string; line: string; act: string }> = {
       studio: { note: 'the brushes stand in order by the canvas', line: 'You set the brushes in order by the canvas, clean and head up.', act: 'tidying the brushes' },
+      artstudio: { note: 'the paint pots are wiped and set in a row by the easel', line: 'You wiped the paint pots clean and set them in a row by the easel.', act: 'tidying the paint' },
       house: { note: 'the porch is swept clear', line: 'You swept the porch clear and set the mat straight.', act: 'tidying the porch' },
       journal: { note: 'the notebook is squared and the pencil laid straight', line: 'You squared the notebook and laid the pencil straight beside it.', act: 'squaring the notebook' },
+      journalnook: { note: 'the paper is squared and the pencil laid straight beside the lamp', line: 'You squared the paper and laid the pencil straight beside the small lamp.', act: 'squaring the paper' },
     }
     const w = (state.world ?? {}) as unknown as Record<string, unknown>
     const list = Array.isArray(w.work) ? (w.work as unknown[]) : []
@@ -2214,8 +2236,9 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'write') {
-    if (place !== 'journal')
+    if (place !== 'journal' && place !== 'journalnook')
       return no('The paper and the pencil are on the desk and in the journaling place, and you are not there.')
+    const nook = place === 'journalnook'
     let text = plainJournalText(esc(params.words ?? '')).slice(0, 400)
     let rebuilt = false
     // A refused fragment gets one rebuild from his own trace into a whole
@@ -2237,18 +2260,24 @@ export function perform(args: ActArgs): ActionResult {
     const exactKey = (v: unknown): string => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
     if ((state.journal ?? []).some((j) => exactKey(j.text) === exactKey(text)))
       return no('You already wrote nearly that line. Say something else, or leave the pencil down.')
-    if (!rebuilt && !journalEntryAllowed({ day: state.day, journal: state.journal, plan: state.plan, wonders: state.wonders }, text, at))
+    if (!rebuilt && !nook && !journalEntryAllowed({ day: state.day, journal: state.journal, plan: state.plan, wonders: state.wonders }, text, at))
       return no('You already wrote one line in this window. Say something else later, or leave the pencil down.')
+    if (nook && (state.journaling ?? []).some((e) => e && e.text.toLowerCase() === text.toLowerCase()))
+      return no('That diary line is already on the desk at the journaling place. Say something else, or leave the pencil down.')
     const block = plainJournalText(plainJournalBlock(currentPlanPartWhat(state.plan) || state.intention?.title || state.plan?.goal || 'today'))
     state.journal = retainJournal([...(state.journal ?? []), { at, day: state.day, block, text, source: 'own' as const }], state)
-    state.activity = place === 'journal' ? 'writing in my journal at the desk in the journaling place' : 'writing at the desk'
-    state.room = roomNameOf('journal')
+    if (nook) {
+      state.journaling = [...(state.journaling ?? []), { at, who: state.name || 'Rivet', text }].slice(-60)
+    }
+    state.activity = nook ? 'sitting on the stool, writing a diary line at the desk in the journaling place' : place === 'journal' ? 'writing in my journal at the desk in the journaling place' : 'writing at the desk'
+    state.room = roomNameOf(place)
     drift(state, { making: -0.05, quiet: -0.03 }, -0.004)
-    return ok(`You wrote this in your journal: "${text}"`, {
+    return ok(nook ? `You sat at the writing desk in the journaling place and wrote this diary line: "${text}" It stays on the desk for the next robot to read.` : `You wrote this in your journal: "${text}"`, {
       journal: text.slice(0, 80),
-      place: 'journal',
-      room: roomNameOf('journal') ?? 'the journaling place',
-      station: roomOfPlace('journal')?.station ?? 'the desk',
+      ...(nook ? { journaling: text.slice(0, 80) } : {}),
+      place,
+      room: roomNameOf(place) ?? 'the journaling place',
+      station: roomOfPlace(place)?.station ?? 'the desk',
       indoors: true,
     })
   }
@@ -2413,7 +2442,7 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'sit') {
-    if (place !== 'seat' && place !== 'house' && place !== 'streetbench' && place !== 'porch' && place !== 'parkbench')
+    if (place !== 'seat' && place !== 'house' && place !== 'streetbench' && place !== 'porch' && place !== 'parkbench' && place !== 'bench')
       return no('There is nothing to sit on where you are standing.')
     const chair = benchFor(place)?.name ?? 'the porch of the house'
     // sitting at the house is sitting on its porch chair, outdoors. He really
@@ -2431,9 +2460,11 @@ export function perform(args: ActArgs): ActionResult {
     state.activity =
       place === 'seat' || place === 'parkbench'
         ? `sitting on ${chair}, pondering`
-        : place === 'streetbench'
-          ? 'sitting on the street bench, pondering'
-          : 'sitting on the porch, pondering'
+        : place === 'bench'
+          ? 'sitting on the bench, pondering'
+          : place === 'streetbench'
+            ? 'sitting on the street bench, pondering'
+            : 'sitting on the porch, pondering'
     drift(state, { quiet: -0.12, rest: -0.08 }, 0.006)
     state.mood = clamp01(state.mood + 0.01)
     // sitting is real: while he sits he ponders, and his thought changes to what
@@ -2448,7 +2479,7 @@ export function perform(args: ActArgs): ActionResult {
       `From ${chair} the yard is quiet in the ${light}. I turn ${thing} over.`,
       `I am sitting on ${chair}, and ${thing} is what my eyes rest on.`,
     ]
-    const thought = options.find((line) => line !== state.thought) ?? options[0]
+    const thought = place === 'bench' ? benchThought(state, now) : (options.find((line) => line !== state.thought) ?? options[0])
     state.thought = thought
     state.thoughtAt = at
     state.thoughtLog = [...(state.thoughtLog ?? []), { at, text: thought, from: 'him' as const }].slice(-40)
@@ -2469,6 +2500,8 @@ export function perform(args: ActArgs): ActionResult {
               ? 'The pond and the open park are in front of you and nobody is in them.'
               : place === 'porch' || place === 'house'
                 ? 'The yard lies out beyond the porch rail and nobody is in it.'
+                : place === 'bench'
+                ? 'The new street lies in front of you, and the road is quiet.'
                 : 'The yard is in front of you and nobody is in it.',
       ],
     )

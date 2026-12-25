@@ -22,7 +22,7 @@ import { makeProps } from './props'
 import { makeKeepsakes, makeLandmarks } from './landmarks'
 import type { KeepsakeState } from '../shared/keepsakes'
 import { makeDetails } from './details'
-import { makeBench, makeJournal, makeNetCafe, makePlot, makeSmallStreet, makeStreet, makeStudio } from './street'
+import { makeBench, makeJournal, makeLotArtStudio, makeLotBench, makeLotJournalNook, makeNetCafe, makePlot, makeSmallStreet, makeStreet, makeStudio } from './street'
 import { STATUE_STAGES, statueParts } from '../shared/statue'
 import { SANDBOX, type SandboxWork } from '../shared/sandbox'
 import { makeSandbox } from './sandbox'
@@ -53,6 +53,8 @@ export type Yard = {
   setThought: (m?: Made) => void
   /** the newest note he wrote, on the paper in the journaling place */
   setNote: (text: string) => void
+  /** piece 52b: the shelf of finished canvases in the new street art studio */
+  setPictures: (list: Made[]) => void
   setHour: (hour: number) => void
   /** the statue in the sand: the step he has really worked to, and his words */
   setStatue: (stage: number, words: string) => void
@@ -773,6 +775,19 @@ export function buildYard(): Yard {
   streetBench.group.rotation.y = Math.PI
   group.add(streetBench.group)
 
+  // piece 52b: the three lots of the new street are filled. The two storefronts
+  // face east onto the road (turned a half circle from their local -x front).
+  const lotStudio = makeLotArtStudio()
+  lotStudio.group.position.set(19.6, 0, -9)
+  lotStudio.group.rotation.y = Math.PI
+  group.add(lotStudio.group)
+  const lotJournal = makeLotJournalNook()
+  lotJournal.group.position.set(19.6, 0, 7.5)
+  lotJournal.group.rotation.y = Math.PI
+  group.add(lotJournal.group)
+  const lotBench = makeLotBench()
+  group.add(lotBench.group)
+
   // the six new landmarks: greenhouse, workbench corner, footbridge, park
   // notice board, small jetty and fire pit
   group.add(makeLandmarks())
@@ -1055,7 +1070,11 @@ export function buildYard(): Yard {
       studio.setPicture?.(m)
     },
     setThought: (m?: Made) => props.board.setThought?.(m),
-    setNote: (text: string) => journal.setNote(text),
+    setNote: (text: string) => {
+      journal.setNote(text)
+      lotJournal.setNote(text)
+    },
+    setPictures: (list: Made[]) => lotStudio.setPictures(list),
     setHour,
     setStatue,
     setBeds,

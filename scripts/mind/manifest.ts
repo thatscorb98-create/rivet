@@ -78,6 +78,9 @@ const PLACE_LINES: Record<string, string> = {
   journal: 'an open room on the street with a desk, a stool, a notebook and an open door',
   netcafe: 'an open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there',
   streetbench: 'a plain wooden bench on the paving, between the two fronts',
+  artstudio: 'a small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door',
+  journalnook: 'a quiet nook on the new street with a writing desk, a stool, a small lamp and a small sign, where any robot leaves a diary line',
+  bench: 'one crayon bench on the east lot of the new street, facing the road, with a small tree beside it',
   street: 'the new small street beside the yard, with a hand-drawn road of patchwork slabs, pale sidewalks, kerbs, lamps and drain covers',
   crossing: 'the crossing on the new small street, where the path from the yard meets the road',
   sidewalk: 'the pale sidewalk beside the new small street, clear of the road and the empty lots',
@@ -224,6 +227,9 @@ export type ActionName =
   | 'pullweeds'
   | 'sweeppath'
   | 'layfire'
+  /** piece 52b: the real acts at the three new street lots */
+  | 'readentries'
+  | 'watchstreet'
 
 /** One thing he built, as the offer list needs it. */
 export type Built = {
@@ -527,6 +533,21 @@ export const PLACE_JOBS: Record<string, { name: ActionName; label: string; line:
     { name: 'tidy', label: 'tidy the brushes', line: 'set the brushes in order by the canvas', secs: 30 },
     { name: 'line', label: 'add a line to the picture', line: 'add one more line to the picture on the canvas', secs: 40 },
   ],
+  artstudio: [
+    { name: 'paint', label: 'paint at the easel', line: 'paint one subject on the canvas at the easel in the art studio, chosen from your own thoughts, memories and real things; leave subject empty and the moment is chosen with it', secs: 60 },
+    { name: 'examine', label: 'look at the finished canvases', line: 'look at the shelf of finished canvases in the art studio and see what is on it', secs: 25 },
+    { name: 'tidy', label: 'tidy the paint', line: 'wipe the paint pots and set them in a row by the easel', secs: 30 },
+  ],
+  journalnook: [
+    { name: 'write', label: 'sit and write a diary line', line: 'sit on the stool at the writing desk and write one diary line in "words", 12 to 40 words, only what you saw or did', secs: 40 },
+    { name: 'readentries', label: 'read the old entries left here', line: 'read the old diary lines other robots left at this desk before', secs: 25 },
+    { name: 'examine', label: 'look at the writing desk', line: 'look at the writing desk, the stool, the lamp and the small sign', secs: 25 },
+    { name: 'tidy', label: 'square the paper', line: 'square the paper and lay the pencil straight beside the lamp', secs: 30 },
+  ],
+  bench: [
+    { name: 'watchstreet', label: 'watch the street from the bench', line: 'sit on the bench and watch the new street, and keep an honest thought of what you see', secs: 45 },
+    { name: 'examine', label: 'look at the bench and the street', line: 'look at the bench, the small tree beside it and the street it faces', secs: 25 },
+  ],
   netcafe: [
     {
       name: 'lookup',
@@ -611,6 +632,7 @@ const KNOWN_ACTION_NAMES = new Set<string>([
   'hangfeeder', 'touchwater', 'sweepflags', 'sowtray', 'mist', 'pickgreens', 'planeboard', 'sawboard',
   'tightenvice', 'crossbridge', 'sweepbridge', 'mendbridge', 'readnotice', 'postnotice', 'sortnotice',
   'bailjetty', 'coilrope', 'mendplank', 'gatherkindling', 'sweepash', 'layfire',
+  'readentries', 'watchstreet',
 ])
 
 /** True when the name is a real act in this yard, even if it is not offered here. */
@@ -761,8 +783,10 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   })()
   // what each place is good for, so a walk names the act that is really there
   const actsAtPlace = (key: string): string[] => {
-    if (key === 'studio') return ['paint', 'examine', 'turn', 'tidy']
+    if (key === 'studio' || key === 'artstudio') return ['paint', 'examine', 'tidy']
     if (key === 'journal') return ['write', 'page', 'readback', 'strike', 'insert']
+    if (key === 'journalnook') return ['write', 'readentries', 'examine', 'tidy']
+    if (key === 'bench') return ['sit', 'ponder', 'watchstreet', 'examine']
     if (key === 'netcafe') return ['lookup', 'look', 'ponder', 'wonder']
     if (key === 'streetbench') return ['sit', 'ponder', 'sky']
     if (key === 'board') return ['pin', 'readboard', 'unpin']
@@ -873,7 +897,10 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   }
   const JOB_AT: Record<string, string> = {
     studio: 'painting, or adding a line to the picture',
+    artstudio: 'painting at the easel, looking at the finished canvases or tidying the paint',
     journal: 'writing a new page',
+    journalnook: 'sitting to write a diary line or reading the old entries left at the desk',
+    bench: 'sitting on the bench to ponder or watch the street',
     netcafe: 'using the computer at the internet cafe to look something up',
     garden: 'planting, watering, tending or picking the garden bed',
     pond: 'thinking by the water',
@@ -1021,7 +1048,7 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
         : 'nowhere out there has a reason to go to it. Stand where you are, or think',
     })
 
-  if (at('studio')) {
+  if (at('studio') || at('artstudio')) {
     if (paintPendingBlocks(state, now))
       cannot.push({
         name: 'paint',
@@ -1045,13 +1072,13 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
     // A visit to the easel ends in a painting. Reading the last picture is only on
     // offer when the canvas cannot be painted now (it is wet, or too soon after
     // the last one), so a visit never turns into standing and looking.
-    if (!f.painting) cannot.push({ name: 'examine', why: 'there is no finished picture to look at yet' })
+    if (!f.painting && at('studio')) cannot.push({ name: 'examine', why: 'there is no finished picture to look at yet' })
     else if (lastThing('examine')) cannot.push({ name: 'examine', why: 'you have just read the note on it' })
     else
       can.push({
         name: 'examine',
         label: 'look at his last picture',
-        line: `stand back from "${f.painting.title}" and read what it says to you`,
+        line: `stand back from "${f.painting?.title ?? 'the picture'}" and read what it says to you`,
         secs: 25,
         needsParam: false,
       })
@@ -1076,6 +1103,14 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       label: 'writing a new page',
       line: 'write a page of your own, "title" in 3 words and "words" of 40 to 90, in your own voice',
       secs: 60,
+      needsParam: true,
+    })
+  } else if (at('journalnook')) {
+    can.push({
+      name: 'write',
+      label: 'sit and write a diary line',
+      line: 'sit on the stool at the writing desk and write one diary line in "words", 12 to 40 words, only what you saw or did; it stays at the desk for the next robot to read',
+      secs: 40,
       needsParam: true,
     })
   } else {
@@ -1121,8 +1156,8 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       needsParam: true,
     })
 
-  if (at('seat') || at('house') || at('streetbench') || at('porch') || at('parkbench'))
-    can.push({ name: 'sit', label: 'sit down', line: 'sit where you are and stay still for a while', secs: 50, needsParam: false })
+  if (at('seat') || at('house') || at('streetbench') || at('porch') || at('parkbench') || at('bench'))
+    can.push({ name: 'sit', label: at('bench') ? 'sit on the bench' : 'sit down', line: at('bench') ? 'sit on the bench facing the street and stay still for a while' : 'sit where you are and stay still for a while', secs: 50, needsParam: false })
   else cannot.push({ name: 'sit', why: 'there is nothing to sit on here' })
 
   // ---- real work at the places, his own choice with no words needed -------
@@ -1142,6 +1177,17 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   }
   if (at('studio'))
     can.push({ name: 'tidy', label: 'tidying the brushes', line: 'set the brushes in order by the canvas', secs: 30, needsParam: false })
+  if (at('artstudio'))
+    can.push({ name: 'tidy', label: 'tidying the paint', line: 'wipe the paint pots and set them in a row by the easel', secs: 30, needsParam: false })
+  if (at('journalnook')) {
+    can.push({ name: 'examine', label: 'looking at the writing desk', line: 'look at the writing desk, the stool, the lamp and the small sign', secs: 25, needsParam: false })
+    can.push({ name: 'tidy', label: 'squaring the paper', line: 'square the paper and lay the pencil straight beside the lamp', secs: 30, needsParam: false })
+    can.push({ name: 'readentries', label: 'reading the old entries left here', line: 'read the old diary lines other robots left at this desk before', secs: 25, needsParam: false })
+  }
+  if (at('bench')) {
+    can.push({ name: 'watchstreet', label: 'watching the street from the bench', line: 'sit on the bench and watch the new street, and keep an honest thought of what you see', secs: 45, needsParam: false })
+    can.push({ name: 'examine', label: 'looking at the bench and the street', line: 'look at the bench, the small tree beside it and the street it faces', secs: 25, needsParam: false })
+  }
   if (at('streetbench')) {
     can.push({ name: 'examine', label: 'looking at the bench', line: 'look at the street bench and the row it faces', secs: 25, needsParam: false })
     can.push({ name: 'stack', label: 'stacking wood by the street', line: 'carry wood and stack it neat by the street', secs: 50, needsParam: false })
@@ -1780,7 +1826,10 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   // offered there, but it never sits above a fresh subject or a quiet thought.
   const LEAD_AT: Record<string, Set<string>> = {
     studio: new Set(['paint', 'examine', 'line']),
+    artstudio: new Set(['paint', 'examine']),
     journal: new Set(['write', 'readback', 'page']),
+    journalnook: new Set(['write', 'readentries']),
+    bench: new Set(['sit', 'ponder', 'watchstreet']),
     netcafe: new Set(['lookup']),
     parkbench: new Set(['ponder', 'sit', 'look', 'sky', 'wonder']),
     seat: new Set(['ponder', 'sit', 'look', 'sky', 'wonder']),

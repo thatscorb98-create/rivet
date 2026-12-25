@@ -901,6 +901,8 @@ export type CreatureState = {
   dayGoal?: DayGoal | null
   /** one short line for each block */
   journal?: JournalLine[]
+  /** piece 52b: lines left by any robot at the journaling place on the new street */
+  journaling?: { at: string; who: string; text: string }[]
   /** the 30-minute reflection beats: one diary excerpt or one real painting each slot */
   existenceBeats?: ExistenceBeats
   /** the name he gave himself, if he did */

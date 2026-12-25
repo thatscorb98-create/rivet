@@ -1,6 +1,6 @@
 import { SPOTS, YARD, type Spot } from '../shared/zoo'
 import { ROOMS, roomOfPlace, roomStandFor, roomWallBlocked } from '../shared/rooms'
-import { MAP_BOUNDS, STREET_LAMPS } from '../shared/street-plan'
+import { BENCH_TREE, MAP_BOUNDS, STREET_LAMPS } from '../shared/street-plan'
 
 /**
  * The way he walks: a route round the house, not through it.
@@ -38,6 +38,7 @@ const NZ = Math.floor((LIMIT.z1 - LIMIT.z0) / CELL) + 1
 const PROPS = [
   ...SPOTS.filter((s) => s.key !== 'middle' && !roomOfPlace(s.key)).map((s) => ({ key: s.key, x: s.x, z: s.z })),
   ...STREET_LAMPS.map((lamp, i) => ({ key: `streetlamp-${i}`, x: lamp.x, z: lamp.z })),
+  { key: 'benchtree', x: BENCH_TREE.x, z: BENCH_TREE.z },
 ]
 
 /** His middle stays this far from a prop, so he never stands inside one. */
@@ -94,6 +95,7 @@ const PERSON_SKIP = new Set([
 const PERSON_PROPS = [
   ...SPOTS.filter((s) => !PERSON_SKIP.has(s.key) && !roomOfPlace(s.key)).map((s) => ({ key: s.key, x: s.x, z: s.z })),
   ...STREET_LAMPS.map((lamp, i) => ({ key: `streetlamp-${i}`, x: lamp.x, z: lamp.z })),
+  { key: 'benchtree', x: BENCH_TREE.x, z: BENCH_TREE.z },
 ]
 const PERSON_R = 0.42
 const PERSON_PROP_PAD = 0.72
