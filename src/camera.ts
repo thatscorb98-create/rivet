@@ -75,6 +75,8 @@ export type Rig = {
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
 
 const FOV = 52
+/** Piece 54: on the ground the view is a little closer, at the same eye height. */
+const GROUND_FOV = 44
 /** near straight down, a little tilted so the drawn things still show their sides */
 const OVERVIEW_PITCH = 1.3
 const OVERVIEW_YAW = 0
@@ -493,6 +495,10 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
         if (tryStep(gx, nz)) gz = nz
       }
 
+      if (camera.fov !== GROUND_FOV) {
+        camera.fov = GROUND_FOV
+        camera.updateProjectionMatrix()
+      }
       const yard = toYard(gx, gz)
       const floorY = floorAt(yard.x, yard.z) * YARD_SCALE
       const eyeY = EYE_HEIGHT + floorY
@@ -505,6 +511,10 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
       return
     }
 
+    if (camera.fov !== FOV) {
+      camera.fov = FOV
+      camera.updateProjectionMatrix()
+    }
     // overview: keep the whole map fitted whenever the world area changes
     if (fitOverview) {
       yawT = OVERVIEW_YAW

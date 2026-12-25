@@ -23,7 +23,6 @@
       <div class="stage">
         <canvas id="view" aria-label="Rivet in his yard"></canvas>
         <div class="head">
-          <span class="name">RIVET</span>
           <span class="clock"><b id="when">day 1 · 00:00</b><i id="where">the yard</i></span>
         </div>
         <div class="cams">
@@ -135,6 +134,22 @@
         </div>
       </section>
     </main>
+
+    <section id="robotPage" class="robotPage" aria-hidden="true" aria-label="robot page" hidden>
+      <div class="robotPageTop">
+        <div class="robotWho">
+          <span class="robotDot" id="robotDot"></span>
+          <h2 id="robotName">Rivet</h2>
+          <span class="robotColour" id="robotColour"></span>
+        </div>
+        <button id="robotClose" class="robotClose" type="button">close</button>
+      </div>
+      <div id="robotBody" class="robotBody"></div>
+      <form id="robotTalkForm" class="robotTalkForm">
+        <input id="robotTalkInput" type="text" maxlength="200" placeholder="say something to this robot" aria-label="say something to this robot" />
+        <button type="submit">send</button>
+      </form>
+    </section>
 
     <div id="picWrap" aria-hidden="true">
       <button id="picBack" type="button">back</button>

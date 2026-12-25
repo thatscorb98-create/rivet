@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { drawPicture } from './feed'
 import { makeRobot } from './robot'
 import { makeRig, type CamMode } from './camera'
+import { makeRobotPage, type RobotKey } from './robot-page'
 import { BRIDGE_DECK_Y, makeWalker, onBridge, standAt } from './paths'
 import { buildYard } from './yard'
 import type { CreatureState } from '../shared/types'
@@ -186,6 +187,8 @@ export async function startEnclosure(): Promise<void> {
   }
   const rig = makeRig(canvas, { onMode: paintMode })
   const cam = rig.camera
+  // piece 54: a robot's own full-screen page, opened by clicking the robot
+  const robotPage = makeRobotPage()
   walkBtn?.addEventListener('click', () => {
     rig.setMode(rig.mode === 'ground' ? 'overview' : 'ground')
   })
@@ -337,6 +340,103 @@ export async function startEnclosure(): Promise<void> {
     const tag = makeTag(def.name, def.colour)
     return { id: def.id, robot, tag, target, face: 0, placed: false }
   })
+
+  // Piece 54: robot name tags stay small on screen in ground view and fade out
+  // past a short distance. In the overview they keep their old size.
+  const tagPairs: { key: RobotKey; tag: THREE.Sprite; robot: THREE.Group }[] = [
+    { key: 'rivet', tag: rivetTag, robot: bot.group },
+    { key: 'cog', tag: cogTag, robot: cog.group },
+    ...extras.map((e) => ({ key: e.id as RobotKey, tag: e.tag, robot: e.robot.group })),
+  ]
+  let tagsClose = false
+  const tagAt = new THREE.Vector3()
+  const updateTags = (): void => {
+    const ground = rig.mode === 'ground'
+    if (ground !== tagsClose) {
+      tagsClose = ground
+      for (const { tag } of tagPairs) {
+        const m = tag.material as THREE.SpriteMaterial
+        m.sizeAttenuation = !ground
+        m.needsUpdate = true
+        if (!ground) {
+          tag.scale.set(6.8, 1.95, 1)
+          m.opacity = 1
+        }
+      }
+    }
+    if (!ground) return
+    const cw = canvas.clientWidth || 1
+    const ch = canvas.clientHeight || 1
+    const wPx = 96
+    const hPx = wPx * (72 / 256)
+    for (const { tag, robot } of tagPairs) {
+      robot.getWorldPosition(tagAt)
+      const away = cam.position.distanceTo(tagAt)
+      const fade = Math.max(0, Math.min(1, (24 - away) / 10))
+      const m = tag.material as THREE.SpriteMaterial
+      m.opacity = fade
+      tag.scale.set((2 * wPx) / cw / YARD_SCALE, (2 * hPx) / ch / YARD_SCALE, 1)
+      tag.visible = robot.visible && fade > 0.02
+    }
+  }
+
+  // Clicking any robot opens its page. A click is not a drag.
+  const pickables: { key: RobotKey; group: THREE.Group }[] = tagPairs.map((p) => ({ key: p.key, group: p.robot }))
+  for (const p of pickables) {
+    p.group.traverse((o) => {
+      ;(o as THREE.Object3D).userData.robotKey = p.key
+    })
+  }
+  const raycaster = new THREE.Raycaster()
+  const clickNdc = new THREE.Vector2()
+  const robotAt = (clientX: number, clientY: number): RobotKey | null => {
+    const rect = canvas.getBoundingClientRect()
+    if (!rect.width || !rect.height) return null
+    clickNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1
+    clickNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1
+    raycaster.setFromCamera(clickNdc, cam)
+    const meshes: THREE.Object3D[] = []
+    for (const p of pickables) {
+      if (!p.group.visible) continue
+      p.group.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) meshes.push(o)
+      })
+    }
+    for (const hit of raycaster.intersectObjects(meshes, false)) {
+      const key = hit.object.userData.robotKey
+      if (key) return key as RobotKey
+    }
+    // a small hand-friendly fallback near the robot on screen
+    let best: RobotKey | null = null
+    let bestD = 34
+    for (const p of pickables) {
+      if (!p.group.visible) continue
+      p.group.getWorldPosition(tagAt)
+      tagAt.y += 0.55
+      const v = tagAt.clone().project(cam)
+      if (v.z < -1 || v.z > 1) continue
+      const sx = (v.x * 0.5 + 0.5) * rect.width
+      const sy = (-v.y * 0.5 + 0.5) * rect.height
+      const d = Math.hypot(sx - (clientX - rect.left), sy - (clientY - rect.top))
+      if (d < bestD) {
+        bestD = d
+        best = p.key
+      }
+    }
+    return best
+  }
+  canvas.addEventListener(
+    'click',
+    (e) => {
+      if (rig.mode === 'ground' && rig.info.locked) return
+      const key = robotAt(e.clientX, e.clientY)
+      if (!key) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      robotPage.open(key)
+    },
+    true,
+  )
 
   // a label over his head while a new act starts, so the change is visible
   const lc = document.createElement('canvas')
@@ -979,7 +1079,7 @@ export async function startEnclosure(): Promise<void> {
     const rows = [...(s.robotEvents ?? [])]
       .filter((e) => e && (e.kind === 'meeting' || e.kind === 'work'))
       .reverse()
-      .slice(0, 4)
+      .slice(0, 2)
     if (!rows.length) {
       host.hidden = true
       rule.hidden = true
@@ -1582,6 +1682,7 @@ export async function startEnclosure(): Promise<void> {
       label.position.set(p.x, 1.75, p.z)
     }
     rig.update(realDt)
+    updateTags()
     // a small reading of the camera, for a live check of the two views. Not drawn.
     ;(window as unknown as { __rivetCam?: Record<string, number | string | boolean> }).__rivetCam = {
       mode: rig.mode,

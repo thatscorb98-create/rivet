@@ -13,6 +13,7 @@
 import type { CreatureState } from '../shared/types'
 import { answerOpenAsk, openAskRows, openHisAsks, reconcileAsks } from '../shared/asks'
 import { addWonder } from '../shared/wonders'
+import { answerRobot } from '../shared/robot-talk'
 import { answerRequest, repairRequestAnswerLeaks, repairSelfAnsweredRequests, requestsOf } from '../shared/requests'
 
 const URL = 'https://rxvholyrcvdwgatdtlec.supabase.co'
@@ -70,6 +71,8 @@ export async function writeLive(state: CreatureState): Promise<void> {
       parkboard: state.parkboard ?? null,
       lookups: (state.lookups ?? []).slice(-6),
       thoughtLog: (state.thoughtLog ?? []).slice(-40),
+      // piece 54: each robot's own talk, so a reply lands on the page in seconds
+      robotChat: (state.neighbours ?? []).map((r) => ({ id: r.id, chat: (r.chat ?? []).slice(-16) })),
       worker: state.worker ?? null,
     }
     await fetch(`${URL}/rest/v1/rivet_signals`, {
@@ -116,7 +119,7 @@ export async function waitingMessage(after: number | undefined): Promise<boolean
   return rows.some((r) => {
     const text = (r.text ?? '').trim()
     if (!text) return false
-    return r.kind === 'ask' || r.kind === 'answer'
+    return r.kind === 'ask' || r.kind === 'answer' || r.kind === 'robot_ask'
   })
 }
 
@@ -247,6 +250,14 @@ export function applySignals(state: CreatureState, signals: Signal[]): string[] 
       addPerson(s, said)
       queueChat(s, said)
       heard.push(`The person wrote to you in the chat: "${said}". Answer him there in your own words; a command becomes a request for your next act.`)
+    } else if (s.kind === 'robot_ask' && said) {
+      // Piece 54: a line to one neighbour. It answers at once in its own voice,
+      // from its own record, and both lines stay in its memory. No model call.
+      const robot = (state.neighbours ?? []).find((r) => r && r.id === target)
+      if (robot) {
+        const reply = answerRobot(state, robot, said, new Date(s.at || Date.now()))
+        heard.push(`The person wrote to ${robot.name}: "${said}". ${robot.name} said: "${reply}"`)
+      }
     }
   }
 

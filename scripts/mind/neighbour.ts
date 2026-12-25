@@ -69,6 +69,16 @@ const pushUnique = (list: NeighbourShelfLine[], line: NeighbourShelfLine, cap = 
   if (list.length > cap) list.splice(0, list.length - cap)
 }
 
+/** Keep each robot's own thoughts over time, newest last (piece 54 robot page). */
+const pushThought = (n: Neighbour, at: string, text: unknown): void => {
+  const line = clean(text, 220)
+  if (!line) return
+  if (!Array.isArray(n.thoughts)) n.thoughts = []
+  if (n.thoughts.some((x) => x && x.at === at && x.text === line)) return
+  n.thoughts.push({ at, text: line })
+  if (n.thoughts.length > 40) n.thoughts.splice(0, n.thoughts.length - 40)
+}
+
 /** The real world facts Cog can see and talk about. Every line comes from state. */
 export type YardFacts = {
   weather: string
@@ -181,6 +191,7 @@ export function ensureNeighbour(state: CreatureState, now: Date = new Date()): N
     lastResult: cur.lastResult || '',
     thought: cur.thought || '',
     thoughtAt: cur.thoughtAt || base.thoughtAt,
+    thoughts: Array.isArray(cur.thoughts) ? cur.thoughts.filter(Boolean).slice(-40) : [],
     shelves: {
       DID: Array.isArray(shelves.DID) ? shelves.DID.filter(Boolean).slice(-80) : [],
       LIKE:
@@ -245,6 +256,7 @@ export function meetRivet(state: CreatureState, n: Neighbour, now: Date = new Da
   n.lastActAt = at
   n.thought = `Rivet is at ${spot.label}. I told Rivet what I think.`
   n.thoughtAt = at
+  pushThought(n, at, n.thought)
 
   const lines = meetingLines(state, n, placeKey)
   const rivetName = clean(state.name || 'Rivet', 30) || 'Rivet'
@@ -312,6 +324,7 @@ export function moveCog(state: CreatureState, n: Neighbour, now: Date = new Date
   n.lastActAt = at
   n.thought = `I walked to ${spot.label}. ${fact}`.trim()
   n.thoughtAt = at
+  pushThought(n, at, n.thought)
   pushUnique(n.shelves.DID, { at, text: `I walked to ${spot.label}.` }, 80)
   pushUnique(n.shelves.LEARNED, { at, text: `At ${spot.label}: ${fact}` }, 60)
   if (!n.shelves.LIKE.length) {
@@ -508,6 +521,7 @@ const normalizeRobot = (cur: Neighbour, spec: RobotSpec, now: Date): Neighbour =
     lastResult: cur.lastResult || '',
     thought: cur.thought || '',
     thoughtAt: cur.thoughtAt || base.thoughtAt,
+    thoughts: Array.isArray(cur.thoughts) ? cur.thoughts.filter(Boolean).slice(-40) : [],
     metWith: Array.isArray(cur.metWith) ? cur.metWith.filter((x) => typeof x === 'string') : [],
     shelves: {
       DID: Array.isArray(shelves.DID) ? shelves.DID.filter(Boolean).slice(-80) : [],
@@ -598,6 +612,7 @@ export function meetRivetRobot(state: CreatureState, robot: Neighbour, at: Date,
   robot.lastActAt = iso
   robot.thought = `Rivet is at ${spot.label}. I told Rivet what I think.`
   robot.thoughtAt = iso
+  pushThought(robot, iso, robot.thought)
   addMet(robot, 'Rivet')
   const rivetName = clean(state.name || 'Rivet', 30) || 'Rivet'
   for (const line of lines) {
@@ -657,6 +672,7 @@ export function meetRobotPair(state: CreatureState, a: Neighbour, b: Neighbour, 
     robot.lastActAt = iso
     robot.thought = `${other.name} is at ${spot.label}. I told ${other.name} what I think.`
     robot.thoughtAt = iso
+    pushThought(robot, iso, robot.thought)
     addMet(robot, other.name)
   }
   for (const line of lines) {
@@ -730,6 +746,7 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
     robot.lastActAt = iso
     robot.thought = `I ${job.task} with ${other.name} at ${spot.label}. ${fact}`.trim()
     robot.thoughtAt = iso
+    pushThought(robot, iso, robot.thought)
     pushUnique(robot.shelves.DID, { at: iso, text: `I worked with ${other.name} at ${spot.label}: ${job.task}.` }, 80)
     pushUnique(robot.shelves.LEARNED, { at: iso, text: fact }, 60)
   }
@@ -788,6 +805,7 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
   n.lastActAt = at
   n.thought = `I walked to ${spot.label}. ${fact}`.trim()
   n.thoughtAt = at
+  pushThought(n, at, n.thought)
   pushUnique(n.shelves.DID, { at, text: `I walked to ${spot.label}.` }, 80)
   pushUnique(n.shelves.LEARNED, { at, text: `At ${spot.label}: ${fact}` }, 60)
   if (!n.shelves.LIKE.length) {

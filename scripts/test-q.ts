@@ -2755,71 +2755,40 @@ check(208, 'the map has clear walks, a plot with margin for every building, ever
   return null
 })
 
-// Check 209: at 390 x 844 the named views frame their buildings, and LOCK ON
-// frames Rivet's whole body and the work in front of him at eye level.
-check(209, 'nothing is cut off at 390 x 844 in the named views, and lock on frames Rivet whole', () => {
+// Check 209: piece 53/54: the overview fits the whole map at a phone and a
+// laptop frame, and the ground camera is at walking eye height with a closer view.
+check(209, 'the overview fits the whole map and the ground camera stands at eye height with a closer view', () => {
   const camSrc = readFileSync('src/camera.ts', 'utf8')
-  type Box = { x0: number; x1: number; z0: number; z1: number; h: number }
-  const box = (x: number, z: number, rx: number, rz: number, h: number): Box => ({ x0: x - rx, x1: x + rx, z0: z - rz, z1: z + rz, h })
-  const extent = (camera: THREE.PerspectiveCamera, b: Box): { x0: number; x1: number; y0: number; y1: number } => {
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
-    for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) for (const y of [0, b.h]) {
-      const w = yardKit.toWorld(x, z)
-      const v = new THREE.Vector3(w.x, y, w.z).project(camera)
-      const px = (v.x * 0.5 + 0.5) * 390, py = (-v.y * 0.5 + 0.5) * 844
-      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py)
-    }
-    return { x0, x1, y0, y1 }
-  }
-  const viewCam = (name: string): THREE.PerspectiveCamera | null => {
-    const mm = camSrc.match(new RegExp(`${name}: \\{ at: v\\(([-\\d.]+), ([-\\d.]+)\\), yaw: ([-\\d.]+), pitch: ([-\\d.]+), dist: ([\\d.]+) \\}`))
-    if (!mm) return null
-    const focus = yardKit.toWorld(Number(mm[1]), Number(mm[2]))
-    const yaw = Number(mm[3]), pitch = Number(mm[4]), dist = Number(mm[5])
-    const c = new THREE.PerspectiveCamera(52, 390 / 844, 0.1, 400)
-    c.position.set(focus.x + Math.sin(yaw) * dist * Math.cos(pitch), 0.55 + Math.sin(pitch) * dist, focus.z + Math.cos(yaw) * dist * Math.cos(pitch))
-    c.lookAt(focus.x, 0.55, focus.z)
-    c.updateMatrixWorld()
-    return c
-  }
-  const gh: Box = { x0: -14.7, x1: -11.4, z0: -7.65, z1: -5.15, h: 2.5 }
-  const gb: Box = { x0: -14.5, x1: -9.7, z0: 12.7, z1: 15.3, h: 1.9 }
-  const pbench = box(-8.2, 4.9, 0.95, 0.85, 1.0)
-  const views: [string, Box[]][] = [
-    ['studio', [{ x0: 3.7, x1: 7.9, z0: -17.3, z1: -11.7, h: 2.7 }]],
-    ['journal', [{ x0: -8.35, x1: -4.15, z0: -9.2, z1: -3.6, h: 2.7 }]],
-    ['garden', [gb, box(-11.8, 12.5, 1.05, 0.35, 1.0), box(-9.5, 12.5, 0.32, 0.32, 1.0)]],
-    ['greenhouse', [gh, box(-11.8, -3.9, 0.85, 0.85, 1.0), box(-11.4, -6.3, 0.4, 0.95, 1.0)]],
-    ['porch', [{ x0: -11.83, x1: -8.58, z0: -16.59, z1: -12.41, h: 3.2 }, { x0: -8.61, x1: -7.32, z0: -16.75, z1: -12.25, h: 2.4 }, box(-8.02, -13.65, 0.35, 0.35, 0.8)]],
-    ['parkbench', [pbench, box(-9.7, 4.9, 0.25, 0.25, 2.4), box(-11.2, 4.9, 0.85, 0.85, 2.4)]],
-  ]
-  for (const [name, boxes] of views) {
-    const camera = viewCam(name)
-    if (!camera) return `the ${name} camera view is missing`
-    for (const b of boxes) {
-      const e = extent(camera, b)
-      if (e.x0 < 8 || e.x1 > 382 || e.y0 < 60 || e.y1 > 724) return `the ${name} view cuts off the greenhouse, building or prop at 390 x 844 (${e.x0.toFixed(0)}..${e.x1.toFixed(0)}, ${e.y0.toFixed(0)}..${e.y1.toFixed(0)})`
+  const fov = Number(camSrc.match(/^const FOV = ([\d.]+)/m)?.[1])
+  const groundFov = Number(camSrc.match(/^const GROUND_FOV = ([\d.]+)/m)?.[1])
+  const eye = Number(camSrc.match(/^const EYE_HEIGHT = ([\d.]+)/m)?.[1])
+  const pitch = Number(camSrc.match(/^const OVERVIEW_PITCH = ([\d.]+)/m)?.[1])
+  if (!(fov > 0 && groundFov > 0 && groundFov < fov)) return `the ground view is not closer than the overview (${fov}, ${groundFov})`
+  if (!(eye >= 1.5 && eye <= 1.7)) return `the ground eye height is ${eye}, not about 1.6 m`
+  if (!(pitch > 1.2 && pitch <= 1.35)) return `the overview pitch is ${pitch}`
+  for (const [w, h] of [[390, 419], [1366, 507], [1280, 475]] as [number, number][]) {
+    const tan = Math.tan((fov * Math.PI) / 360)
+    const x0 = yardKit.toWorld(-16, 0).x
+    const x1 = yardKit.toWorld(40.5, 0).x
+    const z0 = yardKit.toWorld(0, -19).z
+    const z1 = yardKit.toWorld(0, 19).z
+    const halfW = (x1 - x0) / 2
+    const halfD = (z1 - z0) / 2
+    const aspect = w / h
+    const dist = Math.max(((halfD + 1.6) * Math.sin(pitch)) / tan, (halfW + 1.6) / (tan * Math.max(0.2, aspect)))
+    const cam = new THREE.PerspectiveCamera(fov, aspect, 0.1, 400)
+    const cx = (x0 + x1) / 2
+    const cz = (z0 + z1) / 2
+    cam.position.set(cx, 0.55 + Math.sin(pitch) * dist, cz + Math.cos(pitch) * dist)
+    cam.lookAt(cx, 0.55, cz)
+    cam.updateMatrixWorld()
+    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) {
+      const v = new THREE.Vector3(x, 0, z).project(cam)
+      const px = (v.x * 0.5 + 0.5) * w
+      const py = (-v.y * 0.5 + 0.5) * h
+      if (px < -1 || px > w + 1 || py < -1 || py > h + 1) return `the overview cuts off the map at ${w}x${h} (${px.toFixed(0)},${py.toFixed(0)})`
     }
   }
-  // LOCK ON at the garden: camera at about head height, set back far enough to
-  // hold all of Rivet and the bed he is working on at 390 x 844
-  const lock = camSrc.match(/const LOCK = \{ yaw: ([-\d.]+), pitch: ([-\d.]+), dist: ([\d.]+) \}/)!
-  const lockYaw = Number(lock[1]), lockPitch = Number(lock[2]), lockDist = Number(lock[3])
-  const stand = standAt(spotOf('garden'))
-  const himW = yardKit.toWorld(stand.x, stand.z)
-  const locked = new THREE.PerspectiveCamera(52, 390 / 844, 0.1, 400)
-  locked.position.set(himW.x + Math.sin(lockYaw) * lockDist * Math.cos(lockPitch), 1.0 + Math.sin(lockPitch) * lockDist, himW.z + Math.cos(lockYaw) * lockDist * Math.cos(lockPitch))
-  locked.lookAt(himW.x, 1.0, himW.z)
-  locked.updateMatrixWorld()
-  const eyeY = locked.position.y
-  if (!(eyeY >= 1.8 && eyeY <= 3.8)) return `lock on is not near eye level: camera height ${eyeY.toFixed(2)}`
-  if (lockDist < 8) return `lock on is too close to show his whole body: ${lockDist}`
-  const body: Box = { x0: stand.x - 0.55, x1: stand.x + 0.55, z0: stand.z - 0.45, z1: stand.z + 0.45, h: 2.3 }
-  const eb = extent(locked, body)
-  if (eb.x0 < 8 || eb.x1 > 382 || eb.y0 < 60 || eb.y1 > 780) return `the lock-on view cuts off Rivet's body at 390 x 844 (${eb.x0.toFixed(0)}..${eb.x1.toFixed(0)}, ${eb.y0.toFixed(0)}..${eb.y1.toFixed(0)})`
-  const bedBox: Box = { x0: -14.5, x1: -9.7, z0: 12.7, z1: 15.3, h: 1.0 }
-  const ebed = extent(locked, bedBox)
-  if (ebed.x0 < 8 || ebed.x1 > 382 || ebed.y0 < 60 || ebed.y1 > 780) return `the lock-on view loses the garden bed he is tending (${ebed.x0.toFixed(0)}..${ebed.x1.toFixed(0)}, ${ebed.y0.toFixed(0)}..${ebed.y1.toFixed(0)})`
   return null
 })
 
@@ -3128,20 +3097,19 @@ check(214, 'organic model command readings plant, write, sit and paint at the re
   return null
 })
 
-// Check 230: the camera controls are exactly two: FREE ROAM and LOCK ON.
-check(230, 'the camera controls are exactly free roam and lock on, with no third mode', () => {
+// Check 230: piece 53/54: the camera has one button, walk the map, and it goes
+// down to the ground and back to the overview. The RIVET logo is gone.
+check(230, 'the camera has one button: walk the map goes to the ground and back to overview', () => {
   const html = readFileSync('index.html', 'utf8')
   const cams = html.match(/<div class="cams">([\s\S]*?)<\/div>/)?.[1] ?? ''
   const ids = [...cams.matchAll(/id="([A-Za-z]+)"/g)].map((m) => m[1])
-  if (ids.join(',') !== 'roamBtn,lockBtn') return `the camera buttons are ${ids.join(', ')}`
-  const labels = [...cams.matchAll(/<button[^>]*aria-label="([^"]+)"[^>]*>/g)].map((m) => m[1].trim())
-  if (labels.join('|') !== 'free roam|lock on') return `the camera labels are ${labels.join(', ')}`
+  if (ids.join(',') !== 'walkBtn') return `the camera buttons are ${ids.join(', ')}`
+  if (!/id="walkBtn"[^>]*aria-label="walk the map"[^>]*>walk the map</.test(cams)) return 'the walk the map button is missing'
+  if (/roamBtn|lockBtn|free roam|lock on/.test(html)) return 'old free roam or lock on buttons are still on the page'
   const cam = readFileSync('src/camera.ts', 'utf8')
-  if (!/export type CamMode = 'roam' \| 'lock'/.test(cam)) return 'the camera type still has another mode'
-  if (/island|ISLAND/.test(cam)) return 'the removed third camera is still in the camera code'
-  const enc = readFileSync('src/enclosure.ts', 'utf8')
-  if (!/camButtons[^=]*=\s*\[\s*\{\s*id:\s*'roamBtn',\s*mode:\s*'roam'\s*\},\s*\{\s*id:\s*'lockBtn',\s*mode:\s*'lock'\s*\},?\s*\]/.test(enc))
-    return 'the page camera controls are not exactly free roam and lock on'
+  if (!/export type CamMode = 'overview' \| 'ground'/.test(cam)) return 'the camera modes are not overview and ground'
+  if (!/back to overview/.test(readFileSync('src/enclosure.ts', 'utf8'))) return 'the page has no way back to the overview'
+  if (/class="name">RIVET/.test(html)) return 'the RIVET logo is still in the top bar'
   return null
 })
 

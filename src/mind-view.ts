@@ -113,7 +113,10 @@ const pulse = (s: Live): string => {
       ? `${s.neighbour.name}:${s.neighbour.place}:${s.neighbour.activity}:${s.neighbour.thought}:${s.neighbour.shelves?.DID?.length ?? 0}:${s.neighbour.shelves?.LIKE?.length ?? 0}`
       : '',
     (s.neighbours ?? [])
-      .map((r) => `${r.id}:${r.name}:${r.place}:${r.activity}:${r.thought}:${r.shelves?.DID?.length ?? 0}:${r.shelves?.LIKE?.length ?? 0}`)
+      .map(
+        (r) =>
+          `${r.id}:${r.name}:${r.place}:${r.activity}:${r.thought}:${r.shelves?.DID?.length ?? 0}:${r.shelves?.LIKE?.length ?? 0}:${(r.chat ?? []).length}:${(r.chat ?? []).slice(-1)[0]?.text ?? ''}:${(r.thoughts ?? []).length}`,
+      )
       .join(','),
     (s.sharedJobs ?? []).slice(-2).map((j) => `${j.id}:${j.workers.join('+')}:${j.result}`).join(','),
     (s.robotEvents ?? []).map((e) => `${e.id}:${e.at}:${e.kind}:${e.title}:${(e.lines ?? []).map((l) => `${l.who}=${l.text}`).join(';')}`).join(','),
@@ -143,6 +146,21 @@ export async function loadLive(): Promise<Live | null> {
     ;(next as unknown as { yard?: { changes: unknown[] } }).yard = await readYard()
     const soul = await readSoul()
     if (soul) (next as unknown as { soul?: Record<string, unknown> }).soul = soul
+    // piece 54: the live card carries each robot's own talk, so a reply lands
+    // on the robot page in seconds even while the state file is cached
+    const robotChat = (card as { robotChat?: { id?: string; chat?: { at?: string; from?: string; text?: string }[] }[] } | null)?.robotChat
+    if (Array.isArray(robotChat) && Array.isArray(next.neighbours)) {
+      for (const r of next.neighbours) {
+        const liveChat = robotChat.find((c) => c && c.id === r.id)?.chat
+        if (Array.isArray(liveChat) && liveChat.length) {
+          r.chat = liveChat.map((c) => ({
+            at: String(c.at ?? ''),
+            from: c.from === 'robot' ? ('robot' as const) : ('person' as const),
+            text: String(c.text ?? ''),
+          }))
+        }
+      }
+    }
     live = next
     return next
   } catch {
@@ -160,6 +178,13 @@ export async function loadLive(): Promise<Live | null> {
 export function onLive(cb: (s: Live) => void): void {
   listeners.push(cb)
   if (live) cb(live)
+}
+
+/** Read his file now and tell the listeners if something changed. Used while a
+ *  robot page is open so a typed line and its reply show up in seconds. */
+export async function refreshLive(): Promise<void> {
+  const next = await loadLive()
+  if (next) publish(next)
 }
 
 function publish(s: Live): void {

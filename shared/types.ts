@@ -84,6 +84,13 @@ export type NeighbourShelfLine = {
   done?: boolean
 }
 
+/** One line of a person's talk with one robot, kept in that robot's own memory. */
+export type RobotChatLine = {
+  at: string
+  from: 'person' | 'robot'
+  text: string
+}
+
 /** Cog, the second robot in the yard. His own body, voice and five shelves. */
 export type Neighbour = {
   version: 1
@@ -105,6 +112,10 @@ export type Neighbour = {
   lastMoveTo?: string
   /** names of the robots this one has already met */
   metWith?: string[]
+  /** piece 54: talk with Corbin, oldest first, both sides kept in memory */
+  chat?: RobotChatLine[]
+  /** piece 54: this robot's own thoughts over time, newest last */
+  thoughts?: { at: string; text: string }[]
   shelves: {
     DID: NeighbourShelfLine[]
     LIKE: NeighbourShelfLine[]

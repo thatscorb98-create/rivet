@@ -61,13 +61,272 @@ body {
   touch-action: none;
 }
 
+/* Piece 54: a robot's own full-screen page. Plain dark cards like the rest. */
+.robotPage {
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  display: flex;
+  flex-direction: column;
+  background: #0a0e11;
+  color: var(--ink);
+}
+.robotPage[hidden] {
+  display: none;
+}
+.robotPageTop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
+  border-bottom: 1px solid var(--line);
+  background: #0c1216;
+}
+.robotWho {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.robotDot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #9aa1a8;
+  align-self: center;
+}
+.robotWho h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.robotColour {
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.robotClose {
+  flex: none;
+  appearance: none;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  min-height: 32px;
+}
+.robotBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px 18px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+}
+.robotSection {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #131a1e;
+}
+.robotSection h3 {
+  margin: 0 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.robotSection p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.robotMe {
+  margin-top: 6px !important;
+  font-style: italic;
+  color: #dfe6e9;
+}
+.robotRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.robotRows li {
+  display: grid;
+  gap: 2px;
+  padding-left: 9px;
+  border-left: 2px solid rgba(214, 150, 84, 0.35);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.robotRows li.isMeeting {
+  border-left-color: rgba(232, 167, 101, 0.8);
+}
+.robotRows .when {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #7d8b93;
+}
+.robotRows .what {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.robotRows .line b {
+  color: #e8a765;
+  font-weight: 600;
+}
+.robotRows .none {
+  color: var(--dim);
+  font-size: 12px;
+}
+.robotStats {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.robotStats summary {
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  list-style: none;
+}
+.robotStats summary::-webkit-details-marker {
+  display: none;
+}
+.robotStats summary::after {
+  content: '+';
+  margin-left: 6px;
+}
+.robotStats[open] summary::after {
+  content: '\2212';
+}
+.robotStats dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 12px;
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+.robotStats dt {
+  color: var(--dim);
+}
+.robotStats dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.robotChat {
+  display: grid;
+  gap: 7px;
+  margin: 6px 0 0;
+}
+.robotSay {
+  max-width: 92%;
+  padding: 7px 10px;
+  border: 1px solid #1e282d;
+  border-radius: 11px;
+  background: #16202a;
+  font-size: 13px;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+.robotSay.fromRobot {
+  background: #131a1e;
+  justify-self: start;
+}
+.robotSay.fromPerson {
+  justify-self: end;
+  background: #16202a;
+}
+.robotSay .who {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7d8b93;
+  margin-bottom: 2px;
+}
+.robotTalkForm {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: #0c1216;
+}
+.robotTalkForm input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: #10171c;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 9px 14px;
+}
+.robotTalkForm button {
+  flex: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #10171c;
+  background: #e8b37a;
+  border: 1px solid #e8b37a;
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+.robotTalkForm button:disabled {
+  opacity: 0.55;
+}
+.robotTalkNote {
+  font-size: 11px;
+  color: var(--dim);
+  margin: 0;
+}
+
+@media (max-width: 520px) {
+  .robotBody {
+    padding: 10px 12px 16px;
+  }
+  .robotTalkForm {
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  }
+}
+
 .head {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   display: flex;
-  justify-content: space-between;
+  /* piece 54: the RIVET logo is gone, and the time and day stay on the right */
+  justify-content: flex-end;
   align-items: flex-start;
   gap: 10px;
   padding: calc(10px + env(safe-area-inset-top)) 12px 0;
@@ -1323,9 +1582,9 @@ body {
   display: grid;
   gap: 7px;
   min-width: 0;
-  max-height: 70px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  /* piece 54: every line of the shared talk is readable, never clipped */
+  max-height: none;
+  overflow: visible;
   padding-right: 2px;
 }
 
