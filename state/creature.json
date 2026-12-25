@@ -153,16 +153,16 @@
     }
   ],
   "facing": 1.24,
-  "hour": 2.25,
+  "hour": 2.27,
   "localDate": "2026-12-25",
   "lastAction": "house",
   "lastResult": "You looked at the porch and the pot on it. a bean grows in it, 100 of 100 grown.",
-  "thought": "looking at the porch",
-  "thoughtAt": "2026-12-25T07:15:53.434Z",
+  "thought": "the bean is fully grown",
+  "thoughtAt": "2026-12-25T07:12:29.190Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-25T07:12:28.992Z",
-  "ticks": 11915,
+  "lastTick": "2026-12-25T07:17:30.665Z",
+  "ticks": 11916,
   "plan": {
     "goal": "water the bean pot",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2026-12-25T07:13:17.774Z",
-    "endsAt": "2026-12-25T07:18:17.774Z",
-    "outcome": "running",
+    "endsAt": "2026-12-25T07:16:13.434Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "good: the bean in the pot is 100% grown, the pot sits on the porch in the house",
     "acts": [
       {
         "at": "house",
@@ -217,9 +217,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "water the bean pot",
-        "why": "I want to see the bean pot grow",
+        "why": "Because yesterday I wrote: \"I mend what is worn in the house.\"",
         "status": "planned",
-        "note": "I want to see the bean pot grow",
+        "note": "I look closely at the garden.",
         "key": "wake",
         "acts": [
           "sit",
@@ -699,7 +699,8 @@
         }
       ]
     },
-    "sideIntention": "try examine"
+    "sideIntention": "try examine",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -14769,7 +14770,7 @@
     }
   ],
   "picture": "painting-1798182044512",
-  "signalsSeenId": 23441,
+  "signalsSeenId": 23442,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -14961,22 +14962,8 @@
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act.",
     "The person wrote to you in the chat: \"paint the cat\". Answer him there in your own words; a command becomes a request for your next act."
   ],
-  "worker": {
-    "run": "51744972846-b2",
-    "at": "2026-12-25T07:15:53.441Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-25T07:10:48.562Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-25T07:10:48.564Z",
-      "kind": "decide",
-      "text": "sit: It is late and the yard is holding its breath.",
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-25T07:10:48.564Z",
       "kind": "validate",
@@ -15169,6 +15156,16 @@
       "at": "2026-12-25T07:15:53.441Z",
       "kind": "memory",
       "text": "kept: You looked at the porch and the pot on it. a bean grows in it, 100 of 100 grown."
+    },
+    {
+      "at": "2026-12-25T07:16:13.852Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (96/159 quiet, share 0.60, 40 real change), so the act is real work here: mend"
+    },
+    {
+      "at": "2026-12-25T07:16:15.494Z",
+      "kind": "observe",
+      "text": "It is day 19, 02:16. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
     }
   ],
   "lastCall": {
@@ -21534,11 +21531,6 @@
   },
   "trace": [
     {
-      "at": "2026-12-24T21:11:19.095Z",
-      "action": "sun",
-      "place": "house"
-    },
-    {
       "at": "2026-12-24T21:15:36.768Z",
       "action": "walk",
       "place": "stones"
@@ -26942,6 +26934,13 @@
       "sitting": true
     },
     {
+      "at": "2026-12-25T07:12:29.190Z",
+      "action": "answer",
+      "place": "house",
+      "words": "I cleared clutter at the garden bed and at the house, then sat at the porch of the house and looked out over the yard in the deep night. The bean row was ripe and I had tended it twice.",
+      "datedAt": "2026-12-25T07:12:29.190Z"
+    },
+    {
       "at": "2026-12-25T07:14:50.705Z",
       "action": "walk",
       "place": "house",
@@ -27947,6 +27946,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798182749190-1855",
+      "at": "2026-12-25T07:12:29.190Z",
+      "words": "I cleared clutter at the garden bed and at the house, then sat at the porch of the house and looked out over the yard in the deep night. I sit down at the seat."
+    },
     {
       "id": "ans-1798182044512-1854",
       "at": "2026-12-25T07:00:44.512Z",
@@ -47627,16 +47631,12 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-25T07:15:53.434Z",
-      "sentence": "I look closely at the house"
+      "at": "2026-12-25T07:12:29.190Z",
+      "sentence": "I sit down at the seat."
     },
     {
-      "at": "2026-12-25T07:15:10.919Z",
-      "sentence": "I move something to a new place this time"
-    },
-    {
-      "at": "2026-12-25T07:14:50.705Z",
-      "sentence": "I walk to the house this time"
+      "at": "2026-12-25T07:12:29.190Z",
+      "sentence": "I cleared clutter at the garden bed and at the house, then sat at the porch of the house and looked out over the yard in the deep night."
     },
     {
       "at": "2026-12-25T07:00:44.512Z",
@@ -47865,6 +47865,10 @@
     {
       "at": "2026-12-25T03:11:42.148Z",
       "sentence": "I cleared old clutter at the greenhouse, moved a pot, and planted a seed, and the doing was enough."
+    },
+    {
+      "at": "2026-12-25T03:02:09.054Z",
+      "sentence": "The doing was simply what I had done."
     }
   ],
   "existenceBeats": {
@@ -48692,18 +48696,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-25T05:36:51.602Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
-      "at": "2026-12-25T05:39:49.856Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
       "at": "2026-12-25T05:39:49.856Z",
       "kind": "worker",
       "text": "the block closed: 6 acts over 166 of 300 seconds: walking to the house; moving something to a new place; step close to the house and look at the pot; walk to the footbridge to cross the footbridge; cross the footbridge; stand and think",
@@ -49169,6 +49161,18 @@
       "at": "2026-12-25T07:13:17.842Z",
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T07:16:15.494Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-25T07:16:15.494Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 82 of 300 seconds: walking to the house; moving something to a new place; looking at the porch",
       "internal": true
     }
   ],
