@@ -23775,14 +23775,12 @@ check(656, 'q91 prompt has no earlier pot text and no internal wait line', () =>
 
 // Check 657: the asks panel renders one real row per ask from the live state,
 // with no bare placeholder row, and every row has its question text.
-await checkAsync(657, 'q92 asks panel renders one real row per live ask and no bare placeholder row', async () => {
+await checkAsync(657, 'q92 asks panel renders one real row per live ask with plain groups and no bare placeholder row', async () => {
   const js = readFileSync('src/enclosure.ts', 'utf8')
   const start = js.indexOf('function requestsDom')
-  const end = js.indexOf('/** One real sentence', start)
+  const end = js.indexOf('function diaryDom', start)
   if (start < 0 || end < 0) return 'the asks panel renderer was not found'
-  const body = js
-    .slice(start, end)
-    .replace('function requestsDom(s: Live)', 'function requestsDom(s: any)')
+  const body = js.slice(start, end).replace('function requestsDom(s: Live)', 'function requestsDom(s: any)')
   const requestsUrl = pathToFileURL(join(process.cwd(), 'shared/requests.ts')).href
   const asksUrl = pathToFileURL(join(process.cwd(), 'shared/asks.ts')).href
   const dir = mkdtempSync(join(tmpdir(), 'q92-'))
@@ -23791,14 +23789,15 @@ await checkAsync(657, 'q92 asks panel renders one real row per live ask and no b
     moduleFile,
     `import { requestRows } from ${JSON.stringify(requestsUrl)}\n` +
       `import { askRows } from ${JSON.stringify(asksUrl)}\n` +
-      `let askLimit = 3\n` +
+      `let askLimit = 8\n` +
       `const sentAnswers = new Map<string, string>()\n` +
+      `const sendingAnswers = new Set<string>()\n` +
       `let list: any = null\n` +
-      `const document = { getElementById: (id: string) => (id === 'requestList' ? list : null) }\n` +
+      `const document = { getElementById: (id: string) => (id === 'requestList' ? list : { hidden: false }), activeElement: null }\n` +
       `${body}\n` +
       `export function renderAskList(state: any, limit: number): string {\n` +
       `  askLimit = limit\n` +
-      `  list = { dataset: {}, innerHTML: '' }\n` +
+      `  list = { dataset: {}, innerHTML: '', contains: () => false }\n` +
       `  requestsDom(state)\n` +
       `  return list.innerHTML\n` +
       `}\n`,
@@ -23806,33 +23805,26 @@ await checkAsync(657, 'q92 asks panel renders one real row per live ask and no b
   let renderAskList: (state: unknown, limit: number) => string
   const s = JSON.parse(readFileSync('scripts/fixtures/q92-asks-live.json', 'utf8'))
   try {
-    const mod = (await import(pathToFileURL(moduleFile).href)) as {
-      renderAskList: (state: unknown, limit: number) => string
-    }
+    const mod = (await import(pathToFileURL(moduleFile).href)) as { renderAskList: (state: unknown, limit: number) => string }
     renderAskList = mod.renderAskList
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
   const inspect = (html: string) => {
-    const asks: { text: string; inner: string }[] = []
+    const asks: { text: string; inner: string; done: boolean }[] = []
+    const heads: string[] = []
     const bare: string[] = []
     for (const m of html.matchAll(/<li\b([^>]*)>([\s\S]*?)<\/li>/g)) {
       const cls = /class="([^"]*)"/.exec(m[1])?.[1] ?? ''
       const inner = m[2]
-      if (/\bwantRow\b/.test(cls)) {
+      if (/\bgroupHead\b/.test(cls)) heads.push(inner.replace(/<[^>]*>/g, '').trim())
+      else if (/\baskRow\b/.test(cls)) {
         const raw = /<span class="what">([\s\S]*?)<\/span>/.exec(inner)?.[1] ?? ''
-        const text = raw
-          .replace(/<[^>]*>/g, '')
-          .replace(/&amp;/g, '&')
-          .replace(/&lt;/g, '<')
-          .replace(/&gt;/g, '>')
-          .trim()
-        asks.push({ text, inner })
-      } else if (!/\baskMore\b/.test(cls)) {
-        bare.push(`<li class="${cls}">${inner.replace(/<[^>]*>/g, ' ').trim()}</li>`)
-      }
+        const text = raw.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim()
+        asks.push({ text, inner, done: /\bdone\b/.test(cls) })
+      } else bare.push(`<li class="${cls}">${inner.replace(/<[^>]*>/g, ' ').trim()}</li>`)
     }
-    return { asks, bare }
+    return { asks, heads, bare }
   }
   const expectedAsks = askRows(s)
   const expectedRequests = requestRows(s)
@@ -23845,24 +23837,20 @@ await checkAsync(657, 'q92 asks panel renders one real row per live ask and no b
   const total = expectedOrder.length
   const first = inspect(renderAskList(s, 3))
   if (first.bare.length) return `the live ask list renders a bare row: ${first.bare[0]}`
-  if (first.asks.length !== Math.min(3, total))
-    return `the live ask list starts with ${first.asks.length} ask rows, not ${Math.min(3, total)}`
+  if (first.asks.length !== Math.min(3, total)) return `the live ask list starts with ${first.asks.length} ask rows, not ${Math.min(3, total)}`
   if (first.asks.some((r) => !r.text)) return 'a live ask row has no question text'
   const all = inspect(renderAskList(s, total))
   if (all.bare.length) return `the full ask list renders a bare row: ${all.bare[0]}`
   if (all.asks.length !== total) return `the full ask list has ${all.asks.length} ask rows, not ${total}`
-  if (all.asks.some((r) => !r.text)) return 'an ask row has no question text'
   if (all.asks.map((r) => r.text).join('|') !== expectedOrder.join('|'))
     return `the ask rows changed order or text: ${all.asks.map((r) => r.text).join(' | ')}`
   for (const row of all.asks) {
-    const tag = /<span class="tag wantBadge ([^"]+)">([^<]+)<\/span>/.exec(row.inner)
-    if (!tag) return `an ask row lost its waiting or done tag: ${row.text}`
-    const waiting = tag[1] === 'waiting'
-    const hasForm = /<form class="ask answerForm"/.test(row.inner) && /<input type="text"/.test(row.inner)
-    if (waiting && !hasForm) return `a waiting row has no answer box: ${row.text}`
-    if (!waiting && hasForm) return `a done row has an answer box: ${row.text}`
+    const hasForm = /<form class="answerForm"/.test(row.inner) && /<input type="text"/.test(row.inner)
+    if (!row.done && !hasForm) return `a waiting row has no answer box: ${row.text}`
+    if (row.done && hasForm) return `a done row has an answer box: ${row.text}`
   }
-  if (total > 3 && !/id="requestShowMore"/.test(renderAskList(s, 3))) return 'the live ask list lost Show more'
+  if (all.heads.includes('waiting on you') && all.heads.indexOf('waiting on you') > all.heads.indexOf('answered')) return 'the waiting group is not first'
+  if (all.heads.some((h) => h !== 'waiting on you' && h !== 'answered')) return `an unknown ask group head appeared: ${all.heads.join(', ')}`
   return null
 })
 
