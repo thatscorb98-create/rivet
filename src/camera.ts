@@ -542,6 +542,17 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
     const asked = params.get('view')
     if (asked === 'ground') {
       mode = 'ground'
+      // optional start point for a screenshot or a live check, in yard coordinates
+      const qx = Number(params.get('gx'))
+      const qz = Number(params.get('gz'))
+      if (Number.isFinite(qx) && Number.isFinite(qz) && personFreeAt(qx, qz)) {
+        gx = toWorld(qx, qz).x
+        gz = toWorld(qx, qz).z
+      }
+      const qyaw = Number(params.get('gyaw'))
+      if (Number.isFinite(qyaw) && params.get('gyaw') !== null) gyaw = qyaw
+      const qpitch = Number(params.get('gpitch'))
+      if (Number.isFinite(qpitch) && params.get('gpitch') !== null) gpitch = clamp(qpitch, PITCH_MIN, PITCH_MAX)
     } else if (asked && VIEWS[asked as ViewName]) {
       setView(asked as ViewName)
     }
