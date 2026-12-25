@@ -22788,7 +22788,10 @@ await checkAsync(615, 'q77 diary beat: 3 to 6 real first-person sentences, times
   const madeDir = mkdtempSync(join(tmpdir(), 'rivet-exist-'))
   try {
     const lastThreeBefore = JSON.stringify((q.journal ?? []).slice(-3))
-    const first = await runExistenceBeat({ state: q, soul: defaultSoul(), now, madeDir })
+    const soul = defaultSoul()
+    const purposeWords = 'I keep the pond reeds close because the water shows me how to look'
+    soul.memory.purpose = { words: purposeWords, at: '2026-12-22T06:00:00.000Z', day: 16 }
+    const first = await runExistenceBeat({ state: q, soul, now, madeDir })
     if (!first.ran || first.status !== 'done' || first.kind !== 'diary') return `the diary beat did not run: ${JSON.stringify(first)}`
     const row = (q.journal ?? []).slice(-1)[0]
     if (!row || row.at !== now.toISOString() || row.day !== 16 || row.source !== 'own') return `the diary row is not timestamped real: ${JSON.stringify(row)}`
@@ -22801,14 +22804,15 @@ await checkAsync(615, 'q77 diary beat: 3 to 6 real first-person sentences, times
     if (!text.includes('day 16')) return 'the diary excerpt does not use the real day'
     if (!text.includes('the porch') && !text.includes('the yard')) return 'the diary excerpt does not use the real place or act'
     if (!text.includes('calm') && !text.includes('mood')) return 'the diary excerpt does not use the real feeling state'
-    if (!text.includes('the pond reeds')) return 'the diary excerpt does not use the real project'
+    if (!text.includes(`What is ahead of me is this: ${purposeWords}.`))
+      return `the diary excerpt does not quote the live purpose line: ${text}`
     if (diaryExcerptFault(text, { ...q, journal: JSON.parse(lastThreeBefore) } as CreatureState)) return `the diary excerpt fails the plain rule: ${diaryExcerptFault(text, q as CreatureState)}`
     const flat = (v: string) => v.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
     if (JSON.parse(lastThreeBefore).some((j: any) => flat(String(j.text ?? '')) === flat(text))) return 'the diary excerpt repeats one of the last three rows'
 
     // A second diary slot later the same day writes a different excerpt and both stay.
     const nextSlot = existenceSlotOf(new Date('2026-12-22T18:30:00Z'))
-    const second = await runExistenceBeat({ state: q, soul: defaultSoul(), now: new Date('2026-12-22T18:30:00Z'), madeDir, slot: nextSlot })
+    const second = await runExistenceBeat({ state: q, soul, now: new Date('2026-12-22T18:30:00Z'), madeDir, slot: nextSlot })
     if (!second.ran || second.status !== 'done') return `the second diary beat failed: ${JSON.stringify(second)}`
     const rows = (q.journal ?? []).filter((j: any) => /^reflection at /.test(String(j.block ?? '')))
     if (rows.length !== 2) return `the two diary rows are not both stored before tidy: ${rows.length}`

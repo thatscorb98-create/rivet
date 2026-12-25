@@ -18,6 +18,7 @@ export type VocabName =
   | 'rain'
   | 'tree'
   | 'leaf'
+  | 'hills'
   | 'pot'
   | 'beanrow'
   | 'seedtray'
@@ -178,6 +179,19 @@ const DEFS: Record<VocabName, VocabDef> = {
     ],
     fixParts: [p('a flower head on the stem', circ(0.5, 0.14, 0.16, 0.14, 'plant'))],
   },
+  hills: {
+    name: 'hills',
+    keys: ['hills', 'hill', 'hilltop', 'ridges', 'ridge', 'horizon', 'landscape', 'view'],
+    missing: 'rolling hills with ridges, a low horizon and sky behind them',
+    parts: [
+      p('a strip of sky behind the hills', rect(0.5, 0.20, 0.94, 0.28, 'sky')),
+      p('a far ridge line', tri(0.34, 0.50, 0.62, 0.34, 'cloth')),
+      p('a nearer green hill', circ(0.62, 0.62, 0.70, 0.38, 'plant')),
+      p('a low ridge line', line(0.5, 0.68, 0.90, 0.022, 'dark')),
+      p('the horizon line', line(0.5, 0.80, 0.96, 0.026, 'dark')),
+    ],
+    fixParts: [p('a second low ridge', tri(0.78, 0.58, 0.42, 0.26, 'plant'))],
+  },
   beanrow: {
     name: 'beanrow',
     keys: ['bean row', 'bean rows', 'row of beans', 'bean patch', 'bean bed', 'row of bean plants', 'vegetable garden row', 'garden beds', 'rows in soil'],
@@ -187,28 +201,28 @@ const DEFS: Record<VocabName, VocabDef> = {
       'garden beds', 'rows in soil', 'row in soil', 'rows of soil', 'rows of plants', 'row of plants',
       'planted rows', 'planting rows', 'bean stalks', 'bean plants', 'bean pods', 'bean vines',
     ],
-    missing: 'a long dark soil strip with four parallel planting lines, low green tufts on the lines and three tall bean stalks with pods, under a thin sky band',
+    missing: 'a long dark soil strip with parallel planting lines, green leaves on tall stems and hanging bean pods under a thin sky band',
     parts: [
       p('a long strip of dark soil', rect(0.5, 0.71, 0.94, 0.36, 'wood')),
-      p('a first planting line', rect(0.5, 0.58, 0.88, 0.028, 'dark')),
-      p('a second planting line', rect(0.5, 0.66, 0.88, 0.028, 'dark')),
-      p('a third planting line', rect(0.5, 0.74, 0.88, 0.028, 'dark')),
-      p('a fourth planting line', rect(0.5, 0.82, 0.88, 0.028, 'dark')),
-      p('a low leaf tuft on the first line', circ(0.20, 0.57, 0.16, 0.09, 'plant')),
-      p('a low leaf tuft on the second line', circ(0.40, 0.65, 0.16, 0.09, 'plant')),
-      p('a low leaf tuft on the third line', circ(0.60, 0.73, 0.16, 0.09, 'plant')),
-      p('a low leaf tuft on the fourth line', circ(0.80, 0.81, 0.16, 0.09, 'plant')),
-      p('a first tall bean stalk', line(0.28, 0.64, 0.045, 0.42, 'plant', 0)),
-      p('a second tall bean stalk', line(0.50, 0.62, 0.045, 0.46, 'plant', 0)),
-      p('a third tall bean stalk', line(0.72, 0.64, 0.045, 0.42, 'plant', 0)),
-      p('a bean pod on the first stalk', circ(0.33, 0.54, 0.075, 0.16, 'plant')),
-      p('a bean pod on the second stalk', circ(0.55, 0.50, 0.075, 0.17, 'plant')),
-      p('a bean pod on the third stalk', circ(0.77, 0.54, 0.075, 0.16, 'plant')),
+      p('a first planting line in the soil', rect(0.5, 0.58, 0.88, 0.028, 'dark')),
+      p('a second planting line in the soil', rect(0.5, 0.66, 0.88, 0.028, 'dark')),
+      p('a third planting line in the soil', rect(0.5, 0.74, 0.88, 0.028, 'dark')),
+      p('a fourth planting line in the soil', rect(0.5, 0.82, 0.88, 0.028, 'dark')),
+      p('a low leaf on the first line', circ(0.20, 0.57, 0.16, 0.085, 'plant')),
+      p('a low leaf on the second line', circ(0.42, 0.65, 0.16, 0.085, 'plant')),
+      p('a low leaf on the third line', circ(0.64, 0.73, 0.16, 0.085, 'plant')),
+      p('a first tall bean stem', line(0.28, 0.62, 0.045, 0.46, 'plant', 0)),
+      p('a second tall bean stem', line(0.52, 0.60, 0.045, 0.50, 'plant', 0)),
+      p('a third tall bean stem', line(0.76, 0.62, 0.045, 0.46, 'plant', 0)),
+      p('a leaf on the first stem', circ(0.35, 0.47, 0.16, 0.08, 'plant')),
+      p('a leaf on the third stem', circ(0.83, 0.47, 0.16, 0.08, 'plant')),
+      p('a hanging pod on the first stem', circ(0.24, 0.62, 0.075, 0.15, 'plant')),
+      p('a hanging pod on the third stem', circ(0.72, 0.62, 0.075, 0.15, 'plant')),
     ],
     fixParts: [
-      p('a small leaf on the first stalk', circ(0.24, 0.50, 0.11, 0.06, 'plant')),
-      p('a small leaf on the third stalk', circ(0.68, 0.50, 0.11, 0.06, 'plant')),
-      p('an extra hanging pod', circ(0.47, 0.58, 0.07, 0.15, 'plant')),
+      p('a small leaf on the second stem', circ(0.45, 0.42, 0.14, 0.075, 'plant')),
+      p('a small leaf on the third stem', circ(0.85, 0.72, 0.14, 0.075, 'plant')),
+      p('an extra hanging pod', circ(0.60, 0.56, 0.07, 0.15, 'plant')),
     ],
   },
   seedtray: {
@@ -281,10 +295,11 @@ const DEFS: Record<VocabName, VocabDef> = {
   window: {
     name: 'window',
     keys: ['window'],
-    missing: 'a wooden frame, glass panes and crossing bars with a sill',
+    missing: 'a wooden frame, glass panes, crossing bars, a sill and sky behind',
     parts: [
+      p('a strip of sky behind the window', rect(0.5, 0.40, 0.82, 0.62, 'sky')),
       p('a window frame', rect(0.5, 0.50, 0.64, 0.64, 'wood')),
-      p('window glass', rect(0.5, 0.50, 0.48, 0.48, 'sky')),
+      p('four glass panes', rect(0.5, 0.50, 0.48, 0.48, 'sky')),
       p('a vertical bar', rect(0.5, 0.50, 0.05, 0.48, 'dark')),
       p('a horizontal bar', rect(0.5, 0.50, 0.48, 0.05, 'dark')),
       p('a window sill', rect(0.5, 0.86, 0.78, 0.08, 'wood')),
@@ -473,6 +488,12 @@ export function vocabShapes(name: VocabName, opts: { fix?: boolean } = {}): Shap
 
 export function vocabDef(name: VocabName): VocabDef {
   return DEFS[name]
+}
+
+/** True when any key of one library thing is named in the text. */
+export function vocabMentions(text: string, name: VocabName): boolean {
+  const full = ` ${wordsOf(text).join(' ')} `
+  return DEFS[name].keys.some((key) => full.includes(` ${key} `))
 }
 
 /** True when a guessed content word matches a title content word. */

@@ -167,7 +167,15 @@ export type ReflectionFacts = {
   energy: number
 }
 
-export function reflectionFacts(state: CreatureState, now: Date): ReflectionFacts {
+/** The live purpose line, kept word for word with no rewrite. */
+const exactPurpose = (raw: unknown): string =>
+  String(raw ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?]+$/g, '')
+    .trim()
+
+export function reflectionFacts(state: CreatureState, now: Date, purposeWords = ''): ReflectionFacts {
   const name = factText(state.name || 'Rivet', 30) || 'Rivet'
   const place = factText(placeLabelOf(state, state.place), 60)
   const activity = factText(state.activity, 90)
@@ -219,22 +227,21 @@ export function reflectionFacts(state: CreatureState, now: Date): ReflectionFact
     }
   }
 
+  // The ahead part always comes from the live purpose line in soul.json at the
+  // moment the reflection is written. When it cannot be quoted, the line says
+  // why instead of borrowing a project or aspiration.
+  const purpose = exactPurpose(purposeWords)
   let ahead: string | null = null
-  const project = state.project
-  if (project && project.status !== 'done' && project.status !== 'dropped') {
-    const nameP = factText(project.name, 80)
-    if (nameP) ahead = `Ahead of me is my work on ${nameP}.`
+  if (!purpose) {
+    ahead = 'What is ahead of me is not said, because no purpose line is set yet.'
+  } else if (journalHasPlanWord(purpose) || meterFault(purpose)) {
+    ahead = 'What is ahead of me is not quoted, because the purpose line cannot be written as a plain diary sentence.'
+  } else {
+    const line = `What is ahead of me is this: ${purpose}.`
+    ahead = journalCopiesWonder(line, state.wonders)
+      ? 'What is ahead of me is not quoted, because it would copy a wonder line.'
+      : sentenceCase(line)
   }
-  if (!ahead) {
-    const asp = [...(state.aspirations ?? [])]
-      .reverse()
-      .find((a) => a && a.alive !== false && factText(a.words, 120))
-    if (asp) {
-      const words = factText(asp.words, 120)
-      if (words && !journalHasPlanWord(words)) ahead = `What is ahead of me is this: ${words}.`
-    }
-  }
-  if (ahead && (journalCopiesWonder(ahead, state.wonders) || journalHasPlanWord(ahead))) ahead = null
 
   return {
     day: Number.isFinite(Number(state.day)) ? Number(state.day) : 0,
@@ -255,8 +262,13 @@ export function reflectionFacts(state: CreatureState, now: Date): ReflectionFact
 }
 
 /** Build one real diary excerpt from the facts of the live state. */
-export function buildDiaryExcerpt(state: CreatureState, now: Date, slot: ExistenceSlot = existenceSlotOf(now)): string | null {
-  const facts = reflectionFacts(state, now)
+export function buildDiaryExcerpt(
+  state: CreatureState,
+  now: Date,
+  slot: ExistenceSlot = existenceSlotOf(now),
+  purposeWords = '',
+): string | null {
+  const facts = reflectionFacts(state, now, purposeWords)
   const sentences: { key: string; text: string }[] = []
   const add = (key: string, text: string): void => {
     const t = withEnd(text)
@@ -461,10 +473,11 @@ export async function runExistenceBeat(args: {
   }
 
   if (slot.kind === 'diary') {
-    const facts = reflectionFacts(state, now)
+    const purposeWords = String(soul?.memory?.purpose?.words ?? '')
+    const facts = reflectionFacts(state, now, purposeWords)
     let raw: string | null = null
     try {
-      raw = args.writeDiary ? await args.writeDiary(facts, state, now, slot) : buildDiaryExcerpt(state, now, slot)
+      raw = args.writeDiary ? await args.writeDiary(facts, state, now, slot) : buildDiaryExcerpt(state, now, slot, purposeWords)
     } catch (err) {
       return fail(String((err as Error)?.message ?? err).slice(0, 120) || 'the diary writer failed')
     }

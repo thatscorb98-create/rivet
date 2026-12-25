@@ -52,6 +52,7 @@ export type Made = {
     after: { colours: number; shapes?: number; heroWidth: number; offCentre: number; groundGap: number; light: string }
     guess?: string
     missing?: string
+    next?: string
   }
 }
 
@@ -307,12 +308,16 @@ export function paintedNote(item: {
   title?: string
   subject?: string
   note?: { works: string; weak: string; next: string }
+  drawing?: { guess?: string; named?: boolean }
 }): string {
   const title = (item.title ?? '').trim().replace(/\.+$/, '')
   const subject = (item.subject ?? '').trim().replace(/\.+$/, '')
   const name = title && title.toLowerCase() !== 'a painting' ? title : subject
   const drew = name ? `He painted ${name}.` : ''
-  if (!item.note) return drew ? `${drew} It is not judged yet.` : 'It is not judged yet.'
+  const guess = String(item.drawing?.guess ?? '').trim()
+  // keep the blind guess with the note so the person can see whether it read
+  const blind = guess ? ` A blind guess said "${guess}" and ${item.drawing?.named ? 'named it' : 'did not name it'}.` : ''
+  if (!item.note) return `${drew ? `${drew} It is not judged yet.` : 'It is not judged yet.'}${blind}`
   const rest = `Works: ${item.note.works} Still weak: ${item.note.weak} Next time: ${item.note.next}`
-  return drew ? `${drew} ${rest}` : rest
+  return `${drew ? `${drew} ${rest}` : rest}${blind}`
 }

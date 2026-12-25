@@ -25,7 +25,8 @@ import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles
 import { addMade, perform } from './mind/act'
 import { paintBlindMissesToday, paintStopToday, repairPaintStops } from '../shared/painting'
 import { defaultSoul } from '../shared/soul'
-import { spotOf, type Made } from '../shared/zoo'
+import { paintedNote, spotOf, type Made } from '../shared/zoo'
+import { buildDiaryExcerpt, diaryExcerptFault, existenceSlotOf } from './mind/existence'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -153,7 +154,7 @@ check(678, 'purpose is one short own line changed once a day with a quoted real 
   s.trace = [{ at: '2026-12-24T09:00:00.000Z', action: 'paint', place: 'studio', words: 'the sandbox marks' }]
   s.made = [{ at: '2026-12-24T08:00:00.000Z', title: 'the sandbox marks', subject: 'the sandbox marks' }]
   s.chat = [{ at: '2026-12-24T07:00:00.000Z', from: 'person', text: 'The sandbox marks look good from the porch.' }]
-  const sources = purposeSources(s, dreams.map((words) => ({ at: now.toISOString(), words })))
+  const sources = purposeSources(s, dreams.map((words) => ({ at: now.toISOString(), words })), now)
   if (!sources.some((x) => x.kind === 'dream') || !sources.some((x) => x.kind === 'made') || !sources.some((x) => x.kind === 'corbin'))
     return `purpose sources miss a real kind: ${JSON.stringify(sources.map((x) => x.kind))}`
   const first = addPurpose(undefined, { words: 'I do not know yet.', day: 30, at: now.toISOString() }, sources, now)
@@ -345,7 +346,7 @@ check(683, 'self-as-bird rows are repaired to robot body, and real birds stay re
 // Check 685: the fixed drawn vocabulary has 25 named things, each 3 to 6 fixed
 // shapes with the same colours and proportions every time, and titles pick them.
 check(685, 'the drawn vocabulary has all 25 things with 3 to 6 fixed shapes, fixed colours, and a title picks the right main thing', () => {
-  const wanted = ['sun', 'moon', 'stars', 'cloud', 'rain', 'tree', 'leaf', 'pot', 'beanrow', 'seedtray', 'bench', 'board', 'sign', 'house', 'window', 'door', 'chisel', 'brush', 'bag', 'loaf', 'bowl', 'pond', 'stone', 'rivet', 'sky']
+  const wanted = ['sun', 'moon', 'stars', 'cloud', 'rain', 'tree', 'leaf', 'hills', 'pot', 'beanrow', 'seedtray', 'bench', 'board', 'sign', 'house', 'window', 'door', 'chisel', 'brush', 'bag', 'loaf', 'bowl', 'pond', 'stone', 'rivet', 'sky']
   if (Object.keys(VOCAB_DEFS).length !== wanted.length) return `vocabulary has ${Object.keys(VOCAB_DEFS).length} things, not ${wanted.length}`
   if (VOCABULARY.length !== wanted.length) return `vocabulary list has ${VOCABULARY.length} things`
   for (const key of wanted) if (!(key in VOCAB_DEFS)) return `missing vocabulary thing: ${key}`
@@ -373,7 +374,7 @@ check(685, 'the drawn vocabulary has all 25 things with 3 to 6 fixed shapes, fix
     if (key !== 'beanrow' && vocabParts(key, { fix: true }).length > 6) return `${key} fix parts over 6`
   }
   const picks: [string, string][] = [
-    ['the sky', 'sky'], ['a pot', 'pot'], ['a bag', 'bag'], ['a bean row', 'beanrow'], ['a bench', 'bench'],
+    ['the sky', 'sky'], ['a pot', 'pot'], ['a bag', 'bag'], ['a bean row', 'beanrow'], ['a bench', 'bench'], ['the view', 'hills'], ['hills', 'hills'],
     ['a tree', 'tree'], ['a board', 'board'], ['a house', 'house'], ['a window', 'window'], ['a door', 'door'],
     ['a chisel', 'chisel'], ['a brush', 'brush'], ['a loaf', 'loaf'], ['a bowl', 'bowl'], ['a pond', 'pond'],
     ['a stone', 'stone'], ['Rivet', 'rivet'], ['the sun', 'sun'], ['the moon', 'moon'], ['the stars', 'stars'],
@@ -392,7 +393,7 @@ check(685, 'the drawn vocabulary has all 25 things with 3 to 6 fixed shapes, fix
 // Check 686: no non-band shape covers more than 55% of the canvas, the main
 // thing is 2 to 4 parts at about 60% of the frame, colours stay 2 to 4.
 check(686, 'no single shape covers over 55% of the canvas except sky and ground bands, the main thing has 2 to 4 parts at about 60%, and colours stay 2 to 4', () => {
-  const subjects = ['the sky', 'a pot', 'a bag', 'a bean row', 'a bench', 'a tree', 'a house', 'a board', 'a window', 'a door', 'a chisel', 'a brush', 'a loaf', 'a bowl', 'a pond', 'a stone', 'a leaf', 'the stars', 'the rain', 'the seed tray', 'the sign', 'Rivet', 'a sun', 'the moon', 'a cloud']
+  const subjects = ['the sky', 'a pot', 'a bag', 'a bean row', 'a bench', 'a tree', 'a house', 'a board', 'a window', 'a door', 'a chisel', 'a brush', 'a loaf', 'a bowl', 'a pond', 'a stone', 'a leaf', 'hills', 'the stars', 'the rain', 'the seed tray', 'the sign', 'Rivet', 'a sun', 'the moon', 'a cloud']
   for (const subject of subjects) {
     const d = compose(subject, subject, { hour: 12, day: 9, count: 21 })
     if (d.drawingVersion !== 4) return `${subject} is drawingVersion ${d.drawingVersion}`
@@ -1420,5 +1421,77 @@ check(709, 'the cat head overlaps the body with no gap at every face direction, 
       if (wx * wx + wy * wy >= 0.8) return `face ${face}: a whisker inner end no longer sits well inside the moved head fill`
     }
   }
+  return null
+})
+
+// Check 711: every day reflection quotes the live purpose line word for word,
+// keeps unusual words exact, and says why when it cannot quote one.
+check(711, 'the day reflection quotes the live purpose line word for word, says why when it cannot, and keeps unusual words', () => {
+  const s = blank()
+  s.day = 19
+  s.localDate = '2026-12-25'
+  s.hour = 12
+  s.place = 'studio'
+  s.spot = spotOf('studio')
+  s.activity = 'standing at the easel'
+  s.thought = ''
+  s.wants = []
+  s.wonders = []
+  s.aspirations = []
+  s.project = null
+  s.journal = []
+  const now = new Date('2026-12-25T17:30:00.000Z')
+  const slot = existenceSlotOf(now)
+  const purpose = 'I keep the quillorp and the zibbatine near the brontle because the gloam hums'
+  const text = buildDiaryExcerpt(s, now, slot, purpose)
+  if (!text) return 'the diary reflection was not built'
+  if (!text.includes(`What is ahead of me is this: ${purpose}.`)) return `the reflection lost the exact purpose line: ${text}`
+  const hits = text.split(purpose).length - 1
+  if (hits !== 1) return `the purpose line appears ${hits} times`
+  if (diaryExcerptFault(text, s)) return `the reflection fails the plain rule: ${diaryExcerptFault(text, s)}`
+  const none = buildDiaryExcerpt(s, now, slot, '')
+  if (!none || !/because no purpose line is set yet/.test(none)) return `a reflection with no purpose line did not say why: ${none}`
+  return null
+})
+
+// Check 712: the view and hills draw real parts, the window has a frame, panes,
+// a sill and sky behind, the judge next line feeds the next try, and the blind
+// guess stays on the painting note.
+check(712, 'the view reads as hills with ridges and a horizon, the window has real parts, the judge next line steers the next try, and the blind guess shows on the note', () => {
+  const hills = compose('the view', 'the view at night', { hour: 23, day: 19, count: 12 })
+  const names = (hills.plan?.shapes ?? []).map((p) => p.name).join(' | ').toLowerCase()
+  if (!/ridge/.test(names) || !/horizon/.test(names)) return `the view plan has no ridges and horizon: ${names}`
+  if (guessMatchesTitle('open notebook pages', 'the view at night')) return 'the old flat view guess now matches'
+  const wlabels = VOCAB_DEFS.window.parts.map((p) => p.label.toLowerCase()).join(' | ')
+  for (const part of ['frame', 'pane', 'sill', 'sky behind']) if (!wlabels.includes(part)) return `the window has no ${part}: ${wlabels}`
+  const note = 'Draw actual objects like a window frame or hills instead of flat shapes.'
+  const order = nextOrder({ next: note, weak: 'flat', fixes: [] })
+  if (!order?.next || !order.next.includes('window frame or hills')) return `the judge next line was lost: ${JSON.stringify(order)}`
+  const drew = compose('the view', 'the view at night', { hour: 23, day: 19, count: 12 }, undefined, order)
+  const drewPlan = (drew.plan?.shapes ?? []).map((p) => p.name).join(' | ')
+  if (!/window|hill|ridge/i.test(drewPlan)) return `the next try did not use a real thing from the judge line: ${drewPlan}`
+  const blindOrder = nextOrder({ weak: '', next: '', fixes: [] })
+  if (blindOrder) return 'an empty judge note gave a next-picture order'
+  const blind = paintedNote({ title: 'the view at night', drawing: { guess: 'open notebook pages', named: false }, note: { works: 'w', weak: 'x', next: 'y' } })
+  if (!blind.includes('A blind guess said "open notebook pages" and did not name it.')) return `the note does not show the blind guess: ${blind}`
+  const named = paintedNote({ title: 'a bean row', drawing: { guess: 'rows of bean plants', named: true }, note: { works: 'w', weak: 'x', next: 'y' } })
+  if (!named.includes('and named it.')) return `the note does not say the blind guess read: ${named}`
+  return null
+})
+
+// Check 713: the bean row draws leaves on stems in soil, not only flat stripes.
+check(713, 'the bean row reads as a row of leaves on tall stems in dark soil with hanging pods', () => {
+  const def = VOCAB_DEFS.beanrow
+  const labels = def.parts.map((p) => p.label.toLowerCase()).join(' | ')
+  if (!/soil/.test(labels)) return 'the bean row has no soil'
+  if (!/leaf|leaves/.test(labels)) return 'the bean row has no leaves'
+  if (!/stem/.test(labels)) return 'the bean row has no stems'
+  const d = compose('a bean row', 'a bean row', { hour: 12, day: 19, count: 22 })
+  if (!d.hero) return 'the bean row has no hero range'
+  const hero = d.shapes.slice(d.hero.from, d.hero.to + 1)
+  const leaves = hero.filter((s) => s.k === 'circ' && s.color === 'plant' && s.h <= 0.12).length
+  if (leaves < 4) return `the bean row has ${leaves} leaves on its stems`
+  const stems = hero.filter((s) => s.k === 'line' && s.color === 'plant' && s.h >= 0.3).length
+  if (stems !== 3) return `the bean row has ${stems} stems`
   return null
 })

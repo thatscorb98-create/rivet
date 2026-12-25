@@ -2,7 +2,7 @@ import type { Composition, Drawing, DrawingPlan, LightPlace, PaletteKey, Shape }
 import { capWholeWords, wholeTitle } from './words'
 import { fitFrame, paintFrame, paintMatter } from './looks'
 import { PAL_RGB } from './raster'
-import { missingForSubject, vocabDef, vocabFor, vocabParts, vocabShapes, type VocabName } from './vocabulary'
+import { missingForSubject, vocabDef, vocabFor, vocabMentions, vocabParts, vocabShapes, type VocabName } from './vocabulary'
 
 /**
  * The parts of a picture, laid out by hand.
@@ -473,17 +473,21 @@ export type PaintOrder = {
   richer?: boolean
   /** a failed blind guess: change the parts, show what was missing, never just scale up */
   blind?: { guess: string; missing: string }
+  /** the judge's next line, fed into the next picture of this subject */
+  next?: string
 }
 export type NextOrder = PaintOrder & { rule: string; because: string }
 
 /** The next-picture order after a blind guess missed the subject's name. */
-export function blindOrder(subject: string, guess: string, title = ''): NextOrder {
+export function blindOrder(subject: string, guess: string, title = '', next = ''): NextOrder {
   const missing = missingForSubject(subject, title, guess)
   const said = String(guess ?? '').trim() || 'something else'
+  const nextLine = tidy(String(next ?? '')).slice(0, 180)
   return {
     blind: { guess: said, missing },
     rule: 'change the parts for the blind guess',
-    because: `the blind guess said "${said}" and did not name ${subject}; the next picture must show ${missing}`,
+    because: `the blind guess said "${said}" and did not name ${subject}; the next picture must show ${missing}${nextLine ? `; his judge said next: ${nextLine}` : ''}`,
+    ...(nextLine ? { next: nextLine } : {}),
   }
 }
 
@@ -521,25 +525,28 @@ export function blindMissStreak(
 }
 
 export function nextOrder(note?: { works?: string; weak?: string; next?: string; fixes?: string[] } | null): NextOrder | null {
+  const nextLine = tidy(String(note?.next ?? '')).slice(0, 180)
   const text = `${(note?.fixes ?? []).join(' ')} ${note?.weak ?? ''} ${note?.next ?? ''}`.toLowerCase()
   if (!text.trim()) return null
+  const withNext = (o: NextOrder): NextOrder => (nextLine ? { ...o, next: nextLine } : o)
   // only a real complaint about too many colours asks for three next time; a
   // passing mention of colours in an old note must not flatten the picture
   if (/too many colou?rs|more (?:than )?(?:three |3 )?(?:flat )?colou?rs|colou?rs than|fewer colou?rs|use three colou?rs|only three colou?rs/.test(text))
-    return { three: true, rule: 'three colours', because: 'his note said the picture used more colours than it needed' }
+    return withNext({ three: true, rule: 'three colours', because: 'his note said the picture used more colours than it needed' })
   // judge weaknesses named in this piece: fix them on the next picture of the subject
   if (/fewer than (?:three|3) colou?rs|less than (?:three|3) colou?rs|too few colou?rs|not enough colou?rs/.test(text))
-    return { richer: true, bigger: true, rule: 'more colours and shapes', because: 'his judge said the picture had fewer than three colours' }
+    return withNext({ richer: true, bigger: true, rule: 'more colours and shapes', because: 'his judge said the picture had fewer than three colours' })
   if (/\btoo plain\b|\bplain\b|\bflat\b|\bbland\b|\bempty\b|\bbare\b/.test(text))
-    return { richer: true, rule: 'less flat, more shapes', because: 'his judge said the picture looked flat or too plain' }
+    return withNext({ richer: true, rule: 'less flat, more shapes', because: 'his judge said the picture looked flat or too plain' })
   if (/hard to see (?:the )?subject|subject (?:is )?(?:hard|difficult) to see|cannot (?:see|tell) (?:the )?subject|can't (?:see|tell) (?:the )?subject/.test(text))
-    return { bigger: true, richer: true, rule: 'a bigger, clearer thing', because: 'his judge said the subject was hard to see' }
+    return withNext({ bigger: true, richer: true, rule: 'a bigger, clearer thing', because: 'his judge said the subject was hard to see' })
   if (/middle|centre|center|dead cent|target/.test(text))
-    return { offCentre: true, rule: 'off the middle', because: 'his note said the thing sat in the middle like a target' }
+    return withNext({ offCentre: true, rule: 'off the middle', because: 'his note said the thing sat in the middle like a target' })
   if (/too small|small|lost|crowd|clutter|read|gaps?/.test(text))
-    return { bigger: true, rule: 'a bigger thing', because: 'his note said the thing he painted did not read, or was crowded' }
+    return withNext({ bigger: true, rule: 'a bigger thing', because: 'his note said the thing he painted did not read, or was crowded' })
   if (/light|sun|moon|corner|sky|angle|view/.test(text))
-    return { rule: 'light in a corner', because: 'his note said the light sat in the middle of the sky' }
+    return withNext({ rule: 'light in a corner', because: 'his note said the light sat in the middle of the sky' })
+  if (nextLine) return { rule: 'the judge next line', because: `his judge said next: ${nextLine}`, next: nextLine }
   return null
 }
 
@@ -682,7 +689,14 @@ export function compose(
   // The fixed drawn library: a title picks its main thing by name, then the
   // normal background, one small second thing and corner light complete it.
   const subjText = String(subject ?? '').trim()
-  const vName: VocabName | null = subjText ? vocabFor(subjText) : vocabFor(String(title ?? ''))
+  const nextLine = String(order?.next ?? '').replace(/\s+/g, ' ').trim()
+  const baseName: VocabName | null = subjText ? vocabFor(subjText) : vocabFor(String(title ?? ''))
+  // The judge's next line is fed into the next try for this subject: when it
+  // names a real library thing, that thing's real parts are drawn next, unless
+  // the subject itself is already named in the line.
+  const nextName = nextLine ? vocabFor('', nextLine) : null
+  const vName: VocabName | null =
+    baseName && nextName && nextName !== baseName && !vocabMentions(nextLine, baseName) ? nextName : baseName ?? nextName
   const vDef = vName ? vocabDef(vName) : null
   const vFix = Boolean(order?.blind)
   // Every subject keeps its own part colours. Sky and ground are chosen so

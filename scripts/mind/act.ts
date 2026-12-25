@@ -1923,14 +1923,17 @@ export function perform(args: ActArgs): ActionResult {
       )
     const before = blindMiss ?? steered ?? lastOverall
     // a redraw in the same sitting follows the judge's note for this subject;
-    // a failed blind guess on the last picture of this subject changes its parts
-    const guide = String(params.paintGuide ?? '').replace(/\s+/g, ' ').trim().slice(0, 180)
+    // a failed blind guess on the last picture of this subject changes its parts,
+    // and the judge's next line is still fed into the next try for the subject
+    const redrawGuide = String(params.paintGuide ?? '').replace(/\s+/g, ' ').trim().slice(0, 180)
+    const judgeNext = String(steered?.note?.next ?? steered?.note?.weak ?? '').replace(/\s+/g, ' ').trim().slice(0, 180)
     const redraw = retryNo > 0
     const order = redraw
-      ? nextOrder({ next: guide, weak: guide, fixes: [] })
+      ? nextOrder({ next: redrawGuide, weak: redrawGuide, fixes: [] })
       : blindMiss
-        ? blindOrder(subject, String(blindMiss.drawing?.guess ?? ''), blindMiss.title ?? '')
+        ? blindOrder(subject, String(blindMiss.drawing?.guess ?? ''), blindMiss.title ?? '', judgeNext)
         : nextOrder(steered?.note)
+    const guide = redraw ? redrawGuide : String(order?.next ?? judgeNext).slice(0, 180)
     const lastComp = before?.drawing?.composition ?? null
     const lastPick = redraw ? null : lastComp
     const avoidCentre = order?.rule === 'light in a corner'
@@ -1999,6 +2002,7 @@ export function perform(args: ActArgs): ActionResult {
               before: was,
               after,
               ...(order.blind ? { guess: order.blind.guess, missing: order.blind.missing } : {}),
+              ...(order.next ? { next: order.next } : {}),
             },
           }
         : {}),
