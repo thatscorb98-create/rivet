@@ -1371,8 +1371,28 @@ async function publishRest(why: string, baseSha: string): Promise<void> {
         branch: 'main',
       }),
     })
-    if (put.ok) console.log(`pushed over the api: ${why}`)
-    else runLine(`publish: the api said ${put.status}`)
+    if (put.ok) {
+      console.log(`pushed over the api: ${why}`)
+      // Keep Cog's own file in step with the neighbour record the page reads.
+      const neighbourLocal = resolve(dirname(statePath), 'neighbour.json')
+      if (existsSync(neighbourLocal)) {
+        const neighbourUrl = `https://api.github.com/repos/${repo}/contents/state/neighbour.json`
+        const neighbourHead = await fetch(neighbourUrl, { headers, signal: AbortSignal.timeout(10_000) })
+        const neighbourRemote = neighbourHead.ok ? ((await neighbourHead.json()) as { sha?: string }) : {}
+        const neighbourPut = await fetch(neighbourUrl, {
+          method: 'PUT',
+          headers,
+          signal: AbortSignal.timeout(15_000),
+          body: JSON.stringify({
+            message: 'Cog shelves and place'.slice(0, 60),
+            content: readFileSync(neighbourLocal).toString('base64'),
+            ...(neighbourRemote.sha ? { sha: neighbourRemote.sha } : {}),
+            branch: 'main',
+          }),
+        })
+        if (!neighbourPut.ok) runLine(`publish: the api could not save neighbour.json (${neighbourPut.status})`)
+      }
+    } else runLine(`publish: the api said ${put.status}`)
   } catch (e) {
     runLine(`publish: the api failed (${fail(e)})`)
   }
