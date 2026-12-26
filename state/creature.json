@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 20,
   "mood": 1,
-  "energy": 0.929,
+  "energy": 0.938,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0,
+    "making": 0.015,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "pinning a notice on the park board",
+  "activity": "picking something up",
   "place": "parkboard",
   "spot": {
     "x": -11.2,
@@ -153,12 +153,12 @@
     }
   ],
   "facing": -1.5707963267948966,
-  "hour": 12.18,
+  "hour": 12.2,
   "localDate": "2026-12-26",
   "lastAction": "parkboard",
-  "lastResult": "You pinned a new notice on the park board: \"Sitting on the porch chair, I watch the light on the house.\" That is 214 notices you have posted.",
-  "thought": "Sitting on the porch chair, I watch the light on the house.",
-  "thoughtAt": "2026-12-26T17:10:02.927Z",
+  "lastResult": "You picked up the park notice board and held it. It is heavier than it looked.",
+  "thought": "pick something up",
+  "thoughtAt": "2026-12-26T17:12:17.676Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-26T17:07:37.345Z",
@@ -170,7 +170,8 @@
       "moving something to a new place",
       "sit down",
       "walk to the park notice board to pin a park notice",
-      "pin a park notice"
+      "pin a park notice",
+      "pick something up"
     ],
     "step": 0,
     "move": "house",
@@ -229,9 +230,19 @@
         "look": "the notices on the park board",
         "startedAt": "2026-12-26T17:11:41.111Z",
         "endedAt": "2026-12-26T17:12:13.111Z"
+      },
+      {
+        "at": "parkboard",
+        "do": "pick something up",
+        "secs": 20,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-26T17:12:17.676Z",
+        "endedAt": "2026-12-26T17:12:37.676Z"
       }
     ],
-    "decided": 5,
+    "decided": 6,
     "day": "2026-12-26",
     "parts": [
       {
@@ -397,7 +408,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I pin a park notice",
+    "partNote": "I pick up what is on the ground",
     "daySource": "model",
     "dayMadeAt": "2026-12-26T05:02:52.446Z",
     "carry": {
@@ -841,11 +852,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-26T16:59:04.859Z",
-      "kind": "act",
-      "text": "You looked at the garden bed. the bean row: bean seed, ripe and ready to pick (100 of 100). the green row: greens, ripe and ready to pick (100 of 100)."
-    },
-    {
       "at": "2026-12-26T16:59:25.083Z",
       "kind": "act",
       "text": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
@@ -919,6 +925,11 @@
       "at": "2026-12-26T17:11:41.111Z",
       "kind": "act",
       "text": "You pinned a new notice on the park board: \"Sitting on the porch chair, I watch the light on the house.\" That is 214 notices you have posted."
+    },
+    {
+      "at": "2026-12-26T17:12:17.676Z",
+      "kind": "act",
+      "text": "You picked up the park notice board and held it. It is heavier than it looked."
     }
   ],
   "letters": [
@@ -1210,12 +1221,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-26T16:49:47.490Z",
-      "day": 20,
-      "kind": "thought",
-      "text": "looking at the porch"
-    },
-    {
       "at": "2026-12-26T16:50:13.793Z",
       "day": 20,
       "kind": "thought",
@@ -1280,6 +1285,12 @@
       "day": 20,
       "kind": "thought",
       "text": "Sitting on the porch chair, I watch the light on the house."
+    },
+    {
+      "at": "2026-12-26T17:12:17.676Z",
+      "day": 20,
+      "kind": "thought",
+      "text": "pick something up"
     }
   ],
   "places": {
@@ -1335,11 +1346,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.958,
-    "energy": 0.929,
+    "fullness": 0.968,
+    "energy": 0.938,
     "wonder": 0.96,
-    "joy": 0.97,
-    "calm": 0.48
+    "joy": 0.96,
+    "calm": 0.47
   },
   "frustration": 0.4,
   "project": {
@@ -1375,7 +1386,7 @@
         "place": "middle"
       }
     ],
-    "last": "You pinned a new notice on the park board: \"Sitting on the porch chair, I watch the light on the house.\" That is 214 notices you have posted.",
+    "last": "You picked up the park notice board and held it. It is heavier than it looked.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1394,10 +1405,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-26T09:14:40.630Z",
         "growth": 1,
-        "hoursGrown": 7.925284999999997,
+        "hoursGrown": 7.935441944444442,
         "waterings": 2,
         "lastWateredAt": "2026-12-26T15:49:27.392Z",
-        "at": "2026-12-26T17:11:41.111Z",
+        "at": "2026-12-26T17:12:17.676Z",
         "picked": 30,
         "pickedAt": "2026-12-26T08:16:52.376Z",
         "tends": 0,
@@ -1569,10 +1580,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
         "growth": 1,
-        "hoursGrown": 45.500728333333456,
+        "hoursGrown": 45.5108852777779,
         "waterings": 3,
         "lastWateredAt": "2026-12-26T09:54:28.472Z",
-        "at": "2026-12-26T17:11:41.111Z",
+        "at": "2026-12-26T17:12:17.676Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1704,7 +1715,7 @@
         "picked": 14
       }
     ],
-    "at": "2026-12-26T17:11:41.111Z",
+    "at": "2026-12-26T17:12:17.676Z",
     "work": [
       {
         "at": "2026-12-24T12:18:48.686Z",
@@ -12169,7 +12180,7 @@
     }
   ],
   "picture": "painting-1798304476155",
-  "signalsSeenId": 26522,
+  "signalsSeenId": 26523,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12343,60 +12354,9 @@
   ],
   "worker": {
     "run": "51980136007",
-    "at": "2026-12-26T17:11:41.144Z"
+    "at": "2026-12-26T17:12:17.702Z"
   },
   "events": [
-    {
-      "at": "2026-12-26T17:09:13.428Z",
-      "kind": "decide",
-      "text": "arrival: stand at house"
-    },
-    {
-      "at": "2026-12-26T17:09:13.433Z",
-      "kind": "decide",
-      "text": "high making need: shift is a real change act at house"
-    },
-    {
-      "at": "2026-12-26T17:09:13.540Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-26T17:09:13.544Z",
-      "kind": "decide",
-      "text": "shift: I keep wondering about the mend",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-26T17:09:13.544Z",
-      "kind": "validate",
-      "text": "shift is allowed now, 42 seconds"
-    },
-    {
-      "at": "2026-12-26T17:09:13.562Z",
-      "kind": "act",
-      "text": "moving something to a new place (42 s)"
-    },
-    {
-      "at": "2026-12-26T17:09:13.562Z",
-      "kind": "result",
-      "text": "You moved the pot, carried to a new place at the house, because I am keeping to get Corbin's answer about bean soil. It stays there when you go."
-    },
-    {
-      "at": "2026-12-26T17:09:13.562Z",
-      "kind": "observe",
-      "text": "the pot, carried to a new place at the house."
-    },
-    {
-      "at": "2026-12-26T17:09:13.562Z",
-      "kind": "memory",
-      "text": "kept: You moved the pot, carried to a new place at the house, because I am keeping to get Corbin's answer about bean soil. It"
-    },
-    {
-      "at": "2026-12-26T17:10:02.712Z",
-      "kind": "observe",
-      "text": "You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You moved the pot, ca"
-    },
     {
       "at": "2026-12-26T17:10:02.713Z",
       "kind": "intention",
@@ -12549,6 +12509,57 @@
       "at": "2026-12-26T17:11:41.144Z",
       "kind": "memory",
       "text": "kept: You pinned a new notice on the park board: \"Sitting on the porch chair, I watch the light on the house.\" That is 214 not"
+    },
+    {
+      "at": "2026-12-26T17:12:17.510Z",
+      "kind": "observe",
+      "text": "It is day 20, 12:11. The light is flat midday light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world"
+    },
+    {
+      "at": "2026-12-26T17:12:17.510Z",
+      "kind": "recall",
+      "text": "walk: 8 words or fewer"
+    },
+    {
+      "at": "2026-12-26T17:12:17.513Z",
+      "kind": "decide",
+      "text": "pickup: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-26T17:12:17.670Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-26T17:12:17.676Z",
+      "kind": "decide",
+      "text": "pickup: I keep wondering about the mend",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T17:12:17.676Z",
+      "kind": "validate",
+      "text": "pickup is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-26T17:12:17.702Z",
+      "kind": "act",
+      "text": "pick something up (20 s)"
+    },
+    {
+      "at": "2026-12-26T17:12:17.702Z",
+      "kind": "result",
+      "text": "You picked up the park notice board and held it. It is heavier than it looked."
+    },
+    {
+      "at": "2026-12-26T17:12:17.702Z",
+      "kind": "observe",
+      "text": "It is in your hand now."
+    },
+    {
+      "at": "2026-12-26T17:12:17.702Z",
+      "kind": "memory",
+      "text": "kept: You picked up the park notice board and held it. It is heavier than it looked."
     }
   ],
   "lastCall": {
@@ -12561,72 +12572,19 @@
   },
   "last": {
     "success": true,
-    "action": "postnotice",
-    "message": "You pinned a new notice on the park board: \"Sitting on the porch chair, I watch the light on the house.\" That is 214 notices you have posted.",
+    "action": "pickup",
+    "message": "You picked up the park notice board and held it. It is heavier than it looked.",
     "changes": {
-      "posted": 214,
-      "notice": "Sitting on the porch chair, I watch the light on the house.",
-      "place": "parkboard",
-      "station": "the notice board"
+      "carrying": "the park notice board"
     },
     "observations": [
-      "The pin goes through the corner and the paper hangs straight."
+      "It is in your hand now."
     ],
-    "timestamp": "2026-12-26T17:11:41.111Z",
-    "secs": 32
+    "timestamp": "2026-12-26T17:12:17.676Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-26T15:23:59.736Z",
-      "startedAt": "2026-12-26T15:23:59.736Z",
-      "endedAt": "2026-12-26T15:23:59.736Z",
-      "changes": {
-        "energy": 96,
-        "place": "jetty"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "sun",
-      "params": {},
-      "because": "I want to stand in the sun",
-      "say": "I stand in the sun",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "I stood still in the sun at the small jetty until the cold went out of my hands.",
-      "learned": "The light is on your face and you do not have to do anything.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I stand in the sun",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I am Rivet, a small robot in my little world, and at 09:30 on day 20 I am looking at my own day. Today I stood still at the greenhouse and turned the greenhouse over, and I stood still in the sun at the greenhouse until the cold went out of my hands. Right now I am at the greenhouse and standing in the sun. What stays on my mind is the view close up. Right now joy is the strongest of what I feel. What is ahead of me is this: I tend the bean row and greens because something in me keeps returning to the doing.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the park notice board",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "an act",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 37,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-26T15:25:41.590Z",
       "startedAt": "2026-12-26T15:25:41.590Z",
@@ -16940,14 +16898,59 @@
       ],
       "secs": 32,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T17:12:17.676Z",
+      "startedAt": "2026-12-26T17:12:17.676Z",
+      "endedAt": "2026-12-26T17:12:17.676Z",
+      "changes": {
+        "carrying": "the park notice board",
+        "place": "parkboard"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "pickup",
+      "params": {},
+      "because": "I want to pick up what is on the ground",
+      "say": "I pick up what is on the ground",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You picked up the park notice board and held it. It is heavier than it looked.",
+      "learned": "It is in your hand now.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I pick up what is on the ground",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I looked up I look at the garden bed on the computer and read that final Thoughts Putting your garden to bed for the winter is more than maintenance, it's an act of care that pays dividends come spring. It left me feeling wonder.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "the fireside bench",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "painting",
+          "text": "the beans i",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-26T15:55:59.345Z",
-      "text": "scraped the stone, 317 times now",
-      "place": "sandbox"
-    },
     {
       "at": "2026-12-26T16:05:15.057Z",
       "text": "a patch on the house at the house.",
@@ -17042,6 +17045,11 @@
       "at": "2026-12-26T17:09:13.544Z",
       "text": "the pot, carried to a new place at the house.",
       "place": "house"
+    },
+    {
+      "at": "2026-12-26T17:12:17.676Z",
+      "text": "picked up the park notice board",
+      "place": "parkboard"
     }
   ],
   "lowDay": null,
@@ -17320,20 +17328,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-26T16:25:40.913Z",
-      "action": "mend",
-      "what": "mending what is worn",
-      "place": "house",
-      "felt": {
-        "fullness": 100,
-        "energy": 94,
-        "wonder": 94,
-        "joy": 100,
-        "calm": 52
-      },
-      "said": "mending what is worn"
-    },
     {
       "at": "2026-12-26T16:26:44.838Z",
       "action": "examine",
@@ -17879,9 +17873,23 @@
         "calm": 48
       },
       "said": "pin a park notice"
+    },
+    {
+      "at": "2026-12-26T17:12:17.676Z",
+      "action": "pickup",
+      "what": "pick something up",
+      "place": "parkboard",
+      "felt": {
+        "fullness": 97,
+        "energy": 94,
+        "wonder": 96,
+        "joy": 96,
+        "calm": 47
+      },
+      "said": "pick something up"
     }
   ],
-  "lastLine": "You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
+  "lastLine": "pick something up",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18332,7 +18340,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-26T17:11:41.111Z",
+  "activityAt": "2026-12-26T17:12:17.676Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18349,7 +18357,10 @@
     "times": 9,
     "order": "dark to light"
   },
-  "carrying": null,
+  "carrying": {
+    "what": "the park notice board",
+    "at": "2026-12-26T17:12:17.676Z"
+  },
   "gap": {
     "at": "2026-12-16T12:20:17.422Z",
     "mins": 170
@@ -18844,7 +18855,7 @@
       "question": "Why did I make mend what is worn?",
       "fromDay": "I made mend what is worn (2026-12-26)",
       "status": "open",
-      "lookedAt": "2026-12-26T17:11:40.906Z",
+      "lookedAt": "2026-12-26T17:12:17.514Z",
       "lookedPlace": "parkboard",
       "walkedAt": "2026-12-26T17:11:19.435Z"
     }
@@ -18855,10 +18866,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-26T09:14:40.630Z",
       "growth": 1,
-      "hoursGrown": 7.925284999999997,
+      "hoursGrown": 7.935441944444442,
       "waterings": 2,
       "lastWateredAt": "2026-12-26T15:49:27.392Z",
-      "at": "2026-12-26T17:11:41.111Z",
+      "at": "2026-12-26T17:12:17.676Z",
       "picked": 30,
       "pickedAt": "2026-12-26T08:16:52.376Z",
       "tends": 0,
@@ -19030,10 +19041,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
       "growth": 1,
-      "hoursGrown": 45.500728333333456,
+      "hoursGrown": 45.5108852777779,
       "waterings": 3,
       "lastWateredAt": "2026-12-26T09:54:28.472Z",
-      "at": "2026-12-26T17:11:41.111Z",
+      "at": "2026-12-26T17:12:17.676Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -19226,11 +19237,6 @@
     "scrapes": 317
   },
   "trace": [
-    {
-      "at": "2026-12-26T04:50:12.023Z",
-      "action": "examine",
-      "place": "house"
-    },
     {
       "at": "2026-12-26T04:51:44.276Z",
       "action": "picklegacy",
@@ -24987,6 +24993,11 @@
       "action": "postnotice",
       "place": "parkboard",
       "station": "the notice board"
+    },
+    {
+      "at": "2026-12-26T17:12:17.676Z",
+      "action": "pickup",
+      "place": "parkboard"
     }
   ],
   "sitting": null,
@@ -46282,6 +46293,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-26T17:12:17.676Z",
+      "sentence": "I pick up what is on the ground"
+    },
+    {
       "at": "2026-12-26T17:11:41.111Z",
       "sentence": "I pin a park notice"
     },
@@ -46516,10 +46531,6 @@
     {
       "at": "2026-12-26T11:21:21.830Z",
       "sentence": "The record was updated."
-    },
-    {
-      "at": "2026-12-26T11:21:21.830Z",
-      "sentence": "The yard stayed as it was."
     }
   ],
   "existenceBeats": {
