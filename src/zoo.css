@@ -48,7 +48,25 @@ button:focus-visible, input:focus-visible, a:focus-visible {
   transition: right 180ms ease;
   z-index: 1;
 }
-#view { display: block; width: 100%; height: 100%; touch-action: none; }
+#view, #map2d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+#view { touch-action: none; }
+#map2d { touch-action: manipulation; }
+body.walking #map2d { visibility: hidden; }
+.worldLoad {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(10, 14, 17, 0.86);
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .stage::before {
   content: '';
   position: absolute;
@@ -89,7 +107,7 @@ button:focus-visible, input:focus-visible, a:focus-visible {
   white-space: nowrap;
 }
 .cams button.on { border-color: rgba(232, 167, 101, 0.6); color: var(--amber); }
-body.walking .cams, body.walking .dock { display: none; }
+body.walking .dock { display: none; }
 body.walking .stage { bottom: 0; right: 0 !important; }
 body.walking .head { opacity: 0.85; }
 

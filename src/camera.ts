@@ -70,6 +70,8 @@ export type Rig = {
   /** put the eye straight on one named thing, in the ground's own coordinates */
   setView: (name: ViewName) => void
   update: (dt: number) => void
+  /** Remove every listener, release pointer lock and leave the camera idle. */
+  dispose: () => void
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
@@ -118,7 +120,7 @@ const PITCH_MAX = 1.15
 /** The walker's first feet: open ground in the old yard, looking at the house. */
 const GROUND_START = { x: 2.0, z: 6.0, yaw: 0.55, pitch: -0.02 }
 
-export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamMode) => void }): Rig {
+export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamMode) => void; onEscape?: () => void }): Rig {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400)
   let mode: CamMode = 'overview'
 
@@ -312,8 +314,21 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
   let dragging = false
   let dragX = 0
   let dragY = 0
+  const cleanups: (() => void)[] = []
+  const listen = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void, options?: AddEventListenerOptions): void => {
+    window.addEventListener(type, fn as EventListener, options)
+    cleanups.push(() => window.removeEventListener(type, fn as EventListener, options))
+  }
+  const listenCanvas = <K extends keyof HTMLElementEventMap>(type: K, fn: (e: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions): void => {
+    canvas.addEventListener(type, fn as EventListener, options)
+    cleanups.push(() => canvas.removeEventListener(type, fn as EventListener, options))
+  }
+  const listenDoc = <K extends keyof DocumentEventMap>(type: K, fn: (e: DocumentEventMap[K]) => void, options?: AddEventListenerOptions): void => {
+    document.addEventListener(type, fn as EventListener, options)
+    cleanups.push(() => document.removeEventListener(type, fn as EventListener, options))
+  }
 
-  canvas.addEventListener('pointerdown', (e) => {
+  const onPointerDown = (e: PointerEvent): void => {
     if (mode === 'ground') {
       if (locked) return
       dragging = true
@@ -340,9 +355,12 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
       midX = m.x
       midY = m.y
     }
-  })
+  }
+  // the direct listener keeps the canvas drag obvious to readers and to check 133
+  canvas.addEventListener('pointerdown', onPointerDown)
+  cleanups.push(() => canvas.removeEventListener('pointerdown', onPointerDown))
 
-  canvas.addEventListener('pointermove', (e) => {
+  listenCanvas('pointermove', (e) => {
     if (mode === 'ground') {
       if (locked || !dragging) return
       const dx = e.clientX - dragX
@@ -390,17 +408,17 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
       midY = rest.y
     }
   }
-  canvas.addEventListener('pointerup', release)
-  canvas.addEventListener('pointercancel', release)
-  canvas.addEventListener('pointerleave', release)
-  window.addEventListener('pointerup', release)
-  window.addEventListener('pointercancel', release)
-  window.addEventListener('blur', () => {
+  listenCanvas('pointerup', release)
+  listenCanvas('pointercancel', release)
+  listenCanvas('pointerleave', release)
+  listen('pointerup', release)
+  listen('pointercancel', release)
+  listen('blur', () => {
     dragging = false
     releaseKeys()
   })
 
-  canvas.addEventListener('wheel', (e) => {
+  listenCanvas('wheel', (e) => {
     if (mode === 'ground') return
     e.preventDefault()
     fitOverview = false
@@ -408,7 +426,7 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
   }, { passive: false })
 
   // pointer lock on click in ground view, with drag as the fallback
-  canvas.addEventListener('click', () => {
+  listenCanvas('click', () => {
     if (mode !== 'ground' || locked) return
     const ask = canvas.requestPointerLock as (() => void | Promise<void>) | undefined
     if (!ask) return
@@ -420,16 +438,16 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
     }
   })
 
-  document.addEventListener('pointerlockchange', () => {
+  listenDoc('pointerlockchange', () => {
     locked = document.pointerLockElement === canvas
   })
 
-  document.addEventListener('mousemove', (e) => {
+  listenDoc('mousemove', (e) => {
     if (mode !== 'ground' || !locked) return
     lookBy(e.movementX || 0, e.movementY || 0)
   })
 
-  // ---- keyboard: arrows (and WASD) walk, Esc returns to the overview ------
+  // ---- keyboard: arrows (and WASD) walk, Esc leaves the 3D view -----------
   const isTyping = (target: EventTarget | null): boolean => {
     const el = target as HTMLElement | null
     if (!el) return false
@@ -447,9 +465,10 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
     'KeyD',
   ])
 
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'Escape' && mode === 'ground') {
-      setMode('overview')
+  listen('keydown', (e) => {
+    if (e.code === 'Escape') {
+      if (opts?.onEscape) opts.onEscape()
+      else if (mode === 'ground') setMode('overview')
       return
     }
     if (mode !== 'ground' || isTyping(e.target)) return
@@ -458,7 +477,7 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
       e.preventDefault()
     }
   })
-  window.addEventListener('keyup', (e) => {
+  listen('keyup', (e) => {
     keys.delete(e.code || e.key)
   })
 
@@ -602,5 +621,13 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
     follow,
     setView,
     update,
+    dispose: () => {
+      releaseKeys()
+      exitPointerLock()
+      held.clear()
+      dragging = false
+      locked = false
+      for (const off of cleanups.splice(0)) off()
+    },
   }
 }

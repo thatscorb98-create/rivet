@@ -67,6 +67,11 @@ const pulse = (s: Live): string => {
     s.plan?.acts?.length ?? 0,
     s.plan?.outcome ?? '',
     s.activity ?? '',
+    // piece 56: the 2D map follows his real place, facing and sitting too
+    s.place ?? '',
+    String(s.facing ?? ''),
+    s.lastAction ?? '',
+    s.sitting ? `${s.sitting.chair}:${s.sitting.place}:${s.sitting.at ?? ''}` : '',
     s.thought ?? '',
     s.finished?.length ?? 0,
     // a new painting, page or note is a new row in the list the person reads
@@ -110,12 +115,12 @@ const pulse = (s: Live): string => {
       .join(','),
     // Cog's real place and act, and the shared yard feed, newest last
     s.neighbour
-      ? `${s.neighbour.name}:${s.neighbour.place}:${s.neighbour.activity}:${s.neighbour.thought}:${s.neighbour.shelves?.DID?.length ?? 0}:${s.neighbour.shelves?.LIKE?.length ?? 0}`
+      ? `${s.neighbour.name}:${s.neighbour.place}:${s.neighbour.facing}:${s.neighbour.lastAction}:${s.neighbour.activity}:${s.neighbour.thought}:${s.neighbour.shelves?.DID?.length ?? 0}:${s.neighbour.shelves?.LIKE?.length ?? 0}`
       : '',
     (s.neighbours ?? [])
       .map(
         (r) =>
-          `${r.id}:${r.name}:${r.place}:${r.activity}:${r.thought}:${r.shelves?.DID?.length ?? 0}:${r.shelves?.LIKE?.length ?? 0}:${(r.chat ?? []).length}:${(r.chat ?? []).slice(-1)[0]?.text ?? ''}:${(r.thoughts ?? []).length}`,
+          `${r.id}:${r.name}:${r.place}:${r.facing}:${r.lastAction}:${r.activity}:${r.thought}:${r.shelves?.DID?.length ?? 0}:${r.shelves?.LIKE?.length ?? 0}:${(r.chat ?? []).length}:${(r.chat ?? []).slice(-1)[0]?.text ?? ''}:${(r.thoughts ?? []).length}`,
       )
       .join(','),
     (s.sharedJobs ?? []).slice(-2).map((j) => `${j.id}:${j.workers.join('+')}:${j.result}`).join(','),

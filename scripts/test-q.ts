@@ -281,6 +281,8 @@ import { PAINT_PENDING_JUDGE_MAX, PAINT_RETRY_PAUSE_MS, PAINT_RETRY_WAIT_MS, cri
 import { buildDiaryExcerpt, diaryExcerptFault, existenceDueSlot, existenceSlotOf, reflectionFacts, reflectionSubject, runExistenceBeat } from './mind/existence'
 import { ENDPOINT, GEMINI_ENDPOINT, MODEL_GEMINI_VISION, MODEL_VISION, MODEL_VISION_FALLBACK } from './mind/model'
 import { BRIDGE, makeWalker, onBridge, route, standAt, walkableAt } from '../src/paths'
+import { FRIEND_OFFSET, MAP_SPOT_KEYS, ROBOT_COLOURS, ROBOT_KEYS, layoutLabels, mapBuildings, mapLayout, mapRoads, robotModels, shortTask } from '../src/map2d'
+import { MAP_BOUNDS, SMALL_STREET } from '../shared/street-plan'
 import { PARK_BENCH, ROOMS, STREET_BENCH, benchFor, roomOfPlace, roomWallBlocked } from '../shared/rooms'
 import { bodyFor } from './mind/manifest'
 
@@ -4676,7 +4678,7 @@ check(277, 'the phone panel is a 72svh bottom sheet and the laptop panel is a ri
   if (!/\.panel\s*\{[^}]*max-height:\s*72svh;/.test(css)) return 'the phone panel is not capped at 72svh'
   if (!/@media \(min-width: 760px\)[\s\S]*?\.panel\s*\{[^}]*width:\s*400px;/.test(css)) return 'the laptop panel is not a 400px right column'
   if (!/body\.panel-open \.stage\s*\{\s*right:\s*400px;/.test(css)) return 'the map does not fill the remaining width'
-  if (!js.includes('closePanel()') || !js.includes("rig.setMode(rig.mode === 'ground' ? 'overview' : 'ground')")) return 'walk the map does not close the panel first'
+  if (!js.includes('closePanel()') || !js.includes("enter3D('walk')") || !js.includes("rig.setMode('ground')")) return 'walk the map does not close the panel first'
   if (!js.includes('if (!panelOpenNow || !isPhone()) return')) return 'the handle drag is not limited to the phone sheet'
   return null
 })
@@ -25024,5 +25026,228 @@ await checkAsync(675, 'request answer routing and closing his own ask still work
   if (!(a.chat ?? []).some((c) => c.from === 'him' && c.signalId === 3002)) return 'the answer to his ask got no chat reply'
   if ((a.requests ?? []).some((r) => r.id === 'you-3002')) return 'the answer to his ask became a work request'
   if (a.ask.answer !== 'I would dig a channel to the sea') return 'the chat reply reopened his ask'
+  return null
+})
+
+
+/* ------------------------------------------------- piece 56: 2D overview --- */
+
+const p56State = (): Record<string, unknown> => ({
+  day: 19,
+  hour: 18.32,
+  place: 'netcafe',
+  spot: spotOf('netcafe'),
+  activity: 'I walked to the internet cafe, in through its open door, and stopped inside at the computer desk',
+  lastAction: 'walk',
+  facing: 90,
+  neighbours: [
+    { id: 'cog', name: 'Cog', place: 'sandbox', activity: 'talking with Pip at the sandbox', lastAction: 'meet', facing: 0 },
+    { id: 'pip', name: 'Pip', place: 'sandbox', activity: 'talking with Cog at the sandbox', lastAction: 'meet', facing: 0 },
+    { id: 'moss', name: 'Moss', place: 'street', activity: 'talking with Ruby at the street', lastAction: 'meet', facing: 0 },
+    { id: 'ruby', name: 'Ruby', place: 'street', activity: 'talking with Moss at the street', lastAction: 'meet', facing: 0 },
+  ],
+})
+
+// Check 676: piece 56: the 2D map is drawn from the real world data: the same
+// rooms, streets, lots, walks and places as the 3D yard, with no Three.js.
+check(676, 'the 2D map draws the real rooms, streets, places and colours without Three.js', () => {
+  const mapSrc = readFileSync('src/map2d.ts', 'utf8')
+  if (/from ['\"]three['\"]|import\(['\"]three['\"]\)|WebGLRenderer|getContext\(['\"]webgl/.test(mapSrc)) return 'the 2D map imports Three.js or asks for WebGL'
+  if (!/from ['\"]\.\.\/shared\/zoo['\"]/.test(mapSrc) || !/from ['\"]\.\.\/shared\/rooms['\"]/.test(mapSrc)) return 'the 2D map does not read places and rooms from shared data'
+  if (!/from ['\"]\.\.\/shared\/street-plan['\"]/.test(mapSrc) || !/from ['\"]\.\.\/shared\/layout['\"]/.test(mapSrc)) return 'the 2D map does not read the street plan and walks from shared data'
+  const buildings = mapBuildings()
+  for (const key of Object.keys(ROOMS) as (keyof typeof ROOMS)[]) {
+    const b = buildings.find((x) => x.key === key)
+    const room = ROOMS[key]
+    if (!b) return `the 2D map is missing the real room ${key}`
+    if (b.x0 !== room.x0 || b.x1 !== room.x1 || b.z0 !== room.z0 || b.z1 !== room.z1) return `the 2D map footprint for ${key} does not match shared/rooms.ts`
+  }
+  if (buildings.length !== Object.keys(ROOMS).length) return `the 2D map has ${buildings.length} buildings, not ${Object.keys(ROOMS).length} real rooms`
+  const roads = mapRoads()
+  const sr = roads.find((r) => r.key === 'smallRoad')
+  if (!sr || sr.x0 !== SMALL_STREET.x - SMALL_STREET.roadHalf || sr.x1 !== SMALL_STREET.x + SMALL_STREET.roadHalf) return 'the small street does not match shared/street-plan.ts'
+  if (!roads.some((r) => r.key === 'centre') || !roads.some((r) => r.key === 'branch')) return 'the centre street or right branch is missing'
+  if (roads.length < 5) return 'the sidewalks / walks are missing from the road list'
+  if (new Set(MAP_SPOT_KEYS).size < 10 || !MAP_SPOT_KEYS.includes('netcafe') || !MAP_SPOT_KEYS.includes('street') || !MAP_SPOT_KEYS.includes('pond')) return 'the real place list is missing from the 2D map'
+  const colours: [string, string][] = [['rivet', '#9aa1a8'], ['cog', '#c79a5b'], ['pip', '#5b9bd5'], ['moss', '#6fa35a'], ['ruby', '#d9664f']]
+  for (const [k, c] of colours) if (ROBOT_COLOURS[k as keyof typeof ROBOT_COLOURS] !== c) return `the 2D colour for ${k} is not ${c}`
+  if (ROBOT_KEYS.join(',') !== 'rivet,cog,pip,moss,ruby') return 'the five robot keys are not in order'
+  return null
+})
+
+// Check 677: piece 56: the five 2D robots stand at their real places with their
+// real colours and their labels come from the real activity at the moment of
+// the read; a new act or place gives a new label.
+check(677, 'the 2D robots match the real live state and their labels come from the real current act', () => {
+  const s = p56State()
+  const models = robotModels(s as never)
+  if (models.length !== 5) return `robotModels returned ${models.length} robots, not five`
+  const rv = models.find((m) => m.key === 'rivet')
+  const cog = models.find((m) => m.key === 'cog')
+  const pip = models.find((m) => m.key === 'pip')
+  const moss = models.find((m) => m.key === 'moss')
+  const ruby = models.find((m) => m.key === 'ruby')
+  if (!rv || !cog || !pip || !moss || !ruby) return 'one of the five robots is missing'
+  const atN = standAt(spotOf('netcafe'))
+  if (Math.abs(rv.x - atN.x) > 1e-6 || Math.abs(rv.z - atN.z) > 1e-6) return `Rivet is not at the internet cafe spot: (${rv.x},${rv.z}) vs (${atN.x},${atN.z})`
+  const atS = standAt(spotOf('sandbox'))
+  if (Math.abs(cog.x - (atS.x + FRIEND_OFFSET.cog[0])) > 1e-6 || Math.abs(cog.z - (atS.z + FRIEND_OFFSET.cog[1])) > 1e-6) return 'Cog is not at the sandbox with the real friend offset'
+  if (Math.abs(pip.x - (atS.x + FRIEND_OFFSET.pip[0])) > 1e-6) return 'Pip is not at the sandbox with the real friend offset'
+  const atSt = standAt(spotOf('street'))
+  if (Math.abs(moss.x - (atSt.x + FRIEND_OFFSET.moss[0])) > 1e-6 || Math.abs(ruby.z - (atSt.z + FRIEND_OFFSET.ruby[1])) > 1e-6) return 'Moss or Ruby is not at the street with the real friend offset'
+  if (rv.activity !== s.activity) return 'the robot activity is not the real activity from the state'
+  if (!rv.task.includes('walked to the internet cafe')) return `Rivet's short task does not keep the real words: ${rv.task}`
+  if (!rv.label.startsWith('Rivet: ') || rv.label.includes('walked to the internet cafe, in through')) return `Rivet's label is not one short real line: ${rv.label}`
+  const realWords = new Set(`${rv.activity} ${rv.placeLabel} ${cog.activity} ${pip.activity} ${moss.activity} ${ruby.activity}`.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean))
+  for (const m of models) {
+    if (!m.task || !m.label.startsWith(`${m.name}: `)) return `${m.name} has no label`
+    for (const w of m.task.toLowerCase().replace(/…/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)) {
+      if (w === 'at' || w === 'the') continue
+      if (!realWords.has(w)) return `${m.name}'s task invents the word "${w}": ${m.task}`
+    }
+    if (m.task.length > 66) return `${m.name}'s task is too long (${m.task.length}): ${m.task}`
+  }
+  // the next state poll: Rivet really moved to the garden, with a new act
+  const next = { ...s, place: 'garden', spot: spotOf('garden'), activity: 'I watered the beans in the garden bed' } as Record<string, unknown>
+  const moved = robotModels(next as never).find((m) => m.key === 'rivet')
+  const atG = standAt(spotOf('garden'))
+  if (!moved) return 'Rivet vanished after moving to the garden'
+  if (Math.abs(moved.x - atG.x) > 1e-6 || Math.abs(moved.z - atG.z) > 1e-6) return 'Rivet did not move to the garden spot'
+  if (moved.activity === rv.activity || moved.task === rv.task || moved.label === rv.label) return 'Rivet\'s label did not change with his new real act and place'
+  if (!moved.task.includes('watered the beans')) return `Rivet's new task does not keep the new real words: ${moved.task}`
+  // a walking sentence is cut at the real clause, never rewritten
+  const long = shortTask('I walked to the pond, then sat on the bench and watched the reeds for a while', 'the pond')
+  if (!long.startsWith('walked to the pond')) return `shortTask changed the real clause: ${long}`
+  if (long.length > 66) return `shortTask did not cut with real words: ${long}`
+  return null
+})
+
+// Check 678: piece 56: clicking a robot (or its label) on the 2D map opens
+// that robot's full page; the map hit test reads the drawn robots.
+check(678, 'clicking a robot on the 2D map opens that robot page', () => {
+  const mapSrc = readFileSync('src/map2d.ts', 'utf8')
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  if (!/canvas\.addEventListener\('click', click\)/.test(mapSrc)) return 'the 2D canvas has no click handler'
+  if (!/const inLabel = r\.find\([^\n]*b\.box[^\n]*\)/.test(mapSrc) || !/opts\.onRobotClick\(inLabel\.key\)/.test(mapSrc)) return 'a click on a robot label does not open its robot'
+  if (!/Math\.hypot\(x - b\.screenX, y - b\.screenY\)/.test(mapSrc) || !/opts\.onRobotClick\(best\)/.test(mapSrc)) return 'a click on a robot body does not open its robot'
+  if (!/onRobotClick:\s*\(key\)\s*=>\s*\{[\s\S]{0,120}robotPage\.open\(key\)/.test(enc)) return 'the page does not open the robot page from the map click'
+  if (!/canvas\.style\.cursor = hit \? 'pointer'/.test(mapSrc)) return 'the directory does not show a pointer over a robot'
+  return null
+})
+
+// Check 679: piece 56: the 3D world is entered only on demand, left cleanly,
+// and can be entered, left and entered again every time.
+check(679, 'entering and leaving the 3D world works twice in a row with the heavy parts freed', () => {
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  const idx = readFileSync('index.html', 'utf8')
+  if (!/function enter3D\(/.test(enc) || !/function leave3D\(/.test(enc)) return 'the enter / leave 3D functions are missing'
+  if (!/import\('three'\)/.test(enc) || !/import\('\.\/yard'\)/.test(enc) || !/import\('\.\/built'\)/.test(enc)) return 'the 3D modules are not loaded on demand'
+  if (!/await loadWorldModules\(\)/.test(enc)) return 'enter3D does not wait for the 3D modules'
+  if (!/requestAnimationFrame\(\(\) => setTimeout\(resolve, 0\)\)/.test(enc)) return 'the 3D world does not wait for the 2D map paint'
+  if (!/setLoadingLine\(true\)/.test(enc) || !/worldLoad/.test(idx) || !/loading the world/.test(idx)) return 'the plain loading the world line is missing'
+  if (!/canvas\.id = 'view'/.test(enc) || !/document\.createElement\('canvas'\)/.test(enc)) return 'the 3D canvas is not created on demand'
+  if (!/worldHandle = handle/.test(enc) || !/worldLoading = false/.test(enc)) return 'the 3D handle is not kept for leaving'
+  if (!/classList\.add\('walking'\)/.test(enc) || !/classList\.remove\('walking'\)/.test(enc)) return 'walk mode is not toggled cleanly'
+  if (!/handle\.dispose\(\)/.test(enc) || !/worldHandle = null/.test(enc) || !/setWalkLabel\('walk the map'\)/.test(enc)) return 'leave3D does not dispose and reset'
+  if (!/cancelAnimationFrame\(loopRaf\)/.test(enc) || !/loopRunning = false/.test(enc)) return 'the 3D loop is not stopped on dispose'
+  if (!/rig\.dispose\(\)/.test(enc) || !/disposeScene\(sc\)/.test(enc) || !/r\.forceContextLoss\(\)/.test(enc) || !/canvas\.remove\(\)/.test(enc)) return 'leaving 3D does not free the renderer, scene, listeners and canvas'
+  if (!/removeEventListener\('visibilitychange', onVisibilityChange\)/.test(enc) || !/stageRO\?\.disconnect\(\)/.test(enc)) return 'leaving 3D does not remove its listeners'
+  // no one-shot guard: a second enter starts from a null handle again
+  if (/let\s+entered\s*=\s*true|alreadyStarted|if\s*\([^)]*everStarted/.test(enc)) return '3D entry has a one-shot guard that blocks a second enter'
+  if (!/if \(worldHandle \|\| worldLoading\) return/.test(enc)) return 'a second click during 3D is not guarded cleanly'
+  if (!/enter3D\('walk'\)/.test(enc)) return 'the walk the map button does not call enter3D'
+  if (!/leave3D\(\)/.test(enc)) return 'back to overview / Esc does not call leave3D'
+  if (!/onEscape:\s*\(\)\s*=>\s*wopt\.onExit\(\)/.test(enc) || !/onExit:\s*\(\)\s*=>\s*leave3D\(\)/.test(enc)) return 'Escape is not wired to leave the 3D view'
+  if (!/new URLSearchParams\(location\.search\)\.get\('view'\)[\s\S]{0,160}enter3D\('view'\)/.test(enc)) return '?view=five and ?view=street no longer open the 3D view directly'
+  if (!/mode: reason === 'walk' \? 'ground' : 'as-url'/.test(enc)) return 'named ?view URLs no longer keep their URL camera view'
+  return null
+})
+
+// Check 680: piece 56: on the 2D overview there is no 3D canvas, no Three.js
+// scene and no animation loop; index.html starts with only the 2D canvas.
+check(680, 'the 2D overview has no 3D canvas, no Three.js scene and no running loop', () => {
+  const idx = readFileSync('index.html', 'utf8')
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  const mapSrc = readFileSync('src/map2d.ts', 'utf8')
+  if (!/<canvas id="map2d"/.test(idx)) return 'index.html has no static 2D map canvas'
+  if (/<canvas[^>]*id="view"/.test(idx)) return 'index.html still has a static 3D canvas'
+  if (/from ['\"]three['\"]/.test(enc.replace(/import type \* as T3 from 'three'/g, ''))) return 'enclosure.ts statically imports Three.js'
+  for (const mod of ['./robot', './camera', './yard', './built']) {
+    if (new RegExp(`from ['\"]${mod.replace('./', '\\./')}['\"]`).test(enc)) return `enclosure.ts statically imports ${mod}`
+  }
+  if (!/new THREE\.WebGLRenderer\(/.test(enc) || !/function buildWorld3D\(/.test(enc)) return 'the 3D renderer is not inside the on-demand builder'
+  const builderAt = enc.indexOf('function buildWorld3D(')
+  const rendererAt = enc.indexOf('new THREE.WebGLRenderer(')
+  const enterAt = enc.indexOf('async function enter3D(')
+  if (!(builderAt > enterAt && rendererAt > builderAt)) return 'the WebGL renderer is created outside the on-demand 3D builder'
+  if (!/map2d = makeMap2D\(mapCanvas/.test(enc)) return 'the 2D map is not created at start'
+  if (/WebGLRenderer|getContext\(['\"]webgl/.test(mapSrc)) return 'the 2D map code creates a WebGL context'
+  if (!/rafId = requestAnimationFrame\(frame\)/.test(mapSrc) || !/if \(robots\.some\(\(r\) => r\.moving\)\) schedule\(\)/.test(mapSrc)) return 'the 2D map loop is not limited to moving robots'
+  if (!/const dprCap = \(\): number => \(isPhone\(\) \? 2 : 1\.5\)/.test(mapSrc) || !/const isPhone = \(\): boolean => (?:cssW|window\.innerWidth) < 760/.test(mapSrc)) return 'the 2D map does not cap DPR at 2 phone and 1.5 laptop'
+  if (!/document\.addEventListener\('visibilitychange', onVisibility\)/.test(mapSrc)) return 'the 2D map does not stop drawing when the tab is hidden'
+  if (!/if \(pausedNow\(\)\) return/.test(mapSrc) || !/pausedNow = /.test(mapSrc)) return 'the 2D map does not pause under a robot page, painting or walk mode'
+  if (!/if \(!rafId\) \{\s*draw\(\)/.test(mapSrc)) return 'the 2D map does not draw once on demand'
+  return null
+})
+
+// Check 681: piece 56: the 2D layout and label math at 1366x768, 1280x720,
+// 390x844 and 360x640 (stage above the dock): map inside the stage, every robot
+// on the map card, every label on screen and none overlapping another.
+check(681, 'the 2D map and its labels fit at 1366x768, 1280x720, 390x844 and 360x640', () => {
+  const windows: [number, number, number][] = [
+    [1366, 768, 79],
+    [1280, 720, 79],
+    [390, 844, 105],
+    [360, 640, 105],
+  ]
+  const models = robotModels(p56State() as never)
+  const worldW = MAP_BOUNDS.x1 - MAP_BOUNDS.x0
+  const worldD = MAP_BOUNDS.z1 - MAP_BOUNDS.z0
+  for (const [winW, winH, dock] of windows) {
+    const cssW = winW
+    const cssH = winH - dock
+    const L = mapLayout(cssW, cssH)
+    const label = `${winW}x${winH}`
+    if (!(L.scale > 0)) return `${label}: the map scale is not positive`
+    if (L.x < -0.01 || L.y < -0.01 || L.x + L.w > cssW + 0.01 || L.y + L.h > cssH + 0.01) return `${label}: the map card leaves the stage (${JSON.stringify([L.x, L.y, L.w, L.h])} in ${cssW}x${cssH})`
+    const phone = cssW < 760
+    const expectRot = cssH > cssW * 1.15
+    if ((L.rot === 1) !== expectRot) return `${label}: portrait rotation is wrong`
+    const screenAspect = L.w / L.h
+    const wantAspect = expectRot ? worldD / worldW : worldW / worldD
+    if (Math.abs(screenAspect - wantAspect) > 0.01) return `${label}: the map card distorts the real map (${screenAspect} vs ${wantAspect})`
+    // the map fills one whole side of the stage (within its padding)
+    const padX = phone ? 8 : 16
+    const padY = phone ? 10 : 14
+    const topBand = expectRot ? 92 : 0
+    if (Math.abs(L.w - (cssW - padX * 2)) > 1.5 && Math.abs(L.h - (cssH - topBand - padY * 2)) > 1.5) return `${label}: the map card is much smaller than the stage`
+    // world corners and all five robots land inside the card
+    const corners: [number, number][] = [[MAP_BOUNDS.x0, MAP_BOUNDS.z0], [MAP_BOUNDS.x1, MAP_BOUNDS.z0], [MAP_BOUNDS.x0, MAP_BOUNDS.z1], [MAP_BOUNDS.x1, MAP_BOUNDS.z1]]
+    for (const [wx, wz] of corners) {
+      const [px, py] = L.screen(wx, wz)
+      if (px < L.x - 0.01 || px > L.x + L.w + 0.01 || py < L.y - 0.01 || py > L.y + L.h + 0.01) return `${label}: a map corner is outside the card`
+    }
+    const bodyR = phone ? 6.2 : 7.4
+    const maxLabelW = Math.min(cssW - 18, phone ? 190 : 250)
+    const h = (phone ? 10 : 11.5) + 7
+    const inputs = models.map((m) => {
+      const [ax, ay] = L.screen(m.x, m.z)
+      if (ax < L.x || ax > L.x + L.w || ay < L.y || ay > L.y + L.h) throw new Error(`${label}: ${m.name} is outside the map card at (${ax.toFixed(1)},${ay.toFixed(1)})`)
+      return { key: m.key, ax, ay, r: bodyR + 2, w: maxLabelW, h }
+    })
+    if (inputs.length !== 5) return `${label}: not all five robots are on the map`
+    const boxes = layoutLabels(inputs, cssW, cssH, 4)
+    if (boxes.length !== 5) return `${label}: only ${boxes.length} of 5 robot labels got a clear place`
+    for (const b of boxes) {
+      if (b.x < 0 || b.y < 0 || b.x + b.w > cssW || b.y + b.h > cssH) return `${label}: the label for ${b.key} is clipped`
+    }
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i]
+        const b = boxes[j]
+        if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) return `${label}: the labels for ${a.key} and ${b.key} overlap`
+      }
+    }
+  }
   return null
 })
