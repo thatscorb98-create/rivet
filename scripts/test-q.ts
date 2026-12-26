@@ -25258,3 +25258,86 @@ check(681, 'the 2D map and its labels fit at 1366x768, 1280x720, 390x844 and 360
   }
   return null
 })
+
+
+// Check 682: piece 56b: the stray italic skyThought line is gone. The dock live
+// line is the only place that says what Rivet is doing.
+check(682, 'the stray skyThought line is gone and the dock is the only place that says what Rivet is doing', () => {
+  const idx = readFileSync('index.html', 'utf8')
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  const sig = readFileSync('src/signals.ts', 'utf8')
+  if (/skyThought|skyThoughtStyles/.test(idx + enc + sig)) return 'the skyThought element or its styles are still referenced'
+  if (existsSync('src/thought-strip.ts') || existsSync('src/strips.ts')) return 'the old thought strip source files are still present'
+  if (/from ['\"]\.\/thought-strip['\"]/.test(enc + sig) || /import ['\"]\.\/strips['\"]/.test(enc + sig)) return 'a module still imports the old thought strip'
+  if (enc.includes('sayTop(') || enc.includes('sayThought(')) return 'the enclosure still calls the thought strip'
+  for (const f of readdirSync('src').filter((n) => n.endsWith('.ts'))) {
+    const src = readFileSync(join('src', f), 'utf8')
+    if (/skyThought|thought-strip|from ['\"]\.\/strips['\"]/.test(src)) return `${f} still references the old thought strip`
+  }
+  if (!enc.includes("set('line', stripLineOf(recordedPlace.label, said))")) return 'the dock live line is missing'
+  if (!/\blive line\b|nowLine/.test(idx)) return 'the dock live line is not in the page'
+  return null
+})
+
+// Check 683: piece 56b: every robot label is clamped inside the map card with a
+// small inset, overlapping labels are still avoided, and labels that still do
+// not fit can be shortened with their own real words.
+check(683, 'every robot label stays inside the map rect with an inset and real-word shortening is kept', () => {
+  const mapSrc = readFileSync('src/map2d.ts', 'utf8')
+  if (!/layoutLabels\(inputs, cssW, cssH, labelInset, mapArea\)/.test(mapSrc)) return 'the draw does not pass the map rect to the label layout'
+  if (!/const mapArea: LabelArea = \{ x: L\.x, y: L\.y, w: L\.w, h: L\.h \}/.test(mapSrc)) return 'the map area is not the map card rect'
+  if (!/for \(let attempt = 0; attempt < 12; attempt\+\+\)/.test(mapSrc) || !/const fitTask = \(task: string, room: number\): string/.test(mapSrc)) return 'the label shortening retry loop is missing'
+  if (!/const words = task\.replace\(\/…\$\/, ''\)\.split\(\/\\s\+\/\)/.test(mapSrc)) return 'label shortening does not cut at real word spaces'
+  if (!/const maxLabelW = Math\.min\(cssW - 18, phone \? 190 : 250, Math\.max\(64, Math\.floor\(L\.w - labelInset \* 2\)\)\)/.test(mapSrc)) return 'a label can be wider than the map card inset allows'
+  if (!/const clipped = boxes\.some\(\s*\(b\) => b\.x < L\.x - 0\.01/.test(mapSrc)) return 'labelsClipped does not check the map rect'
+  // label boxes near every edge of a map rect stay inside it, with the 4px inset
+  const area = { x: 20, y: 40, w: 300, h: 400 }
+  const items = [
+    { key: 'left', ax: 22, ay: 200, r: 8.2, w: 190, h: 17 },
+    { key: 'right', ax: 318, ay: 200, r: 8.2, w: 190, h: 17 },
+    { key: 'top', ax: 170, ay: 42, r: 8.2, w: 190, h: 17 },
+    { key: 'bottom', ax: 170, ay: 438, r: 8.2, w: 190, h: 17 },
+    { key: 'crowd', ax: 170, ay: 200, r: 8.2, w: 190, h: 17 },
+  ]
+  const boxes = layoutLabels(items, 340, 440, 4, area)
+  if (boxes.length !== items.length) return `only ${boxes.length} of ${items.length} edge labels were placed`
+  for (const b of boxes) {
+    if (b.x < area.x + 4 - 0.001 || b.y < area.y + 4 - 0.001 || b.x + b.w > area.x + area.w - 4 + 0.001 || b.y + b.h > area.y + area.h - 4 + 0.001) {
+      return `the ${b.key} label left the map rect: ${JSON.stringify([b.x, b.y, b.w, b.h])}`
+    }
+  }
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i]
+      const b = boxes[j]
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) return `the ${a.key} and ${b.key} labels overlap inside the map rect`
+    }
+  }
+  // all four live window sizes: label boxes from the real map rect stay inside it
+  const models = robotModels(p56State() as never)
+  for (const [winW, winH, dock] of [[1366, 768, 79], [1280, 720, 79], [390, 844, 105], [360, 640, 105]] as [number, number, number][]) {
+    const cssW = winW
+    const cssH = winH - dock
+    const L = mapLayout(cssW, cssH)
+    const phone = cssW < 760
+    const inputs = models.map((m) => {
+      const [ax, ay] = L.screen(m.x, m.z)
+      return { key: m.key, ax, ay, r: (phone ? 6.2 : 7.4) + 2, w: Math.min(cssW - 18, phone ? 190 : 250, Math.floor(L.w - 8)), h: (phone ? 10 : 11.5) + 7 }
+    })
+    const placed = layoutLabels(inputs, cssW, cssH, 4, { x: L.x, y: L.y, w: L.w, h: L.h })
+    if (placed.length !== 5) return `${winW}x${winH}: only ${placed.length} of 5 labels were placed inside the map rect`
+    for (const b of placed) {
+      if (b.x < L.x + 4 - 0.001 || b.y < L.y + 4 - 0.001 || b.x + b.w > L.x + L.w - 4 + 0.001 || b.y + b.h > L.y + L.h - 4 + 0.001) {
+        return `${winW}x${winH}: the ${b.key} label is outside the map rect`
+      }
+    }
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i]
+        const b = placed[j]
+        if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) return `${winW}x${winH}: the ${a.key} and ${b.key} labels overlap`
+      }
+    }
+  }
+  return null
+})

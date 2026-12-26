@@ -1,7 +1,3 @@
-// the page's own strips (his five feelings, the count of his acts, and his
-// thought over the yard) load with the page, from here
-import './strips'
-
 /**
  * The small channel back to him.
  *

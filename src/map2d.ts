@@ -224,6 +224,7 @@ export function mapLayout(cssW: number, cssH: number): MapLayout {
 
 export type LabelInput = { key: string; ax: number; ay: number; r: number; w: number; h: number }
 export type LabelBox = { key: string; x: number; y: number; w: number; h: number; anchorX: number; anchorY: number }
+export type LabelArea = { x: number; y: number; w: number; h: number }
 
 const boxHitsCircle = (b: { x: number; y: number; w: number; h: number }, cx: number, cy: number, r: number): boolean => {
   const nx = Math.max(b.x, Math.min(cx, b.x + b.w))
@@ -235,11 +236,16 @@ const boxOverlap = (a: { x: number; y: number; w: number; h: number }, b: { x: n
   a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y
 
 /**
- * Place every robot label in one short line near its robot, with no two boxes
- * overlapping and no box outside the canvas. A leader line is drawn from each
- * robot to its box. The same helper is used by the live check.
+ * Place every robot label in one short line near its robot, clamped inside the
+ * given area (the map rect with an inset) with no two boxes overlapping.
+ * A leader line is drawn from each robot to its box.
  */
-export function layoutLabels(items: LabelInput[], cssW: number, cssH: number, margin = 4): LabelBox[] {
+export function layoutLabels(items: LabelInput[], cssW: number, cssH: number, margin = 4, area?: LabelArea): LabelBox[] {
+  const A: LabelArea = area ?? { x: 0, y: 0, w: cssW, h: cssH }
+  const minX = A.x + margin
+  const minY = A.y + margin
+  const maxX = A.x + A.w - margin
+  const maxY = A.y + A.h - margin
   const placed: LabelBox[] = []
   const all = [...items]
   for (const item of all) {
@@ -257,11 +263,11 @@ export function layoutLabels(items: LabelInput[], cssW: number, cssH: number, ma
       }
       dirs.push([-outX * 0.4, -outY], [outX * 0.4, -outY], [-outX * 0.4, outY], [outX * 0.4, outY])
     }
+    const clampX = (x: number): number => Math.max(minX, Math.min(maxX - item.w, x))
+    const clampY = (y: number): number => Math.max(minY, Math.min(maxY - item.h, y))
     const tryBox = (cx: number, cy: number): LabelBox | null => {
-      let x = cx - item.w / 2
-      let y = cy - item.h / 2
-      x = Math.max(margin, Math.min(cssW - margin - item.w, x))
-      y = Math.max(margin, Math.min(cssH - margin - item.h, y))
+      const x = clampX(cx - item.w / 2)
+      const y = clampY(cy - item.h / 2)
       const box = { key: item.key, x, y, w: item.w, h: item.h, anchorX: item.ax, anchorY: item.ay }
       if (placed.some((p) => boxOverlap(box, p))) return null
       if (others.some((o) => boxHitsCircle(box, o.ax, o.ay, o.r + 3))) return null
@@ -274,14 +280,17 @@ export function layoutLabels(items: LabelInput[], cssW: number, cssH: number, ma
       if (found) break
     }
     if (!found) {
-      // dense frame: scan rows from near the robot outward until a clear box is found
+      // dense frame: scan rows inside the area from near the robot outward
       let best: LabelBox | null = null
       let bestD = Infinity
-      for (let y = margin; y <= cssH - margin - item.h; y += Math.max(8, item.h + 3)) {
-        for (let x = margin; x <= cssW - margin - item.w; x += Math.max(12, item.w / 3)) {
+      const stepY = Math.max(6, item.h + 2)
+      const stepX = Math.max(8, Math.min(24, item.w / 3))
+      for (let y = minY; y <= maxY - item.h; y += stepY) {
+        for (let x = minX; x <= maxX - item.w; x += stepX) {
           const box = { key: item.key, x, y, w: item.w, h: item.h, anchorX: item.ax, anchorY: item.ay }
           if (placed.some((p) => boxOverlap(box, p))) continue
           if (others.some((o) => boxHitsCircle(box, o.ax, o.ay, o.r + 3))) continue
+          if (boxHitsCircle(box, item.ax, item.ay, item.r * 0.6)) continue
           const d = Math.hypot(x + item.w / 2 - item.ax, y + item.h / 2 - item.ay)
           if (d < bestD) {
             bestD = d
@@ -989,51 +998,82 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
     const bodyR = phone ? 6.2 : 7.4
     const namePx = phone ? 10 : 11.5
     const taskPx = phone ? 9.5 : 10.5
-    const maxLabelW = Math.min(cssW - 18, phone ? 190 : 250)
+    const labelInset = 4
+    // every label must fit inside the map card, with a small inset on all sides
+    const maxLabelW = Math.min(cssW - 18, phone ? 190 : 250, Math.max(64, Math.floor(L.w - labelInset * 2)))
     const labelPadX = 4
     const labelH = Math.max(namePx, taskPx) + 7
+    const nameFont = `700 ${namePx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
+    const taskFont = `500 ${taskPx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
 
-    const drawn: DrawnRobot[] = []
-    const labelInputs: LabelInput[] = []
-    for (const r of robots) {
-      const [screenX, screenY] = L.screen(r.dx, r.dz)
-      const nameFont = `700 ${namePx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
-      const taskFont = `500 ${taskPx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
-      c.font = nameFont
-      const nameW = c.measureText(`${r.name}: `).width
+    /** Cut a real task at whole words until it fits the room in real pixels. */
+    const fitTask = (task: string, room: number): string => {
       c.font = taskFont
-      let task = r.task
-      const room = Math.max(20, maxLabelW - nameW - labelPadX * 2)
-      if (c.measureText(task).width > room) {
-        let cut = task
-        while (cut.length > 1 && c.measureText(`${cut}…`).width > room) cut = cut.slice(0, -1)
-        const lastSpace = cut.lastIndexOf(' ')
-        task = `${(lastSpace > 6 ? cut.slice(0, lastSpace) : cut).replace(/[,\s]+$/, '')}…`
+      if (c.measureText(task).width <= room) return task
+      const words = task.replace(/…$/, '').split(/\s+/).filter(Boolean)
+      let out = ''
+      for (const word of words) {
+        const cap = out ? `${out} ${word}…` : `${word}…`
+        if (c.measureText(cap).width > room) break
+        out = out ? `${out} ${word}` : word
       }
-      c.font = taskFont
-      const taskW = c.measureText(task).width
-      const w = Math.ceil(nameW + taskW + labelPadX * 2)
-      drawn.push({
-        key: r.key,
-        name: r.name,
-        colour: r.colour,
-        placeKey: r.placeKey,
-        placeLabel: r.placeLabel,
-        activity: r.activity,
-        task: r.task,
-        label: r.label,
-        x: Math.round(r.dx * 100) / 100,
-        z: Math.round(r.dz * 100) / 100,
-        screenX: Math.round(screenX * 10) / 10,
-        screenY: Math.round(screenY * 10) / 10,
-        labelText: `${r.name}: ${task}`,
-        box: null,
-        moving: r.moving,
-      })
-      labelInputs.push({ key: r.key, ax: screenX, ay: screenY, r: bodyR + 2, w, h: labelH })
+      if (!out) {
+        // one very long real word: keep only its first letters, still no new words
+        let cut = words[0] ?? task
+        while (cut.length > 1 && c.measureText(`${cut}…`).width > room) cut = cut.slice(0, -1)
+        out = cut
+      }
+      return `${out.replace(/[,\s]+$/, '')}…`
     }
 
-    const boxes = layoutLabels(labelInputs, cssW, cssH, 4)
+    const mapArea: LabelArea = { x: L.x, y: L.y, w: L.w, h: L.h }
+    const labelMax = new Map<string, number>(robots.map((r) => [r.key, maxLabelW]))
+    let drawn: DrawnRobot[] = []
+    let boxes: LabelBox[] = []
+    // Try the full short task first. If a label has no clear place inside the
+    // map card, shorten that label with its own real words and try again.
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const drawnTry: DrawnRobot[] = []
+      const inputs: LabelInput[] = []
+      for (const r of robots) {
+        const [screenX, screenY] = L.screen(r.dx, r.dz)
+        c.font = nameFont
+        const nameW = c.measureText(`${r.name}: `).width
+        const cap = labelMax.get(r.key) ?? maxLabelW
+        const room = Math.max(10, cap - nameW - labelPadX * 2)
+        const task = fitTask(r.task, room)
+        c.font = taskFont
+        const taskW = c.measureText(task).width
+        const w = Math.min(Math.ceil(nameW + taskW + labelPadX * 2), Math.max(20, Math.floor(cap)))
+        drawnTry.push({
+          key: r.key,
+          name: r.name,
+          colour: r.colour,
+          placeKey: r.placeKey,
+          placeLabel: r.placeLabel,
+          activity: r.activity,
+          task: r.task,
+          label: r.label,
+          x: Math.round(r.dx * 100) / 100,
+          z: Math.round(r.dz * 100) / 100,
+          screenX: Math.round(screenX * 10) / 10,
+          screenY: Math.round(screenY * 10) / 10,
+          labelText: `${r.name}: ${task}`,
+          box: null,
+          moving: r.moving,
+        })
+        inputs.push({ key: r.key, ax: screenX, ay: screenY, r: bodyR + 2, w, h: labelH })
+      }
+      boxes = layoutLabels(inputs, cssW, cssH, labelInset, mapArea)
+      drawn = drawnTry
+      const placedKeys = new Set(boxes.map((b) => b.key))
+      const missing = robots.filter((r) => !placedKeys.has(r.key))
+      if (!missing.length) break
+      for (const r of missing) {
+        const cur = labelMax.get(r.key) ?? maxLabelW
+        labelMax.set(r.key, Math.max(52, Math.floor(cur * 0.74)))
+      }
+    }
     const boxByKey = new Map(boxes.map((b) => [b.key, b]))
 
     // draw the little characters, in their real colours, on top of the map
@@ -1143,7 +1183,10 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
     let overlap = false
     for (let i = 0; i < boxes.length; i++)
       for (let j = i + 1; j < boxes.length; j++) if (boxOverlap(boxes[i], boxes[j], 0)) overlap = true
-    const clipped = boxes.some((b) => b.x < 0 || b.y < 0 || b.x + b.w > cssW || b.y + b.h > cssH)
+    // clipped means outside the map card itself, where the labels now live
+    const clipped = boxes.some(
+      (b) => b.x < L.x - 0.01 || b.y < L.y - 0.01 || b.x + b.w > L.x + L.w + 0.01 || b.y + b.h > L.y + L.h + 0.01,
+    )
 
     lastProbe = {
       active,

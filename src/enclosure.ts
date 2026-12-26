@@ -7,7 +7,6 @@ import { isSelfPicture, orderGallery, paintedNote, spotOf, toWorld, YARD_AT, YAR
 import { sendSignal } from './signals'
 import { BUILDS, clockAt, timeAgo } from '../shared/mind'
 import { onLive } from './mind-view'
-import { sayThought as sayTop } from './thought-strip'
 import { askRows, hasOpenAsk, type HisAsk } from '../shared/asks'
 import { requestRows } from '../shared/requests'
 import type { SandboxWork } from '../shared/sandbox'
@@ -1064,10 +1063,8 @@ export async function startEnclosure(): Promise<void> {
     // the strip says only what the recorded state holds: his real place and the
     // activity the act itself wrote, never the block's planned line
     const said = waitLine || (noise(s.activity) ? '' : s.activity)
-    const doing = topLineOf(recordedPlace.label, said)
     set('line', stripLineOf(recordedPlace.label, said))
     set('lineAge', s.activityAt ? ago(s.activityAt) : ago(s.lastTick))
-    sayTop(doing)
   }
 
   /**
