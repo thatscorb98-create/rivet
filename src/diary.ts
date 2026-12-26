@@ -44,3 +44,27 @@ export function personalDiaryText(text: unknown): string {
   )
   return kept.join(' ')
 }
+
+const sentenceKey = (text: string): string => text.toLowerCase().replace(/[.!?]+$/, '').trim()
+
+/**
+ * Newest-first diary rows, each kept as its own note. A sentence already shown
+ * in a newer note is dropped, so the same paragraph is not printed again.
+ */
+export function distinctDiaryEntries<T extends { text?: string }>(rows: T[]): (T & { text: string })[] {
+  const seen = new Set<string>()
+  const out: (T & { text: string })[] = []
+  for (const row of rows) {
+    const personal = personalDiaryText(row?.text)
+    if (!personal) continue
+    const unique = sentencesOf(personal).filter((sentence) => {
+      const key = sentenceKey(sentence)
+      if (!key || seen.has(key)) return false
+      return true
+    })
+    if (!unique.length) continue
+    for (const sentence of unique) seen.add(sentenceKey(sentence))
+    out.push({ ...row, text: unique.join(' ') })
+  }
+  return out
+}

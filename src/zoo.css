@@ -711,7 +711,7 @@ body.showing .stage, body.showing .dock, body.showing .panel { visibility: hidde
   .panelClose { width: 44px; height: 44px; }
 }
 
-/* ---- desktop: map, robots, meetings, talk and chat stay on screen ---- */
+/* ---- desktop: map and what each robot is doing now stay on screen ---- */
 @media (min-width: 960px) and (min-height: 640px) {
   body.desktop { --dock-h: 64px; --side-w: 460px; }
   body.desktop .dock {
@@ -754,17 +754,18 @@ body.showing .stage, body.showing .dock, body.showing .panel { visibility: hidde
     border-left: 1px solid var(--line);
     border-radius: 0;
     box-shadow: none;
-    transform: none;
+    transform: translateY(115%);
   }
   body.desktop .panel.open { transform: none; }
   body.desktop .grab,
   body.desktop .panelClose { display: none; }
   body.desktop .panelHead { padding-top: 10px; padding-bottom: 8px; }
   body.desktop .robotPage {
-    inset: 0 0 38% auto;
+    inset: 0 0 0 auto;
     width: var(--side-w);
     border-left: 1px solid var(--line);
   }
+  body.desktop.panel-open .robotPage { inset: 0 0 38% auto; }
   body.desktop .robotBack { display: none; }
   body.desktop .robotLead,
   body.desktop .robotBody,

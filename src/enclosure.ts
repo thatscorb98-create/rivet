@@ -1,7 +1,7 @@
 import type * as T3 from 'three'
 import { drawPicture } from './feed'
 import { makeRobotPage, type RobotKey } from './robot-page'
-import { makeMap2D, FRIEND_OFFSET, type Map2D } from './map2d'
+import { makeMap2D, FRIEND_OFFSET, rivetTalkingWith, type Map2D } from './map2d'
 import type { CreatureState } from '../shared/types'
 import { isSelfPicture, orderGallery, paintedNote, spotOf, toWorld, YARD_AT, YARD_SCALE, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
@@ -15,7 +15,7 @@ import { stripLineOf, topLineOf } from '../shared/words'
 import { becauseSentence, plainBecauseFor } from '../shared/say'
 import { diaryLineBad, storyFault, storyLineOf } from '../shared/story'
 import { repairMeterText } from '../shared/meter'
-import { personalDiaryText } from './diary'
+import { distinctDiaryEntries } from './diary'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 
 /** The parts of his file that the page reads and older files may not have. */
@@ -269,6 +269,14 @@ export async function startEnclosure(): Promise<void> {
       pageOpenNow = false
       syncViews()
     },
+    onSelect: () => {
+      if (state && activePane === 'diarySheet') {
+        const who = diaryOwnerName()
+        if (sheetTitle) sheetTitle.textContent = `what ${who} wrote`
+        notesDom(state)
+        diaryDom(state)
+      }
+    },
     docked: isDesktop,
   })
 
@@ -408,14 +416,31 @@ export async function startEnclosure(): Promise<void> {
    * it, and his words. Newest page first. The desk shows these pages one after
    * another; it never prints the whole journal as one run of words.
    */
+  const diaryOwnerName = (): string => {
+    const key = robotPage.current()
+    if (!key || key === 'rivet') return 'Rivet'
+    const hit = (state?.neighbours ?? []).find((r) => r && r.id === key)
+    return hit?.name || key
+  }
+
   function diaryOf(s: Live): DiaryPage[] {
-    return (s.journal ?? [])
-      .filter((j) => j && typeof j.text === 'string' && !noise(j.text))
-      .slice(-40)
-      .reverse()
-      .map((j) => ({ day: Number(j.day ?? 0), time: clockOf(j.at), text: personalDiaryText(repairMeterText(j.text.trim())) }))
-      .filter((j) => j.text)
-      .filter((j, i, all) => all.findIndex((other) => other.text === j.text) === i)
+    const key = robotPage.current()
+    if (key && key !== 'rivet') {
+      const name = diaryOwnerName()
+      return distinctDiaryEntries(
+        [...(s.journaling ?? [])]
+          .filter((j) => j && j.who === name && typeof j.text === 'string' && !noise(j.text))
+          .reverse()
+          .map((j) => ({ day: 0, time: clockOf(j.at), text: j.text.trim(), at: j.at })),
+      ).map((j) => ({ day: j.day, time: j.time, text: j.text }))
+    }
+    return distinctDiaryEntries(
+      (s.journal ?? [])
+        .filter((j) => j && typeof j.text === 'string' && !noise(j.text))
+        .slice(-40)
+        .reverse()
+        .map((j) => ({ day: Number(j.day ?? 0), time: clockOf(j.at), text: repairMeterText(j.text.trim()) })),
+    )
   }
 
   /** True for a line that is not his own words: an instruction of the old mind,
@@ -510,6 +535,7 @@ export async function startEnclosure(): Promise<void> {
     ['requestsBtn', 'requestSheet', 'what Rivet asks for'],
     ['moreBtn', 'moreSheet', 'the robots gallery'],
     ['diaryBtn', 'diarySheet', 'what Rivet wrote'],
+
   ]
   const panelEl = document.getElementById('bottomSheet')
   const sheetBody = document.getElementById('sheetScroll')
@@ -554,7 +580,7 @@ export async function startEnclosure(): Promise<void> {
       const on = pane === id
       b?.classList.toggle('on', on)
       b?.setAttribute('aria-selected', on ? 'true' : 'false')
-      if (on && sheetTitle) sheetTitle.textContent = title || name
+      if (on && sheetTitle) sheetTitle.textContent = pane === 'diarySheet' ? `what ${diaryOwnerName()} wrote` : title || name
     }
     if (id === 'nowPane') {
       nowBtn?.classList.add('on')
@@ -711,15 +737,16 @@ export async function startEnclosure(): Promise<void> {
     robotPage.open('rivet')
   })
 
-  // Desktop keeps the map, the five robots, meetings, talk and chat on screen
-  // together. The phone sheet stays the narrow-window path.
+  // Desktop keeps the map and what each robot is doing now on screen.
+  // Chat, gallery, and diary open from their buttons. The phone sheet stays
+  // the narrow-window path.
   let desktopOn = false
   const applyDesktop = (): void => {
     const on = isDesktop()
     document.body.classList.toggle('desktop', on)
     if (on && !desktopOn) {
-      if (!robotPage.isOpen()) robotPage.open('rivet', 'meetings')
-      openPanel('chatSheet', 'chat')
+      if (!robotPage.isOpen()) robotPage.open('rivet', 'now')
+      closePanel()
     } else if (!on && desktopOn) {
       robotPage.close()
       closePanel()
@@ -923,6 +950,22 @@ export async function startEnclosure(): Promise<void> {
     const host = document.getElementById('diaryStory')
     if (!host) return
     const rows: [string, string][] = []
+    const owner = diaryOwnerName()
+    if (owner !== 'Rivet') {
+      const robot = (s.neighbours ?? []).find((r) => r && r.name === owner)
+      const place = spotOf(String(robot?.place ?? 'middle') as Parameters<typeof spotOf>[0])
+      if (robot?.activity) rows.push(['Right now', `${owner} is at ${place.label}, ${robot.activity}`])
+      const lastNote = diaryOf(s)[0]?.text
+      if (lastNote) rows.push(['Latest note', lastNote.replace(/[\s.]+$/, '')])
+      const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
+      if (host.dataset.sig === sig) return
+      host.dataset.sig = sig
+      const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      host.innerHTML = rows.length
+        ? rows.map(([label, text]) => `<section class="storyBlock"><h3>${esc(label)}</h3><p>${esc(text)}</p></section>`).join('')
+        : '<p class="none">nothing written yet</p>'
+      return
+    }
     const place = spotOf(String(s.place ?? 'middle') as Parameters<typeof spotOf>[0])
     const said = noise(s.activity) ? '' : s.activity
     const shown = topLineOf(place.label, said)
@@ -947,9 +990,8 @@ export async function startEnclosure(): Promise<void> {
     if (wish) rows.push(['Wants to do', String(wish.text).trim().replace(/[\s.]+$/, '')])
     const openAsk = askRows(s).find((r) => r.status === 'open' && !diaryLineBad(r.text))
     if (openAsk) rows.push(['Keeps asking', openAsk.text])
-    const lastJournal = [...(s.journal ?? [])]
-      .reverse()
-      .map((j) => personalDiaryText(String(j?.text ?? '')))
+    const lastJournal = diaryOf(s)
+      .map((j) => j.text)
       .find((text) => text && !noise(text) && !diaryLineBad(text))
     if (lastJournal) rows.push(['Latest note', lastJournal.replace(/[\s.]+$/, '')])
     const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
@@ -1089,7 +1131,8 @@ export async function startEnclosure(): Promise<void> {
         : ''
     // the strip says only what the recorded state holds: his real place and the
     // activity the act itself wrote, never the block's planned line
-    const said = waitLine || (noise(s.activity) ? '' : s.activity)
+    const partner = rivetTalkingWith(s)
+    const said = waitLine || (partner ? `talking with ${partner}` : noise(s.activity) ? '' : s.activity)
     set('line', stripLineOf(recordedPlace.label, said))
     // paintAges reads data-at every second. Leaving it empty made the dock say
     // "no time" even while the first paint had a real age.

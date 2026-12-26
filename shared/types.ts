@@ -110,6 +110,8 @@ export type Neighbour = {
   lastActAt?: string
   lastMeetingAt?: string
   lastMoveTo?: string
+  /** a painting this robot looked at, and the opinion it wants to tell Rivet */
+  opinion?: { at: string; paintingId: string; title: string; who: string; text: string; told?: boolean }
   /** names of the robots this one has already met */
   metWith?: string[]
   /** piece 54: talk with Corbin, oldest first, both sides kept in memory */
@@ -915,6 +917,15 @@ export type CreatureState = {
   parkboard?: ParkBoardLine | null
   /** what he looked up at the internet cafe: the real address and the few lines he took */
   lookups?: LookupRecord[]
+  /** the picture the internet cafe gave him to paint. The cafe does not download an image file. */
+  cafePicture?: {
+    at: string
+    subject: string
+    title: string
+    lines: string[]
+    painted?: boolean
+    imageFetched: false
+  }
   /** acts that returned an "already tried" refusal for a place and open part */
   blockedActs?: { action: string; place: string; part: string; at: string; why: string }[]
   /** what he asks Corbin for, and what Corbin asked of him */

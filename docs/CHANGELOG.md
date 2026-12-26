@@ -3,6 +3,18 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-26 (robots use the amenities on their own)
+
+- The page opens on what each robot is doing now. The desktop side panel shows
+  that list. Chat, the gallery, and the diary open from their buttons.
+- Rivet can go to the internet cafe, keep a picture subject from the cafe, and
+  paint that subject at the art studio. The cafe computer does not download an
+  image file.
+- A neighbour can look at that painting, keep an opinion, and talk to Rivet
+  about it. The map shows that talk in speech bubbles.
+- Neighbours also visit the internet cafe, the art studio, and the other yard
+  amenities.
+
 ## 2026-12-26 (diary notes and a shared art gallery)
 
 - The diary shows notes a robot wanted to keep: a thought, a want, a feeling,

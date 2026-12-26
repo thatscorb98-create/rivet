@@ -339,7 +339,7 @@ export function paintedNote(item: {
     const drew = caption || (name ? `${who} painted ${name}.` : `${who} painted this.`)
     return drew
   }
-  const drew = name ? `He painted ${name}.` : ''
+  const drew = caption || (name ? `He painted ${name}.` : '')
   const guess = String(item.drawing?.guess ?? '').trim()
   // keep the blind guess with the note so the person can see whether it read
   const blind = guess ? ` A blind guess said "${guess}" and ${item.drawing?.named ? 'named it' : 'did not name it'}.` : ''

@@ -64,6 +64,7 @@ import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
 import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
+import { runRivetAmenityStep } from './mind/amenity'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
@@ -906,6 +907,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // All four neighbours run one real act in the same block, offset from Rivet's
   // block and one after another with their own timestamps. Meetings, shared jobs
   // and walks all come from real state; no model call is made.
+  const amenityOut = runRivetAmenityStep(state, new Date())
+  if (amenityOut.changed) {
+    write(state)
+    void writeLive(state)
+    console.log(`  amenity: Rivet ${amenityOut.step}`)
+  }
   const yardOut = runYardRobotsBlock(state, new Date())
   if (yardOut.changed) {
     write(state)

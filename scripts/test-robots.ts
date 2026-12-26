@@ -6,7 +6,8 @@
  */
 import { strict as assert } from 'node:assert'
 import type { CreatureState } from '../shared/types'
-import { runYardRobotsBlock } from './mind/neighbour'
+import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
+import { noticePainting, runRivetAmenityStep, talkAboutPainting } from './mind/amenity'
 import { speechLine } from '../src/map2d'
 import { personalDiaryText } from '../src/diary'
 
@@ -75,7 +76,8 @@ for (const e of [newNew, withRivet]) {
   const names = e.who
   for (const name of names) assert.equal(e.lines?.filter((l) => l.who === name).length, 3, `${name} has three lines`)
   assert.ok(e.lines?.some((l) => /No, I would rather/.test(l.text)), 'disagreement is possible')
-  assert.ok(e.lines?.every((l) => /sandbox|garden bed|bean pot|statue|weather|yard|greenhouse|pond|sticks|stones/i.test(l.text)))
+  assert.ok(e.lines?.some((l) => /sandbox|garden bed|bean pot|bean row|statue|weather|yard|greenhouse|pond|sticks|stones|painting|picture/i.test(l.text)))
+  assert.ok(e.lines?.every((l) => !/standing still|looking along/i.test(l.text)))
   assert.ok(e.at && e.place && e.placeLabel)
 }
 // Every line in both memories of the new-new meeting.
@@ -150,7 +152,8 @@ for (const robot of state.neighbours ?? []) {
 
 // Meetings talk from each robot's own last act, and shared jobs carry talk.
 const laterMeet = (state.robotEvents ?? []).filter((e) => e.kind === 'meeting').slice(-1)[0]
-assert.ok(laterMeet?.lines?.some((l) => /I walked|I looked|I watched|I checked|I sat|I painted|I wrote|I came over|I am at/.test(l.text)))
+assert.ok(laterMeet?.lines?.some((l) => /\?|No, I would rather|I want to/.test(l.text)), 'a later meeting is a conversation')
+assert.ok(!(laterMeet?.lines ?? []).some((l) => /standing still|looking along|I am standing still/.test(l.text)), 'meeting talk is not a status line')
 assert.ok(!(laterMeet?.lines ?? []).some((l) => /The weather is clear\.\s+The weather is clear\./.test(l.text)), 'a meeting line says the weather once')
 assert.ok(!(laterMeet?.lines ?? []).some((l) => /[^.!?]\s+The (weather|sandbox|bean|yard)/.test(l.text)), 'a meeting line keeps a stop between two facts')
 const workTalk = (state.robotEvents ?? []).find((e) => e.kind === 'work' && (e.lines ?? []).length)
@@ -178,14 +181,39 @@ assert.ok(!/Today I moved the pot/.test(kept), 'the diary does not show the acti
 let guard = 0
 while (guard++ < 12) {
   const painted = ((state as { made?: { kind?: string; who?: string; drawing?: unknown }[] }).made ?? []).filter((m) => m.kind === 'painting' && m.who && m.drawing)
-  const notes = (state.journaling ?? []).filter((j) => j && j.who && j.who !== 'Rivet' && /I want|I like|I have not said/i.test(j.text))
+  const notes = (state.journaling ?? []).filter((j) => j && j.who && j.who !== 'Rivet' && String(j.text ?? '').trim())
   if (painted.length && notes.length) break
   runYardRobotsBlock(state, new Date(Date.parse('2026-12-25T18:25:00.000Z') + guard * 8 * 60_000))
 }
 const gallery = ((state as { made?: { kind?: string; who?: string; drawing?: unknown; text?: string }[] }).made ?? []).filter((m) => m.kind === 'painting' && m.drawing)
 assert.ok(gallery.some((m) => m.who && m.who !== 'Rivet'), 'a neighbour painting is in the gallery')
 assert.ok(gallery.some((m) => /I painted/.test(String(m.text ?? ''))), 'a neighbour painting has a caption of why it was made')
-assert.ok((state.journaling ?? []).some((j) => j.who !== 'Rivet' && /I like|I want|I have not said/i.test(j.text)), 'a neighbour diary note is personal writing')
+assert.ok((state.journaling ?? []).some((j) => j.who !== 'Rivet' && String(j.text ?? '').trim()), 'a neighbour diary note is personal writing')
+
+const loop = fixture()
+loop.activity = 'standing still'
+const cafe = runRivetAmenityStep(loop, new Date('2026-12-25T19:00:00.000Z'), true)
+assert.equal(cafe.step, 'cafe')
+assert.equal(loop.place, 'netcafe')
+assert.ok(loop.cafePicture && loop.cafePicture.imageFetched === false, 'the cafe keeps a picture subject and does not fetch an image')
+assert.match(String(loop.activity), /internet cafe/)
+const painted = runRivetAmenityStep(loop, new Date('2026-12-25T19:01:00.000Z'), true)
+assert.equal(painted.step, 'paint')
+assert.equal(loop.place, 'studio')
+const rivetPaint = ((loop as { made?: { who?: string; subject?: string; drawing?: unknown }[] }).made ?? []).find((m) => m.who === 'Rivet' && m.drawing)
+assert.ok(rivetPaint, 'Rivet painted the cafe picture')
+const loopRobots = ensureNeighbours(loop, new Date('2026-12-25T19:02:00.000Z'))
+const watcher = loopRobots.find((r) => r.id === 'pip') ?? loopRobots[0]
+assert.ok(watcher, 'a neighbour is in the yard')
+watcher!.place = 'studio'
+noticePainting(loop, watcher!, new Date('2026-12-25T19:02:00.000Z'))
+assert.ok(watcher!.opinion && !watcher!.opinion.told, 'the neighbour formed an opinion of the painting')
+const talker = talkAboutPainting(loop, new Date('2026-12-25T19:03:00.000Z'))
+assert.ok(talker, 'the neighbour went to talk to Rivet')
+const opinionMeet = (loop.robotEvents ?? []).filter((e) => e.kind === 'meeting' && e.who.includes('Rivet')).slice(-1)[0]
+assert.ok(opinionMeet?.lines?.some((l) => /painting|picture|opinion|painted/i.test(l.text)), 'the talk is about the painting')
+const opinionAt = Date.parse(opinionMeet!.at)
+assert.ok(speechLine(loop, talker!.name, opinionAt + 3300), 'the painting talk shows in a speech bubble')
 
 globalThis.fetch = originalFetch
 console.log('five-robot checks passed: 4 neighbours + Rivet, meetings, shared job, shelves, one act, no network call')

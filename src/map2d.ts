@@ -89,15 +89,29 @@ type SpeechState = {
   name?: string
   place?: string
   robotEvents?: SpeechEvent[]
-  neighbours?: { name?: string; place?: string }[]
-  neighbour?: { name?: string; place?: string } | null
+  neighbours?: { name?: string; place?: string; lastAction?: string; activity?: string }[]
+  neighbour?: { name?: string; place?: string; lastAction?: string; activity?: string } | null
+}
+
+const speakerOf = (state: SpeechState, name: string) => {
+  const list = Array.isArray(state.neighbours) ? state.neighbours : []
+  return list.find((r) => r && r.name === name) ?? (state.neighbour?.name === name ? state.neighbour : null)
+}
+
+/** Rivet is talking when a neighbour at his place is still in a meeting with him. */
+export function rivetTalkingWith(state: SpeechState | null): string {
+  if (!state) return ''
+  const here = String(state.place ?? '')
+  const list = Array.isArray(state.neighbours) ? state.neighbours : state.neighbour ? [state.neighbour] : []
+  const hit = list.find(
+    (r) => r && r.place === here && r.lastAction === 'meet' && /talking with Rivet/.test(String(r.activity ?? '')),
+  )
+  return hit?.name ? String(hit.name) : ''
 }
 
 const placeOfSpeaker = (state: SpeechState, name: string): string => {
   if (name === String(state.name || 'Rivet')) return String(state.place ?? '')
-  const list = Array.isArray(state.neighbours) ? state.neighbours : []
-  const hit = list.find((r) => r && r.name === name) ?? (state.neighbour?.name === name ? state.neighbour : null)
-  return String(hit?.place ?? '')
+  return String(speakerOf(state, name)?.place ?? '')
 }
 
 /**
@@ -119,6 +133,13 @@ export function speechLine(state: SpeechState | null, name: string, now = Date.n
     const at = Date.parse(String(event.at ?? ''))
     if (!Number.isFinite(at) || now - at > SPEECH_MS || now < at - 60_000) return ''
     if (event.place && here && event.place !== here) return ''
+    if (name === String(state.name || 'Rivet')) {
+      if (!rivetTalkingWith(state)) return ''
+    } else {
+      const speaker = speakerOf(state, name)
+      const act = String(speaker?.lastAction ?? '')
+      if (act !== 'meet' && act !== 'work') return ''
+    }
     const step = Math.floor(Math.max(0, now - at) / SPEECH_STEP_MS) % lines.length
     const line = lines[step]
     return line?.who === name ? cleanWords(line.text) : ''
@@ -169,7 +190,8 @@ function targetOf(state: StateLike, key: RobotKey): { x: number; z: number; plac
     const spot = spotOf(placeKey)
     const seated = state.sitting && state.sitting.place === spot.key ? benchFor(state.sitting.place) : null
     const point = seated ? { x: seated.x, z: seated.z } : standAt(spot)
-    const activity = cleanWords(state.activity) || `standing at ${spot.label}`
+    const partner = rivetTalkingWith(state)
+    const activity = partner ? `talking with ${partner} at ${spot.label}` : cleanWords(state.activity) || `standing at ${spot.label}`
     return { x: point.x, z: point.z, placeKey, placeLabel: spot.label, activity, lastAction: String(state.lastAction ?? '') }
   }
   const rec = neighbourOf(state, key)
@@ -1270,6 +1292,7 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
         { x: clampX(r.screenX - bw / 2), y: clampY(labelTop - bh - 6) },
         { x: clampX(r.screenX + bodyR + 8), y: clampY(r.screenY - bh / 2) },
         { x: clampX(r.screenX - bodyR - 8 - bw), y: clampY(r.screenY - bh / 2) },
+        { x: clampX(r.screenX - bw / 2), y: clampY(r.screenY + bodyR + 8) },
       ]
       const hitsAt = (x: number, y: number, box: { x: number; y: number; w: number; h: number }) =>
         x < box.x + box.w + 3 && x + bw + 3 > box.x && y < box.y + box.h + 3 && y + bh + 3 > box.y
@@ -1277,27 +1300,11 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
         drawn.some((other) => other.box && hitsAt(x, y, other.box)) || placedBubbles.some((other) => hitsAt(x, y, other))
       let bx = candidates[0].x
       let by = candidates[0].y
-      const clear = candidates.find((spot) => !blocked(spot.x, spot.y))
+      const nearSpeaker = (x: number, y: number) => Math.hypot(x + bw / 2 - r.screenX, y + bh / 2 - r.screenY) < 96
+      const clear = candidates.find((spot) => !blocked(spot.x, spot.y) && nearSpeaker(spot.x, spot.y))
       if (clear) {
         bx = clear.x
         by = clear.y
-      } else {
-        for (let pass = 0; pass < 6; pass++) {
-          let moved = false
-          for (const other of drawn) {
-            if (other.box && hitsAt(bx, by, other.box)) {
-              by = clampY(other.box.y - bh - 4)
-              moved = true
-            }
-          }
-          for (const other of placedBubbles) {
-            if (hitsAt(bx, by, other)) {
-              by = clampY(other.y - bh - 4)
-              moved = true
-            }
-          }
-          if (!moved) break
-        }
       }
       placedBubbles.push({ x: bx, y: by, w: bw, h: bh })
       c.fillStyle = 'rgba(244, 236, 220, 0.96)'
