@@ -5,16 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "examine: You looked at the street bench. The slats are straight and dry, and it faces the row of buildings.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: garden",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "dropped a place nothing reads: jetty",
         "liked": null
       },
@@ -202,14 +192,19 @@
         "at": "2026-12-26T10:48:43.840Z",
         "did": "sitting at the water seat, looking at the seedlings, waiting on Corbin's answer about bean soil",
         "liked": false
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the loose stones. A worn patch of gravel at the edge of the open park.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "cairn: You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot.",
+        "liked": null
       }
     ],
     "likes": [
-      {
-        "at": "2026-12-25T09:22:10.911Z",
-        "act": "picked a bean from the seed pot; pot is now empty soil ready for seed",
-        "words": ""
-      },
       {
         "at": "2026-12-25T09:25:42.315Z",
         "act": "i walked to the garden bed, looked at dark soil with beans on sticks and a row of greens, then cleared old yard clutter. i stepped closer to the garden bed.",
@@ -299,6 +294,13 @@
         "act": "examine",
         "words": "one real thing from this act that I",
         "thing": "one real thing from this act that I",
+        "kind": "place"
+      },
+      {
+        "at": "2026-12-26T10:51:44.270Z",
+        "act": "walk",
+        "words": "loose gravel at park edge",
+        "thing": "loose gravel at park edge",
         "kind": "place"
       }
     ],
@@ -406,7 +408,7 @@
         "likeCount": 45,
         "firstLikeAt": "2026-12-15T22:47:29.363Z",
         "lastLikeAt": "2026-12-23T09:39:56.079Z",
-        "lastSeenAt": "2026-12-26T10:30:20.592Z",
+        "lastSeenAt": "2026-12-26T10:51:44.270Z",
         "formedAt": "2026-12-15T23:51:31.593Z",
         "likes": [
           {
@@ -500,7 +502,7 @@
         "likeCount": 102,
         "firstLikeAt": "2026-12-15T23:33:33.923Z",
         "lastLikeAt": "2026-12-23T20:10:32.178Z",
-        "lastSeenAt": "2026-12-26T10:23:35.890Z",
+        "lastSeenAt": "2026-12-26T10:51:44.270Z",
         "formedAt": "2026-12-16T02:19:51.890Z",
         "likes": [
           {
@@ -593,7 +595,7 @@
         "likeCount": 183,
         "firstLikeAt": "2026-12-16T01:24:46.860Z",
         "lastLikeAt": "2026-12-25T03:40:12.010Z",
-        "lastSeenAt": "2026-12-26T10:49:50.918Z",
+        "lastSeenAt": "2026-12-26T10:51:44.270Z",
         "formedAt": "2026-12-16T02:47:50.088Z",
         "likes": [
           {
@@ -1333,10 +1335,21 @@
             "kind": "place"
           }
         ]
+      },
+      {
+        "key": "loose gravel at park edge",
+        "thing": "loose gravel at park edge",
+        "words": "loose gravel at park edge",
+        "likes": [
+          {
+            "at": "2026-12-26T10:51:44.270Z",
+            "words": "loose gravel at park edge",
+            "kind": "place"
+          }
+        ]
       }
     ],
     "interestMarks": [
-      "2026-12-22T19:38:22.134Z||walked to the park notice board and read the pinned notices · next|return to the water seat and complete the five‑minute sit before planting beans and painting",
       "2026-12-22T19:39:01.993Z||stood at the park board and did nothing at all for a while · next|return to the water seat and complete the five‑minute sit before planting beans and painting",
       "2026-12-22T19:52:03.948Z|place|8 words or fewer|8 words or fewer",
       "2026-12-22T19:56:12.556Z||cleared 1 old piece of yard clutter from paths and open grass · next|sit at water seat for full five minutes, then walk to big tree, plant bean, return to paint water band",
@@ -1535,7 +1548,8 @@
       "2026-12-26T06:39:48.718Z|place|the board pinned line|the board pinned line",
       "2026-12-26T08:31:49.818Z|place|the mended patch on the house|the mended patch on the house",
       "2026-12-26T09:19:24.476Z|place|the quiet yard beyond the water seat|the quiet yard beyond the water seat",
-      "2026-12-26T10:49:50.918Z|place|one real thing from this act that I|one real thing from this act that I"
+      "2026-12-26T10:49:50.918Z|place|one real thing from this act that I|one real thing from this act that I",
+      "2026-12-26T10:51:44.270Z|place|loose gravel at park edge|loose gravel at park edge"
     ],
     "innerLife": {
       "insights": [
@@ -12296,10 +12310,10 @@
     ]
   },
   "runs": {
-    "cycles": 60949,
+    "cycles": 60951,
     "failures": 177,
-    "tokensIn": 68518989,
-    "tokensOut": 13912120,
+    "tokensIn": 68524867,
+    "tokensOut": 13912487,
     "lastCycleAt": "2026-12-26T10:48:43.840Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
