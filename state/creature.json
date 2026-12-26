@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 19,
   "mood": 1,
-  "energy": 0.949,
+  "energy": 0.863,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
     "making": 0,
-    "quiet": 0.01
+    "quiet": 0.03
   },
   "wearing": "scarf",
-  "activity": "waiting for the judge to see the moon (unjudged: network error)",
+  "activity": "painting the moon in the art studio",
   "place": "studio",
   "spot": {
     "x": 5.8,
@@ -55,10 +55,6 @@
     ]
   },
   "finished": [
-    {
-      "at": "2026-12-25T09:01:35.641Z",
-      "text": "You painted the bag in the art studio. The judge said it reads: The two brown handles arching up from the top edge read like straps."
-    },
     {
       "at": "2026-12-25T10:03:34.583Z",
       "text": "You painted the sky from above in the art studio. The judge said it does not read: The light shapes look like flat stones or eggs rather than stars."
@@ -150,13 +146,17 @@
     {
       "at": "2026-12-26T03:41:17.410Z",
       "text": "You wrote a page called \"paint the house\" and put it up where the person can open it."
+    },
+    {
+      "at": "2026-12-26T04:01:45.416Z",
+      "text": "You painted the moon in the art studio. The judge said it does not read: The huge white shape dominates the center and feels like a spilled plate instead of a sky."
     }
   ],
   "facing": 3.141592653589793,
   "hour": 23.02,
   "localDate": "2026-12-25",
   "lastAction": "easel",
-  "lastResult": "You drew the moon at the easel. It is waiting for the judge (unjudged: network error). It is kept in the paint queue and is not added to what you made yet.",
+  "lastResult": "You painted the moon in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like two overlapping blobs on a table, not the moon in a sky.",
   "thought": "black sky with the moon",
   "thoughtAt": "2026-12-26T03:58:29.551Z",
   "resting": false,
@@ -164,24 +164,37 @@
   "lastTick": "2026-12-26T04:01:42.920Z",
   "ticks": 12313,
   "plan": {
-    "goal": "open time",
+    "goal": "yard notice answer",
     "sideIntention": "yard notice answer",
-    "steps": [],
+    "steps": [
+      "paint a picture"
+    ],
     "step": 0,
-    "move": "",
+    "move": "studio",
     "startedAt": "2026-12-26T04:01:44.147Z",
     "endsAt": "2026-12-26T04:06:44.147Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
+    "acts": [
+      {
+        "at": "studio",
+        "do": "paint a picture",
+        "secs": 52,
+        "anim": "paint",
+        "tool": "a crayon",
+        "look": "the canvas",
+        "startedAt": "2026-12-26T04:01:45.416Z",
+        "endedAt": "2026-12-26T04:02:37.416Z"
+      }
+    ],
     "task": {
       "title": "yard notice answer",
       "minutes": 5,
       "step": 1,
       "of": 1
     },
-    "decided": 0,
+    "decided": 1,
     "day": "2026-12-25",
     "parts": [
       {
@@ -355,7 +368,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I paint the moon",
     "daySource": "model",
     "dayMadeAt": "2026-12-24T05:01:13.736Z",
     "carry": {
@@ -752,16 +765,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-26T03:46:14.333Z",
-      "kind": "act",
-      "text": "You stood still at the footbridge and turned the pond over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-26T03:47:57.229Z",
-      "kind": "act",
-      "text": "You moved the stone, carried to a new place at the footbridge, because I am keeping to water the bean pot. It stays there when you go."
-    },
-    {
       "at": "2026-12-26T03:48:45.787Z",
       "kind": "act",
       "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
@@ -830,6 +833,16 @@
       "at": "2026-12-26T04:01:43.056Z",
       "kind": "act",
       "text": "You drew the moon at the easel in the art studio. It is on the canvas, waiting for the judge. 14 shapes in 4 colours."
+    },
+    {
+      "at": "2026-12-26T04:01:45.416Z",
+      "kind": "act",
+      "text": "You drew the moon at the easel in the art studio. It is on the canvas, waiting for the judge. 14 shapes in 4 colours."
+    },
+    {
+      "at": "2026-12-26T04:01:48.419Z",
+      "kind": "act",
+      "text": "You drew the moon at the easel in the art studio. It is on the canvas, waiting for the judge. 18 shapes in 4 colours."
     }
   ],
   "letters": [
@@ -1227,11 +1240,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.983,
-    "energy": 0.949,
-    "wonder": 0.303,
-    "joy": 0.971,
-    "calm": 0.49
+    "fullness": 0.94,
+    "energy": 0.863,
+    "wonder": 0.351,
+    "joy": 1,
+    "calm": 0.47
   },
   "frustration": 0.85,
   "project": {
@@ -1273,7 +1286,7 @@
         "place": "middle"
       }
     ],
-    "last": "You drew the moon at the easel in the art studio. It is on the canvas, waiting for the judge. 14 shapes in 4 colours.",
+    "last": "You painted the moon in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like two overlapping blobs on a table, not the moon in a sky.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1292,10 +1305,10 @@
         "seed": "beans",
         "plantedAt": "2026-12-25T11:34:10.912Z",
         "growth": 1,
-        "hoursGrown": 16.45892888888888,
+        "hoursGrown": 16.460418611111105,
         "waterings": 1,
         "lastWateredAt": "2026-12-25T11:34:10.912Z",
-        "at": "2026-12-26T04:01:43.056Z",
+        "at": "2026-12-26T04:01:48.419Z",
         "picked": 29,
         "pickedAt": "2026-12-25T09:51:26.139Z",
         "tends": 0,
@@ -1461,10 +1474,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
         "growth": 1,
-        "hoursGrown": 32.3401952777778,
+        "hoursGrown": 32.34168500000002,
         "waterings": 2,
         "lastWateredAt": "2026-12-25T05:04:48.008Z",
-        "at": "2026-12-26T04:01:43.056Z",
+        "at": "2026-12-26T04:01:48.419Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1596,7 +1609,7 @@
         "picked": 14
       }
     ],
-    "at": "2026-12-26T04:01:43.056Z",
+    "at": "2026-12-26T04:01:48.419Z",
     "work": [
       {
         "at": "2026-12-23T11:14:20.746Z",
@@ -4071,284 +4084,6 @@
           "The head is a floating gray oval with dark eye holes and a block on top like a machine, not a human head."
         ],
         "self": true
-      }
-    },
-    {
-      "id": "painting-1798162382379",
-      "at": "2026-12-25T01:33:02.379Z",
-      "kind": "painting",
-      "title": "the house from low down",
-      "drawing": {
-        "title": "the house from low down",
-        "shapes": [
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.25,
-            "w": 1.06,
-            "h": 0.54,
-            "color": "iron",
-            "outline": false
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.05,
-            "w": 1.06,
-            "h": 0.08,
-            "color": "plant",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.14,
-            "y": 0.39,
-            "w": 0.13,
-            "h": 0.15,
-            "color": "cloth"
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.75,
-            "w": 1.06,
-            "h": 0.54,
-            "color": "plant",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.5,
-            "w": 1.08,
-            "h": 0.014,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.12,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.31,
-            "y": 0.9299999999999999,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.6900000000000001,
-            "y": 0.9299999999999999,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.88,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.15,
-            "y": 0.9,
-            "w": 0.02,
-            "h": 0.05,
-            "color": "dark"
-          },
-          {
-            "k": "circ",
-            "x": 0.155,
-            "y": 0.85,
-            "w": 0.08,
-            "h": 0.06,
-            "color": "dark"
-          },
-          {
-            "k": "circ",
-            "x": 0.19,
-            "y": 0.82,
-            "w": 0.045,
-            "h": 0.04,
-            "color": "dark"
-          },
-          {
-            "k": "tri",
-            "x": 0.215,
-            "y": 0.825,
-            "w": 0.035,
-            "h": 0.02,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.33865853658536593,
-            "y": 0.6556410256410257,
-            "w": 0.5873170731707319,
-            "h": 0.46256410256410246,
-            "color": "cloth"
-          },
-          {
-            "k": "tri",
-            "x": 0.475,
-            "y": 0.2982051282051281,
-            "w": 0.86,
-            "h": 0.33641025641025635,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.15317073170731701,
-            "y": 0.7397435897435897,
-            "w": 0.14682926829268297,
-            "h": 0.2628205128205128,
-            "color": "dark"
-          },
-          {
-            "k": "rect",
-            "x": 0.46780487804878057,
-            "y": 0.6766666666666666,
-            "w": 0.16780487804878053,
-            "h": 0.15769230769230766,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.4015853658536586,
-            "y": 0.9184615384615384,
-            "w": 0.7131707317073173,
-            "h": 0.06307692307692306,
-            "color": "cloth"
-          }
-        ],
-        "composition": {
-          "light": "bottom-left",
-          "horizon": "middle",
-          "sky": "band",
-          "ground": "hatched",
-          "colors": [
-            "iron",
-            "plant",
-            "cloth"
-          ],
-          "sign": false
-        },
-        "sign": false,
-        "drawingVersion": 4,
-        "hero": {
-          "from": 14,
-          "to": 18
-        },
-        "plan": {
-          "subject": "the house",
-          "horizon": 0.5,
-          "shapes": [
-            {
-              "name": "a house wall",
-              "where": "joined to the rest of the thing",
-              "color": "cloth"
-            },
-            {
-              "name": "a pitched roof",
-              "where": "joined to the rest of the thing",
-              "color": "wood"
-            },
-            {
-              "name": "a dark door",
-              "where": "joined to the rest of the thing",
-              "color": "dark"
-            },
-            {
-              "name": "a window",
-              "where": "joined to the rest of the thing",
-              "color": "wood"
-            },
-            {
-              "name": "a front step",
-              "where": "joined to the rest of the thing",
-              "color": "cloth"
-            }
-          ]
-        },
-        "guess": "house mountain sun",
-        "named": true
-      },
-      "subject": "the house",
-      "subjectKey": "house",
-      "place": "studio",
-      "source": {
-        "shelf": "thought",
-        "words": "what is in the house that I have not seen",
-        "why": "it was on my mind",
-        "imagined": false,
-        "subject": "the house",
-        "look": "house",
-        "seeing": "I picture the house in the middle as a small house in deep red. I see iron grey across the top and leaf green along the ground, with small shapes along the edge.",
-        "plan": [
-          "a house wall (joined to the rest of the thing)",
-          "a pitched roof (joined to the rest of the thing)",
-          "a dark door (joined to the rest of the thing)",
-          "a window (joined to the rest of the thing)",
-          "a front step (joined to the rest of the thing)"
-        ],
-        "at": "2026-12-25T00:10:26.804Z",
-        "mood": "glad",
-        "feeling": "fullness"
-      },
-      "day": 18,
-      "followed": {
-        "rule": "off the middle",
-        "because": "his note said the thing sat in the middle like a target",
-        "before": {
-          "colours": 4,
-          "shapes": 20,
-          "heroWidth": 0.86,
-          "heroHeight": 0.82,
-          "offCentre": 0,
-          "groundGap": 0,
-          "light": "top-right"
-        },
-        "after": {
-          "colours": 4,
-          "shapes": 19,
-          "heroWidth": 0.86,
-          "heroHeight": 0.82,
-          "offCentre": 0.03,
-          "groundGap": 0,
-          "light": "bottom-left"
-        }
-      },
-      "note": {
-        "works": "The pink box shape clearly reads as a building wall.",
-        "weak": "The brown roof shape looks more like a lumpy hill sitting on top.",
-        "next": "Draw the roof with clear sloping sides that meet at a point above the middle of the house.",
-        "verdict": "mixed",
-        "reads": "yes",
-        "fixes": [
-          "The brown roof shape spreads out flat like a mound instead of resting properly on the walls."
-        ]
       }
     },
     {
@@ -12058,10 +11793,218 @@
       "text": "At the artstudio I paint the house, iron grey over leaf green. At the parkboard I read the park notice. At the fire pit I lay the fire. At the board I read the notice. I mend what is worn.",
       "href": "made/paint-the-house-2612260341/index.html",
       "day": 19
+    },
+    {
+      "id": "painting-1798257705416",
+      "at": "2026-12-26T04:01:45.416Z",
+      "kind": "painting",
+      "title": "the moon",
+      "drawing": {
+        "title": "the moon",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.17,
+            "w": 1.06,
+            "h": 0.38,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.3852059066062793,
+            "y": 0.11560000000000002,
+            "w": 0.34,
+            "h": 0.1,
+            "color": "paper",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.6317699181521312,
+            "y": 0.0884,
+            "w": 0.26,
+            "h": 0.08,
+            "color": "paper",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.86,
+            "y": 0.26520000000000005,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "paper"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.67,
+            "w": 1.06,
+            "h": 0.7,
+            "color": "wood",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.34,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.24,
+            "y": 0.8300000000000001,
+            "w": 0.08,
+            "h": 0.035,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.66,
+            "y": 0.89,
+            "w": 0.06,
+            "h": 0.03,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.16000000000000003,
+            "y": 0.93,
+            "w": 0.02,
+            "h": 0.11,
+            "color": "iron"
+          },
+          {
+            "k": "circ",
+            "x": 0.16000000000000003,
+            "y": 0.86,
+            "w": 0.07,
+            "h": 0.06,
+            "color": "wood"
+          },
+          {
+            "k": "circ",
+            "x": 0.46692307692307683,
+            "y": 0.5437614678899082,
+            "w": 0.6468376068376068,
+            "h": 0.6620183486238531,
+            "color": "paper"
+          },
+          {
+            "k": "circ",
+            "x": 0.6727350427350427,
+            "y": 0.42339449541284413,
+            "w": 0.49982905982905984,
+            "h": 0.5115596330275229,
+            "color": "dark"
+          },
+          {
+            "k": "circ",
+            "x": 0.8785470085470084,
+            "y": 0.18266055045871565,
+            "w": 0.1029059829059829,
+            "h": 0.10532110091743119,
+            "color": "glow"
+          },
+          {
+            "k": "circ",
+            "x": 0.11410256410256403,
+            "y": 0.9048623853211009,
+            "w": 0.0882051282051282,
+            "h": 0.09027522935779815,
+            "color": "glow"
+          }
+        ],
+        "composition": {
+          "light": "bottom-right",
+          "horizon": "low",
+          "sky": "clouds",
+          "ground": "stones",
+          "colors": [
+            "iron",
+            "wood",
+            "paper"
+          ],
+          "sign": true
+        },
+        "sign": false,
+        "drawingVersion": 4,
+        "hero": {
+          "from": 10,
+          "to": 13
+        },
+        "plan": {
+          "subject": "the moon",
+          "horizon": 0.34,
+          "shapes": [
+            {
+              "name": "a pale round moon",
+              "where": "joined to the rest of the thing",
+              "color": "paper"
+            },
+            {
+              "name": "a dark bite from the moon",
+              "where": "joined to the rest of the thing",
+              "color": "dark"
+            },
+            {
+              "name": "one small star",
+              "where": "joined to the rest of the thing",
+              "color": "glow"
+            },
+            {
+              "name": "a second small star",
+              "where": "joined to the rest of the thing",
+              "color": "glow"
+            }
+          ]
+        },
+        "guess": "solar eclipse landscape",
+        "named": false
+      },
+      "subject": "the moon",
+      "subjectKey": "moon",
+      "place": "studio",
+      "source": {
+        "shelf": "thought",
+        "words": "black sky with the moon",
+        "why": "it was on my mind",
+        "imagined": true,
+        "subject": "the moon",
+        "look": "moon",
+        "seeing": "I picture the moon in the middle as a round moon in soft white. I see iron grey across the top and brown wood along the ground, with small shapes along the edge.",
+        "plan": [
+          "a pale round moon (joined to the rest of the thing)",
+          "a dark bite from the moon (joined to the rest of the thing)",
+          "one small star (joined to the rest of the thing)",
+          "a second small star (joined to the rest of the thing)"
+        ],
+        "at": "2026-12-26T03:58:29.551Z",
+        "mood": "quiet",
+        "feeling": "fullness"
+      },
+      "day": 19,
+      "note": {
+        "works": "The heavy dark texture gives the shapes solid weight on the page.",
+        "weak": "The huge white shape dominates the center and feels like a spilled plate instead of a sky.",
+        "next": "Draw the whole dark night sky around a single glowing yellow circle, leaving the ground at the very bottom.",
+        "verdict": "failed",
+        "reads": "no",
+        "fixes": [
+          "The blue field is placed above a brown field like a tabletop instead of surrounding a night sky."
+        ]
+      }
     }
   ],
-  "picture": "painting-1798255466078",
-  "signalsSeenId": 25493,
+  "picture": "painting-1798257705416",
+  "signalsSeenId": 25494,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12255,73 +12198,9 @@
   ],
   "worker": {
     "run": "51893570049-b2",
-    "at": "2026-12-26T04:01:44.223Z"
+    "at": "2026-12-26T04:04:28.150Z"
   },
   "events": [
-    {
-      "at": "2026-12-26T03:58:52.117Z",
-      "kind": "observe",
-      "text": "You are at the notice board. A notice board where you pin a line for the person. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts be"
-    },
-    {
-      "at": "2026-12-26T03:58:52.118Z",
-      "kind": "decide",
-      "text": "picklegacy: the yard is being cleaned, no model call"
-    },
-    {
-      "at": "2026-12-26T03:58:52.123Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-26T03:58:52.128Z",
-      "kind": "decide",
-      "text": "picklegacy: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-26T03:58:52.128Z",
-      "kind": "validate",
-      "text": "picklegacy is allowed now, 37 seconds"
-    },
-    {
-      "at": "2026-12-26T03:58:52.140Z",
-      "kind": "act",
-      "text": "clear the old yard clutter (37 s)"
-    },
-    {
-      "at": "2026-12-26T03:58:52.140Z",
-      "kind": "result",
-      "text": "You cleared 1 old piece of yard clutter (repair) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no o"
-    },
-    {
-      "at": "2026-12-26T03:58:52.140Z",
-      "kind": "observe",
-      "text": "The yard is clean, the path is swept, and nothing old stands out of place."
-    },
-    {
-      "at": "2026-12-26T03:58:52.140Z",
-      "kind": "memory",
-      "text": "kept: You cleared 1 old piece of yard clutter (repair) from the paths and the open grass and put them away. The yard record wa"
-    },
-    {
-      "at": "2026-12-26T03:59:29.337Z",
-      "kind": "observe",
-      "text": "It is day 19, 22:58. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are abo"
-    },
-    {
-      "at": "2026-12-26T03:59:31.905Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (2565 ms, 6252 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 2565,
-      "tokens": 6252
-    },
-    {
-      "at": "2026-12-26T03:59:31.906Z",
-      "kind": "decide",
-      "text": "I wanted to walk to the board, but I am at the notice board, so I did something else."
-    },
     {
       "at": "2026-12-26T03:59:31.910Z",
       "kind": "decide",
@@ -12464,6 +12343,67 @@
       "at": "2026-12-26T04:01:44.221Z",
       "kind": "intention",
       "text": "carried: yard notice answer because I have not finished it yet"
+    },
+    {
+      "at": "2026-12-26T04:01:45.219Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (656/722 quiet, share 0.91, 20 real change), so the act is real work here: paint, paint, shift"
+    },
+    {
+      "at": "2026-12-26T04:01:45.352Z",
+      "kind": "observe",
+      "text": "It is day 19, 23:01. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the art studio. An open room on the street with an easel and canvas inside it and an open door."
+    },
+    {
+      "at": "2026-12-26T04:01:45.353Z",
+      "kind": "decide",
+      "text": "intention continues: \"yard notice answer\" -> walk"
+    },
+    {
+      "at": "2026-12-26T04:01:45.414Z",
+      "kind": "decide",
+      "text": "high making need: paint is a real change act at studio"
+    },
+    {
+      "at": "2026-12-26T04:01:45.414Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-26T04:01:45.416Z",
+      "kind": "decide",
+      "text": "paint: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T04:01:45.416Z",
+      "kind": "validate",
+      "text": "paint is allowed now, 52 seconds"
+    },
+    {
+      "at": "2026-12-26T04:04:28.149Z",
+      "kind": "act",
+      "text": "paint a picture (52 s)"
+    },
+    {
+      "at": "2026-12-26T04:04:28.149Z",
+      "kind": "result",
+      "text": "You painted the moon in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like two overlapping blobs on a table, not the moon in a sky."
+    },
+    {
+      "at": "2026-12-26T04:04:28.149Z",
+      "kind": "observe",
+      "text": "The judge said a person could not tell it yet: It looks like two overlapping blobs on a table, not the moon in a sky."
+    },
+    {
+      "at": "2026-12-26T04:04:28.149Z",
+      "kind": "observe",
+      "text": "He kept the better of 2 tries, not a clear pass."
+    },
+    {
+      "at": "2026-12-26T04:04:28.149Z",
+      "kind": "memory",
+      "text": "kept: You painted the moon in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: I"
     }
   ],
   "lastCall": {
@@ -12477,20 +12417,23 @@
   "last": {
     "success": true,
     "action": "paint",
-    "message": "You drew the moon at the easel. It is waiting for the judge (unjudged: network error). It is kept in the paint queue and is not added to what you made yet.",
+    "message": "You painted the moon in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like two overlapping blobs on a table, not the moon in a sky.",
     "changes": {
+      "painting": "the moon",
       "place": "studio",
       "station": "the easel",
-      "pending": false,
-      "waiting": true,
-      "unjudged": true,
-      "queued": true,
-      "queue": 1
+      "accepted": true,
+      "keptBetter": true,
+      "reads": "no",
+      "couldTell": "no",
+      "subject": "the moon",
+      "attempts": 2
     },
     "observations": [
-      "The judge did not answer (network error). The drawing waits in the paint queue and is not lost."
+      "The judge said a person could not tell it yet: It looks like two overlapping blobs on a table, not the moon in a sky.",
+      "He kept the better of 2 tries, not a clear pass."
     ],
-    "timestamp": "2026-12-26T04:01:43.056Z",
+    "timestamp": "2026-12-26T04:01:45.416Z",
     "secs": 60
   },
   "intention": {
@@ -12504,65 +12447,6 @@
     "lastAt": "2026-12-26T03:51:47.959Z"
   },
   "decisions": [
-    {
-      "at": "2026-12-26T02:54:12.552Z",
-      "startedAt": "2026-12-26T02:54:12.552Z",
-      "endedAt": "2026-12-26T02:54:12.552Z",
-      "changes": {
-        "place": "netcafe",
-        "room": "the internet cafe",
-        "station": "the computer desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "question": "what kind of soil should the bean find at the greenhouse?",
-        "questionTopic": "questions about his own world",
-        "questionPull": "walk"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "looking up what kind of soil should the bean find at the greenhouse?",
-      "action": "walk",
-      "params": {
-        "to": "netcafe"
-      },
-      "because": "I want to walk to the netcafe",
-      "say": "I walk to the netcafe",
-      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
-      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
-      "intention": "read the board",
-      "planPart": "night wind-down: water the bean pot — because I want to see the bean pot grow",
-      "planChoice": "follow",
-      "planWhy": "I walk to the netcafe",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "The green vertical posts have a clear shape.",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "stood at the internet cafe and did nothing",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "You stood at the internet cafe and did nothing at all for a while.",
-          "why": "it went well before and sits close now",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-26T02:54:32.760Z",
       "startedAt": "2026-12-26T02:54:32.760Z",
@@ -16897,6 +16781,82 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T04:01:45.416Z",
+      "startedAt": "2026-12-26T04:01:45.416Z",
+      "endedAt": "2026-12-26T04:01:45.416Z",
+      "changes": {
+        "pending": false,
+        "drawing": "the moon",
+        "attempt": 1,
+        "place": "studio",
+        "station": "the easel",
+        "easel": true,
+        "subject": "the moon",
+        "source": "thought",
+        "imagined": true,
+        "self": false,
+        "seeing": "I picture the moon in the middle as a round moon in soft white. I see iron grey across the top and brown wood along the ground, with small shapes along the edge.",
+        "shapes": 14,
+        "colours": 4,
+        "reads": "imagined",
+        "simple": false,
+        "room": "the art studio",
+        "indoors": true,
+        "activity": "painting the moon in the art studio",
+        "settledPaint": true,
+        "attempts": 2,
+        "accepted": true,
+        "painting": "the moon",
+        "keptBetter": true,
+        "couldTell": "no"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "paint",
+      "params": {
+        "subject": "the moon",
+        "title": "the moon",
+        "paintSource": "{\"shelf\":\"thought\",\"words\":\"black sky with the moon\",\"why\":\"it was on my mind\",\"imagined\":true,\"subject\":\"the moon\",\"look\":\"moon\",\"at\":\"2026-12-26T03:58:29.551Z\",\"mood\":\"quiet\",\"moodLine\":\"It is late and the yard is holding its breath.\",\"feeling\":\"fullness\",\"felt\":{\"fullness\":0.983,\"energy\":0.949,\"wonder\":0.303,\"joy\":0.971,\"calm\":0.49}}"
+      },
+      "because": "I want to paint the moon",
+      "say": "I paint the moon",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You painted the moon in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like two overlapping blobs on a ",
+      "learned": "The judge said a person could not tell it yet: It looks like two overlapping blobs on a table, not the moon in a sky.",
+      "intention": "yard notice answer",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I paint the moon",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I am Rivet, a small robot in my little world, and at 22:30 on day 19 I am looking at my own day. Today I walked to the fire pit, and I laid a small fire in the fire pit and watched the first flame catch. I want to wait for Corbin's answer about soil. What stays on my mind is the scrape the stone. Right now energy is the strongest of what I feel. What is ahead of me is this: I tend the bean row and greens because something in me keeps returning to the doing.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "looked at the sky: a black sky with the moon in it",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "You looked up. It is a black sky with the moon in it.",
+          "why": "it went well before and sits close now",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 52,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -17272,20 +17232,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-26T03:24:05.639Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "artstudio",
-      "felt": {
-        "fullness": 86,
-        "energy": 95,
-        "wonder": 16,
-        "joy": 93,
-        "calm": 49
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-26T03:24:26.078Z",
       "action": "paint",
@@ -17831,6 +17777,20 @@
         "calm": 50
       },
       "said": ""
+    },
+    {
+      "at": "2026-12-26T04:01:45.416Z",
+      "action": "paint",
+      "what": "paint a picture",
+      "place": "studio",
+      "felt": {
+        "fullness": 94,
+        "energy": 86,
+        "wonder": 35,
+        "joy": 100,
+        "calm": 47
+      },
+      "said": "paint a picture"
     }
   ],
   "lastLine": "read the board",
@@ -18276,7 +18236,7 @@
       "signalId": 24616
     }
   ],
-  "activityAt": "2026-12-26T04:01:43.056Z",
+  "activityAt": "2026-12-26T04:01:45.416Z",
   "ask": {
     "at": "2026-12-25T06:14:47.296Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18690,10 +18650,10 @@
       "seed": "beans",
       "plantedAt": "2026-12-25T11:34:10.912Z",
       "growth": 1,
-      "hoursGrown": 16.45892888888888,
+      "hoursGrown": 16.460418611111105,
       "waterings": 1,
       "lastWateredAt": "2026-12-25T11:34:10.912Z",
-      "at": "2026-12-26T04:01:43.056Z",
+      "at": "2026-12-26T04:01:48.419Z",
       "picked": 29,
       "pickedAt": "2026-12-25T09:51:26.139Z",
       "tends": 0,
@@ -18859,10 +18819,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
       "growth": 1,
-      "hoursGrown": 32.3401952777778,
+      "hoursGrown": 32.34168500000002,
       "waterings": 2,
       "lastWateredAt": "2026-12-25T05:04:48.008Z",
-      "at": "2026-12-26T04:01:43.056Z",
+      "at": "2026-12-26T04:01:48.419Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -25754,6 +25714,18 @@
       "at": "2026-12-26T04:00:26.291Z",
       "action": "sky",
       "place": "board",
+      "intention": "yard notice answer"
+    },
+    {
+      "at": "2026-12-26T04:01:45.416Z",
+      "action": "paint",
+      "place": "studio",
+      "subject": "the moon",
+      "source": "thought",
+      "room": "the art studio",
+      "station": "the easel",
+      "imagined": true,
+      "indoors": true,
       "intention": "yard notice answer"
     }
   ],
@@ -37323,71 +37295,6 @@
   "paintPending": null,
   "paintTries": [
     {
-      "at": "2026-12-24T15:30:28.743Z",
-      "try": 1,
-      "id": "painting-1798126228743",
-      "title": "a cat from above",
-      "subject": "a cat",
-      "look": "cat",
-      "guide": "",
-      "shapes": 42,
-      "works": "the tall pointed ears and dark eyes make the head read clearly",
-      "weak": "the body shape is too flat like a potato instead of soft",
-      "next": "connect the tail to the back end of the body shape",
-      "reads": "yes",
-      "verdict": "good",
-      "fixes": [
-        "the tail starts from the middle of the back instead of the rear end"
-      ],
-      "passed": true,
-      "outcome": "judged",
-      "tries": 1,
-      "lastTryAt": "2026-12-24T15:29:36.858Z",
-      "couldTell": "yes",
-      "tellReason": "The pointed ears, whiskers, long tail, and four legs clearly read as a cat.",
-      "plan": [
-        "a low round body (standing on the ground)",
-        "a round head with two pointed ears (at the front, above the body)",
-        "four soft curved legs (under the body)",
-        "a curved tail and whiskers (at the back and beside the nose)"
-      ],
-      "seeing": "I picture a cat in the middle as a small cat in brown wood. I see soft white across the top and pale wall along the ground, with small shapes along the edge.",
-      "judge": "google-fallback"
-    },
-    {
-      "at": "2026-12-24T15:57:40.899Z",
-      "try": 1,
-      "id": "painting-1798127860899",
-      "title": "a cat from low down",
-      "subject": "a cat",
-      "look": "cat",
-      "guide": "",
-      "shapes": 44,
-      "works": "The two pointed triangle ears are cleanly drawn and instantly look like a cat.",
-      "weak": "The four legs are straight vertical tubes attached directly to the bottom of the oval body.",
-      "next": "Attach the legs to the underside of the body more naturally and stop the tail below the horizon line.",
-      "reads": "yes",
-      "verdict": "good",
-      "fixes": [
-        "The tail cuts straight through the horizon line.",
-        "The whiskers are drawn as separate straight lines floating off the face."
-      ],
-      "passed": true,
-      "outcome": "judged",
-      "tries": 1,
-      "lastTryAt": "2026-12-24T15:56:48.914Z",
-      "couldTell": "yes",
-      "tellReason": "The pointed ears, whiskers, and long curved tail clearly read as a cat.",
-      "plan": [
-        "a low round body (standing on the ground)",
-        "a round head with two pointed ears (at the front, above the body)",
-        "four soft curved legs (under the body)",
-        "a curved tail and whiskers (at the back and beside the nose)"
-      ],
-      "seeing": "I picture a cat in the middle as a small cat in brown wood. I see sky blue across the top and iron grey along the ground, with small shapes along the edge.",
-      "judge": "google-fallback"
-    },
-    {
       "at": "2026-12-24T16:00:16.436Z",
       "try": 1,
       "id": "painting-1798128016436",
@@ -46942,6 +46849,71 @@
       ],
       "seeing": "I picture the house in the middle as a small house in deep red. I see iron grey across the top and leaf green along the ground, with small shapes along the edge.",
       "judge": "google-fallback"
+    },
+    {
+      "at": "2026-12-26T04:01:45.416Z",
+      "try": 1,
+      "id": "painting-1798257705416",
+      "title": "the moon",
+      "subject": "the moon",
+      "look": "moon",
+      "guide": "",
+      "shapes": 14,
+      "works": "The heavy dark texture gives the shapes solid weight on the page.",
+      "weak": "The huge white shape dominates the center and feels like a spilled plate instead of a sky.",
+      "next": "Draw the whole dark night sky around a single glowing yellow circle, leaving the ground at the very bottom.",
+      "reads": "no",
+      "verdict": "failed",
+      "fixes": [
+        "The blue field is placed above a brown field like a tabletop instead of surrounding a night sky."
+      ],
+      "passed": false,
+      "outcome": "judged",
+      "tries": 1,
+      "lastTryAt": "2026-12-26T04:01:45.419Z",
+      "couldTell": "no",
+      "tellReason": "It looks like two overlapping blobs on a table, not the moon in a sky.",
+      "plan": [
+        "a pale round moon (joined to the rest of the thing)",
+        "a dark bite from the moon (joined to the rest of the thing)",
+        "one small star (joined to the rest of the thing)",
+        "a second small star (joined to the rest of the thing)"
+      ],
+      "seeing": "I picture the moon in the middle as a round moon in soft white. I see iron grey across the top and brown wood along the ground, with small shapes along the edge.",
+      "judge": "google-fallback"
+    },
+    {
+      "at": "2026-12-26T04:01:48.419Z",
+      "try": 2,
+      "id": "painting-1798257708419-r2",
+      "title": "the moon",
+      "subject": "the moon",
+      "look": "moon",
+      "guide": "It looks like two overlapping blobs on a table, not the moon in a sky. Draw the whole dark night sky around a single glowing yellow circle, leaving the ground at the very bottom. T",
+      "shapes": 18,
+      "works": "The white cloud shape has clean edges against the dark background",
+      "weak": "The massive black oval blocks out what should be the night sky",
+      "next": "Draw just one clear white circle up in the dark sky without overlapping shapes",
+      "reads": "no",
+      "verdict": "failed",
+      "fixes": [
+        "The huge black shape covers most of the space",
+        "The actual white moon shape is too small up in the corner"
+      ],
+      "passed": false,
+      "outcome": "judged",
+      "tries": 1,
+      "lastTryAt": "2026-12-26T04:01:48.419Z",
+      "couldTell": "no",
+      "tellReason": "It looks like two big overlapping blobs of black and white, not the moon in the sky",
+      "plan": [
+        "a pale round moon (joined to the rest of the thing)",
+        "a dark bite from the moon (joined to the rest of the thing)",
+        "one small star (joined to the rest of the thing)",
+        "a second small star (joined to the rest of the thing)"
+      ],
+      "seeing": "I picture the moon in the middle as a round moon in soft white. I see iron grey across the top and brown wood along the ground, with small shapes along the edge.",
+      "judge": "google-fallback"
     }
   ],
   "topics": [
@@ -48823,6 +48795,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-26T04:01:45.416Z",
+      "sentence": "I paint the moon"
+    },
+    {
       "at": "2026-12-26T03:58:29.551Z",
       "sentence": "The canvas drank colors and poured them into memory."
     },
@@ -49057,10 +49033,6 @@
     {
       "at": "2026-12-25T17:00:19.266Z",
       "sentence": "I walk to the internet cafe."
-    },
-    {
-      "at": "2026-12-25T16:53:06.895Z",
-      "sentence": "I look at the netcafe."
     }
   ],
   "existenceBeats": {
