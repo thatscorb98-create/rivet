@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 20,
   "mood": 1,
-  "energy": 0.923,
+  "energy": 0.88,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.03,
-    "quiet": 0
+    "making": 0,
+    "quiet": 0.01
   },
   "wearing": "scarf",
-  "activity": "I walked to the art studio, in through its open door, and stopped inside at the easel",
+  "activity": "painting the cat in the art studio",
   "place": "artstudio",
   "spot": {
     "x": 20.68,
@@ -55,10 +55,6 @@
     ]
   },
   "finished": [
-    {
-      "at": "2026-12-26T03:41:17.410Z",
-      "text": "You wrote a page called \"paint the house\" and put it up where the person can open it."
-    },
     {
       "at": "2026-12-26T04:01:45.416Z",
       "text": "You painted the moon from the left in the art studio. The judge said it does not read: The huge white shape dominates the center and feels like a spilled plate instead of a sky."
@@ -150,13 +146,17 @@
     {
       "at": "2026-12-26T11:00:56.638Z",
       "text": "You painted the view at dawn in the art studio. The judge said it does not read: The stacked outlines and abstract patches obscure any sense of a real view."
+    },
+    {
+      "at": "2026-12-26T11:24:01.151Z",
+      "text": "You painted the cat in the art studio. The judge said it reads: the orange pointed ears with black inside are unmistakable."
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 6.38,
+  "hour": 6.4,
   "localDate": "2026-12-26",
-  "lastAction": "artstudio",
-  "lastResult": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+  "lastAction": "easel",
+  "lastResult": "You painted the cat in the art studio. The judge read it as the cat and passed it.",
   "thought": "looking at the porch",
   "thoughtAt": "2026-12-26T11:23:15.908Z",
   "resting": false,
@@ -170,7 +170,8 @@
       "walking to the house",
       "moving something to a new place",
       "looking at the porch",
-      "walk to the art studio to paint a picture"
+      "walk to the art studio to paint a picture",
+      "paint a picture"
     ],
     "step": 0,
     "move": "jetty",
@@ -229,9 +230,19 @@
         "look": "the art studio",
         "startedAt": "2026-12-26T11:23:40.357Z",
         "endedAt": "2026-12-26T11:24:00.357Z"
+      },
+      {
+        "at": "artstudio",
+        "do": "paint a picture",
+        "secs": 52,
+        "anim": "paint",
+        "tool": "a crayon",
+        "look": "the canvas",
+        "startedAt": "2026-12-26T11:24:01.151Z",
+        "endedAt": "2026-12-26T11:24:53.151Z"
       }
     ],
-    "decided": 5,
+    "decided": 6,
     "day": "2026-12-26",
     "parts": [
       {
@@ -387,7 +398,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the artstudio this time",
+    "partNote": "I paint the cat",
     "daySource": "model",
     "dayMadeAt": "2026-12-26T05:02:52.446Z",
     "carry": {
@@ -811,11 +822,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-26T11:10:42.943Z",
-      "kind": "act",
-      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left."
-    },
-    {
       "at": "2026-12-26T11:11:21.844Z",
       "kind": "act",
       "text": "You sat at the porch of the house and looked out over the yard in the first light."
@@ -889,6 +895,11 @@
       "at": "2026-12-26T11:23:40.357Z",
       "kind": "act",
       "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door."
+    },
+    {
+      "at": "2026-12-26T11:24:01.151Z",
+      "kind": "act",
+      "text": "You drew the cat at the easel in the art studio. It is on the canvas, waiting for the judge. 45 shapes in 3 colours."
     }
   ],
   "letters": [
@@ -1291,11 +1302,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.987,
-    "energy": 0.923,
-    "wonder": 0.98,
-    "joy": 0.951,
-    "calm": 0.45
+    "fullness": 0.96,
+    "energy": 0.88,
+    "wonder": 1,
+    "joy": 1,
+    "calm": 0.456
   },
   "frustration": 0.7,
   "project": {
@@ -1337,7 +1348,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+    "last": "You painted the cat in the art studio. The judge read it as the cat and passed it.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1355,11 +1366,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-26T09:14:40.630Z",
-        "growth": 0.3224886249999998,
-        "hoursGrown": 2.1499241666666666,
+        "growth": 0.3233554583333331,
+        "hoursGrown": 2.155703055555555,
         "waterings": 1,
         "lastWateredAt": "2026-12-26T09:14:40.630Z",
-        "at": "2026-12-26T11:23:40.357Z",
+        "at": "2026-12-26T11:24:01.161Z",
         "picked": 30,
         "pickedAt": "2026-12-26T08:16:52.376Z",
         "tends": 0,
@@ -1531,10 +1542,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
         "growth": 1,
-        "hoursGrown": 39.70051888888898,
+        "hoursGrown": 39.70629777777787,
         "waterings": 3,
         "lastWateredAt": "2026-12-26T09:54:28.472Z",
-        "at": "2026-12-26T11:23:40.357Z",
+        "at": "2026-12-26T11:24:01.161Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1666,7 +1677,7 @@
         "picked": 14
       }
     ],
-    "at": "2026-12-26T11:23:40.357Z",
+    "at": "2026-12-26T11:24:01.161Z",
     "work": [
       {
         "at": "2026-12-24T07:24:30.038Z",
@@ -4135,236 +4146,6 @@
           "The head is a floating gray oval with dark eye holes and a block on top like a machine, not a human head."
         ],
         "self": true
-      }
-    },
-    {
-      "id": "painting-1798211073700",
-      "at": "2026-12-25T15:04:33.700Z",
-      "kind": "painting",
-      "title": "the scrape the stone",
-      "drawing": {
-        "title": "the scrape the stone",
-        "shapes": [
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.33,
-            "w": 1.06,
-            "h": 0.7000000000000001,
-            "color": "sky",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.3278518531937152,
-            "y": 0.22440000000000002,
-            "w": 0.34,
-            "h": 0.1,
-            "color": "wall",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.5679663677606732,
-            "y": 0.1716,
-            "w": 0.26,
-            "h": 0.08,
-            "color": "wall",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.14,
-            "y": 0.1188,
-            "w": 0.13,
-            "h": 0.15,
-            "color": "wall"
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.8300000000000001,
-            "w": 1.06,
-            "h": 0.37999999999999995,
-            "color": "plant",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.66,
-            "w": 1.08,
-            "h": 0.014,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.12,
-            "y": 0.9500000000000001,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.31,
-            "y": 1.01,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.9500000000000001,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.6900000000000001,
-            "y": 1.01,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.88,
-            "y": 0.9500000000000001,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.86,
-            "y": 0.96,
-            "w": 0.16,
-            "h": 0.05,
-            "color": "dark"
-          },
-          {
-            "k": "rect",
-            "x": 0.86,
-            "y": 0.91,
-            "w": 0.12,
-            "h": 0.11,
-            "color": "iron"
-          },
-          {
-            "k": "line",
-            "x": 0.86,
-            "y": 0.83,
-            "w": 0.11,
-            "h": 0.02,
-            "color": "iron"
-          },
-          {
-            "k": "circ",
-            "x": 0.5,
-            "y": 0.43511627906976746,
-            "w": 0.86,
-            "h": 0.6102325581395348,
-            "color": "wall"
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.35883720930232577,
-            "w": 0.32952558139534877,
-            "h": 0.057209302325581385,
-            "color": "dark",
-            "rot": -18
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.9309302325581394,
-            "w": 0.7688930232558139,
-            "h": 0.038139534883720926,
-            "color": "iron"
-          }
-        ],
-        "composition": {
-          "light": "top-left",
-          "horizon": "high",
-          "sky": "clouds",
-          "ground": "hatched",
-          "colors": [
-            "sky",
-            "plant",
-            "wall"
-          ],
-          "sign": false
-        },
-        "sign": false,
-        "drawingVersion": 4,
-        "hero": {
-          "from": 14,
-          "to": 16
-        },
-        "plan": {
-          "subject": "the scrape the stone",
-          "horizon": 0.66,
-          "shapes": [
-            {
-              "name": "a big grey boulder",
-              "where": "joined to the rest of the thing",
-              "color": "wall"
-            },
-            {
-              "name": "a dark crack line",
-              "where": "joined to the rest of the thing",
-              "color": "dark"
-            },
-            {
-              "name": "a low shadow line",
-              "where": "joined to the rest of the thing",
-              "color": "iron"
-            }
-          ]
-        },
-        "guess": "dog eating grass",
-        "named": false
-      },
-      "subject": "the scrape the stone",
-      "subjectKey": "stone",
-      "place": "studio",
-      "source": {
-        "shelf": "wonder",
-        "words": "the scrape the stone",
-        "why": "from my reflection at 10:00",
-        "imagined": true,
-        "subject": "the scrape the stone",
-        "look": "stone",
-        "seeing": "I picture the scrape the stone in the middle as a round stone in pale wall. I see sky blue across the top and leaf green along the ground, with small shapes along the edge.",
-        "plan": [
-          "a big grey boulder (joined to the rest of the thing)",
-          "a dark crack line (joined to the rest of the thing)",
-          "a low shadow line (joined to the rest of the thing)"
-        ],
-        "at": "2026-12-25T13:04:33.068Z",
-        "mood": "restless",
-        "feeling": "energy"
-      },
-      "day": 19,
-      "note": {
-        "works": "The heavy black outline clearly separates the gray shape from the blue sky.",
-        "weak": "The black slash sits inside the gray shape like a floating rectangle rather than a gouge in a surface.",
-        "next": "Add rough, jagged lines across the gray shape to show the stone surface being scraped.",
-        "verdict": "failed",
-        "reads": "no",
-        "fixes": [
-          "The gray shape is smooth and puffy like a cloud instead of textured like stone."
-        ]
       }
     },
     {
@@ -11742,10 +11523,492 @@
           "Random yellow and blue blobs have no clear anchor"
         ]
       }
+    },
+    {
+      "id": "painting-1798284241151",
+      "at": "2026-12-26T11:24:01.151Z",
+      "kind": "painting",
+      "title": "the cat",
+      "drawing": {
+        "title": "the cat",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.25,
+            "w": 1.06,
+            "h": 0.54,
+            "color": "paper",
+            "outline": false
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.05,
+            "w": 1.06,
+            "h": 0.08,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.09,
+            "y": 0.09,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.75,
+            "w": 1.06,
+            "h": 0.54,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.5,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.12,
+            "y": 0.87,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.31,
+            "y": 0.9299999999999999,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.87,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.6900000000000001,
+            "y": 0.9299999999999999,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.88,
+            "y": 0.87,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.2538034117920324,
+            "y": 0.93,
+            "w": 0.13,
+            "h": 0.07,
+            "color": "wood"
+          },
+          {
+            "k": "circ",
+            "x": 0.3,
+            "y": 0.96,
+            "w": 0.07,
+            "h": 0.04,
+            "color": "wood"
+          },
+          {
+            "k": "line",
+            "x": 0.37395563976074564,
+            "y": 0.8154170403587444,
+            "w": 0.08412691656849626,
+            "h": 0.2691659192825111,
+            "color": "wood",
+            "curve": -1.35
+          },
+          {
+            "k": "line",
+            "x": 0.47911428547136603,
+            "y": 0.8154170403587444,
+            "w": 0.08412691656849626,
+            "h": 0.2691659192825111,
+            "color": "wood",
+            "curve": -1.35
+          },
+          {
+            "k": "line",
+            "x": 0.6310101070533731,
+            "y": 0.8154170403587444,
+            "w": 0.08412691656849626,
+            "h": 0.2691659192825111,
+            "color": "wood",
+            "curve": 1.35
+          },
+          {
+            "k": "line",
+            "x": 0.7244844587961468,
+            "y": 0.8154170403587444,
+            "w": 0.08412691656849626,
+            "h": 0.2691659192825111,
+            "color": "wood",
+            "curve": 1.35
+          },
+          {
+            "k": "circ",
+            "x": 0.5550621962623696,
+            "y": 0.629354260089686,
+            "w": 0.44400317077817475,
+            "h": 0.33829596412556046,
+            "color": "wood"
+          },
+          {
+            "k": "circ",
+            "x": 0.7244844587961468,
+            "y": 0.46756053811659193,
+            "w": 0.2687387612604742,
+            "h": 0.30152466367712993,
+            "color": "wood"
+          },
+          {
+            "k": "tri",
+            "x": 0.6578839831794207,
+            "y": 0.2542869955156951,
+            "w": 0.11684293967846704,
+            "h": 0.227982062780269,
+            "color": "wood"
+          },
+          {
+            "k": "tri",
+            "x": 0.8144535223485664,
+            "y": 0.24399103139013456,
+            "w": 0.11684293967846704,
+            "h": 0.227982062780269,
+            "color": "wood"
+          },
+          {
+            "k": "tri",
+            "x": 0.6660629889569132,
+            "y": 0.3028251121076234,
+            "w": 0.06075832863280286,
+            "h": 0.12060986547085199,
+            "color": "dark"
+          },
+          {
+            "k": "tri",
+            "x": 0.8074429459678584,
+            "y": 0.29400000000000004,
+            "w": 0.06075832863280286,
+            "h": 0.12060986547085199,
+            "color": "dark"
+          },
+          {
+            "k": "circ",
+            "x": 0.6976105826700996,
+            "y": 0.46461883408071747,
+            "w": 0.0397265994906788,
+            "h": 0.05000896860986546,
+            "color": "dark"
+          },
+          {
+            "k": "circ",
+            "x": 0.7723900640643182,
+            "y": 0.46461883408071747,
+            "w": 0.0397265994906788,
+            "h": 0.05000896860986546,
+            "color": "dark"
+          },
+          {
+            "k": "tri",
+            "x": 0.7350003233672088,
+            "y": 0.5293363228699552,
+            "w": 0.051410893458525495,
+            "h": 0.04706726457399102,
+            "color": "dark"
+          },
+          {
+            "k": "line",
+            "x": 0.5988782986417946,
+            "y": 0.46903139013452916,
+            "w": 0.1598187620990021,
+            "h": 0.013237668161434972,
+            "color": "dark",
+            "rot": 9.255727744552217
+          },
+          {
+            "k": "line",
+            "x": 0.5988782986417946,
+            "y": 0.5425739910313901,
+            "w": 0.1598187620990021,
+            "h": 0.013237668161434972,
+            "color": "dark",
+            "rot": -9.255727744552217
+          },
+          {
+            "k": "line",
+            "x": 0.8500906189504989,
+            "y": 0.46903139013452916,
+            "w": 0.15981876209900214,
+            "h": 0.013237668161434972,
+            "color": "dark",
+            "rot": -9.255727744552223
+          },
+          {
+            "k": "line",
+            "x": 0.8500906189504989,
+            "y": 0.5425739910313901,
+            "w": 0.15981876209900214,
+            "h": 0.013237668161434972,
+            "color": "dark",
+            "rot": 9.255727744552223
+          },
+          {
+            "k": "line",
+            "x": 0.39102922874293666,
+            "y": 0.7161474565582959,
+            "w": 0.0397265994906788,
+            "h": 0.061894295689778514,
+            "color": "dark",
+            "rot": -120.34721201594414
+          },
+          {
+            "k": "line",
+            "x": 0.3553658881213499,
+            "y": 0.7414851807735425,
+            "w": 0.03762342657646638,
+            "h": 0.059781125418503334,
+            "color": "dark",
+            "rot": -118.50058445449548
+          },
+          {
+            "k": "line",
+            "x": 0.3204513578431615,
+            "y": 0.7643666970291481,
+            "w": 0.03552025366225398,
+            "h": 0.05717751704052863,
+            "color": "dark",
+            "rot": -116.45776294724159
+          },
+          {
+            "k": "line",
+            "x": 0.2866022777107228,
+            "y": 0.784533457118834,
+            "w": 0.033417080748041575,
+            "h": 0.054099423652736706,
+            "color": "dark",
+            "rot": -114.1329038139036
+          },
+          {
+            "k": "line",
+            "x": 0.2541352875263851,
+            "y": 0.8017269128363229,
+            "w": 0.031313907833829174,
+            "h": 0.05057166809769913,
+            "color": "dark",
+            "rot": -111.40648454750257
+          },
+          {
+            "k": "line",
+            "x": 0.22336702709249967,
+            "y": 0.8156885159753362,
+            "w": 0.02921073491961676,
+            "h": 0.04663330657325687,
+            "color": "dark",
+            "rot": -108.10485739887363
+          },
+          {
+            "k": "line",
+            "x": 0.19461413621141793,
+            "y": 0.8261597183295962,
+            "w": 0.027107562005404356,
+            "h": 0.042347459725752684,
+            "color": "dark",
+            "rot": -103.966024678993
+          },
+          {
+            "k": "line",
+            "x": 0.16819325468549118,
+            "y": 0.8328819716928249,
+            "w": 0.025004389091191948,
+            "h": 0.037819972310072836,
+            "color": "dark",
+            "rot": -98.58266337173143
+          },
+          {
+            "k": "line",
+            "x": 0.14442102231707066,
+            "y": 0.8355967278587443,
+            "w": 0.022901216176979544,
+            "h": 0.0332356805801163,
+            "color": "dark",
+            "rot": -91.31498175844118
+          },
+          {
+            "k": "line",
+            "x": 0.12361407890850767,
+            "y": 0.834045438621076,
+            "w": 0.020798043262767137,
+            "h": 0.02892732133157876,
+            "color": "dark",
+            "rot": -81.20342856726228
+          },
+          {
+            "k": "line",
+            "x": 0.10608906426215364,
+            "y": 0.8279695557735426,
+            "w": 0.01869487034855473,
+            "h": 0.0254848302338408,
+            "color": "dark",
+            "rot": -67.10349999329247
+          },
+          {
+            "k": "line",
+            "x": 0.09216261818035976,
+            "y": 0.8171105311098655,
+            "w": 0.016591697434342325,
+            "h": 0.023814787839080778,
+            "color": "dark",
+            "rot": -48.71865228490112
+          },
+          {
+            "k": "line",
+            "x": 0.08215138046547749,
+            "y": 0.8012098164237667,
+            "w": 0.014488524520129914,
+            "h": 0.024822410443919668,
+            "color": "dark",
+            "rot": -28.503129241749505
+          },
+          {
+            "k": "line",
+            "x": 0.07637199091985791,
+            "y": 0.7800088635089685,
+            "w": 0.012385351605917508,
+            "h": 0.028718385923066376,
+            "color": "dark",
+            "rot": -10.684050326147851
+          },
+          {
+            "k": "line",
+            "x": 0.07514108934585256,
+            "y": 0.7532491241591929,
+            "w": 0.010282178691705102,
+            "h": 0.0349722190467373,
+            "color": "dark",
+            "rot": 2.732749927707188
+          },
+          {
+            "k": "line",
+            "x": 0.07877531554581274,
+            "y": 0.7206720501681614,
+            "w": 0.01,
+            "h": 0.04293134286756908,
+            "color": "dark",
+            "rot": 12.277627722179062
+          }
+        ],
+        "composition": {
+          "light": "top-left",
+          "horizon": "middle",
+          "sky": "band",
+          "ground": "hatched",
+          "colors": [
+            "paper",
+            "iron",
+            "wood"
+          ],
+          "sign": false
+        },
+        "sign": false,
+        "drawingVersion": 4,
+        "hero": {
+          "from": 12,
+          "to": 44
+        },
+        "plan": {
+          "subject": "the cat",
+          "horizon": 0.5,
+          "shapes": [
+            {
+              "name": "a low round body",
+              "where": "standing on the ground",
+              "color": "wood"
+            },
+            {
+              "name": "a round head with two pointed ears",
+              "where": "at the front, above the body",
+              "color": "wood"
+            },
+            {
+              "name": "four soft curved legs",
+              "where": "under the body",
+              "color": "wood"
+            },
+            {
+              "name": "a curved tail and whiskers",
+              "where": "at the back and beside the nose",
+              "color": "wood"
+            }
+          ]
+        },
+        "guess": "cat pooping outside",
+        "named": true
+      },
+      "subject": "the cat",
+      "subjectKey": "cat",
+      "place": "artstudio",
+      "source": {
+        "shelf": "person",
+        "words": "paint the cat",
+        "why": "Corbin said it to me",
+        "imagined": true,
+        "subject": "the cat",
+        "look": "cat",
+        "seeing": "I picture the cat in the middle as a small cat in brown wood. I see soft white across the top and iron grey along the ground, with small shapes along the edge.",
+        "plan": [
+          "a low round body (standing on the ground)",
+          "a round head with two pointed ears (at the front, above the body)",
+          "four soft curved legs (under the body)",
+          "a curved tail and whiskers (at the back and beside the nose)"
+        ],
+        "at": "2026-12-24T17:43:00.288415+00:00",
+        "mood": "curious",
+        "feeling": "fullness"
+      },
+      "day": 20,
+      "note": {
+        "works": "the orange pointed ears with black inside are unmistakable",
+        "weak": "the whiskers cross right over the eyes and nose awkwardly",
+        "next": "thin out the tail where it meets the body so it looks natural",
+        "verdict": "good",
+        "reads": "yes",
+        "fixes": [
+          "the tail starts very thick and dark near the body"
+        ]
+      }
     }
   ],
-  "picture": "painting-1798282856638",
-  "signalsSeenId": 26104,
+  "picture": "painting-1798284241151",
+  "signalsSeenId": 26105,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11924,75 +12187,9 @@
   ],
   "worker": {
     "run": "51939900672-b2",
-    "at": "2026-12-26T11:23:40.363Z"
+    "at": "2026-12-26T11:25:36.770Z"
   },
   "events": [
-    {
-      "at": "2026-12-26T11:22:12.204Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-26T11:22:12.206Z",
-      "kind": "observe",
-      "text": "caught his eye: small jetty over the pond, a rope and a tied skiff"
-    },
-    {
-      "at": "2026-12-26T11:22:12.206Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-26T11:22:12.206Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-26T11:22:12.254Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
-    {
-      "at": "2026-12-26T11:22:12.254Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-26T11:22:12.254Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2026-12-26T11:22:12.254Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-26T11:22:32.385Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (256/425 quiet, share 0.60, 98 real change), so the act is real work here: shift"
-    },
-    {
-      "at": "2026-12-26T11:22:32.412Z",
-      "kind": "observe",
-      "text": "It is day 20, 06:22. The light is first grey light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-26T11:22:32.412Z",
-      "kind": "decide",
-      "text": "arrival: stand at house"
-    },
-    {
-      "at": "2026-12-26T11:22:32.413Z",
-      "kind": "decide",
-      "text": "high making need: shift is a real change act at house"
-    },
-    {
-      "at": "2026-12-26T11:22:32.414Z",
-      "kind": "decide",
-      "text": "reason want: see what the house tells me about bean soil"
-    },
     {
       "at": "2026-12-26T11:22:32.414Z",
       "kind": "decide",
@@ -12130,6 +12327,72 @@
       "at": "2026-12-26T11:23:40.363Z",
       "kind": "memory",
       "text": "kept: You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new s"
+    },
+    {
+      "at": "2026-12-26T11:24:00.862Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (258/428 quiet, share 0.60, 99 real change), so the act is real work here: paint, paint"
+    },
+    {
+      "at": "2026-12-26T11:24:01.019Z",
+      "kind": "observe",
+      "text": "It is day 20, 06:24. The light is first grey light. clear, the sea doing its one colour. — You are at the art studio. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door."
+    },
+    {
+      "at": "2026-12-26T11:24:01.019Z",
+      "kind": "recall",
+      "text": "walk: loose gravel at park edge"
+    },
+    {
+      "at": "2026-12-26T11:24:01.148Z",
+      "kind": "decide",
+      "text": "arrival: paint at artstudio"
+    },
+    {
+      "at": "2026-12-26T11:24:01.149Z",
+      "kind": "decide",
+      "text": "reason dream: My servo sticks as paint dries. I reboot in the yard alone. The cat grows a garden in code."
+    },
+    {
+      "at": "2026-12-26T11:24:01.149Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-26T11:24:01.151Z",
+      "kind": "decide",
+      "text": "paint: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T11:24:01.151Z",
+      "kind": "validate",
+      "text": "paint is allowed now, 52 seconds"
+    },
+    {
+      "at": "2026-12-26T11:25:36.770Z",
+      "kind": "act",
+      "text": "paint a picture (52 s)"
+    },
+    {
+      "at": "2026-12-26T11:25:36.770Z",
+      "kind": "result",
+      "text": "You painted the cat in the art studio. The judge read it as the cat and passed it."
+    },
+    {
+      "at": "2026-12-26T11:25:36.770Z",
+      "kind": "observe",
+      "text": "The judge saw the drawing: the orange pointed ears with black inside are unmistakable"
+    },
+    {
+      "at": "2026-12-26T11:25:36.770Z",
+      "kind": "observe",
+      "text": "The judge named this weak point: the whiskers cross right over the eyes and nose awkwardly"
+    },
+    {
+      "at": "2026-12-26T11:25:36.770Z",
+      "kind": "memory",
+      "text": "kept: You painted the cat in the art studio. The judge read it as the cat and passed it."
     }
   ],
   "lastCall": {
@@ -12142,74 +12405,26 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+    "action": "paint",
+    "message": "You painted the cat in the art studio. The judge read it as the cat and passed it.",
     "changes": {
-      "place": "artstudio",
-      "room": "the art studio",
+      "painting": "the cat",
+      "place": "studio",
       "station": "the easel",
-      "indoors": true,
-      "entered": true,
-      "via": "door"
+      "accepted": true,
+      "reads": "yes",
+      "subject": "the cat",
+      "attempts": 1
     },
     "observations": [
-      "Close by: the art studio easel, a tall easel with a canvas, paint pots and a shelf of finished canvases in the art studio on the new street; the street lamp, a warm lamp post on the west sidewalk of the new small street."
+      "The judge saw the drawing: the orange pointed ears with black inside are unmistakable",
+      "The judge named this weak point: the whiskers cross right over the eyes and nose awkwardly"
     ],
-    "timestamp": "2026-12-26T11:23:40.357Z",
-    "secs": 20
+    "timestamp": "2026-12-26T11:24:01.151Z",
+    "secs": 60
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-26T10:05:06.681Z",
-      "startedAt": "2026-12-26T10:05:06.681Z",
-      "endedAt": "2026-12-26T10:05:06.681Z",
-      "changes": {
-        "examined": "the house from above",
-        "place": "studio"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I want to look closely at the house from above",
-      "say": "I look closely at the house from above",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You stood back from \"the house from above\". You painted the house: a wall, a roof, a door, a window and a step. The older painter said: works \"The black crayon",
-      "learned": "The note is about the picture in front of you, not about any other.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look closely at the house from above",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"what kind of soil should the bean find at the greenhouse?\", so I went to the computer and looked it up. I read that greenhouse technology for arid regions. It left me feeling energy.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "At five in the yard I walked to the plain wooden bench on the paving between the two fronts, looked at its straight dry slats that faced the row of buildings, and kept quiet. I was already at the water seat watching the seedlings, waiting for Corbin's answer about bean soil, but the bench stayed unchanged and no pot arrived.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "an act",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-26T10:05:32.225Z",
       "startedAt": "2026-12-26T10:05:32.225Z",
@@ -16540,6 +16755,82 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T11:24:01.151Z",
+      "startedAt": "2026-12-26T11:24:01.151Z",
+      "endedAt": "2026-12-26T11:24:01.151Z",
+      "changes": {
+        "pending": false,
+        "drawing": "the cat",
+        "attempt": 1,
+        "place": "studio",
+        "station": "the easel",
+        "easel": true,
+        "subject": "the cat",
+        "source": "person",
+        "imagined": true,
+        "self": false,
+        "seeing": "I picture the cat in the middle as a small cat in brown wood. I see soft white across the top and iron grey along the ground, with small shapes along the edge.",
+        "shapes": 45,
+        "colours": 3,
+        "reads": "imagined",
+        "simple": false,
+        "room": "the art studio",
+        "indoors": true,
+        "activity": "painting the cat in the art studio",
+        "settledPaint": true,
+        "attempts": 1,
+        "accepted": true,
+        "painting": "the cat"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "paint",
+      "params": {
+        "subject": "the cat",
+        "title": "the cat",
+        "paintSource": "{\"shelf\":\"person\",\"words\":\"paint the cat\",\"why\":\"Corbin said it to me\",\"imagined\":true,\"subject\":\"the cat\",\"look\":\"cat\",\"at\":\"2026-12-24T17:43:00.288415+00:00\",\"mood\":\"curious\",\"moodLine\":\"Something out there wants a closer look and I have the time.\",\"feeling\":\"fullness\",\"felt\":{\"fullness\":0.987,\"energy\":0.923,\"wonder\":0.98,\"joy\":0.951,\"calm\":0.45}}"
+      },
+      "because": "I want to paint the cat",
+      "say": "I paint the cat",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You painted the cat in the art studio. The judge read it as the cat and passed it.",
+      "learned": "The judge saw the drawing: the orange pointed ears with black inside are unmistakable",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I paint the cat",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"what kind of soil should the bean find at the greenhouse?\", so I went to the computer and looked it up. I read that greenhouse technology for arid regions. It left me feeling energy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "the small jetty",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "painting",
+          "text": "The thick black cross clearly makes a window pane.",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "reasonKind": "dream",
+      "reasonWords": "My servo sticks as paint dries. I reboot in the yard alone. The cat grows a garden in code.",
+      "secs": 52,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -16922,20 +17213,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-26T10:46:43.522Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "workbench",
-      "felt": {
-        "fullness": 93,
-        "energy": 85,
-        "wonder": 100,
-        "joy": 98,
-        "calm": 49
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-26T10:47:03.728Z",
       "action": "sawboard",
@@ -17480,6 +17757,20 @@
         "calm": 45
       },
       "said": "walk to the art studio to paint a picture"
+    },
+    {
+      "at": "2026-12-26T11:24:01.151Z",
+      "action": "paint",
+      "what": "paint a picture",
+      "place": "artstudio",
+      "felt": {
+        "fullness": 96,
+        "energy": 88,
+        "wonder": 100,
+        "joy": 100,
+        "calm": 46
+      },
+      "said": "paint a picture"
     }
   ],
   "lastLine": "looking at the porch",
@@ -17933,7 +18224,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-26T11:23:40.357Z",
+  "activityAt": "2026-12-26T11:24:01.151Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18395,11 +18686,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-26T09:14:40.630Z",
-      "growth": 0.3224886249999998,
-      "hoursGrown": 2.1499241666666666,
+      "growth": 0.3233554583333331,
+      "hoursGrown": 2.155703055555555,
       "waterings": 1,
       "lastWateredAt": "2026-12-26T09:14:40.630Z",
-      "at": "2026-12-26T11:23:40.357Z",
+      "at": "2026-12-26T11:24:01.161Z",
       "picked": 30,
       "pickedAt": "2026-12-26T08:16:52.376Z",
       "tends": 0,
@@ -18571,10 +18862,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
       "growth": 1,
-      "hoursGrown": 39.70051888888898,
+      "hoursGrown": 39.70629777777787,
       "waterings": 3,
       "lastWateredAt": "2026-12-26T09:54:28.472Z",
-      "at": "2026-12-26T11:23:40.357Z",
+      "at": "2026-12-26T11:24:01.161Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -18767,16 +19058,6 @@
     "scrapes": 315
   },
   "trace": [
-    {
-      "at": "2026-12-26T00:51:03.552Z",
-      "action": "walk",
-      "place": "studio",
-      "room": "the art studio",
-      "station": "the easel",
-      "via": "door",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-26T00:51:25.618Z",
       "action": "walk",
@@ -24840,6 +25121,17 @@
       "station": "the easel",
       "via": "door",
       "entered": true,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-26T11:24:01.151Z",
+      "action": "paint",
+      "place": "studio",
+      "subject": "the cat",
+      "source": "person",
+      "room": "the art studio",
+      "station": "the easel",
+      "imagined": true,
       "indoors": true
     }
   ],
@@ -36663,40 +36955,6 @@
   "paintPending": null,
   "paintTries": [
     {
-      "at": "2026-12-24T22:21:52.614Z",
-      "try": 2,
-      "id": "painting-1798150912614-r2",
-      "title": "myself in a wide view",
-      "subject": "myself",
-      "look": "friend",
-      "guide": "It looks like a gray robot head over a yellow box, not a person. Draw a neck and shoulders connecting the head to the yellow shape instead of floating apart. The head is a floating",
-      "shapes": 12,
-      "works": "The grey oval shape has a clean black outline.",
-      "weak": "There are no arms, legs, or body parts that look like a person.",
-      "next": "Draw a head, neck, and shoulders to make it look like a person.",
-      "reads": "no",
-      "verdict": "failed",
-      "fixes": [
-        "The grey shape looks like a machine instead of a person",
-        "There are no limbs or torso present"
-      ],
-      "passed": false,
-      "outcome": "judged",
-      "tries": 1,
-      "lastTryAt": "2026-12-24T22:21:52.614Z",
-      "couldTell": "no",
-      "tellReason": "It looks like a submarine or a funny face, not a person.",
-      "plan": [
-        "a round head (joined to the rest of the thing)",
-        "a glowing body (joined to the rest of the thing)",
-        "a left eye (joined to the rest of the thing)",
-        "a right eye (joined to the rest of the thing)",
-        "an antenna (joined to the rest of the thing)"
-      ],
-      "seeing": "I picture myself in the middle as a small figure in warm gold. I see sky blue across the top and iron grey along the ground, with small shapes along the edge.",
-      "judge": "google-fallback"
-    },
-    {
       "at": "2026-12-24T23:00:45.610Z",
       "try": 1,
       "id": "painting-1798153245610",
@@ -46371,6 +46629,38 @@
       "day": 20,
       "place": "studio",
       "judge": "google-fallback"
+    },
+    {
+      "at": "2026-12-26T11:24:01.151Z",
+      "try": 1,
+      "id": "painting-1798284241151",
+      "title": "the cat",
+      "subject": "the cat",
+      "look": "cat",
+      "guide": "",
+      "shapes": 45,
+      "works": "the orange pointed ears with black inside are unmistakable",
+      "weak": "the whiskers cross right over the eyes and nose awkwardly",
+      "next": "thin out the tail where it meets the body so it looks natural",
+      "reads": "yes",
+      "verdict": "good",
+      "fixes": [
+        "the tail starts very thick and dark near the body"
+      ],
+      "passed": true,
+      "outcome": "judged",
+      "tries": 1,
+      "lastTryAt": "2026-12-26T11:24:01.161Z",
+      "couldTell": "yes",
+      "tellReason": "The tall pointed ears, long whiskers, and rounded body read clearly as a cat.",
+      "plan": [
+        "a low round body (standing on the ground)",
+        "a round head with two pointed ears (at the front, above the body)",
+        "four soft curved legs (under the body)",
+        "a curved tail and whiskers (at the back and beside the nose)"
+      ],
+      "seeing": "I picture the cat in the middle as a small cat in brown wood. I see soft white across the top and iron grey along the ground, with small shapes along the edge.",
+      "judge": "google-fallback"
     }
   ],
   "topics": [
@@ -48138,6 +48428,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-26T11:24:01.151Z",
+      "sentence": "I paint the cat"
+    },
+    {
       "at": "2026-12-26T11:23:40.357Z",
       "sentence": "I walk to the artstudio this time"
     },
@@ -48372,10 +48666,6 @@
     {
       "at": "2026-12-26T07:42:35.211Z",
       "sentence": "The pot stayed there when you went."
-    },
-    {
-      "at": "2026-12-26T07:42:35.211Z",
-      "sentence": "The pot was moved to a new place because I kept thinking about the seed pot was empty soil ready for a seed."
     }
   ],
   "existenceBeats": {
