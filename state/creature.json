@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 20,
   "mood": 1,
-  "energy": 0.819,
+  "energy": 0.816,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.03,
+    "making": 0.045,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "looking at the porch and the pot",
-  "place": "house",
+  "activity": "walking to the sandbox",
+  "place": "sandbox",
   "spot": {
-    "x": -9.5,
-    "z": -13.45
+    "x": -7.15,
+    "z": 9.1
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You painted the bean row in the art studio. The judge said it does not read: The tall brown stake right through the middle hides the green shapes instead of looking like plants."
     }
   ],
-  "facing": 1.24,
+  "facing": -2.2,
   "hour": 5.28,
   "localDate": "2026-12-26",
-  "lastAction": "house",
-  "lastResult": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+  "lastAction": "sandbox",
+  "lastResult": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
   "thought": "looking at the porch",
   "thoughtAt": "2026-12-26T10:17:10.547Z",
   "resting": false,
@@ -168,7 +168,8 @@
     "steps": [
       "carry stepping stones to new place",
       "walking to the house",
-      "looking at the porch"
+      "looking at the porch",
+      "walk to the sandbox to scrape the stone"
     ],
     "step": 0,
     "move": "jetty",
@@ -207,9 +208,19 @@
         "look": "the picture",
         "startedAt": "2026-12-26T10:17:10.547Z",
         "endedAt": "2026-12-26T10:17:30.547Z"
+      },
+      {
+        "at": "sandbox",
+        "do": "walk to the sandbox to scrape the stone",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the sandbox",
+        "startedAt": "2026-12-26T10:17:34.404Z",
+        "endedAt": "2026-12-26T10:17:54.404Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-26",
     "parts": [
       {
@@ -365,7 +376,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I look closely at the house",
+    "partNote": "I walk to the sandbox",
     "daySource": "model",
     "dayMadeAt": "2026-12-26T05:02:52.446Z",
     "carry": {
@@ -789,11 +800,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-26T10:02:23.689Z",
-      "kind": "act",
-      "text": "You drew the cat at the easel in the art studio. It is on the canvas, waiting for the judge. 15 shapes in 4 colours."
-    },
-    {
       "at": "2026-12-26T10:05:06.681Z",
       "kind": "act",
       "text": "You stood back from \"the house from above\". You painted the house: a wall, a roof, a door, a window and a step. The older painter said: works \"The black crayon outlines are pressed down firmly on the paper.\", weak \"The shapes are just blocks and rectangles with no roof, walls, or rooms to show a house.\", next \"Draw a clear roofline and rooms divided inside so someone knows it is a house.\"."
@@ -867,6 +873,11 @@
       "at": "2026-12-26T10:17:10.547Z",
       "kind": "act",
       "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2026-12-26T10:17:34.404Z",
+      "kind": "act",
+      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
     }
   ],
   "letters": [
@@ -1254,14 +1265,19 @@
       "lastAt": "2026-12-26T09:59:43.879Z",
       "lastText": "walked to the street bench",
       "count": 377
+    },
+    "sandbox": {
+      "lastAt": "2026-12-26T10:17:34.404Z",
+      "lastText": "walked to the sandbox",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.935,
-    "energy": 0.819,
-    "wonder": 0.995,
-    "joy": 1,
-    "calm": 0.514
+    "fullness": 0.925,
+    "energy": 0.816,
+    "wonder": 0.99,
+    "joy": 0.99,
+    "calm": 0.504
   },
   "frustration": 0.7,
   "project": {
@@ -1303,7 +1319,7 @@
         "place": "middle"
       }
     ],
-    "last": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+    "last": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1321,11 +1337,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-26T09:14:40.630Z",
-        "growth": 0.15624654166666663,
-        "hoursGrown": 1.041643611111111,
+        "growth": 0.1572405833333333,
+        "hoursGrown": 1.0482705555555554,
         "waterings": 1,
         "lastWateredAt": "2026-12-26T09:14:40.630Z",
-        "at": "2026-12-26T10:17:10.547Z",
+        "at": "2026-12-26T10:17:34.404Z",
         "picked": 30,
         "pickedAt": "2026-12-26T08:16:52.376Z",
         "tends": 0,
@@ -1497,10 +1513,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
         "growth": 1,
-        "hoursGrown": 38.5922383333334,
+        "hoursGrown": 38.59886527777784,
         "waterings": 3,
         "lastWateredAt": "2026-12-26T09:54:28.472Z",
-        "at": "2026-12-26T10:17:10.547Z",
+        "at": "2026-12-26T10:17:34.404Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1632,7 +1648,7 @@
         "picked": 14
       }
     ],
-    "at": "2026-12-26T10:17:10.547Z",
+    "at": "2026-12-26T10:17:34.404Z",
     "work": [
       {
         "at": "2026-12-24T07:24:30.038Z",
@@ -12122,7 +12138,7 @@
     }
   ],
   "picture": "painting-1798279316767",
-  "signalsSeenId": 26010,
+  "signalsSeenId": 26011,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12301,68 +12317,9 @@
   ],
   "worker": {
     "run": "51933061894",
-    "at": "2026-12-26T10:17:10.553Z"
+    "at": "2026-12-26T10:17:34.409Z"
   },
   "events": [
-    {
-      "at": "2026-12-26T10:12:37.527Z",
-      "kind": "decide",
-      "text": "ponder: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-26T10:12:37.531Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-26T10:12:37.532Z",
-      "kind": "decide",
-      "text": "ponder: my curiosity is up and I want to look closer",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-26T10:12:37.532Z",
-      "kind": "validate",
-      "text": "ponder is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-26T10:12:37.540Z",
-      "kind": "act",
-      "text": "stand and think (52 s)"
-    },
-    {
-      "at": "2026-12-26T10:12:37.540Z",
-      "kind": "result",
-      "text": "You stood still at the small jetty and turned the small jetty over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-26T10:12:37.540Z",
-      "kind": "observe",
-      "text": "There is nothing to show for this, and nothing is needed."
-    },
-    {
-      "at": "2026-12-26T10:12:37.540Z",
-      "kind": "memory",
-      "text": "kept: You stood still at the small jetty and turned the small jetty over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-26T10:15:59.232Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (208/346 quiet, share 0.60, 76 real change), so the act is real work here: shift, coilrope, mendplank, floatboat, skipstone"
-    },
-    {
-      "at": "2026-12-26T10:16:01.808Z",
-      "kind": "observe",
-      "text": "It is day 20, 05:15. The light is first grey light. clear, the sea doing its one colour. — You are at the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
-    },
-    {
-      "at": "2026-12-26T10:16:05.003Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (3190 ms, 6539 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 3190,
-      "tokens": 6539
-    },
     {
       "at": "2026-12-26T10:16:05.003Z",
       "kind": "decide",
@@ -12510,6 +12467,62 @@
       "at": "2026-12-26T10:17:10.553Z",
       "kind": "memory",
       "text": "kept: You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2026-12-26T10:17:33.180Z",
+      "kind": "observe",
+      "text": "It is day 20, 05:16. The light is first grey light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world "
+    },
+    {
+      "at": "2026-12-26T10:17:33.181Z",
+      "kind": "decide",
+      "text": "sky: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-26T10:17:34.402Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing, so the next step is the walk to real work at sandbox"
+    },
+    {
+      "at": "2026-12-26T10:17:34.402Z",
+      "kind": "decide",
+      "text": "mostly pacing: walk to sandbox for real work"
+    },
+    {
+      "at": "2026-12-26T10:17:34.403Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-26T10:17:34.404Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T10:17:34.404Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-26T10:17:34.409Z",
+      "kind": "act",
+      "text": "walk to the sandbox to scrape the stone (20 s)"
+    },
+    {
+      "at": "2026-12-26T10:17:34.409Z",
+      "kind": "result",
+      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
+    },
+    {
+      "at": "2026-12-26T10:17:34.409Z",
+      "kind": "observe",
+      "text": "Close by: the sandbox, a house-sized wooden box full of sand on its own plot, with a path to it; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
+    },
+    {
+      "at": "2026-12-26T10:17:34.409Z",
+      "kind": "memory",
+      "text": "kept: You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
     }
   ],
   "lastCall": {
@@ -12522,74 +12535,19 @@
   },
   "last": {
     "success": true,
-    "action": "examine",
-    "message": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+    "action": "walk",
+    "message": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
     "changes": {
-      "examined": "the porch"
+      "place": "sandbox"
     },
-    "observations": [],
-    "timestamp": "2026-12-26T10:17:10.547Z",
+    "observations": [
+      "Close by: the sandbox, a house-sized wooden box full of sand on its own plot, with a path to it; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
+    ],
+    "timestamp": "2026-12-26T10:17:34.404Z",
     "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-26T08:54:05.233Z",
-      "startedAt": "2026-12-26T08:54:05.233Z",
-      "endedAt": "2026-12-26T08:54:05.233Z",
-      "changes": {
-        "sat": true,
-        "chair": "the porch chair",
-        "bench": "the porch chair",
-        "place": "porch",
-        "station": "the porch chair",
-        "thought": "Sitting on the porch chair, I watch the light on the house.",
-        "sitting": true
-      },
-      "consider": "the bean pot waits, empty and calling for soil that only Corbin can name",
-      "notice": "Ruby's words echo at the pond: 0 sticks, 0 stones, and I am here",
-      "interest": "what soil the bean needs, still unanswered",
-      "action": "sit",
-      "params": {},
-      "because": "I want to sit down at the porch",
-      "say": "I sit down at the porch",
-      "sayRepaired": true,
-      "sayFrom": "The day feels heavy, like it's holding its breath with me",
-      "think": "Why does the bean pot remain empty when the soil question goes unanswered?",
-      "next": "wait",
-      "ok": true,
-      "result": "You sat at the porch of the house and looked out over the yard in the deep night.",
-      "learned": "The yard lies out beyond the porch rail and nobody is in it.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I sit down at the porch",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"what kind of soil should the bean find at the greenhouse?\", so I went to the computer and looked it up. I read that greenhouse technology for arid regions. It left me feeling energy.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "stood and thought about the park notice board",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "The orange brown fill covers the lower part nicely.",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 42,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-26T08:54:52.608Z",
       "startedAt": "2026-12-26T08:54:52.608Z",
@@ -16934,6 +16892,57 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T10:17:34.404Z",
+      "startedAt": "2026-12-26T10:17:34.404Z",
+      "endedAt": "2026-12-26T10:17:34.404Z",
+      "changes": {
+        "place": "sandbox"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "sandbox"
+      },
+      "because": "I want to walk to the sandbox",
+      "say": "I walk to the sandbox",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
+      "learned": "Close by: the sandbox, a house-sized wooden box full of sand on its own plot, with a path to it; the bucket, a metal bucket sitting on the wooden edge of the sa",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the sandbox",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"what kind of soil should the bean find at the greenhouse?\", so I went to the computer and looked it up. I read that greenhouse technology for arid regions. It left me feeling energy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "At five in the yard I walked to the plain wooden bench on the paving between the two fronts, looked at its straight dry slats that faced the row of buildings, and kept quiet. I was already at the water seat watching the seedlings, waiting for Corbin's answer about bean soil, but the bench stayed unchanged and no pot arrived.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "painting",
+          "text": "The wax marks are on the paper, but the picture does not read as the thing.",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -17313,20 +17322,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-26T09:38:43.145Z",
-      "action": "touchwater",
-      "what": "touch the water under the tree",
-      "place": "pondtree",
-      "felt": {
-        "fullness": 96,
-        "energy": 95,
-        "wonder": 95,
-        "joy": 96,
-        "calm": 47
-      },
-      "said": "touch the water under the tree"
-    },
     {
       "at": "2026-12-26T09:39:06.470Z",
       "action": "ponder",
@@ -17871,9 +17866,23 @@
         "calm": 51
       },
       "said": "looking at the porch"
+    },
+    {
+      "at": "2026-12-26T10:17:34.404Z",
+      "action": "walk",
+      "what": "walk to the sandbox to scrape the stone",
+      "place": "sandbox",
+      "felt": {
+        "fullness": 93,
+        "energy": 82,
+        "wonder": 99,
+        "joy": 99,
+        "calm": 50
+      },
+      "said": "walk to the sandbox to scrape the stone"
     }
   ],
-  "lastLine": "looking at the porch",
+  "lastLine": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18324,7 +18333,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-26T10:17:10.547Z",
+  "activityAt": "2026-12-26T10:17:34.404Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18772,11 +18781,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-26T09:14:40.630Z",
-      "growth": 0.15624654166666663,
-      "hoursGrown": 1.041643611111111,
+      "growth": 0.1572405833333333,
+      "hoursGrown": 1.0482705555555554,
       "waterings": 1,
       "lastWateredAt": "2026-12-26T09:14:40.630Z",
-      "at": "2026-12-26T10:17:10.547Z",
+      "at": "2026-12-26T10:17:34.404Z",
       "picked": 30,
       "pickedAt": "2026-12-26T08:16:52.376Z",
       "tends": 0,
@@ -18948,10 +18957,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
       "growth": 1,
-      "hoursGrown": 38.5922383333334,
+      "hoursGrown": 38.59886527777784,
       "waterings": 3,
       "lastWateredAt": "2026-12-26T09:54:28.472Z",
-      "at": "2026-12-26T10:17:10.547Z",
+      "at": "2026-12-26T10:17:34.404Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -19144,11 +19153,6 @@
     "scrapes": 314
   },
   "trace": [
-    {
-      "at": "2026-12-25T23:50:49.263Z",
-      "action": "stand",
-      "place": "netcafe"
-    },
     {
       "at": "2026-12-25T23:51:27.310Z",
       "action": "walk",
@@ -25286,10 +25290,15 @@
       "at": "2026-12-26T10:17:10.547Z",
       "action": "examine",
       "place": "house"
+    },
+    {
+      "at": "2026-12-26T10:17:34.404Z",
+      "action": "walk",
+      "place": "sandbox"
     }
   ],
   "sitting": null,
-  "room": "the kitchen",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -48704,6 +48713,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-26T10:17:34.404Z",
+      "sentence": "I walk to the sandbox"
+    },
+    {
       "at": "2026-12-26T10:17:10.547Z",
       "sentence": "I look closely at the house"
     },
@@ -48938,10 +48951,6 @@
     {
       "at": "2026-12-26T06:14:13.244Z",
       "sentence": "The paint of the house at night was done."
-    },
-    {
-      "at": "2026-12-26T06:14:13.244Z",
-      "sentence": "The patch at the house was mended and the garden bed was raked clear."
     }
   ],
   "existenceBeats": {
