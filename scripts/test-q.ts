@@ -2729,7 +2729,7 @@ check(208, 'the map has clear walks, a plot with margin for every building, ever
 check(209, 'the overview fits the whole map and the ground camera stands at eye height with a closer view', () => {
   const camSrc = readFileSync('src/camera.ts', 'utf8')
   const fov = Number(camSrc.match(/^const FOV = ([\d.]+)/m)?.[1])
-  const groundFov = Number(camSrc.match(/^const GROUND_FOV = ([\d.]+)/m)?.[1])
+  const groundFov = Number(camSrc.match(/^(?:export )?const GROUND_FOV = ([\d.]+)/m)?.[1])
   const eye = Number(camSrc.match(/^const EYE_HEIGHT = ([\d.]+)/m)?.[1])
   const pitch = Number(camSrc.match(/^const OVERVIEW_PITCH = ([\d.]+)/m)?.[1])
   if (!(fov > 0 && groundFov > 0 && groundFov < fov)) return `the ground view is not closer than the overview (${fov}, ${groundFov})`
@@ -2744,7 +2744,7 @@ check(209, 'the overview fits the whole map and the ground camera stands at eye 
     const halfW = (x1 - x0) / 2
     const halfD = (z1 - z0) / 2
     const aspect = w / h
-    const dist = Math.max(((halfD + 1.6) * Math.sin(pitch)) / tan, (halfW + 1.6) / (tan * Math.max(0.2, aspect)))
+    const dist = Math.max(((halfD + 2.4) * Math.sin(pitch)) / tan, (halfW + 2.4) / (tan * Math.max(0.2, aspect)))
     const cam = new THREE.PerspectiveCamera(fov, aspect, 0.1, 400)
     const cx = (x0 + x1) / 2
     const cz = (z0 + z1) / 2
@@ -23582,8 +23582,10 @@ await checkAsync(652, 'q90 forced walk is in the prompt act list so a walk answe
     (e: any) => !prior.has(`${e.at}|${e.text}`) && /the answer could not be used/.test(String(e.text ?? '')),
   )
   if (newRefusals.length) return `a refusal row was still written: ${newRefusals[0].text}`
+  const sameStudio = (place: string): boolean =>
+    place === walkDest || ((walkDest === 'studio' || walkDest === 'artstudio') && (place === 'studio' || place === 'artstudio'))
   const walked = (s.trace ?? []).find(
-    (r: any) => String(r.at ?? '') >= '2026-12-23T00:40:00.000Z' && r.action === 'walk' && r.place === walkDest,
+    (r: any) => String(r.at ?? '') >= '2026-12-23T00:40:00.000Z' && r.action === 'walk' && sameStudio(String(r.place ?? '')),
   )
   if (!walked) return `the accepted forced walk to ${walkDest} did not reach the trace`
   return null
@@ -23792,7 +23794,7 @@ await checkAsync(657, 'q92 asks panel renders one real row per live ask with pla
   writeFileSync(
     moduleFile,
     `import { requestRows } from ${JSON.stringify(requestsUrl)}\n` +
-      `import { askRows } from ${JSON.stringify(asksUrl)}\n` +
+      `import { askRows, openAskRowsForPage } from ${JSON.stringify(asksUrl)}\n` +
       `let askLimit = 8\n` +
       `const sentAnswers = new Map<string, string>()\n` +
       `const sendingAnswers = new Set<string>()\n` +

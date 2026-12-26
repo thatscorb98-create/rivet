@@ -23,7 +23,11 @@ import { catEars, catLeg, catLegs, catShapes, catTail, catWhiskers } from '../sh
 import { noBirdIdentity } from '../shared/words'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
 import { addMade, perform } from './mind/act'
-import { imaginePicture, paintBlindMissesToday, paintSubjectKey, paintStopToday, repairPaintStops } from '../shared/painting'
+import { imaginePicture, paintBlindMissesToday, paintSubjectAccepted, paintSubjectKey, paintStopToday, repairPaintStops } from '../shared/painting'
+import { askRows, mergeOpenAsks, openAskRowsForPage, reconcileAsks } from '../shared/asks'
+import { isOldYardChange, legacyFromYard, runTidyAct, syncTidyWithYard } from '../shared/tidy'
+import { beginStatue, statueOf, statueReadyForNew, STATUE_STAGES, workStatue } from '../shared/statue'
+import { offersOf } from './mind/manifest'
 import { defaultSoul } from '../shared/soul'
 import { paintedNote, spotOf, type Made } from '../shared/zoo'
 import { buildDiaryExcerpt, diaryExcerptFault, existenceSlotOf, reflectionSubject } from './mind/existence'
@@ -1717,5 +1721,125 @@ check(719, 'the sky follows a judge next line for stars with small pale points b
   const seeing = imaginePicture({ subject: 'the sky', look: 'sky' }, { colors: ['sky', 'wall', 'paper'] })
   if (!/\bsky\b/i.test(seeing) || !/\bclouds\b/i.test(seeing)) return `the sky seeing sentence misses sky or clouds: ${seeing}`
   if (/\b(?:iron|wall|ground)\b/i.test(seeing)) return `the sky seeing sentence still names iron, wall or ground: ${seeing}`
+  return null
+})
+
+// Check 720: a later ask of the same words stays open, and an answer stamped
+// before the ask is stripped instead of closing the new question.
+check(720, 'a later ask of the same words stays open, and an answer from before the ask is not kept', () => {
+  const s = blank()
+  const firstAt = '2026-12-25T06:14:47.296Z'
+  const helloAt = '2026-12-25T20:52:01.019Z'
+  const laterAt = '2026-12-26T04:38:22.032Z'
+  const text = 'what kind of soil should the bean find at the greenhouse?'
+  const host = s as unknown as {
+    hisAsks: { id: string; text: string; at: string; about: string; answer?: string; answeredAt?: string }[]
+    ask: { at: string; text: string; answer?: string; answeredAt?: string }
+    chat: { at: string; from: string; text: string; open?: boolean; answer?: string; answeredAt?: string }[]
+  }
+  host.hisAsks = [
+    { id: 'a-old', text, at: firstAt, about: 'world', answer: 'hello from piece 55 check', answeredAt: helloAt },
+    { id: 'a-new', text, at: laterAt, about: 'world', answer: 'hello from piece 55 check', answeredAt: helloAt },
+  ]
+  host.ask = { at: laterAt, text, answer: 'hello from piece 55 check', answeredAt: helloAt }
+  host.chat = [
+    { at: firstAt, from: 'him', text, open: false, answer: 'hello from piece 55 check', answeredAt: helloAt },
+    { at: helloAt, from: 'person', text: 'hello from piece 55 check' },
+    { at: laterAt, from: 'him', text, open: false, answer: 'hello from piece 55 check', answeredAt: helloAt },
+  ]
+  if (!reconcileAsks(s)) return 'the leaked earlier answer was not stripped from the later ask'
+  const later = host.hisAsks.find((a) => a.id === 'a-new')
+  if (!later || later.answer || later.answeredAt) return `the later ask kept the old answer: ${JSON.stringify(later)}`
+  if (host.ask.answer || host.ask.answeredAt) return 'the current ask kept an answer from before it was asked'
+  const laterChat = host.chat.find((c) => c.at === laterAt)
+  if (!laterChat || laterChat.answer || laterChat.open !== true) return `the later chat ask stayed closed: ${JSON.stringify(laterChat)}`
+  mergeOpenAsks(s)
+  const rows = askRows(s)
+  const open = rows.filter((r) => r.status === 'open' && r.text === text)
+  if (open.length !== 1) return `the repeated open soil asks were not merged: ${JSON.stringify(rows)}`
+  const keptFirst = host.hisAsks.find((a) => a.id === 'a-old')
+  if (!keptFirst?.answer) return 'the original answered ask lost its real answer'
+  if (reconcileAsks(s)) return 'the ask time repair is not stable on a second run'
+  return null
+})
+
+// Check 721: a change he made today stays in the yard; only old clutter is cleared.
+check(721, 'a yard change from the last half day stays, and picklegacy clears only old clutter', () => {
+  const s = blank()
+  const now = new Date('2026-12-26T16:50:00.000Z')
+  const yard = {
+    changes: [
+      { id: 'old-1', kind: 'move' as const, what: 'stone', name: 'a stone', why: 'moved', x: 1, z: 1, place: 'park', at: '2026-12-24T10:00:00.000Z', day: 18 },
+      { id: 'fresh-1', kind: 'move' as const, what: 'pot', name: 'the pot, carried to a new place', why: 'I want the bean in the sun', x: -7.8, z: -13.3, place: 'house', at: '2026-12-26T16:34:52.244Z', day: 20 },
+    ],
+  }
+  if (isOldYardChange(yard.changes[1], now)) return 'a pot moved sixteen minutes ago was counted as old clutter'
+  if (!isOldYardChange(yard.changes[0], now)) return 'a two-day-old stone was not counted as old clutter'
+  syncTidyWithYard(s, yard, now)
+  const legacy = legacyFromYard(yard.changes, now)
+  if (legacy.length !== 1 || legacy[0].id !== 'old-1') return `the tidy count is ${JSON.stringify(legacy)}`
+  const cleared = runTidyAct('picklegacy', s, now, yard)
+  if (!cleared.ok) return `the old clutter job failed: ${cleared.why}`
+  if (yard.changes.length !== 1 || yard.changes[0].id !== 'fresh-1') return `the fresh pot move was cleared: ${JSON.stringify(yard.changes)}`
+  const again = runTidyAct('picklegacy', s, now, yard)
+  if (again.ok) return 'picklegacy ran again with no old clutter left'
+  if (yard.changes.length !== 1) return 'a second tidy pass wiped the fresh yard change'
+  return null
+})
+
+// Check 722: after a finished statue has stood, he may begin a new one from his own words.
+check(722, 'a finished statue stays finished for the rest of the day, then a new statue of his own choosing can begin', () => {
+  const s = blank()
+  s.place = 'sandbox'
+  const start = new Date('2026-12-15T02:33:16.427Z')
+  if (!beginStatue(s, 'path', 'I walked to the stones and saw them split by the cold', start)) return 'the first statue did not begin'
+  for (let i = 0; i < STATUE_STAGES; i++) workStatue(s, new Date(start.getTime() + (i + 1) * 60_000))
+  const done = statueOf(s)
+  if (!done || done.stage !== STATUE_STAGES) return 'the first statue did not finish'
+  if (statueReadyForNew(done, new Date(start.getTime() + 2 * 60 * 60 * 1000))) return 'a statue finished two hours ago was ready to replace'
+  const soon = offersOf({ state: s, soul: defaultSoul() }, new Date(start.getTime() + 2 * 60 * 60 * 1000))
+  if (soon.can.some((o) => o.name === 'sculpt')) return 'sculpt was offered while the finished statue was still resting'
+  const later = new Date('2026-12-16T04:00:00.000Z')
+  if (!statueReadyForNew(done, later)) return 'a statue finished yesterday was not ready for a new choice'
+  const offer = offersOf({ state: s, soul: defaultSoul() }, later)
+  if (!offer.can.some((o) => o.name === 'sculpt')) return 'a new statue was not offered after the finished one had stood'
+  const begun = beginStatue(s, 'the bean', 'it grew from a seed I watered myself', later)
+  if (!begun) return 'the new statue was refused'
+  if (begun.subject !== 'the bean' || begun.stage !== 0) return `the new statue is ${JSON.stringify(begun)}`
+  const past = (s as unknown as { statues?: { id: string; subject: string }[] }).statues ?? []
+  if (!past.some((p) => p.subject === 'path')) return 'the finished path statue was not kept in his history'
+  return null
+})
+
+// Check 723: an act name is not a painting subject.
+check(723, 'act names such as examine and follow are refused as painting subjects', () => {
+  if (paintSubjectAccepted('an examine')) return 'an examine was accepted as a painting subject'
+  if (paintSubjectAccepted('a follow')) return 'a follow was accepted as a painting subject'
+  if (paintSubjectAccepted('the bean row gives')) return 'a trailing verb phrase was accepted as a painting subject'
+  if (!paintSubjectAccepted('the bean')) return 'the bean was refused as a painting subject'
+  if (!paintSubjectAccepted('the house')) return 'the house was refused as a painting subject'
+  return null
+})
+
+// Check 724: the dock age keeps its real time, and repeated open asks show once.
+check(724, 'the dock age element keeps the activity time, and repeated open asks collapse to one row', () => {
+  const html = readFileSync('index.html', 'utf8')
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  if (!/id="lineAge"[^>]*data-at=/.test(html)) return 'the dock age has no data-at stamp'
+  if (!/ageEl\.dataset\.at = ageAt/.test(enc) && !/dataset\.at !== ageAt/.test(enc)) return 'the page never writes the activity time onto the dock age'
+  const s = blank()
+  const text = 'what kind of soil should the bean find at the greenhouse?'
+  const host = s as unknown as { hisAsks: { id: string; text: string; at: string; about: string }[]; chat: unknown[] }
+  host.hisAsks = [
+    { id: 'a-1', text, at: '2026-12-26T04:38:22.032Z', about: 'world' },
+    { id: 'a-2', text, at: '2026-12-26T05:03:50.507Z', about: 'world' },
+    { id: 'a-3', text, at: '2026-12-26T08:05:24.428Z', about: 'world' },
+  ]
+  host.chat = []
+  const stored = askRows(s).filter((r) => r.status === 'open' && r.text === text)
+  if (stored.length !== 3) return `the stored open asks were collapsed too early: ${stored.length}`
+  const open = openAskRowsForPage(s).filter((r) => r.text === text)
+  if (open.length !== 1) return `repeated open asks showed ${open.length} rows`
+  if (open[0].id !== 'a-1') return `the kept open ask is ${open[0].id}, not the oldest`
   return null
 })

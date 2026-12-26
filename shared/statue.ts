@@ -38,6 +38,12 @@ export type Statue = {
 /** The last step. Stage 5 is a finished figure. */
 export const STATUE_STAGES = 5
 
+/** A finished statue stands this long before he may begin another from his own words. */
+export const STATUE_REST_MS = 20 * 60 * 60 * 1000
+
+/** A scrape of a finished stone is a small mark, not a loop. */
+export const STATUE_SCRAPE_GAP_MS = 6 * 60 * 60 * 1000
+
 /**
  * What the stone really looks like at each step.
  *
@@ -70,13 +76,51 @@ export function statueParts(stage: number): { height: number; pieces: number; he
 
 const clean = (text: string, max: number): string => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
 
-const host = (state: CreatureState): { statue?: Statue | null } => state as unknown as { statue?: Statue | null }
+const host = (state: CreatureState): { statue?: Statue | null; statues?: Statue[] } =>
+  state as unknown as { statue?: Statue | null; statues?: Statue[] }
 
 /** His statue, or null when he has not begun one. */
 export const statueOf = (state: CreatureState): Statue | null => host(state).statue ?? null
 
 export const setStatue = (state: CreatureState, statue: Statue | null): void => {
   host(state).statue = statue
+}
+
+/** True when the stone is finished and has stood long enough for a new choice. */
+export function statueReadyForNew(statue: Statue | null, now: Date): boolean {
+  if (!statue) return true
+  if (statue.stage < STATUE_STAGES) return false
+  const done = Date.parse(statue.doneAt || statue.workedAt || statue.at)
+  if (!Number.isFinite(done)) return true
+  return now.getTime() - done >= STATUE_REST_MS
+}
+
+/** The last scrape time, from the statue log. */
+export function lastStatueScrapeAt(statue: Statue | null): string {
+  if (!statue) return ''
+  for (let i = statue.log.length - 1; i >= 0; i--) {
+    const line = statue.log[i]
+    if (line && /scrape/i.test(line.words)) return line.at
+  }
+  return ''
+}
+
+/** True when a scrape may happen now. */
+export function statueMayScrape(statue: Statue | null, now: Date): boolean {
+  if (!statue) return false
+  const last = Date.parse(lastStatueScrapeAt(statue))
+  if (!Number.isFinite(last)) return true
+  return now.getTime() - last >= STATUE_SCRAPE_GAP_MS
+}
+
+/** Keep a finished statue in his history before a new one begins. */
+export function archiveFinishedStatue(state: CreatureState): void {
+  const live = statueOf(state)
+  if (!live || live.stage < STATUE_STAGES) return
+  const bag = host(state)
+  const past = Array.isArray(bag.statues) ? bag.statues.slice() : []
+  if (!past.some((s) => s && s.id === live.id)) past.push(live)
+  bag.statues = past.slice(-8)
 }
 
 /**
@@ -92,6 +136,7 @@ export function beginStatue(state: CreatureState, subject: string, reason: strin
   if (!what || !why) return null
   // a word made only of punctuation or digits is not a thing he honoured
   if (!/[a-z]/i.test(what)) return null
+  archiveFinishedStatue(state)
   const statue: Statue = {
     id: `statue-${now.getTime()}`,
     subject: what,

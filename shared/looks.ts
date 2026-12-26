@@ -651,7 +651,7 @@ export function paintMatter(look: PaintLook, rand: () => number, _light: Light):
         circ(0.34, 0.68, 0.34, 0.20, 'paper'),
         circ(0.50, 0.64, 0.40, 0.22, 'paper'),
         circ(0.68, 0.69, 0.32, 0.18, 'paper'),
-        circ(0.79, 0.28, 0.20, 0.11, 'cloth'),
+        circ(0.79, 0.28, 0.20, 0.11, 'paper'),
       ]
     case 'rope': {
       // a thick coiled mooring rope: two big rope rings, a short wooden post

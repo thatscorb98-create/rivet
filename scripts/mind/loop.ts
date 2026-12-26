@@ -73,7 +73,7 @@ import { newestWork, readWork, takeLines, workOf } from './work'
 import { goalAction, pickOffer, placeFor, realActs, workAt } from './rhythm'
 import { blockIsFull, comparePlaceSpread, isHighMakingNeed, isRealChangeAct, narrowedToWork, owesMaking, pacingToday, REAL_WORK, stillRunReason, STILL } from './day'
 import { ensureWorkflow, freeTimeActs, noteWorkflowFailure, noteWorkflowSuccess, skipBlockedAct } from './workflow'
-import { statueOf } from '../../shared/statue'
+import { STATUE_STAGES, statueOf } from '../../shared/statue'
 import { likeLean, likeWeight, nextSmallGoal } from './likes'
 import { limitRuleOf, setThoughtLimit } from '../../shared/mind'
 import { chooseSubject, dropWrongPaintTimeWord, freeTimePaintDue, paintLocalHour, paintTraceLine } from '../../shared/painting'
@@ -710,7 +710,7 @@ export function localChosen(offer: Offer, state: CreatureState, soul?: Soul, now
   // reason is a line he already wrote: nothing new is put in his mouth.
   if (offer.name === 'sculpt') {
     const live = statueOf(state)
-    if (live) params.subject = live.subject
+    if (live && live.stage < STATUE_STAGES) params.subject = live.subject
     else {
       const painted = ((state as unknown as { made?: Made[] }).made ?? []).filter(
         (m) => m.kind === 'painting' && m.subject,

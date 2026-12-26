@@ -52,7 +52,7 @@ import {
   type SubjectChoice,
 } from '../../shared/painting'
 import { measure, readingOf } from '../../shared/reads'
-import { beginStatue, statueOf, statueWords, STATUE_STAGES, workStatue } from '../../shared/statue'
+import { beginStatue, statueOf, statueReadyForNew, statueWords, STATUE_STAGES, workStatue } from '../../shared/statue'
 import { isSandAction, runSandboxAct, sandboxLine, sandboxOf } from '../../shared/sandbox'
 import {
   addChange,
@@ -2204,7 +2204,7 @@ export function perform(args: ActArgs): ActionResult {
     // and nothing writes a reason he did not give.
     if (place !== 'sandbox') return no('The stone stands in the sand, and you are not there.')
     const live = statueOf(state)
-    if (!live) {
+    if (!live || (live.stage >= STATUE_STAGES && statueReadyForNew(live, now))) {
       const started = beginStatue(state, params.subject ?? '', params.because ?? '', now)
       if (!started)
         return no(
