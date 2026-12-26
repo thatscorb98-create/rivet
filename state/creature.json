@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 20,
   "mood": 1,
-  "energy": 0.961,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.015,
+    "making": 0,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "walking to the greenhouse",
+  "activity": "picking greens in the greenhouse",
   "place": "greenhouse",
   "spot": {
     "x": -13.05,
@@ -156,9 +156,9 @@
   "hour": 11.77,
   "localDate": "2026-12-26",
   "lastAction": "greenhouse",
-  "lastResult": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
-  "thought": "clear the old yard clutter",
-  "thoughtAt": "2026-12-26T16:45:04.868Z",
+  "lastResult": "You picked a handful of young greens from the greenhouse tray. That is 204 handfuls taken, and the tray is thin in one corner.",
+  "thought": "pick greenhouse greens",
+  "thoughtAt": "2026-12-26T16:46:44.753Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-26T16:44:48.872Z",
@@ -167,7 +167,8 @@
     "goal": "get Corbin's answer about bean soil",
     "steps": [
       "clear the old yard clutter",
-      "walk to the greenhouse"
+      "walk to the greenhouse",
+      "pick greenhouse greens"
     ],
     "step": 0,
     "move": "porch",
@@ -196,9 +197,19 @@
         "look": "the greenhouse",
         "startedAt": "2026-12-26T16:46:24.552Z",
         "endedAt": "2026-12-26T16:46:44.552Z"
+      },
+      {
+        "at": "greenhouse",
+        "do": "pick greenhouse greens",
+        "secs": 27,
+        "anim": "reach",
+        "tool": "a watering can",
+        "look": "the seed trays in the greenhouse",
+        "startedAt": "2026-12-26T16:46:44.753Z",
+        "endedAt": "2026-12-26T16:47:11.753Z"
       }
     ],
-    "decided": 2,
+    "decided": 3,
     "day": "2026-12-26",
     "parts": [
       {
@@ -364,7 +375,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the greenhouse",
+    "partNote": "I pick greens in the greenhouse",
     "daySource": "model",
     "dayMadeAt": "2026-12-26T05:02:52.446Z",
     "carry": {
@@ -798,7 +809,8 @@
           "atHour": 11.2
         }
       ]
-    }
+    },
+    "sideIntention": "try pickgreens"
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -806,11 +818,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-26T16:36:29.411Z",
-      "kind": "act",
-      "text": "You looked closely at the house. Stone walls, a sound roof, a door that shuts."
-    },
     {
       "at": "2026-12-26T16:36:55.179Z",
       "kind": "act",
@@ -885,6 +892,11 @@
       "at": "2026-12-26T16:46:24.552Z",
       "kind": "act",
       "text": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
+    },
+    {
+      "at": "2026-12-26T16:46:44.753Z",
+      "kind": "act",
+      "text": "You picked a handful of young greens from the greenhouse tray. That is 204 handfuls taken, and the tray is thin in one corner."
     }
   ],
   "letters": [
@@ -1176,12 +1188,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-26T16:20:41.054Z",
-      "day": 20,
-      "kind": "thought",
-      "text": "sweep the footbridge"
-    },
-    {
       "at": "2026-12-26T16:25:20.045Z",
       "day": 20,
       "kind": "thought",
@@ -1246,6 +1252,12 @@
       "day": 20,
       "kind": "thought",
       "text": "clear the old yard clutter"
+    },
+    {
+      "at": "2026-12-26T16:46:44.753Z",
+      "day": 20,
+      "kind": "thought",
+      "text": "pick greenhouse greens"
     }
   ],
   "places": {
@@ -1301,11 +1313,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.975,
-    "energy": 0.961,
-    "wonder": 0.945,
-    "joy": 0.951,
-    "calm": 0.514
+    "fullness": 0.985,
+    "energy": 0.98,
+    "wonder": 0.935,
+    "joy": 0.941,
+    "calm": 0.504
   },
   "frustration": 0.4,
   "project": {
@@ -1341,7 +1353,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
+    "last": "You picked a handful of young greens from the greenhouse tray. That is 204 handfuls taken, and the tray is thin in one corner.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1360,10 +1372,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-26T09:14:40.630Z",
         "growth": 1,
-        "hoursGrown": 7.504018611111108,
+        "hoursGrown": 7.509629999999997,
         "waterings": 2,
         "lastWateredAt": "2026-12-26T15:49:27.392Z",
-        "at": "2026-12-26T16:46:24.552Z",
+        "at": "2026-12-26T16:46:44.753Z",
         "picked": 30,
         "pickedAt": "2026-12-26T08:16:52.376Z",
         "tends": 0,
@@ -1535,10 +1547,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
         "growth": 1,
-        "hoursGrown": 45.07946194444457,
+        "hoursGrown": 45.085073333333455,
         "waterings": 3,
         "lastWateredAt": "2026-12-26T09:54:28.472Z",
-        "at": "2026-12-26T16:46:24.552Z",
+        "at": "2026-12-26T16:46:44.753Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1670,7 +1682,7 @@
         "picked": 14
       }
     ],
-    "at": "2026-12-26T16:46:24.552Z",
+    "at": "2026-12-26T16:46:44.753Z",
     "work": [
       {
         "at": "2026-12-24T12:18:48.686Z",
@@ -1814,7 +1826,7 @@
         "coilrope": 2,
         "sweepash": 2,
         "tightenvice": 1,
-        "pickgreens": 1,
+        "pickgreens": 2,
         "sweepbridge": 2
       }
     },
@@ -1864,8 +1876,8 @@
       "greenhouse": {
         "sown": 207,
         "watered": 209,
-        "picked": 203,
-        "lastAt": "2026-12-26T14:36:35.968Z"
+        "picked": 204,
+        "lastAt": "2026-12-26T16:46:44.753Z"
       }
     },
     "keepsakes": {
@@ -12066,7 +12078,7 @@
     }
   ],
   "picture": "painting-1798302490364",
-  "signalsSeenId": 26490,
+  "signalsSeenId": 26491,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12240,71 +12252,9 @@
   ],
   "worker": {
     "run": "51976806633-b2",
-    "at": "2026-12-26T16:46:24.564Z"
+    "at": "2026-12-26T16:46:44.764Z"
   },
   "events": [
-    {
-      "at": "2026-12-26T16:41:49.093Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-26T16:41:49.098Z",
-      "kind": "decide",
-      "text": "mend: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-26T16:41:49.098Z",
-      "kind": "validate",
-      "text": "mend is allowed now, 52 seconds"
-    },
-    {
-      "at": "2026-12-26T16:41:49.116Z",
-      "kind": "act",
-      "text": "mending what is worn (52 s)"
-    },
-    {
-      "at": "2026-12-26T16:41:49.116Z",
-      "kind": "result",
-      "text": "You mended a patch on the house at the house, because I am keeping to get Corbin's answer about bean soil. It stays there when you go."
-    },
-    {
-      "at": "2026-12-26T16:41:49.116Z",
-      "kind": "observe",
-      "text": "a patch on the house at the house."
-    },
-    {
-      "at": "2026-12-26T16:41:49.116Z",
-      "kind": "memory",
-      "text": "kept: You mended a patch on the house at the house, because I am keeping to get Corbin's answer about bean soil. It stays ther"
-    },
-    {
-      "at": "2026-12-26T16:42:52.102Z",
-      "kind": "observe",
-      "text": "It is day 20, 11:41. The light is flat midday light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world"
-    },
-    {
-      "at": "2026-12-26T16:42:52.103Z",
-      "kind": "intention",
-      "text": "the block has 191 seconds left and no goal, so he takes up \"do examine again\""
-    },
-    {
-      "at": "2026-12-26T16:42:52.103Z",
-      "kind": "decide",
-      "text": "sit: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-26T16:42:52.112Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-26T16:42:52.120Z",
-      "kind": "decide",
-      "text": "sit: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-26T16:42:52.120Z",
       "kind": "validate",
@@ -12451,6 +12401,67 @@
       "at": "2026-12-26T16:46:24.564Z",
       "kind": "memory",
       "text": "kept: You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
+    },
+    {
+      "at": "2026-12-26T16:46:44.713Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (425/708 quiet, share 0.60, 169 real change), so the act is real work here: pickgreens, shift"
+    },
+    {
+      "at": "2026-12-26T16:46:44.747Z",
+      "kind": "observe",
+      "text": "It is day 20, 11:46. The light is flat midday light. clear, the sea doing its one colour. — You are at the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
+    },
+    {
+      "at": "2026-12-26T16:46:44.747Z",
+      "kind": "recall",
+      "text": "walk: 8 words or fewer"
+    },
+    {
+      "at": "2026-12-26T16:46:44.747Z",
+      "kind": "intention",
+      "text": "the block has 243 seconds left and no goal, so he takes up \"try pickgreens\""
+    },
+    {
+      "at": "2026-12-26T16:46:44.747Z",
+      "kind": "decide",
+      "text": "arrival: pickgreens at greenhouse"
+    },
+    {
+      "at": "2026-12-26T16:46:44.752Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-26T16:46:44.753Z",
+      "kind": "decide",
+      "text": "pickgreens: I keep wondering about the pick greens",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T16:46:44.753Z",
+      "kind": "validate",
+      "text": "pickgreens is allowed now, 27 seconds"
+    },
+    {
+      "at": "2026-12-26T16:46:44.763Z",
+      "kind": "act",
+      "text": "pick greenhouse greens (27 s)"
+    },
+    {
+      "at": "2026-12-26T16:46:44.763Z",
+      "kind": "result",
+      "text": "You picked a handful of young greens from the greenhouse tray. That is 204 handfuls taken, and the tray is thin in one corner."
+    },
+    {
+      "at": "2026-12-26T16:46:44.763Z",
+      "kind": "observe",
+      "text": "The leaves are cool in your hand and the tray is a little barer."
+    },
+    {
+      "at": "2026-12-26T16:46:44.764Z",
+      "kind": "memory",
+      "text": "kept: You picked a handful of young greens from the greenhouse tray. That is 204 handfuls taken, and the tray is thin in one c"
     }
   ],
   "lastCall": {
@@ -12463,72 +12474,21 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
+    "action": "pickgreens",
+    "message": "You picked a handful of young greens from the greenhouse tray. That is 204 handfuls taken, and the tray is thin in one corner.",
     "changes": {
-      "place": "greenhouse"
+      "picked": 204,
+      "place": "greenhouse",
+      "station": "the seed trays"
     },
     "observations": [
-      "Close by: the greenhouse, a glass roof, seed trays and green shoots inside; the potted seedlings, three clay pots with new shoots along the greenhouse wall."
+      "The leaves are cool in your hand and the tray is a little barer."
     ],
-    "timestamp": "2026-12-26T16:46:24.552Z",
-    "secs": 20
+    "timestamp": "2026-12-26T16:46:44.753Z",
+    "secs": 27
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-26T14:49:53.486Z",
-      "startedAt": "2026-12-26T14:49:53.486Z",
-      "endedAt": "2026-12-26T14:49:53.486Z",
-      "changes": {
-        "place": "greenhouse"
-      },
-      "consider": "the bean row has grown 84 of 100, the soil is dark, the green row is",
-      "notice": "the yard light is low and clean, the house stands at the step",
-      "interest": "the greenhouse is where the seed pot lives, and I have not",
-      "action": "walk",
-      "params": {
-        "to": "greenhouse"
-      },
-      "because": "I want to walk to the greenhouse",
-      "say": "I am walking to the greenhouse.",
-      "sayRepaired": true,
-      "sayFrom": "I will walk to the greenhouse to look at the seed pot",
-      "think": "the seed pot holds the bean seed that has grown 3 of 100, and the soil is still dark",
-      "next": "walk to the greenhouse",
-      "ok": true,
-      "result": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
-      "learned": "Close by: the greenhouse, a glass roof, seed trays and green shoots inside; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the greenhouse",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the thick black outline around the pink rectangle is neat",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "mending what is worn",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "wonder",
-          "text": "Why did I make an examine?",
-          "why": "it is a curiosity I have not gone back to yet",
-          "feeling": "wonder",
-          "source": "wonder"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-26T14:50:14.045Z",
       "startedAt": "2026-12-26T14:50:14.045Z",
@@ -16846,6 +16806,57 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T16:46:44.753Z",
+      "startedAt": "2026-12-26T16:46:44.753Z",
+      "endedAt": "2026-12-26T16:46:44.753Z",
+      "changes": {
+        "picked": 204,
+        "place": "greenhouse",
+        "station": "the seed trays"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "pickgreens",
+      "params": {},
+      "because": "I want to pick greens in the greenhouse",
+      "say": "I pick greens in the greenhouse",
+      "think": "I tried the pick greens. I picked a handful of young greens from the greenhouse tray.",
+      "next": "",
+      "ok": true,
+      "result": "You picked a handful of young greens from the greenhouse tray. That is 204 handfuls taken, and the tray is thin in one corner.",
+      "learned": "The leaves are cool in your hand and the tray is a little barer.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I pick greens in the greenhouse",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "an act",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "a patch on the house at the house.",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "wonder",
+          "text": "Why did I make pick greens?",
+          "why": "it is a curiosity I have not gone back to yet",
+          "feeling": "wonder",
+          "source": "wonder"
+        }
+      ],
+      "secs": 27,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -17221,20 +17232,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-26T15:58:34.157Z",
-      "action": "picklegacy",
-      "what": "clear the old yard clutter",
-      "place": "house",
-      "felt": {
-        "fullness": 92,
-        "energy": 85,
-        "wonder": 98,
-        "joy": 98,
-        "calm": 46
-      },
-      "said": "clear the old yard clutter"
-    },
     {
       "at": "2026-12-26T15:59:12.520Z",
       "action": "sit",
@@ -17780,9 +17777,23 @@
         "calm": 51
       },
       "said": "walk to the greenhouse"
+    },
+    {
+      "at": "2026-12-26T16:46:44.753Z",
+      "action": "pickgreens",
+      "what": "pick greenhouse greens",
+      "place": "greenhouse",
+      "felt": {
+        "fullness": 99,
+        "energy": 98,
+        "wonder": 94,
+        "joy": 94,
+        "calm": 50
+      },
+      "said": "pick greenhouse greens"
     }
   ],
-  "lastLine": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
+  "lastLine": "pick greenhouse greens",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18233,7 +18244,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-26T16:46:24.552Z",
+  "activityAt": "2026-12-26T16:46:44.753Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18724,8 +18735,16 @@
       "text": "Why did I make pick greens?",
       "question": "Why did I make pick greens?",
       "fromDay": "I made pick greens",
-      "status": "open",
-      "walkedAt": "2026-12-26T16:46:24.552Z"
+      "status": "tried",
+      "walkedAt": "2026-12-26T16:46:24.552Z",
+      "lookedAt": "2026-12-26T16:46:44.748Z",
+      "lookedPlace": "greenhouse",
+      "triedAt": "2026-12-26T16:46:44.753Z",
+      "triedAction": "pickgreens",
+      "found": "I picked a handful of young greens from the greenhouse tray. That is 204 handfuls taken, and the tray is thin in one corner.",
+      "thought": "I tried the pick greens. I picked a handful of young greens from the greenhouse tray.",
+      "closedAt": "2026-12-26T16:46:44.753Z",
+      "closedWhy": "answered by what he tried"
     }
   ],
   "beds": [
@@ -18734,10 +18753,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-26T09:14:40.630Z",
       "growth": 1,
-      "hoursGrown": 7.504018611111108,
+      "hoursGrown": 7.509629999999997,
       "waterings": 2,
       "lastWateredAt": "2026-12-26T15:49:27.392Z",
-      "at": "2026-12-26T16:46:24.552Z",
+      "at": "2026-12-26T16:46:44.753Z",
       "picked": 30,
       "pickedAt": "2026-12-26T08:16:52.376Z",
       "tends": 0,
@@ -18909,10 +18928,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
       "growth": 1,
-      "hoursGrown": 45.07946194444457,
+      "hoursGrown": 45.085073333333455,
       "waterings": 3,
       "lastWateredAt": "2026-12-26T09:54:28.472Z",
-      "at": "2026-12-26T16:46:24.552Z",
+      "at": "2026-12-26T16:46:44.753Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -19105,15 +19124,6 @@
     "scrapes": 317
   },
   "trace": [
-    {
-      "at": "2026-12-26T04:27:26.617Z",
-      "action": "like",
-      "place": "board",
-      "thing": "the notice board",
-      "words": "the notice board",
-      "kind": "place",
-      "source": "shelf"
-    },
     {
       "at": "2026-12-26T04:27:26.618Z",
       "action": "readboard",
@@ -24886,6 +24896,12 @@
       "at": "2026-12-26T16:46:24.552Z",
       "action": "walk",
       "place": "greenhouse"
+    },
+    {
+      "at": "2026-12-26T16:46:44.753Z",
+      "action": "pickgreens",
+      "place": "greenhouse",
+      "station": "the seed trays"
     }
   ],
   "sitting": null,
@@ -25225,7 +25241,7 @@
       "likeCount": 86,
       "firstLikeAt": "2026-12-15T22:47:12.606Z",
       "lastLikeAt": "2026-12-25T03:58:50.357Z",
-      "lastSeenAt": "2026-12-26T16:46:24.552Z",
+      "lastSeenAt": "2026-12-26T16:46:44.753Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
@@ -46225,6 +46241,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-26T16:46:44.753Z",
+      "sentence": "I pick greens in the greenhouse"
+    },
+    {
       "at": "2026-12-26T16:46:24.552Z",
       "sentence": "I walk to the greenhouse"
     },
@@ -46459,10 +46479,6 @@
     {
       "at": "2026-12-26T11:00:56.638Z",
       "sentence": "I painted the soil at the art studio and the picture was safe in what I made."
-    },
-    {
-      "at": "2026-12-26T10:51:32.022Z",
-      "sentence": "The yard held what I put away, and the cairn was 5 stones high."
     }
   ],
   "existenceBeats": {
