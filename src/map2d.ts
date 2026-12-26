@@ -536,9 +536,11 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
   function stepRobots(dt: number): boolean {
     let any = false
     const speed = 3.2 // yard units a second, near the real robot's own walking pace
-    let left = Math.min(0.08, Math.max(0, dt)) * speed
     for (const r of robots) {
       if (!r.moving) continue
+      // each robot gets its own walking budget for this frame, so five robots
+      // arriving in one state poll all walk together
+      let left = Math.min(0.08, Math.max(0, dt)) * speed
       let guard = 0
       while (left > 0.00001 && r.pathIndex < r.path.length && guard++ < 8) {
         const p = r.path[r.pathIndex]

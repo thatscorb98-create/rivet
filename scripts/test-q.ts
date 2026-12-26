@@ -25115,6 +25115,9 @@ check(677, 'the 2D robots match the real live state and their labels come from t
   if (Math.abs(moved.x - atG.x) > 1e-6 || Math.abs(moved.z - atG.z) > 1e-6) return 'Rivet did not move to the garden spot'
   if (moved.activity === rv.activity || moved.task === rv.task || moved.label === rv.label) return 'Rivet\'s label did not change with his new real act and place'
   if (!moved.task.includes('watered the beans')) return `Rivet's new task does not keep the new real words: ${moved.task}`
+  // every robot gets its own walking budget, so all five can move in one poll
+  const mapSrc = readFileSync('src/map2d.ts', 'utf8')
+  if (!/for \(const r of robots\) \{\s*if \(!r\.moving\) continue[\s\S]{0,220}?let left = Math\.min\(0\.08, Math\.max\(0, dt\)\) \* speed/.test(mapSrc)) return 'the walking budget is shared across robots, so only the first robot would move'
   // a walking sentence is cut at the real clause, never rewritten
   const long = shortTask('I walked to the pond, then sat on the bench and watched the reeds for a while', 'the pond')
   if (!long.startsWith('walked to the pond')) return `shortTask changed the real clause: ${long}`
