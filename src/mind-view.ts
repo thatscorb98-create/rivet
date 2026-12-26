@@ -97,6 +97,9 @@ const pulse = (s: Live): string => {
     s.thoughtLog?.length ?? 0,
     // a 30-minute diary or painting beat changes the journal or the queue
     (s.journal ?? []).map((j) => `${j.at}:${j.source ?? ''}:${j.text ?? ''}`).join(','),
+    ((s as unknown as { journaling?: { at?: string; who?: string; text?: string }[] }).journaling ?? [])
+      .map((j) => `${j.at ?? ''}:${j.who ?? ''}:${j.text ?? ''}`)
+      .join(','),
     s.existenceBeats ? `${s.existenceBeats.lastSlot ?? ''}:${s.existenceBeats.beats?.length ?? 0}:${(s.existenceBeats.beats ?? []).slice(-1).map((b) => `${b.slot}:${b.kind}:${b.status}:${b.journalAt ?? b.paintingId ?? ''}`).join('')}` : '',
     s.chat?.length ?? 0,
     (s.chat ?? []).map((c) => `${c.at}:${c.open ? 1 : 0}:${c.answer ?? ''}`).join(','),
@@ -152,7 +155,8 @@ export async function loadLive(): Promise<Live | null> {
     const next = (await res.json()) as Live
     // His file comes from a cache that answers for minutes. The live card is the
     // same acts, written as they happen, so a strip is seconds behind him.
-    const card = await readLiveCard()
+    // A page pointed at its own state file shows that file, not the live card.
+    const card = q ? null : await readLiveCard()
     if (card && card.at && typeof card.at === 'string') {
       const cardAt = Date.parse(card.at)
       const fileAt = next.activityAt ? Date.parse(next.activityAt) : 0
@@ -260,6 +264,7 @@ async function poll(): Promise<void> {
 }
 
 void poll()
-setInterval(poll, 60_000)
+// A shorter read keeps neighbour walks and meeting lines close to the tick.
+setInterval(poll, 15_000)
 // the age of the last run moves every second, even when the file has not changed
 setInterval(() => worker(live), 1_000)

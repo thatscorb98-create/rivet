@@ -1,9 +1,11 @@
 import type { CreatureState, Neighbour } from '../shared/types'
-import { spotOf } from '../shared/zoo'
+import { spotOf, type Made } from '../shared/zoo'
 import { hasOpenAsk, askRows } from '../shared/asks'
 import { requestRows } from '../shared/requests'
 import { sendSignal } from './signals'
 import { onLive, refreshLive } from './mind-view'
+import { personalDiaryText } from './diary'
+import { drawPicture } from './picture'
 
 /**
  * Piece 55: a robot's own page, redesigned as one calm page.
@@ -14,10 +16,11 @@ import { onLive, refreshLive } from './mind-view'
 
 export type RobotKey = 'rivet' | 'cog' | 'pip' | 'moss' | 'ruby'
 const ROBOT_KEYS: RobotKey[] = ['rivet', 'cog', 'pip', 'moss', 'ruby']
-type RTab = 'diary' | 'thoughts' | 'asks' | 'meetings' | 'talk'
+type RTab = 'diary' | 'thoughts' | 'asks' | 'meetings' | 'talk' | 'art'
 
 type PageState = CreatureState & {
   soul?: { memory?: { purpose?: { words?: string; at?: string } } }
+  made?: Made[]
 }
 
 const esc = (v: unknown): string =>
@@ -55,6 +58,7 @@ type RobotView = {
   activityAt: string
   didHere: { at: string; text: string }[]
   diary: { at: string; day?: number; text: string }[]
+  art: Made[]
   thoughts: { at: string; text: string }[]
   asks: { text: string; status: string; answer: string; day: string }[]
   meetings: { id: string; title: string; at: string; placeLabel: string; lines: { who: string; text: string }[] }[]
@@ -111,15 +115,21 @@ function viewOf(state: PageState, key: RobotKey): RobotView {
   let diary: { at: string; day?: number; text: string }[] = []
   if (key === 'rivet') {
     diary = newestFirst(state.journal ?? [])
-      .filter((j) => j && String(j.text ?? '').trim())
+      .map((j) => ({ at: String(j.at ?? ''), day: j.day, text: personalDiaryText(j.text) }))
+      .filter((j) => j.text)
+      .filter((j, i, all) => all.findIndex((other) => other.text === j.text) === i)
       .slice(0, 20)
-      .map((j) => ({ at: String(j.at ?? ''), day: j.day, text: clean(j.text, 900) }))
   } else {
-    diary = newestFirst(robot?.shelves?.DID ?? [])
-      .filter((x) => x && String(x.text ?? '').trim())
+    diary = newestFirst(state.journaling ?? [])
+      .filter((j) => j && j.who === name && String(j.text ?? '').trim())
+      .map((j) => ({ at: String(j.at ?? ''), text: personalDiaryText(j.text) }))
+      .filter((j) => j.text)
       .slice(0, 20)
-      .map((x) => ({ at: String(x.at ?? ''), text: clean(x.text, 400) }))
   }
+
+  const art = newestFirst(state.made ?? [])
+    .filter((m) => m && m.kind === 'painting' && m.drawing)
+    .slice(0, 12)
 
   let thoughts: { at: string; text: string }[] = []
   {
@@ -205,7 +215,7 @@ function viewOf(state: PageState, key: RobotKey): RobotView {
           { label: 'talk lines kept', value: String((robot?.chat ?? []).length) },
         ]
 
-  return { key, name, colour, colourHex, voice, placeLabel, me, activity, activityAt, didHere, diary, thoughts, asks, meetings, chat, stats }
+  return { key, name, colour, colourHex, voice, placeLabel, me, activity, activityAt, didHere, diary, art, thoughts, asks, meetings, chat, stats }
 }
 
 function rowsHtml(rows: { when?: string; main: string; extra?: string; lines?: { who: string; text: string }[] }[], empty: string): string {
@@ -224,6 +234,16 @@ function tabHtml(v: RobotView, tab: RTab): string {
   if (tab === 'diary') {
     const rows = v.diary.map((d) => ({ when: `${d.day ? `day ${d.day} · ` : ''}${timeOf(d.at)}`, main: d.text }))
     return rowsHtml(rows, 'no diary entries yet')
+  }
+  if (tab === 'art') {
+    if (!v.art.length) return '<p class="none">no pictures in the gallery yet</p>'
+    return `<ul class="robotArt">${v.art
+      .map((item) => {
+        const who = item.who || 'Rivet'
+        const caption = item.text || item.title || 'a painting'
+        return `<li class="painting" data-pic="${esc(item.id)}"><canvas class="thumb" width="160" height="120" data-paint="${esc(item.id)}"></canvas><span class="madeTitle">${esc(who)} · ${esc(item.title || 'a painting')}</span><span class="madeWhen">${esc(caption)}</span></li>`
+      })
+      .join('')}</ul>`
   }
   if (tab === 'thoughts') {
     return rowsHtml(
@@ -328,11 +348,18 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
         `<details class="robotStats"><summary>stats</summary><dl>${v.stats
           .map((s) => `<dt>${esc(s.label)}</dt><dd>${esc(s.value)}</dd>`)
           .join('')}</dl></details>`
-      if (body.dataset.sig !== `${current}|${tab}|${note}`) {
-        body.dataset.sig = `${current}|${tab}|${note}`
+      const artSig = tab === 'art' ? v.art.map((item) => item.id).join(',') : ''
+      if (body.dataset.sig !== `${current}|${tab}|${note}|${artSig}|${v.diary[0]?.text ?? ''}`) {
+        body.dataset.sig = `${current}|${tab}|${note}|${artSig}|${v.diary[0]?.text ?? ''}`
         const keep = body.scrollTop
         body.innerHTML = html
         body.scrollTop = keep
+        if (tab === 'art') {
+          for (const item of v.art) {
+            const canvas = body.querySelector(`[data-paint="${item.id}"]`) as HTMLCanvasElement | null
+            if (canvas && item.drawing) drawPicture(canvas.getContext('2d')!, item.drawing)
+          }
+        }
       }
     }
     if (input) {

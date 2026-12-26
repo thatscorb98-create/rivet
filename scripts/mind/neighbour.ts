@@ -9,14 +9,14 @@
  * the yard. The two robots may disagree; no agreement is forced.
  */
 
-import type { CreatureState, Neighbour, NeighbourShelfLine, RobotEvent, RobotEventLine } from '../../shared/types'
-import { spotOf, type Spot } from '../../shared/zoo'
+import type { CreatureState, Drawing, Neighbour, NeighbourShelfLine, RobotEvent, RobotEventLine, Shape } from '../../shared/types'
+import { spotOf, type Made, type Spot } from '../../shared/zoo'
 
 export const COG_NAME = 'Cog'
 export const COG_COLOUR = 'brass'
 export const COG_VOICE = 'plain and blunt; says what it would look at next'
-/** How often Cog may start another meeting. */
-export const MEETING_GAP_MS = 15 * 60_000
+/** How often a robot may start another meeting. Short enough that a tick keeps meeting and talking. */
+export const MEETING_GAP_MS = 7 * 60_000
 
 /** Real yard places Cog walks between, away from a meeting. */
 export const COG_PLACES = ['garden', 'sandbox', 'pond', 'greenhouse', 'workbench', 'seat', 'park'] as const
@@ -64,6 +64,16 @@ const lastOwnLine = (robot: Neighbour): string => {
     .find((x) => x && /^(I looked|I watched|I checked|I sat|I painted|I wrote|I worked|I walked)/.test(String(x.text ?? '')))
   const raw = clean(did?.text || robot.lastResult || robot.activity, 140)
   return raw ? sentence(raw) : ''
+}
+
+/** Add a real yard fact only when the line does not already say it. */
+const withFact = (lead: string, fact: string): string => {
+  const headRaw = clean(lead, 180)
+  const bitRaw = clean(fact, 120)
+  const head = headRaw ? sentence(headRaw) : ''
+  if (!bitRaw) return head
+  if (head.toLowerCase().includes(bitRaw.toLowerCase())) return head
+  return `${head} ${sentence(bitRaw)}`.trim()
 }
 
 const lastRivetMeetingAt = (state: CreatureState): number => {
@@ -596,7 +606,7 @@ export function meetingLinesWithRivet(
   const yardBit = f.gardenLine || f.potLine || f.weatherLine
   const raw: RobotEventLine[] = [
     { who: 'Rivet', text: `${rivetLine}. ${yardBit}` },
-    { who: robot.name, text: `${moved ? `I came over to ${label}` : `I am at ${label}`}. ${own || yardBit} ${f.weatherLine}` },
+    { who: robot.name, text: `${moved ? `I came over to ${label}` : `I am at ${label}`}. ${withFact(own || yardBit, f.weatherLine)}` },
     { who: 'Rivet', text: `${yardBit} I want to check ${suggestion} next.` },
     { who: robot.name, text: `${yardBit} No, I would rather look at ${spec.wantThing} next.` },
     { who: 'Rivet', text: `${f.statueLine || f.weatherLine}` },
@@ -632,8 +642,8 @@ export function meetingLinesBetween(
             ? f.potLine || f.weatherLine
             : f.weatherLine
   const raw: RobotEventLine[] = [
-    { who: a.name, text: `${movedA ? `I came over to ${label}` : `I am at ${label}`}. ${aLast || here} ${here}` },
-    { who: b.name, text: `I am at ${label}. ${bLast || here} ${f.gardenLine || f.potLine || f.weatherLine}` },
+    { who: a.name, text: `${movedA ? `I came over to ${label}` : `I am at ${label}`}. ${withFact(aLast || here, here)}` },
+    { who: b.name, text: `I am at ${label}. ${withFact(bLast || here, f.gardenLine || f.potLine || f.weatherLine)}` },
     { who: a.name, text: `${here} I want to look at ${specA.wantThing} next.` },
     { who: b.name, text: `${here} No, I would rather look at ${specB.wantThing} next.` },
     { who: a.name, text: `${f.weatherLine} ${aLike}` },
@@ -844,6 +854,64 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
   return event
 }
 
+type YardMadeState = CreatureState & { made?: Made[]; day?: number }
+
+const diaryNoteOf = (n: Neighbour, spec: RobotSpec, f: ReturnType<typeof yardFacts>): string => {
+  const like = clean(n.shelves?.LIKE?.slice(-1)[0]?.text || spec.likeLine, 140)
+  const want = clean(n.shelves?.WANT?.slice(-1)[0]?.text || spec.wantText, 80)
+  const wantLine = /^to\b/i.test(want) ? `I want ${want}` : want
+  return [
+    `What I want to keep is this: ${like.replace(/[.!?]+$/, '')}.`,
+    `${wantLine.replace(/[.!?]+$/, '')}.`,
+    `I have not said this out loud: ${spec.likeThing} is the place I come back to.`,
+    f.gardenLine || f.weatherLine,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+const paintingOf = (n: Neighbour, spec: RobotSpec, at: string, day: number, seen?: Made): Made => {
+  const subject = spec.likeThing
+  const sky: Shape = { k: 'rect', x: 0.5, y: 0.28, w: 1.04, h: 0.56, color: 'sky', outline: false }
+  const ground: Shape = { k: 'rect', x: 0.5, y: 0.78, w: 1.04, h: 0.46, color: n.id === 'ruby' ? 'sea' : 'plant', outline: false }
+  const sun: Shape = { k: 'circ', x: 0.82, y: 0.16, w: 0.12, h: 0.12, color: 'glow' }
+  const hero: Shape =
+    n.id === 'pip'
+      ? { k: 'rect', x: 0.48, y: 0.52, w: 0.42, h: 0.28, color: 'paper' }
+      : n.id === 'moss'
+        ? { k: 'rect', x: 0.5, y: 0.62, w: 0.5, h: 0.16, color: 'wood' }
+        : n.id === 'ruby'
+          ? { k: 'circ', x: 0.46, y: 0.62, w: 0.34, h: 0.18, color: 'sea' }
+          : { k: 'tri', x: 0.5, y: 0.58, w: 0.36, h: 0.28, color: 'cloth' }
+  const drawing: Drawing = {
+    title: `${subject} as I keep it`,
+    shapes: [sky, ground, sun, hero],
+    sign: true,
+    drawingVersion: 4,
+  }
+  const caption = seen
+    ? `I painted ${subject} after looking at ${seen.who || 'Rivet'}'s ${seen.title}.`
+    : `I painted ${subject} because that is what I like to look at.`
+  return {
+    id: `paint-${n.id}-${Date.parse(at) || Date.now()}`,
+    at,
+    kind: 'painting',
+    title: drawing.title,
+    drawing,
+    text: caption,
+    day,
+    subject,
+    place: 'artstudio',
+    who: n.name,
+  }
+}
+
+const keepPainting = (state: YardMadeState, painting: Made): void => {
+  const list = Array.isArray(state.made) ? state.made.filter(Boolean) : []
+  if (list.some((m) => m && m.id === painting.id)) return
+  state.made = [...list, painting].slice(-40)
+}
+
 /** One plain walk for any neighbour to a different real place. No model call and no fake talk. */
 export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Date()): RobotEvent {
   const at = now.toISOString()
@@ -883,16 +951,22 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
   let activity = `looking at ${spot.label}`
   let title = `${n.name} walked to ${spot.label}`
   if (next === 'artstudio') {
-    actLine = 'I painted at the easel and looked at the shelf of finished canvases.'
-    activity = 'painting at the easel in the art studio'
-    title = `${n.name} painted at the easel at the art studio`
+    const yard = state as YardMadeState
+    const seen = [...(yard.made ?? [])].reverse().find((m) => m && m.kind === 'painting' && m.drawing && m.who !== n.name)
+    const painting = paintingOf(n, spec, at, Number(yard.day ?? 0), seen)
+    keepPainting(yard, painting)
+    actLine = painting.text || `I painted ${spec.likeThing}.`
+    activity = seen
+      ? `painting ${spec.likeThing} in the art studio, after looking at ${seen.who || 'Rivet'}'s picture`
+      : `painting ${spec.likeThing} in the art studio`
+    title = `${n.name} painted ${spec.likeThing} at the art studio`
   } else if (next === 'journalnook') {
-    const line = `${n.name} sat at the quiet desk and wrote: ${f.gardenLine || f.weatherLine}`.replace(/\s+/g, ' ').trim()
+    const line = diaryNoteOf(n, spec, f)
     if (Array.isArray(state.journaling)) state.journaling = [...state.journaling, { at, who: n.name, text: line }].slice(-60)
     else state.journaling = [{ at, who: n.name, text: line }]
-    actLine = `I wrote a diary line at the journaling place: "${f.gardenLine || f.weatherLine}"`
-    activity = 'sitting at the writing desk, writing a diary line in the journaling place'
-    title = `${n.name} wrote a diary line at the journaling place`
+    actLine = `I wrote a diary note: "${line}"`
+    activity = 'sitting at the writing desk, writing a diary note in the journaling place'
+    title = `${n.name} wrote a diary note at the journaling place`
   } else if (next === 'bench') {
     actLine = `I sat on the bench and watched the new street. ${f.weatherLine} ${f.gardenLine || f.potLine || ''}`.trim()
     activity = 'sitting on the bench, watching the new street'

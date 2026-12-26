@@ -72,6 +72,60 @@ export type RobotModel = {
 
 const cleanWords = (v: unknown): string => String(v ?? '').replace(/\s+/g, ' ').trim()
 
+/** How long a finished meeting or shared job stays visible as map speech. */
+export const SPEECH_MS = 8 * 60_000
+/** How long one real conversation line stays in a bubble before the next line. */
+export const SPEECH_STEP_MS = 3200
+
+type SpeechEvent = {
+  at?: string
+  kind?: string
+  who?: string[]
+  place?: string
+  lines?: { who?: string; text?: string }[]
+}
+
+type SpeechState = {
+  name?: string
+  place?: string
+  robotEvents?: SpeechEvent[]
+  neighbours?: { name?: string; place?: string }[]
+  neighbour?: { name?: string; place?: string } | null
+}
+
+const placeOfSpeaker = (state: SpeechState, name: string): string => {
+  if (name === String(state.name || 'Rivet')) return String(state.place ?? '')
+  const list = Array.isArray(state.neighbours) ? state.neighbours : []
+  const hit = list.find((r) => r && r.name === name) ?? (state.neighbour?.name === name ? state.neighbour : null)
+  return String(hit?.place ?? '')
+}
+
+/**
+ * The real line this robot is saying now, from the newest meeting or shared
+ * job that includes them. Lines take turns, so the map shows the conversation
+ * as it was written. The bubble stays only while that robot is still at the
+ * meeting place. Nothing is invented.
+ */
+export function speechLine(state: SpeechState | null, name: string, now = Date.now()): string {
+  if (!state) return ''
+  const events = Array.isArray(state.robotEvents) ? state.robotEvents : []
+  const here = placeOfSpeaker(state, name)
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i]
+    if (!event || (event.kind !== 'meeting' && event.kind !== 'work')) continue
+    if (!(event.who ?? []).includes(name)) continue
+    const lines = (event.lines ?? []).filter((line) => line && String(line.text ?? '').trim())
+    if (!lines.length) continue
+    const at = Date.parse(String(event.at ?? ''))
+    if (!Number.isFinite(at) || now - at > SPEECH_MS || now < at - 60_000) return ''
+    if (event.place && here && event.place !== here) return ''
+    const step = Math.floor(Math.max(0, now - at) / SPEECH_STEP_MS) % lines.length
+    const line = lines[step]
+    return line?.who === name ? cleanWords(line.text) : ''
+  }
+  return ''
+}
+
 /**
  * One short task line made only from the robot's real activity and its real
  * place label. Long sentences are cut at a clause or by whole words, never
@@ -124,9 +178,13 @@ function targetOf(state: StateLike, key: RobotKey): { x: number; z: number; plac
   const spot = spotOf(placeKey)
   const at = standAt(spot)
   const off = FRIEND_OFFSET[key]
+  // keep the body on the map: a place near the edge plus the friend offset
+  // used to draw Pip past the greenhouse border
+  const x = Math.max(MAP_BOUNDS.x0 + 0.8, Math.min(MAP_BOUNDS.x1 - 0.8, at.x + off[0]))
+  const z = Math.max(MAP_BOUNDS.z0 + 0.8, Math.min(MAP_BOUNDS.z1 - 0.8, at.z + off[1]))
   return {
-    x: at.x + off[0],
-    z: at.z + off[1],
+    x,
+    z,
     placeKey,
     placeLabel: spot.label,
     activity: cleanWords(rec.activity) || `standing at ${spot.label}`,
@@ -440,6 +498,7 @@ type DrawnRobot = {
   labelText: string
   box: { x: number; y: number; w: number; h: number } | null
   moving: boolean
+  speech: string
 }
 
 type MapProbe = {
@@ -452,6 +511,7 @@ type MapProbe = {
   draws: number
   rafRunning: boolean
   moving: boolean
+  talking: boolean
   firstDrawMs: number
   firstRobotsMs: number
   mapRect: { x: number; y: number; w: number; h: number }
@@ -1061,6 +1121,7 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
           labelText: `${r.name}: ${task}`,
           box: null,
           moving: r.moving,
+          speech: speechLine(state, r.name),
         })
         inputs.push({ key: r.key, ax: screenX, ay: screenY, r: bodyR + 2, w, h: labelH })
       }
@@ -1175,6 +1236,100 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
       c.fillText(shownTask, box.x + labelPadX + nw, baseY)
     }
 
+    // speech bubbles: the real meeting or shared-job line this robot is saying
+    const bubblePx = phone ? 10 : 11
+    const bubbleFont = `500 ${bubblePx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
+    const bubbleMax = phone ? 156 : 210
+    const placedBubbles: { x: number; y: number; w: number; h: number }[] = []
+    for (const r of drawn) {
+      if (!r.speech) continue
+      c.font = bubbleFont
+      const words = r.speech.split(/\s+/).filter(Boolean)
+      const lines: string[] = []
+      let cur = ''
+      for (const word of words) {
+        const next = cur ? `${cur} ${word}` : word
+        if (c.measureText(next).width > bubbleMax - 12 && cur) {
+          lines.push(cur)
+          cur = word
+        } else cur = next
+      }
+      if (cur) lines.push(cur)
+      if (lines.length > 4) {
+        lines.length = 4
+        lines[3] = `${lines[3].replace(/[.\s]+$/, '')}…`
+      }
+      if (!lines.length) continue
+      const textW = Math.max(...lines.map((line) => c.measureText(line).width))
+      const bw = Math.min(bubbleMax, Math.ceil(textW + 12))
+      const bh = lines.length * (bubblePx + 3) + 8
+      const clampX = (x: number) => Math.max(L.x + 3, Math.min(x, L.x + L.w - bw - 3))
+      const clampY = (y: number) => Math.max(L.y + 3, Math.min(y, L.y + L.h - bh - 3))
+      const labelTop = r.box && r.box.y < r.screenY ? r.box.y : r.screenY - bodyR
+      const candidates = [
+        { x: clampX(r.screenX - bw / 2), y: clampY(labelTop - bh - 6) },
+        { x: clampX(r.screenX + bodyR + 8), y: clampY(r.screenY - bh / 2) },
+        { x: clampX(r.screenX - bodyR - 8 - bw), y: clampY(r.screenY - bh / 2) },
+      ]
+      const hitsAt = (x: number, y: number, box: { x: number; y: number; w: number; h: number }) =>
+        x < box.x + box.w + 3 && x + bw + 3 > box.x && y < box.y + box.h + 3 && y + bh + 3 > box.y
+      const blocked = (x: number, y: number) =>
+        drawn.some((other) => other.box && hitsAt(x, y, other.box)) || placedBubbles.some((other) => hitsAt(x, y, other))
+      let bx = candidates[0].x
+      let by = candidates[0].y
+      const clear = candidates.find((spot) => !blocked(spot.x, spot.y))
+      if (clear) {
+        bx = clear.x
+        by = clear.y
+      } else {
+        for (let pass = 0; pass < 6; pass++) {
+          let moved = false
+          for (const other of drawn) {
+            if (other.box && hitsAt(bx, by, other.box)) {
+              by = clampY(other.box.y - bh - 4)
+              moved = true
+            }
+          }
+          for (const other of placedBubbles) {
+            if (hitsAt(bx, by, other)) {
+              by = clampY(other.y - bh - 4)
+              moved = true
+            }
+          }
+          if (!moved) break
+        }
+      }
+      placedBubbles.push({ x: bx, y: by, w: bw, h: bh })
+      c.fillStyle = 'rgba(244, 236, 220, 0.96)'
+      rrect(c, bx, by, bw, bh, 7)
+      c.fill()
+      c.strokeStyle = r.colour
+      c.lineWidth = 1.4
+      rrect(c, bx + 0.5, by + 0.5, bw - 1, bh - 1, 7)
+      c.stroke()
+      c.beginPath()
+      if (by + bh <= r.screenY - bodyR + 2) {
+        c.moveTo(r.screenX - 4, by + bh)
+        c.lineTo(r.screenX, Math.min(r.screenY - bodyR, by + bh + 7))
+        c.lineTo(r.screenX + 4, by + bh)
+      } else if (bx >= r.screenX) {
+        c.moveTo(bx, r.screenY - 4)
+        c.lineTo(Math.max(r.screenX + bodyR, bx - 7), r.screenY)
+        c.lineTo(bx, r.screenY + 4)
+      } else {
+        c.moveTo(bx + bw, r.screenY - 4)
+        c.lineTo(Math.min(r.screenX - bodyR, bx + bw + 7), r.screenY)
+        c.lineTo(bx + bw, r.screenY + 4)
+      }
+      c.closePath()
+      c.fillStyle = 'rgba(244, 236, 220, 0.96)'
+      c.fill()
+      c.fillStyle = '#1a1612'
+      c.textAlign = 'left'
+      c.textBaseline = 'top'
+      lines.forEach((line, i) => c.fillText(line, bx + 6, by + 4 + i * (bubblePx + 3)))
+    }
+
     drawCount += 1
     if (firstDrawMs === 0) firstDrawMs = Math.round(performance.now() * 10) / 10
     dirty = false
@@ -1198,6 +1353,7 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
       draws: drawCount,
       rafRunning: rafId !== 0,
       moving: robots.some((r) => r.moving),
+      talking: drawn.some((r) => r.speech),
       firstDrawMs,
       firstRobotsMs,
       mapRect: { x: Math.round(L.x * 10) / 10, y: Math.round(L.y * 10) / 10, w: Math.round(L.w * 10) / 10, h: Math.round(L.h * 10) / 10 },
@@ -1222,8 +1378,9 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
     const dt = lastFrame ? Math.min(0.1, (ts - lastFrame) / 1000) : 0
     lastFrame = ts
     const moving = stepRobots(dt)
-    if (dirty || moving) draw()
-    if (moving && !pausedNow()) {
+    const talking = robots.some((r) => speechLine(state, r.name))
+    if (dirty || moving || talking) draw()
+    if ((moving || talking) && !pausedNow()) {
       rafId = requestAnimationFrame(frame)
       if (lastProbe) lastProbe.rafRunning = true
     } else {
@@ -1270,7 +1427,7 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
     // draw once now if no frame is scheduled; frames continue only while robots move
     if (!rafId) {
       draw()
-      if (robots.some((r) => r.moving)) schedule()
+      if (robots.some((r) => r.moving || speechLine(state, r.name))) schedule()
     }
   }
 

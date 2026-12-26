@@ -1,0 +1,46 @@
+/**
+ * Diary lines the page shows: notes a robot wanted to keep, not a list of acts.
+ * Old journal rows that mixed a day log with a personal note keep the personal
+ * sentences. Nothing new is invented.
+ */
+
+const clean = (v: unknown): string => String(v ?? '').replace(/\s+/g, ' ').trim()
+
+const sentencesOf = (text: string): string[] =>
+  (text.match(/[^.!?]+[.!?]+/g) ?? [text]).map((s) => s.trim()).filter(Boolean)
+
+const ACTION_LOG =
+  /^(?:Today I\b|At \w+|I walked\b|I looked\b|I checked\b|I moved\b|I painted\b|I sat\b|I read\b|I pin\b|I wrote a diary line\b|Right now I am at\b|I am \w+, a small robot)/i
+
+const PERSONAL =
+  /\b(?:what stays on my mind|on my mind|I want|I like|I feel|what I feel|what is ahead|I keep|I have not said|a secret|I hope|I miss)\b/i
+
+/** True when a stored line is a day log rather than a note the robot kept. */
+export function diaryLooksLikeLog(text: unknown): boolean {
+  const line = clean(text)
+  if (!line) return false
+  if (/sat at the quiet desk and wrote/i.test(line) || /\bToday I\b/.test(line)) return true
+  if (ACTION_LOG.test(line) && !PERSONAL.test(line)) return true
+  if (PERSONAL.test(line) && !ACTION_LOG.test(line)) return false
+  return ACTION_LOG.test(line)
+}
+
+/**
+ * The words to show for one diary row. A personal note stays as written.
+ * A day log keeps only the sentences that are a thought, a want, a feeling,
+ * or what is ahead.
+ */
+export function personalDiaryText(text: unknown): string {
+  const line = clean(text)
+  if (!line) return ''
+  const desk = line.match(/wrote:\s*(.+)$/i)
+  if (desk && /sat at the quiet desk/i.test(line)) {
+    const kept = clean(desk[1]).replace(/^["']|["']$/g, '')
+    return kept ? `I wanted to keep this: ${kept.replace(/[.!?]+$/, '')}.` : ''
+  }
+  if (!diaryLooksLikeLog(line)) return line
+  const kept = sentencesOf(line).filter(
+    (s) => PERSONAL.test(s) && !/^Today I\b/i.test(s) && !/^I am \w+, a small robot/i.test(s) && !ACTION_LOG.test(s),
+  )
+  return kept.join(' ')
+}

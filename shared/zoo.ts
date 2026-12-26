@@ -34,6 +34,8 @@ export type Made = {
   self?: boolean
   /** the real place key where the thing was made, e.g. 'studio' for a painting */
   place?: string
+  /** the robot who made it, when a neighbour painted it */
+  who?: string
   /** the shape family the crayon drew it as (one of SUBJECT_KEYS or an imagined look) */
   subjectKey?: string
   /** where the subject came from, in his own words, and whether it was imagined */
@@ -323,12 +325,20 @@ export const toYard = (x: number, z: number): { x: number; z: number } => ({
 export function paintedNote(item: {
   title?: string
   subject?: string
+  who?: string
+  text?: string
   note?: { works: string; weak: string; next: string }
   drawing?: { guess?: string; named?: boolean }
 }): string {
   const title = (item.title ?? '').trim().replace(/\.+$/, '')
   const subject = (item.subject ?? '').trim().replace(/\.+$/, '')
   const name = title && title.toLowerCase() !== 'a painting' ? title : subject
+  const who = String(item.who ?? '').trim()
+  const caption = String(item.text ?? '').trim()
+  if (who && who !== 'Rivet') {
+    const drew = caption || (name ? `${who} painted ${name}.` : `${who} painted this.`)
+    return drew
+  }
   const drew = name ? `He painted ${name}.` : ''
   const guess = String(item.drawing?.guess ?? '').trim()
   // keep the blind guess with the note so the person can see whether it read

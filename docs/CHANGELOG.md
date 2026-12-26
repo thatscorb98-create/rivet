@@ -3,6 +3,26 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-26 (diary notes and a shared art gallery)
+
+- The diary shows notes a robot wanted to keep: a thought, a want, a feeling,
+  or a private line. A day log is not shown as the diary.
+- Neighbour robots write that kind of note at the journaling place.
+- A neighbour painting is a picture of what that robot likes, with a caption.
+- The gallery shows paintings from more than one robot, and each robot can
+  open that same gallery.
+
+## 2026-12-26 (map speech and busier robots)
+
+- The map shows speech bubbles with the real meeting and shared-job lines,
+  on desktop and on a narrow window. A bubble stays with the robot while
+  that robot is still at the meeting place.
+- Robots can meet again after 7 minutes, so a tick keeps them moving, meeting
+  and talking.
+- A meeting line says each weather fact once.
+- A page pointed at its own state file shows that file. The live card stays
+  on the live page.
+
 ## 2026-12-26 (desktop layout)
 
 - On a desktop window the map, the five robots, meetings, talk and chat stay

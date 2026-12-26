@@ -15,6 +15,7 @@ import { stripLineOf, topLineOf } from '../shared/words'
 import { becauseSentence, plainBecauseFor } from '../shared/say'
 import { diaryLineBad, storyFault, storyLineOf } from '../shared/story'
 import { repairMeterText } from '../shared/meter'
+import { personalDiaryText } from './diary'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 
 /** The parts of his file that the page reads and older files may not have. */
@@ -412,7 +413,9 @@ export async function startEnclosure(): Promise<void> {
       .filter((j) => j && typeof j.text === 'string' && !noise(j.text))
       .slice(-40)
       .reverse()
-      .map((j) => ({ day: Number(j.day ?? 0), time: clockOf(j.at), text: repairMeterText(j.text.trim()) }))
+      .map((j) => ({ day: Number(j.day ?? 0), time: clockOf(j.at), text: personalDiaryText(repairMeterText(j.text.trim())) }))
+      .filter((j) => j.text)
+      .filter((j, i, all) => all.findIndex((other) => other.text === j.text) === i)
   }
 
   /** True for a line that is not his own words: an instruction of the old mind,
@@ -459,7 +462,7 @@ export async function startEnclosure(): Promise<void> {
       if (item.kind === 'page' && item.href)
         return `<li class="made page"><a href="./${item.href}">${esc(item.title || 'a page he made')}</a>${when}</li>`
       if (item.kind === 'painting' && item.drawing)
-        return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="160" height="120" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.title || 'a painting')}</span>${when}</li>`
+        return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="160" height="120" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.who || 'Rivet')} · ${esc(item.title || 'a painting')}</span>${when}</li>`
       if (item.kind === 'bag')
         return `<li class="made thought bag"><span class="madeTitle">${esc(item.text || item.title || 'my bag')}</span>${when}</li>`
       return `<li class="made thought"><span class="madeTitle">${esc(item.text || item.title || 'a thought')}</span>${when}</li>`
@@ -505,7 +508,7 @@ export async function startEnclosure(): Promise<void> {
   const paneIds: [string, string, string][] = [
     ['chatBtn', 'chatSheet', 'chat'],
     ['requestsBtn', 'requestSheet', 'what Rivet asks for'],
-    ['moreBtn', 'moreSheet', 'what Rivet made'],
+    ['moreBtn', 'moreSheet', 'the robots gallery'],
     ['diaryBtn', 'diarySheet', 'what Rivet wrote'],
   ]
   const panelEl = document.getElementById('bottomSheet')
@@ -944,8 +947,11 @@ export async function startEnclosure(): Promise<void> {
     if (wish) rows.push(['Wants to do', String(wish.text).trim().replace(/[\s.]+$/, '')])
     const openAsk = askRows(s).find((r) => r.status === 'open' && !diaryLineBad(r.text))
     if (openAsk) rows.push(['Keeps asking', openAsk.text])
-    const lastJournal = [...(s.journal ?? [])].reverse().find((j) => j && String(j.text ?? '').trim() && !noise(j.text) && !diaryLineBad(j.text))
-    if (lastJournal) rows.push(['Latest change', String(lastJournal.text).trim().replace(/[\s.]+$/, '')])
+    const lastJournal = [...(s.journal ?? [])]
+      .reverse()
+      .map((j) => personalDiaryText(String(j?.text ?? '')))
+      .find((text) => text && !noise(text) && !diaryLineBad(text))
+    if (lastJournal) rows.push(['Latest note', lastJournal.replace(/[\s.]+$/, '')])
     const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
     if (host.dataset.sig === sig) return
     host.dataset.sig = sig
