@@ -140,5 +140,18 @@ const feed = state.robotEvents!.slice()
 const sorted = [...feed].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
 assert.deepEqual(feed.map((e) => e.id), sorted.map((e) => e.id), 'feed is oldest to newest, page reverses it')
 
+// Arrived lives: a walk ends in a real look or sit, not a stuck "walking to" label.
+for (const robot of state.neighbours ?? []) {
+  assert.ok(!/^walking to /.test(robot.activity), `${robot.name} still reads as walking after the act: ${robot.activity}`)
+  assert.ok(robot.thought.includes('I walked to') || robot.lastAction === 'meet' || robot.lastAction === 'work', `${robot.name} kept a real thought`)
+}
+
+// Meetings talk from each robot's own last act, and shared jobs carry talk.
+const laterMeet = (state.robotEvents ?? []).filter((e) => e.kind === 'meeting').slice(-1)[0]
+assert.ok(laterMeet?.lines?.some((l) => /I walked|I looked|I watched|I checked|I sat|I painted|I wrote|I came over|I am at/.test(l.text)))
+const workTalk = (state.robotEvents ?? []).find((e) => e.kind === 'work' && (e.lines ?? []).length)
+assert.ok(workTalk, 'a shared job keeps the talk the two robots had')
+assert.ok((state.robotEvents ?? []).some((e) => e.kind === 'meeting' && e.who.includes('Rivet')), 'Rivet meetings stay in the yard feed')
+
 globalThis.fetch = originalFetch
 console.log('five-robot checks passed: 4 neighbours + Rivet, meetings, shared job, shelves, one act, no network call')

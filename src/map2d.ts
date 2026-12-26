@@ -1258,6 +1258,9 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
     if (pausedNow()) {
       if (rafId) cancelAnimationFrame(rafId)
       rafId = 0
+      // Opening the phone sheet resizes the stage and clears the canvas. Draw
+      // the last map once so the strip above the sheet is not a blank hole.
+      draw()
       if (lastProbe) {
         lastProbe.paused = true
         lastProbe.rafRunning = false

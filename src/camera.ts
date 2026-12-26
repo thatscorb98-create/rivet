@@ -67,6 +67,8 @@ export type Rig = {
   setMode: (mode: CamMode) => void
   /** where Rivet is, kept so the overview and an old named view can use it */
   follow: (x: number, z: number) => void
+  /** put the walking eye near one yard point and look at it */
+  standNear: (yardX: number, yardZ: number) => void
   /** put the eye straight on one named thing, in the ground's own coordinates */
   setView: (name: ViewName) => void
   update: (dt: number) => void
@@ -254,6 +256,38 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
 
   const follow = (x: number, z: number): void => {
     him.set(x, 0, z)
+  }
+
+  /** Walk starts a few steps from Rivet, so the first 3D look shows him and the yard. */
+  const standNear = (yardX: number, yardZ: number): void => {
+    const indoors = floorAt(yardX, yardZ) > 0
+    const rings = [7.2, 6.2, 5.2, 4.4, 3.6]
+    let sx = GROUND_START.x
+    let sz = GROUND_START.z
+    let found = false
+    for (const outdoorOnly of indoors ? [true, false] : [false]) {
+      for (const r of rings) {
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2
+          const x = yardX + Math.cos(a) * r
+          const z = yardZ + Math.sin(a) * r
+          if (!personFreeAt(x, z)) continue
+          if (outdoorOnly && floorAt(x, z) > 0) continue
+          sx = x
+          sz = z
+          found = true
+          break
+        }
+        if (found) break
+      }
+      if (found) break
+    }
+    const eyeAt = toWorld(sx, sz)
+    const lookAt = toWorld(yardX, yardZ)
+    gx = eyeAt.x
+    gz = eyeAt.z
+    gyaw = Math.atan2(-(lookAt.x - gx), -(lookAt.z - gz))
+    gpitch = -0.16
   }
 
   const setView = (name: ViewName): void => {
@@ -619,6 +653,7 @@ export function makeRig(canvas: HTMLCanvasElement, opts?: { onMode?: (mode: CamM
     },
     setMode,
     follow,
+    standNear,
     setView,
     update,
     dispose: () => {

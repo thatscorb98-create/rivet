@@ -1064,7 +1064,12 @@ export async function startEnclosure(): Promise<void> {
     // activity the act itself wrote, never the block's planned line
     const said = waitLine || (noise(s.activity) ? '' : s.activity)
     set('line', stripLineOf(recordedPlace.label, said))
-    set('lineAge', s.activityAt ? ago(s.activityAt) : ago(s.lastTick))
+    // paintAges reads data-at every second. Leaving it empty made the dock say
+    // "no time" even while the first paint had a real age.
+    const ageAt = s.activityAt || s.lastTick || ''
+    set('lineAge', ageAt ? ago(ageAt) : 'no act yet')
+    const ageNode = document.getElementById('lineAge')
+    if (ageNode && ageNode.dataset.at !== ageAt) ageNode.dataset.at = ageAt
   }
 
   /**
@@ -1774,6 +1779,11 @@ export async function startEnclosure(): Promise<void> {
 
     const firstState = wopt.getState()
     if (firstState) applyWorld(firstState)
+    if (wopt.mode === 'ground' && firstState) {
+      const spot = spotOf(String(firstState.place ?? 'middle') as Parameters<typeof spotOf>[0])
+      const point = standAt(spot)
+      rig.standNear(point.x, point.z)
+    }
 
     // dispose the renderer, every scene geometry, material and texture, and the canvas
     const disposeScene = (scene: T3.Scene): void => {

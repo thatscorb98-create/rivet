@@ -18,11 +18,21 @@ const YARD_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/mai
 /** state/soul.json owns soul.memory; the creature file never carries a copy. */
 const SOUL_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/soul.json'
 
+/** Local `npm run dev` reads the files in this checkout, so a local tick shows up. */
+const localFile = (path: string): string | null => {
+  try {
+    if (import.meta.env?.DEV) return `${path}?t=${Date.now()}`
+  } catch {
+    // a test with no Vite env keeps the live URLs
+  }
+  return null
+}
+
 /** The soul file alone owns soul.memory, including the story-so-far line. */
 async function readSoul(): Promise<Record<string, unknown> | null> {
   const q = new URLSearchParams(location.search).get('soul')
   try {
-    const res = await fetch(q || `${SOUL_URL}?t=${Date.now()}`, { cache: 'no-store' })
+    const res = await fetch(q || localFile('/state/soul.json') || `${SOUL_URL}?t=${Date.now()}`, { cache: 'no-store' })
     if (!res.ok) return null
     const raw = (await res.json()) as unknown
     return raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null
@@ -43,7 +53,7 @@ async function readYard(): Promise<{ changes: unknown[] }> {
   // own state file. The live page never has the parameter.
   const q = new URLSearchParams(location.search).get('yard')
   try {
-    const res = await fetch(q || `${YARD_URL}?t=${Date.now()}`, { cache: 'no-store' })
+    const res = await fetch(q || localFile('/state/yard.json') || `${YARD_URL}?t=${Date.now()}`, { cache: 'no-store' })
     if (!res.ok) return { changes: kept }
     return { changes: parseYard(await res.json()).changes }
   } catch {
@@ -136,7 +146,7 @@ export async function loadLive(): Promise<Live | null> {
   inFlight = true
   try {
     const q = new URLSearchParams(location.search).get('state')
-    const url = q || `${STATE_URL}?t=${Date.now()}`
+    const url = q || localFile('/state/creature.json') || `${STATE_URL}?t=${Date.now()}`
     const res = await fetch(url, { cache: 'no-store' })
     if (!res.ok) return null
     const next = (await res.json()) as Live

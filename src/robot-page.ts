@@ -165,7 +165,7 @@ function viewOf(state: PageState, key: RobotKey): RobotView {
   }
 
   const meetings = newestFirst(state.robotEvents ?? [])
-    .filter((e) => e && e.kind === 'meeting' && whoHas(e.who, name))
+    .filter((e) => e && (e.kind === 'meeting' || (e.kind === 'work' && (e.lines ?? []).length)) && whoHas(e.who, name))
     .slice(0, 12)
     .map((e) => ({
       id: String(e.id ?? ''),
@@ -182,7 +182,7 @@ function viewOf(state: PageState, key: RobotKey): RobotView {
     .reverse()
     .map((c) => ({ at: String(c.at ?? ''), from: c.from === 'person' ? ('person' as const) : ('robot' as const), text: clean(c.text, 400) }))
 
-  const meetingsCount = (state.robotEvents ?? []).filter((e) => e && e.kind === 'meeting' && whoHas(e.who, name)).length
+  const meetingsCount = (state.robotEvents ?? []).filter((e) => e && (e.kind === 'meeting' || (e.kind === 'work' && (e.lines ?? []).length)) && whoHas(e.who, name)).length
   const stats =
     key === 'rivet'
       ? [

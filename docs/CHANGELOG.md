@@ -3,6 +3,17 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-26 (robot lives, robot talk, local page, dock age)
+
+- Neighbours now finish a walk with a real look, sit or check at that place, so
+  the map no longer leaves them labelled "walking to" after they arrive.
+- Meetings use each robot's own last act, like and the place they are in. Shared
+  jobs keep a short talk. Meetings stay in the yard feed after later walks, so
+  Rivet's meetings tab is not emptied by the 40-event cut.
+- Local `npm run dev` reads `state/*.json` from the checkout. The dock age keeps
+  its real time. Opening the phone sheet redraws the map. Walk starts a few
+  steps from Rivet so he and the yard are both in the first 3D look.
+
 ## 2026-12-20 (act pacing, judge fix, UI revert, judge reasons, paint queue)
 
 - Paint queue (`4fdc19c4`): a judge outage (http 503, 410, timeout, empty reply,
