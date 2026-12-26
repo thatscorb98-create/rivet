@@ -264,8 +264,8 @@ function tabHtml(v: RobotView, tab: RTab): string {
   return '<p class="none">nothing said yet. Type a message below.</p>'
 }
 
-export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void }): {
-  open: (key: RobotKey) => void
+export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void; docked?: () => boolean }): {
+  open: (key: RobotKey, startTab?: RTab) => void
   close: () => void
   isOpen: () => boolean
   current: () => RobotKey | null
@@ -348,12 +348,12 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
     }
   }
 
-  const open = (key: RobotKey): void => {
+  const open = (key: RobotKey, startTab?: RTab): void => {
     if (!ROBOT_KEYS.includes(key)) return
     const wasOpen = current !== null
     current = key
     note = ''
-    tab = 'diary'
+    tab = startTab ?? (opts?.docked?.() ? 'meetings' : 'diary')
     if (body) body.scrollTop = 0
     if (host) {
       host.hidden = false
@@ -370,6 +370,11 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
 
   const close = (): void => {
     if (!current) return
+    // On a desktop window the robot panel stays beside the map.
+    if (opts?.docked?.()) {
+      open('rivet', 'meetings')
+      return
+    }
     current = null
     stopTimer()
     if (host) {

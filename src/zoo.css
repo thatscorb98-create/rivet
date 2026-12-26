@@ -706,6 +706,71 @@ body.showing .stage, body.showing .dock, body.showing .panel { visibility: hidde
   .panelClose { width: 44px; height: 44px; }
 }
 
+/* ---- desktop: map, robots, meetings, talk and chat stay on screen ---- */
+@media (min-width: 960px) and (min-height: 640px) {
+  body.desktop { --dock-h: 64px; --side-w: 460px; }
+  body.desktop .dock {
+    top: 0;
+    right: var(--side-w);
+    bottom: auto;
+    left: 0;
+    min-height: var(--dock-h);
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+  }
+  body.desktop .nowLine { flex: 1 1 auto; min-height: 36px; }
+  body.desktop .dockChips { flex: none; }
+  body.desktop .dockChips button { flex: none; min-height: 36px; padding: 6px 12px; }
+  body.desktop .stage {
+    top: var(--dock-h);
+    right: var(--side-w);
+    bottom: 0;
+  }
+  body.desktop .head {
+    justify-content: flex-start;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  body.desktop .clock { justify-items: start; text-align: left; }
+  body.desktop .panel {
+    top: auto;
+    right: 0;
+    left: auto;
+    bottom: 0;
+    width: var(--side-w);
+    height: 38%;
+    max-height: none;
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+  }
+  body.desktop .panel.open { transform: none; }
+  body.desktop .grab,
+  body.desktop .panelClose { display: none; }
+  body.desktop .panelHead { padding-top: 10px; padding-bottom: 8px; }
+  body.desktop .robotPage {
+    inset: 0 0 38% auto;
+    width: var(--side-w);
+    border-left: 1px solid var(--line);
+  }
+  body.desktop .robotBack { display: none; }
+  body.desktop .robotLead,
+  body.desktop .robotBody,
+  body.desktop .robotTabs,
+  body.desktop .robotTalkForm { max-width: none; }
+  body.desktop.walking .dock,
+  body.desktop.walking .panel,
+  body.desktop.walking .robotPage { display: none; }
+  body.desktop.walking .stage { top: 0; right: 0; bottom: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel, .stage, .dock { transition: none; }
 }

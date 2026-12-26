@@ -226,6 +226,7 @@ export async function startEnclosure(): Promise<void> {
   let pageOpenNow = false
   let picOpenNow = false
   const isPhone = (): boolean => window.innerWidth < 760
+  const isDesktop = (): boolean => window.innerWidth >= 960 && window.innerHeight >= 640
   const worldLoad = document.getElementById('worldLoad') as HTMLElement | null
   const walkBtn = document.getElementById('walkBtn') as HTMLButtonElement | null
   const setWalkLabel = (text: string): void => {
@@ -260,20 +261,21 @@ export async function startEnclosure(): Promise<void> {
   // piece 54: a robot's own full-screen page, opened by clicking the robot
   const robotPage = makeRobotPage({
     onOpen: () => {
-      pageOpenNow = true
+      pageOpenNow = !isDesktop()
       syncViews()
     },
     onClose: () => {
       pageOpenNow = false
       syncViews()
     },
+    docked: isDesktop,
   })
 
   // piece 56: the overview is a light 2D map. No WebGL and no 3D scene exist
   // here. The 3D world starts only when Corbin taps "walk the map".
   map2d = makeMap2D(mapCanvas, {
     onRobotClick: (key) => {
-      closePanel()
+      if (!isDesktop()) closePanel()
       robotPage.open(key)
     },
     isPaused: () =>
@@ -330,7 +332,7 @@ export async function startEnclosure(): Promise<void> {
         getState: () => state,
         isPaused: () => pageOpenNow || picOpenNow || (panelOpenNow && isPhone()),
         onRobotClick: (key) => {
-          closePanel()
+          if (!isDesktop()) closePanel()
           robotPage.open(key)
         },
         onExit: () => leave3D(),
@@ -636,7 +638,7 @@ export async function startEnclosure(): Promise<void> {
       e.preventDefault()
       return
     }
-    if (panelOpenNow) {
+    if (panelOpenNow && !isDesktop()) {
       closePanel()
       e.preventDefault()
     }
@@ -698,13 +700,32 @@ export async function startEnclosure(): Promise<void> {
   document.getElementById('nowRobots')?.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement | null)?.closest('button[data-robot]') as HTMLButtonElement | null
     if (!b?.dataset.robot) return
-    closePanel()
+    if (!isDesktop()) closePanel()
     robotPage.open(b.dataset.robot as RobotKey)
   })
   document.getElementById('rivetPageLink')?.addEventListener('click', () => {
-    closePanel()
+    if (!isDesktop()) closePanel()
     robotPage.open('rivet')
   })
+
+  // Desktop keeps the map, the five robots, meetings, talk and chat on screen
+  // together. The phone sheet stays the narrow-window path.
+  let desktopOn = false
+  const applyDesktop = (): void => {
+    const on = isDesktop()
+    document.body.classList.toggle('desktop', on)
+    if (on && !desktopOn) {
+      if (!robotPage.isOpen()) robotPage.open('rivet', 'meetings')
+      openPanel('chatSheet', 'chat')
+    } else if (!on && desktopOn) {
+      robotPage.close()
+      closePanel()
+    }
+    desktopOn = on
+    syncViews()
+  }
+  applyDesktop()
+  window.addEventListener('resize', applyDesktop)
 
   const showMoreMade = document.getElementById('showMore')
   const showMoreAsks = document.getElementById('askShowMore')

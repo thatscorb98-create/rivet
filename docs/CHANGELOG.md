@@ -3,6 +3,11 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-26 (desktop layout)
+
+- On a desktop window the map, the five robots, meetings, talk and chat stay
+  on screen together. The phone sheet is only for a narrow window.
+
 ## 2026-12-26 (robot lives, robot talk, local page, dock age)
 
 - Neighbours now finish a walk with a real look, sit or check at that place, so
