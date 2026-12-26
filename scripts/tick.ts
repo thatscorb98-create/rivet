@@ -545,7 +545,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   }
   // the real yard record is the clutter count: old changes still on the map are
   // counted here and cleared by real tidy work, so words and screen agree
-  const tidyNow = syncTidyWithYard(state, yard)
+  const tidyNow = syncTidyWithYard(state, yard, now)
   if (!tidyNow.job?.active && nextTidyAct(tidyNow) === 'picklegacy' && (tidyNow.legacy?.length ?? 0) > 0) {
     startTidyJob(state, 'clear the old clutter from the organised yard', now, 'him')
   }

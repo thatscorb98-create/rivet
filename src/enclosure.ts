@@ -7,7 +7,7 @@ import { isSelfPicture, orderGallery, paintedNote, spotOf, toWorld, YARD_AT, YAR
 import { sendSignal } from './signals'
 import { BUILDS, clockAt, timeAgo } from '../shared/mind'
 import { onLive } from './mind-view'
-import { askRows, hasOpenAsk, type HisAsk } from '../shared/asks'
+import { askRows, hasOpenAsk, openAskRowsForPage, type HisAsk } from '../shared/asks'
 import { requestRows } from '../shared/requests'
 import type { SandboxWork } from '../shared/sandbox'
 import type { YardChange } from '../shared/changes'
@@ -16,6 +16,7 @@ import { becauseSentence, plainBecauseFor } from '../shared/say'
 import { diaryLineBad, storyFault, storyLineOf } from '../shared/story'
 import { repairMeterText } from '../shared/meter'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
+import { carryLocalDateKey } from '../shared/day-carry'
 
 /** The parts of his file that the page reads and older files may not have. */
 type Soul = {
@@ -28,7 +29,17 @@ type Soul = {
   }
   interests?: { q: string; heat: number }[]
   drives?: Record<string, number>
-  memory?: { log?: string[]; ongoing?: string; kept?: { at: string; text: string }[] }
+  memory?: {
+    log?: string[]
+    ongoing?: string
+    kept?: { at: string; text: string }[]
+    purpose?: {
+      words?: string
+      day?: number
+      at?: string
+      history?: { words?: string; day?: number; endedDay?: number; at?: string; endedAt?: string; whyChanged?: string }[]
+    }
+  }
   art?: { noticed?: string[]; painted?: string[]; notes?: { at: string; works?: string; weak?: string; next?: string }[] }
   runs?: { cycles?: number; failures?: number; tokensIn?: number; tokensOut?: number }
   next?: string
@@ -841,7 +852,7 @@ export async function startEnclosure(): Promise<void> {
     const list = document.getElementById('requestList')
     if (!list) return
     const requests = requestRows(s)
-    const asks = askRows(s)
+    const asks = [...openAskRowsForPage(s), ...askRows(s).filter((r) => r.status !== 'open')]
     type SheetRow = { kind: 'request' | 'question'; id: string; text: string; status: 'waiting' | 'done'; day: string; answer: string; answeredDay: string }
     const rowOfRequest = (r: (typeof requests)[number]): SheetRow => ({
       kind: 'request', id: r.id, text: r.text, status: r.status === 'waiting' ? 'waiting' : 'done', day: r.day, answer: r.answer, answeredDay: r.answeredDay,
@@ -919,19 +930,56 @@ export async function startEnclosure(): Promise<void> {
       ongoing = storyFault(built) ? '' : built
     }
     if (ongoing) rows.push(['Story so far', ongoing])
+    type PurposePast = { words?: string; day?: number; endedDay?: number; at?: string; endedAt?: string; whyChanged?: string }
+    type PurposeView = { words?: string; day?: number; at?: string; history?: PurposePast[] }
+    const purpose = (s.soul?.memory as { purpose?: PurposeView } | undefined)?.purpose
+    const purposeWords = String(purpose?.words ?? '').trim()
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    const dayLabel = (day: unknown, at: unknown): string => {
+      const ms = Date.parse(String(at ?? ''))
+      const parts = Number.isFinite(ms) ? carryLocalDateKey(new Date(ms)).split('-').map(Number) : []
+      const dateText = parts.length === 3 ? `${months[(parts[1] ?? 1) - 1]} ${parts[2]}` : ''
+      const n = Number.isFinite(Number(day)) ? `day ${Number(day)}` : ''
+      return [n, dateText].filter(Boolean).join(', ')
+    }
+    const past = Array.isArray(purpose?.history) ? purpose!.history! : []
+    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    const purposeHtml = purposeWords
+      ? `<section class="storyBlock purposeBlock"><h3>What I am for</h3><p>${esc(purposeWords)}</p>` +
+        `<p class="purposeSince">since ${esc(dayLabel(purpose?.day, purpose?.at))}</p>` +
+        (past.length
+          ? `<details class="purposePast"><summary>Past lines (${past.length})</summary><ol>` +
+            past
+              .map(
+                (h) =>
+                  `<li><p class="pastLine">${esc(String(h.words ?? '').trim())}</p>` +
+                  `<p class="pastDays">${esc(dayLabel(h.day, h.at))} &rarr; ${esc(dayLabel(h.endedDay, h.endedAt))}</p>` +
+                  `<p class="pastWhy">${esc(String(h.whyChanged ?? '').trim())}</p></li>`,
+              )
+              .join('') +
+            `</ol></details>`
+          : '') +
+        `</section>`
+      : ''
+    if (purposeWords) rows.push(['What I am for', purposeWords])
     const wish = [...(s.wishes ?? [])].reverse().find((w) => w && !w.done && w.status !== 'built' && String(w.text ?? '').trim() && !diaryLineBad(w.text))
     if (wish) rows.push(['Wants to do', String(wish.text).trim().replace(/[\s.]+$/, '')])
     const openAsk = askRows(s).find((r) => r.status === 'open' && !diaryLineBad(r.text))
     if (openAsk) rows.push(['Keeps asking', openAsk.text])
     const lastJournal = [...(s.journal ?? [])].reverse().find((j) => j && String(j.text ?? '').trim() && !noise(j.text) && !diaryLineBad(j.text))
     if (lastJournal) rows.push(['Latest change', String(lastJournal.text).trim().replace(/[\s.]+$/, '')])
-    const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
+    const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n') + `\n${purposeHtml}`
     if (host.dataset.sig === sig) return
     host.dataset.sig = sig
-    const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
     host.innerHTML = rows.length
-      ? rows.map(([label, text]) => `<section class="storyBlock"><h3>${esc(label)}</h3><p>${esc(text)}</p></section>`).join('')
-      : '<p class="none">nothing written yet</p>'
+      ? rows
+          .map(([label, text]) =>
+            label === 'What I am for' && purposeHtml
+              ? purposeHtml
+              : `<section class="storyBlock"><h3>${esc(label)}</h3><p>${esc(text)}</p></section>`,
+          )
+          .join('')
+      : purposeHtml || '<p class="none">nothing written yet</p>'
   }
 
   document.getElementById('requestList')?.addEventListener('submit', async (event) => {
@@ -1064,7 +1112,10 @@ export async function startEnclosure(): Promise<void> {
     // activity the act itself wrote, never the block's planned line
     const said = waitLine || (noise(s.activity) ? '' : s.activity)
     set('line', stripLineOf(recordedPlace.label, said))
-    set('lineAge', s.activityAt ? ago(s.activityAt) : ago(s.lastTick))
+    const ageAt = s.activityAt || s.lastTick || ''
+    const ageEl = document.getElementById('lineAge')
+    if (ageEl && ageEl.dataset.at !== ageAt) ageEl.dataset.at = ageAt
+    set('lineAge', ago(ageAt))
   }
 
   /**
