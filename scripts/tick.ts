@@ -64,6 +64,7 @@ import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
 import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
+import { fillCafePictureImage, runRivetAmenityStep } from './mind/amenity'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
@@ -284,10 +285,11 @@ async function journalWords(state: CreatureState, soul: Soul, results: string[])
     'You are Rivet, a small robot in a small computer world, writing one entry in your own journal.',
     'Your world is your yard and its map. Do not write real-world science as if it were your life.',
     'Write in the first person, in your own voice. 40 to 70 words. Plain words. No lists, no headings, no emoji, no status report.',
+    'This is a diary note, not an action log. Write a personal thought, a small secret, or something you want to keep. Do not list the acts of the day.',
     'Use only the facts below. Do not invent a thing you did not do, a place you did not go, or a feeling that is not in the facts.',
     'Do not repeat your own spoken line word for word. Let it be what you thought about afterwards, not a summary.',
     'Never use plan words such as block, part, window or plan. Write the day in your own words.',
-    'Never write a wonder line such as I wonder about something. Say what you did or saw that day, in your own words.',
+    'Never write a wonder line such as I wonder about something. Say what stayed with you, in your own words.',
     'Answer with the entry only, no greeting and no quotation marks.',
   ].join(' ')
   const user = [
@@ -905,6 +907,13 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // All four neighbours run one real act in the same block, offset from Rivet's
   // block and one after another with their own timestamps. Meetings, shared jobs
   // and walks all come from real state; no model call is made.
+  const amenityOut = runRivetAmenityStep(state, new Date())
+  if (amenityOut.changed) {
+    if (amenityOut.step === 'cafe') fillCafePictureImage(state)
+    write(state)
+    void writeLive(state)
+    console.log(`  amenity: Rivet ${amenityOut.step}`)
+  }
   const yardOut = runYardRobotsBlock(state, new Date())
   if (yardOut.changed) {
     write(state)

@@ -1,7 +1,7 @@
 import type * as T3 from 'three'
 import { drawPicture } from './feed'
 import { makeRobotPage, type RobotKey } from './robot-page'
-import { makeMap2D, FRIEND_OFFSET, type Map2D } from './map2d'
+import { makeMap2D, FRIEND_OFFSET, rivetTalkingWith, type Map2D } from './map2d'
 import type { CreatureState } from '../shared/types'
 import { isSelfPicture, orderGallery, paintedNote, spotOf, toWorld, YARD_AT, YARD_SCALE, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
@@ -15,6 +15,8 @@ import { stripLineOf, topLineOf } from '../shared/words'
 import { becauseSentence, plainBecauseFor } from '../shared/say'
 import { diaryLineBad, storyFault, storyLineOf } from '../shared/story'
 import { repairMeterText } from '../shared/meter'
+import { distinctDiaryEntries } from './diary'
+import { galleryTitleOf } from '../shared/painting-talk'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 
 /** The parts of his file that the page reads and older files may not have. */
@@ -226,6 +228,7 @@ export async function startEnclosure(): Promise<void> {
   let pageOpenNow = false
   let picOpenNow = false
   const isPhone = (): boolean => window.innerWidth < 760
+  const isDesktop = (): boolean => window.innerWidth >= 960 && window.innerHeight >= 640
   const worldLoad = document.getElementById('worldLoad') as HTMLElement | null
   const walkBtn = document.getElementById('walkBtn') as HTMLButtonElement | null
   const setWalkLabel = (text: string): void => {
@@ -260,20 +263,29 @@ export async function startEnclosure(): Promise<void> {
   // piece 54: a robot's own full-screen page, opened by clicking the robot
   const robotPage = makeRobotPage({
     onOpen: () => {
-      pageOpenNow = true
+      pageOpenNow = !isDesktop()
       syncViews()
     },
     onClose: () => {
       pageOpenNow = false
       syncViews()
     },
+    onSelect: () => {
+      if (state && activePane === 'diarySheet') {
+        const who = diaryOwnerName()
+        if (sheetTitle) sheetTitle.textContent = `what ${who} wrote`
+        notesDom(state)
+        diaryDom(state)
+      }
+    },
+    docked: isDesktop,
   })
 
   // piece 56: the overview is a light 2D map. No WebGL and no 3D scene exist
   // here. The 3D world starts only when Corbin taps "walk the map".
   map2d = makeMap2D(mapCanvas, {
     onRobotClick: (key) => {
-      closePanel()
+      if (!isDesktop()) closePanel()
       robotPage.open(key)
     },
     isPaused: () =>
@@ -330,7 +342,7 @@ export async function startEnclosure(): Promise<void> {
         getState: () => state,
         isPaused: () => pageOpenNow || picOpenNow || (panelOpenNow && isPhone()),
         onRobotClick: (key) => {
-          closePanel()
+          if (!isDesktop()) closePanel()
           robotPage.open(key)
         },
         onExit: () => leave3D(),
@@ -405,12 +417,31 @@ export async function startEnclosure(): Promise<void> {
    * it, and his words. Newest page first. The desk shows these pages one after
    * another; it never prints the whole journal as one run of words.
    */
+  const diaryOwnerName = (): string => {
+    const key = robotPage.current()
+    if (!key || key === 'rivet') return 'Rivet'
+    const hit = (state?.neighbours ?? []).find((r) => r && r.id === key)
+    return hit?.name || key
+  }
+
   function diaryOf(s: Live): DiaryPage[] {
-    return (s.journal ?? [])
-      .filter((j) => j && typeof j.text === 'string' && !noise(j.text))
-      .slice(-40)
-      .reverse()
-      .map((j) => ({ day: Number(j.day ?? 0), time: clockOf(j.at), text: repairMeterText(j.text.trim()) }))
+    const key = robotPage.current()
+    if (key && key !== 'rivet') {
+      const name = diaryOwnerName()
+      return distinctDiaryEntries(
+        [...(s.journaling ?? [])]
+          .filter((j) => j && j.who === name && typeof j.text === 'string' && !noise(j.text))
+          .reverse()
+          .map((j) => ({ day: 0, time: clockOf(j.at), text: j.text.trim(), at: j.at })),
+      ).map((j) => ({ day: j.day, time: j.time, text: j.text }))
+    }
+    return distinctDiaryEntries(
+      (s.journal ?? [])
+        .filter((j) => j && typeof j.text === 'string' && !noise(j.text))
+        .slice(-40)
+        .reverse()
+        .map((j) => ({ day: Number(j.day ?? 0), time: clockOf(j.at), text: repairMeterText(j.text.trim()) })),
+    )
   }
 
   /** True for a line that is not his own words: an instruction of the old mind,
@@ -437,11 +468,25 @@ export async function startEnclosure(): Promise<void> {
   const openPic = (item: Made) => {
     if (!picCanvas || !item.drawing) return
     drawPicture(picCanvas.getContext('2d')!, item.drawing)
-    set('picTitle', item.title || 'a painting')
+    set('picTitle', galleryTitleOf(item.title) || 'a painting')
     set('picDay', item.day ? `day ${item.day}` : ago(item.at))
     // the note opens with the whole name of the picture, the same words as the
     // title, so a pond and a bird is never called a pond
-    set('picNote', paintedNote(item))
+    const cafeBit = item.cafeImageUrl
+      ? ` The cafe picture he painted from is shown with this note.`
+      : item.cafeTitle
+        ? ` He painted this after the internet cafe showed him ${item.cafeTitle}.`
+        : ''
+    set('picNote', `${paintedNote(item)}${cafeBit}`)
+    const cafeImg = document.getElementById('picCafe') as HTMLImageElement | null
+    if (cafeImg) {
+      const src = item.cafeImageUrl || ''
+      cafeImg.hidden = !src
+      if (src) {
+        cafeImg.src = src
+        cafeImg.alt = `the cafe picture of ${item.cafeTitle || item.title || 'what he saw'}`
+      } else cafeImg.removeAttribute('src')
+    }
     picOpenNow = true
     picWrap?.classList.add('open')
     document.body.classList.add('showing')
@@ -457,7 +502,7 @@ export async function startEnclosure(): Promise<void> {
       if (item.kind === 'page' && item.href)
         return `<li class="made page"><a href="./${item.href}">${esc(item.title || 'a page he made')}</a>${when}</li>`
       if (item.kind === 'painting' && item.drawing)
-        return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="160" height="120" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.title || 'a painting')}</span>${when}</li>`
+        return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="160" height="120" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.who || 'Rivet')} · ${esc(galleryTitleOf(item.title) || 'a painting')}</span>${when}</li>`
       if (item.kind === 'bag')
         return `<li class="made thought bag"><span class="madeTitle">${esc(item.text || item.title || 'my bag')}</span>${when}</li>`
       return `<li class="made thought"><span class="madeTitle">${esc(item.text || item.title || 'a thought')}</span>${when}</li>`
@@ -503,8 +548,9 @@ export async function startEnclosure(): Promise<void> {
   const paneIds: [string, string, string][] = [
     ['chatBtn', 'chatSheet', 'chat'],
     ['requestsBtn', 'requestSheet', 'what Rivet asks for'],
-    ['moreBtn', 'moreSheet', 'what Rivet made'],
+    ['moreBtn', 'moreSheet', 'the robots gallery'],
     ['diaryBtn', 'diarySheet', 'what Rivet wrote'],
+
   ]
   const panelEl = document.getElementById('bottomSheet')
   const sheetBody = document.getElementById('sheetScroll')
@@ -549,7 +595,7 @@ export async function startEnclosure(): Promise<void> {
       const on = pane === id
       b?.classList.toggle('on', on)
       b?.setAttribute('aria-selected', on ? 'true' : 'false')
-      if (on && sheetTitle) sheetTitle.textContent = title || name
+      if (on && sheetTitle) sheetTitle.textContent = pane === 'diarySheet' ? `what ${diaryOwnerName()} wrote` : title || name
     }
     if (id === 'nowPane') {
       nowBtn?.classList.add('on')
@@ -636,7 +682,7 @@ export async function startEnclosure(): Promise<void> {
       e.preventDefault()
       return
     }
-    if (panelOpenNow) {
+    if (panelOpenNow && !isDesktop()) {
       closePanel()
       e.preventDefault()
     }
@@ -698,13 +744,33 @@ export async function startEnclosure(): Promise<void> {
   document.getElementById('nowRobots')?.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement | null)?.closest('button[data-robot]') as HTMLButtonElement | null
     if (!b?.dataset.robot) return
-    closePanel()
+    if (!isDesktop()) closePanel()
     robotPage.open(b.dataset.robot as RobotKey)
   })
   document.getElementById('rivetPageLink')?.addEventListener('click', () => {
-    closePanel()
+    if (!isDesktop()) closePanel()
     robotPage.open('rivet')
   })
+
+  // Desktop keeps the map and what each robot is doing now on screen.
+  // Chat, gallery, and diary open from their buttons. The phone sheet stays
+  // the narrow-window path.
+  let desktopOn = false
+  const applyDesktop = (): void => {
+    const on = isDesktop()
+    document.body.classList.toggle('desktop', on)
+    if (on && !desktopOn) {
+      if (!robotPage.isOpen()) robotPage.open('rivet', 'now')
+      closePanel()
+    } else if (!on && desktopOn) {
+      robotPage.close()
+      closePanel()
+    }
+    desktopOn = on
+    syncViews()
+  }
+  applyDesktop()
+  window.addEventListener('resize', applyDesktop)
 
   const showMoreMade = document.getElementById('showMore')
   const showMoreAsks = document.getElementById('askShowMore')
@@ -899,6 +965,21 @@ export async function startEnclosure(): Promise<void> {
     const host = document.getElementById('diaryStory')
     if (!host) return
     const rows: [string, string][] = []
+    const owner = diaryOwnerName()
+    if (owner !== 'Rivet') {
+      const robot = (s.neighbours ?? []).find((r) => r && r.name === owner)
+      const place = spotOf(String(robot?.place ?? 'middle') as Parameters<typeof spotOf>[0])
+      if (robot?.activity) rows.push(['Right now', `${owner} is at ${place.label}, ${robot.activity}`])
+      // The notes list under this card already shows the newest diary line.
+      const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
+      if (host.dataset.sig === sig) return
+      host.dataset.sig = sig
+      const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      host.innerHTML = rows.length
+        ? rows.map(([label, text]) => `<section class="storyBlock"><h3>${esc(label)}</h3><p>${esc(text)}</p></section>`).join('')
+        : '<p class="none">nothing written yet</p>'
+      return
+    }
     const place = spotOf(String(s.place ?? 'middle') as Parameters<typeof spotOf>[0])
     const said = noise(s.activity) ? '' : s.activity
     const shown = topLineOf(place.label, said)
@@ -923,8 +1004,7 @@ export async function startEnclosure(): Promise<void> {
     if (wish) rows.push(['Wants to do', String(wish.text).trim().replace(/[\s.]+$/, '')])
     const openAsk = askRows(s).find((r) => r.status === 'open' && !diaryLineBad(r.text))
     if (openAsk) rows.push(['Keeps asking', openAsk.text])
-    const lastJournal = [...(s.journal ?? [])].reverse().find((j) => j && String(j.text ?? '').trim() && !noise(j.text) && !diaryLineBad(j.text))
-    if (lastJournal) rows.push(['Latest change', String(lastJournal.text).trim().replace(/[\s.]+$/, '')])
+    // The notes list under this card already shows the newest diary line.
     const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
     if (host.dataset.sig === sig) return
     host.dataset.sig = sig
@@ -1062,9 +1142,15 @@ export async function startEnclosure(): Promise<void> {
         : ''
     // the strip says only what the recorded state holds: his real place and the
     // activity the act itself wrote, never the block's planned line
-    const said = waitLine || (noise(s.activity) ? '' : s.activity)
+    const partner = rivetTalkingWith(s)
+    const said = waitLine || (partner ? `talking with ${partner}` : noise(s.activity) ? '' : s.activity)
     set('line', stripLineOf(recordedPlace.label, said))
-    set('lineAge', s.activityAt ? ago(s.activityAt) : ago(s.lastTick))
+    // paintAges reads data-at every second. Leaving it empty made the dock say
+    // "no time" even while the first paint had a real age.
+    const ageAt = s.activityAt || s.lastTick || ''
+    set('lineAge', ageAt ? ago(ageAt) : 'no act yet')
+    const ageNode = document.getElementById('lineAge')
+    if (ageNode && ageNode.dataset.at !== ageAt) ageNode.dataset.at = ageAt
   }
 
   /**
@@ -1774,6 +1860,11 @@ export async function startEnclosure(): Promise<void> {
 
     const firstState = wopt.getState()
     if (firstState) applyWorld(firstState)
+    if (wopt.mode === 'ground' && firstState) {
+      const spot = spotOf(String(firstState.place ?? 'middle') as Parameters<typeof spotOf>[0])
+      const point = standAt(spot)
+      rig.standNear(point.x, point.z)
+    }
 
     // dispose the renderer, every scene geometry, material and texture, and the canvas
     const disposeScene = (scene: T3.Scene): void => {

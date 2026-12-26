@@ -39,7 +39,7 @@
         <div class="quick dockChips" role="tablist" aria-label="Rivet panels">
           <button id="chatBtn" type="button" role="tab" aria-controls="chatSheet" aria-selected="false">chat</button>
           <button id="requestsBtn" type="button" role="tab" aria-controls="requestSheet" aria-selected="false">asks</button>
-          <button id="moreBtn" type="button" role="tab" aria-controls="moreSheet" aria-selected="false">made</button>
+          <button id="moreBtn" type="button" role="tab" aria-controls="moreSheet" aria-selected="false">gallery</button>
           <button id="diaryBtn" type="button" role="tab" aria-controls="diarySheet" aria-selected="false">diary</button>
         </div>
       </div>
@@ -112,7 +112,7 @@
 
           <div class="pane" id="diarySheet" role="tabpanel" aria-labelledby="diaryBtn" aria-hidden="true">
             <div id="diaryStory" class="storyCard"></div>
-            <div class="row"><span class="sectionLabel">his notes</span></div>
+            <div class="row"><span class="sectionLabel">notes</span></div>
             <div id="noteList" class="diary"><div class="entry"><span>nothing written yet</span></div></div>
           </div>
         </div>
@@ -138,7 +138,9 @@
       </div>
       <div class="robotLead" id="robotLead"></div>
       <div class="robotTabs" id="robotTabs" role="tablist" aria-label="robot page tabs">
+        <button type="button" role="tab" data-rtab="now">now</button>
         <button type="button" role="tab" data-rtab="diary">diary</button>
+        <button type="button" role="tab" data-rtab="art">art</button>
         <button type="button" role="tab" data-rtab="thoughts">thoughts</button>
         <button type="button" role="tab" data-rtab="asks">asks</button>
         <button type="button" role="tab" data-rtab="meetings">meetings</button>
@@ -160,6 +162,7 @@
         </div>
       </div>
       <canvas id="picCanvas" width="640" height="480"></canvas>
+      <img id="picCafe" class="picCafe" alt="" hidden />
       <p class="picnote" id="picNote">no note on this one</p>
     </div>
 

@@ -1,23 +1,28 @@
 import type { CreatureState, Neighbour } from '../shared/types'
-import { spotOf } from '../shared/zoo'
+import { spotOf, type Made } from '../shared/zoo'
 import { hasOpenAsk, askRows } from '../shared/asks'
 import { requestRows } from '../shared/requests'
 import { sendSignal } from './signals'
 import { onLive, refreshLive } from './mind-view'
+import { distinctDiaryEntries } from './diary'
+import { drawPicture } from './picture'
+import { galleryCaptionOf, galleryTitleOf } from '../shared/painting-talk'
+import { imageUrlFromParseJson, wikiParseUrl } from '../shared/cafe-picture'
 
 /**
  * Piece 55: a robot's own page, redesigned as one calm page.
- * Header, switcher row, two lines of who they are and one line of what they do
- * now, then one tab row (diary, thoughts, asks, meetings, talk). Newest first.
+ * Header, switcher row, and one line of what they do now, then one tab row
+ * (now, diary, art, thoughts, asks, meetings, talk). Newest first.
  * The talk box is pinned at the bottom and shown only on the talk tab.
  */
 
 export type RobotKey = 'rivet' | 'cog' | 'pip' | 'moss' | 'ruby'
 const ROBOT_KEYS: RobotKey[] = ['rivet', 'cog', 'pip', 'moss', 'ruby']
-type RTab = 'diary' | 'thoughts' | 'asks' | 'meetings' | 'talk'
+type RTab = 'now' | 'diary' | 'thoughts' | 'asks' | 'meetings' | 'talk' | 'art'
 
 type PageState = CreatureState & {
   soul?: { memory?: { purpose?: { words?: string; at?: string } } }
+  made?: Made[]
 }
 
 const esc = (v: unknown): string =>
@@ -27,7 +32,13 @@ const esc = (v: unknown): string =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
 
-const clean = (v: unknown, max = 400): string => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+const clean = (v: unknown, max = 400): string => {
+  const text = String(v ?? '').replace(/\s+/g, ' ').trim()
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const space = cut.lastIndexOf(' ')
+  return `${(space > 24 ? cut.slice(0, space) : cut).replace(/[,\s]+$/, '')}`
+}
 
 const timeOf = (iso?: string | null): string => {
   if (!iso) return ''
@@ -50,11 +61,11 @@ type RobotView = {
   colourHex: string
   voice: string
   placeLabel: string
-  me: string
   activity: string
   activityAt: string
   didHere: { at: string; text: string }[]
   diary: { at: string; day?: number; text: string }[]
+  art: Made[]
   thoughts: { at: string; text: string }[]
   asks: { text: string; status: string; answer: string; day: string }[]
   meetings: { id: string; title: string; at: string; placeLabel: string; lines: { who: string; text: string }[] }[]
@@ -84,14 +95,18 @@ function viewOf(state: PageState, key: RobotKey): RobotView {
   const colourHex = key === 'rivet' ? '#9aa1a8' : NEIGHBOUR_COLOURS[key] ?? '#9aa1a8'
   const voice = key === 'rivet' ? 'Rivet, his own voice' : String(robot?.voice || '')
 
-  let me = ''
-  if (key === 'rivet') me = clean(state.soul?.memory?.purpose?.words, 300) || `I am ${name}.`
-  else {
-    const shelf = robot?.shelves?.ME ?? []
-    me = clean(shelf[shelf.length - 1]?.text, 300) || `I am ${name}.`
-  }
-
-  const activity = key === 'rivet' ? clean(state.activity, 240) : clean(robot?.activity, 240)
+  const talking =
+    key === 'rivet'
+      ? (Array.isArray(state.neighbours) ? state.neighbours : []).find(
+          (r) => r && r.place === state.place && r.lastAction === 'meet' && /talking with Rivet/.test(String(r.activity ?? '')),
+        )
+      : undefined
+  const activity =
+    key === 'rivet'
+      ? talking
+        ? `talking with ${talking.name} at ${placeLabel}`
+        : clean(state.activity, 240)
+      : clean(robot?.activity, 240)
   const activityAt = key === 'rivet' ? String(state.activityAt ?? state.lastTick ?? '') : String(robot?.activityAt ?? '')
 
   let didHere: { at: string; text: string }[] = []
@@ -110,16 +125,20 @@ function viewOf(state: PageState, key: RobotKey): RobotView {
 
   let diary: { at: string; day?: number; text: string }[] = []
   if (key === 'rivet') {
-    diary = newestFirst(state.journal ?? [])
-      .filter((j) => j && String(j.text ?? '').trim())
-      .slice(0, 20)
-      .map((j) => ({ at: String(j.at ?? ''), day: j.day, text: clean(j.text, 900) }))
+    diary = distinctDiaryEntries(
+      newestFirst(state.journal ?? []).map((j) => ({ at: String(j.at ?? ''), day: j.day, text: String(j.text ?? '') })),
+    ).slice(0, 20)
   } else {
-    diary = newestFirst(robot?.shelves?.DID ?? [])
-      .filter((x) => x && String(x.text ?? '').trim())
-      .slice(0, 20)
-      .map((x) => ({ at: String(x.at ?? ''), text: clean(x.text, 400) }))
+    diary = distinctDiaryEntries(
+      newestFirst(state.journaling ?? [])
+        .filter((j) => j && j.who === name && String(j.text ?? '').trim())
+        .map((j) => ({ at: String(j.at ?? ''), text: String(j.text ?? '') })),
+    ).slice(0, 20)
   }
+
+  const art = newestFirst(state.made ?? [])
+    .filter((m) => m && m.kind === 'painting' && m.drawing)
+    .slice(0, 12)
 
   let thoughts: { at: string; text: string }[] = []
   {
@@ -165,7 +184,7 @@ function viewOf(state: PageState, key: RobotKey): RobotView {
   }
 
   const meetings = newestFirst(state.robotEvents ?? [])
-    .filter((e) => e && e.kind === 'meeting' && whoHas(e.who, name))
+    .filter((e) => e && (e.kind === 'meeting' || (e.kind === 'work' && (e.lines ?? []).length)) && whoHas(e.who, name))
     .slice(0, 12)
     .map((e) => ({
       id: String(e.id ?? ''),
@@ -182,7 +201,7 @@ function viewOf(state: PageState, key: RobotKey): RobotView {
     .reverse()
     .map((c) => ({ at: String(c.at ?? ''), from: c.from === 'person' ? ('person' as const) : ('robot' as const), text: clean(c.text, 400) }))
 
-  const meetingsCount = (state.robotEvents ?? []).filter((e) => e && e.kind === 'meeting' && whoHas(e.who, name)).length
+  const meetingsCount = (state.robotEvents ?? []).filter((e) => e && (e.kind === 'meeting' || (e.kind === 'work' && (e.lines ?? []).length)) && whoHas(e.who, name)).length
   const stats =
     key === 'rivet'
       ? [
@@ -205,7 +224,7 @@ function viewOf(state: PageState, key: RobotKey): RobotView {
           { label: 'talk lines kept', value: String((robot?.chat ?? []).length) },
         ]
 
-  return { key, name, colour, colourHex, voice, placeLabel, me, activity, activityAt, didHere, diary, thoughts, asks, meetings, chat, stats }
+  return { key, name, colour, colourHex, voice, placeLabel, activity, activityAt, didHere, diary, art, thoughts, asks, meetings, chat, stats }
 }
 
 function rowsHtml(rows: { when?: string; main: string; extra?: string; lines?: { who: string; text: string }[] }[], empty: string): string {
@@ -220,10 +239,48 @@ function rowsHtml(rows: { when?: string; main: string; extra?: string; lines?: {
     .join('')}</ul>`
 }
 
-function tabHtml(v: RobotView, tab: RTab): string {
+const cafeCard = (state?: PageState | null): string => {
+  const picture = state?.cafePicture
+  if (!picture) return ''
+  const img = picture.imageUrl
+    ? `<img class="cafePic" src="${esc(picture.imageUrl)}" alt="${esc(`the cafe picture of ${picture.title}`)}" referrerpolicy="no-referrer" />`
+    : ''
+  const raw = clean(picture.lines[1] || picture.lines[0] || '', 180)
+  const line = raw.match(/^(.+?[.!?])(?:\s|$)/)?.[1] || raw
+  return `<div class="cafeCard">${img}<p class="cafeSeen">The internet cafe showed ${esc(picture.title)}.${line ? ` ${esc(line)}` : ''}</p></div>`
+}
+
+function tabHtml(v: RobotView, tab: RTab, state?: PageState | null): string {
+  if (tab === 'now') {
+    const lookingAtCafe = /cafe picture|internet cafe/i.test(`${v.activity} ${v.placeLabel}`)
+    const cafe = v.key === 'rivet' || lookingAtCafe ? cafeCard(state) : ''
+    if (v.key !== 'rivet') {
+      const own = `<ul class="robotRows"><li><span class="what">${esc(v.activity || `standing at ${v.placeLabel}`)}</span><span class="line">at ${esc(v.placeLabel)}</span></li>${
+        v.thoughts[0] ? `<li><span class="what">${esc(v.thoughts[0].text)}</span><span class="line">this robot's own thought</span></li>` : ''
+      }</ul>`
+      return `${cafe}${own}`
+    }
+    const rows = state
+      ? ROBOT_KEYS.map((key) => {
+          const other = viewOf(state, key)
+          return `<li><span class="what"><b>${esc(other.name)}</b> ${esc(other.activity || `at ${other.placeLabel}`)}</span><span class="line">at ${esc(other.placeLabel)}</span></li>`
+        }).join('')
+      : `<li><span class="what">${esc(v.activity || `standing at ${v.placeLabel}`)}</span><span class="line">at ${esc(v.placeLabel)}</span></li>`
+    return `${cafe}<ul class="robotRows">${rows}</ul>`
+  }
   if (tab === 'diary') {
     const rows = v.diary.map((d) => ({ when: `${d.day ? `day ${d.day} · ` : ''}${timeOf(d.at)}`, main: d.text }))
     return rowsHtml(rows, 'no diary entries yet')
+  }
+  if (tab === 'art') {
+    if (!v.art.length) return '<p class="none">no pictures in the gallery yet</p>'
+    return `<ul class="robotArt">${v.art
+      .map((item) => {
+        const who = item.who || 'Rivet'
+        const caption = galleryCaptionOf(item) || galleryTitleOf(item.title) || 'a painting'
+        return `<li class="painting" data-pic="${esc(item.id)}"><canvas class="thumb" width="160" height="120" data-paint="${esc(item.id)}"></canvas><span class="madeTitle">${esc(who)} · ${esc(galleryTitleOf(item.title) || 'a painting')}</span><span class="madeWhen">${esc(caption)}</span></li>`
+      })
+      .join('')}</ul>`
   }
   if (tab === 'thoughts') {
     return rowsHtml(
@@ -264,8 +321,8 @@ function tabHtml(v: RobotView, tab: RTab): string {
   return '<p class="none">nothing said yet. Type a message below.</p>'
 }
 
-export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void }): {
-  open: (key: RobotKey) => void
+export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void; onSelect?: (key: RobotKey) => void; docked?: () => boolean }): {
+  open: (key: RobotKey, startTab?: RTab) => void
   close: () => void
   isOpen: () => boolean
   current: () => RobotKey | null
@@ -312,7 +369,7 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
     if (dotEl) dotEl.style.background = v.colourHex
     for (const b of switchButtons) b.classList.toggle('on', b.dataset.robot === current)
     if (lead) {
-      const html = `<p class="me">${esc(v.me)}</p><p class="nowLineRobot">${esc(v.activity || `standing at ${v.placeLabel}`)}${
+      const html = `<p class="nowLineRobot">${esc(v.activity || `standing at ${v.placeLabel}`)}${
         v.activityAt ? ` · ${esc(timeOf(v.activityAt))}` : ''
       }</p>`
       if (lead.dataset.sig !== html) {
@@ -323,16 +380,26 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
     paintTabs()
     if (body) {
       const html =
-        tabHtml(v, tab) +
+        tabHtml(v, tab, latest) +
         (current || tab === 'talk' ? `<p class="robotTalkNote" id="robotNote"${note ? '' : ' hidden'}>${esc(note)}</p>` : '') +
-        `<details class="robotStats"><summary>stats</summary><dl>${v.stats
-          .map((s) => `<dt>${esc(s.label)}</dt><dd>${esc(s.value)}</dd>`)
-          .join('')}</dl></details>`
-      if (body.dataset.sig !== `${current}|${tab}|${note}`) {
-        body.dataset.sig = `${current}|${tab}|${note}`
+        (tab === 'now'
+          ? ''
+          : `<details class="robotStats"><summary>stats</summary><dl>${v.stats
+              .map((s) => `<dt>${esc(s.label)}</dt><dd>${esc(s.value)}</dd>`)
+              .join('')}</dl></details>`)
+      const artSig = tab === 'art' ? v.art.map((item) => item.id).join(',') : ''
+      const cafeSig = `${latest.cafePicture?.title ?? ''}|${latest.cafePicture?.imageUrl ?? ''}`
+      if (body.dataset.sig !== `${current}|${tab}|${note}|${artSig}|${v.diary[0]?.text ?? ''}|${cafeSig}`) {
+        body.dataset.sig = `${current}|${tab}|${note}|${artSig}|${v.diary[0]?.text ?? ''}|${cafeSig}`
         const keep = body.scrollTop
         body.innerHTML = html
         body.scrollTop = keep
+        if (tab === 'art') {
+          for (const item of v.art) {
+            const canvas = body.querySelector(`[data-paint="${item.id}"]`) as HTMLCanvasElement | null
+            if (canvas && item.drawing) drawPicture(canvas.getContext('2d')!, item.drawing)
+          }
+        }
       }
     }
     if (input) {
@@ -348,18 +415,19 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
     }
   }
 
-  const open = (key: RobotKey): void => {
+  const open = (key: RobotKey, startTab?: RTab): void => {
     if (!ROBOT_KEYS.includes(key)) return
     const wasOpen = current !== null
     current = key
     note = ''
-    tab = 'diary'
+    tab = startTab ?? 'now'
     if (body) body.scrollTop = 0
     if (host) {
       host.hidden = false
       host.setAttribute('aria-hidden', 'false')
     }
     if (!wasOpen) opts?.onOpen?.()
+    opts?.onSelect?.(key)
     render()
     stopTimer()
     timer = window.setInterval(() => {
@@ -370,6 +438,11 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
 
   const close = (): void => {
     if (!current) return
+    // On a desktop window the robot panel stays beside the map.
+    if (opts?.docked?.()) {
+      open('rivet', 'meetings')
+      return
+    }
     current = null
     stopTimer()
     if (host) {
@@ -426,9 +499,28 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
     void refreshLive()
   })
 
+  const fillCafeImage = async (s: PageState): Promise<void> => {
+    const picture = s.cafePicture
+    if (!picture || picture.imageUrl) return
+    const title = picture.wikiTitle || picture.title
+    const url = wikiParseUrl(title)
+    if (!url) return
+    try {
+      const res = await fetch(url, { cache: 'no-store' })
+      if (!res.ok) return
+      const imageUrl = imageUrlFromParseJson(await res.json())
+      if (!imageUrl) return
+      picture.imageUrl = imageUrl
+      render()
+    } catch {
+      // the cafe lines still show what he saw if the photograph cannot be read
+    }
+  }
+
   onLive((s) => {
     latest = s as PageState
     render()
+    void fillCafeImage(latest)
   })
 
   return {
@@ -439,6 +531,7 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
     update: (s: CreatureState) => {
       latest = s as PageState
       render()
+      void fillCafeImage(latest)
     },
   }
 }

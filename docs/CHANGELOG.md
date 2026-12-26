@@ -3,6 +3,69 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-26 (cafe picture, painting talk, and clearer labels)
+
+- The internet cafe keeps the last public page and shows the photograph from
+  that page. Rivet paints that same subject, and the painting note says what
+  the page showed.
+- A neighbour's opinion and the talk with Rivet use the painting, the cafe
+  lines, and that robot's own likes.
+- Map labels spread apart when two robots share the internet cafe or the art
+  studio.
+- Older gallery titles that said "as I keep it" show the painting's own name.
+- Rivet can visit the cafe after his mind block even when his last act was not
+  standing still. A waiting cafe picture is still painted first.
+- Old neighbour desk notes that only copied "The bean row is well grown" stay
+  out of the diary. Street and bench talk no longer repeat that garden fact.
+
+## 2026-12-26 (robots use the amenities on their own)
+
+- The page opens on what each robot is doing now. The desktop side panel shows
+  that list. Chat, the gallery, and the diary open from their buttons.
+- Rivet can go to the internet cafe, keep a picture subject from the cafe, and
+  paint that subject at the art studio. The cafe computer does not download an
+  image file.
+- A neighbour can look at that painting, keep an opinion, and talk to Rivet
+  about it. The map shows that talk in speech bubbles.
+- Neighbours also visit the internet cafe, the art studio, and the other yard
+  amenities.
+
+## 2026-12-26 (diary notes and a shared art gallery)
+
+- The diary shows notes a robot wanted to keep: a thought, a want, a feeling,
+  or a private line. A day log is not shown as the diary.
+- Neighbour robots write that kind of note at the journaling place.
+- A neighbour painting is a picture of what that robot likes, with a caption.
+- The gallery shows paintings from more than one robot, and each robot can
+  open that same gallery.
+
+## 2026-12-26 (map speech and busier robots)
+
+- The map shows speech bubbles with the real meeting and shared-job lines,
+  on desktop and on a narrow window. A bubble stays with the robot while
+  that robot is still at the meeting place.
+- Robots can meet again after 7 minutes, so a tick keeps them moving, meeting
+  and talking.
+- A meeting line says each weather fact once.
+- A page pointed at its own state file shows that file. The live card stays
+  on the live page.
+
+## 2026-12-26 (desktop layout)
+
+- On a desktop window the map, the five robots, meetings, talk and chat stay
+  on screen together. The phone sheet is only for a narrow window.
+
+## 2026-12-26 (robot lives, robot talk, local page, dock age)
+
+- Neighbours now finish a walk with a real look, sit or check at that place, so
+  the map no longer leaves them labelled "walking to" after they arrive.
+- Meetings use each robot's own last act, like and the place they are in. Shared
+  jobs keep a short talk. Meetings stay in the yard feed after later walks, so
+  Rivet's meetings tab is not emptied by the 40-event cut.
+- Local `npm run dev` reads `state/*.json` from the checkout. The dock age keeps
+  its real time. Opening the phone sheet redraws the map. Walk starts a few
+  steps from Rivet so he and the yard are both in the first 3D look.
+
 ## 2026-12-20 (act pacing, judge fix, UI revert, judge reasons, paint queue)
 
 - Paint queue (`4fdc19c4`): a judge outage (http 503, 410, timeout, empty reply,

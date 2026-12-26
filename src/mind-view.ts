@@ -18,11 +18,21 @@ const YARD_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/mai
 /** state/soul.json owns soul.memory; the creature file never carries a copy. */
 const SOUL_URL = 'https://raw.githubusercontent.com/thatscorb98-create/rivet/main/state/soul.json'
 
+/** Local `npm run dev` reads the files in this checkout, so a local tick shows up. */
+const localFile = (path: string): string | null => {
+  try {
+    if (import.meta.env?.DEV) return `${path}?t=${Date.now()}`
+  } catch {
+    // a test with no Vite env keeps the live URLs
+  }
+  return null
+}
+
 /** The soul file alone owns soul.memory, including the story-so-far line. */
 async function readSoul(): Promise<Record<string, unknown> | null> {
   const q = new URLSearchParams(location.search).get('soul')
   try {
-    const res = await fetch(q || `${SOUL_URL}?t=${Date.now()}`, { cache: 'no-store' })
+    const res = await fetch(q || localFile('/state/soul.json') || `${SOUL_URL}?t=${Date.now()}`, { cache: 'no-store' })
     if (!res.ok) return null
     const raw = (await res.json()) as unknown
     return raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null
@@ -43,7 +53,7 @@ async function readYard(): Promise<{ changes: unknown[] }> {
   // own state file. The live page never has the parameter.
   const q = new URLSearchParams(location.search).get('yard')
   try {
-    const res = await fetch(q || `${YARD_URL}?t=${Date.now()}`, { cache: 'no-store' })
+    const res = await fetch(q || localFile('/state/yard.json') || `${YARD_URL}?t=${Date.now()}`, { cache: 'no-store' })
     if (!res.ok) return { changes: kept }
     return { changes: parseYard(await res.json()).changes }
   } catch {
@@ -87,6 +97,9 @@ const pulse = (s: Live): string => {
     s.thoughtLog?.length ?? 0,
     // a 30-minute diary or painting beat changes the journal or the queue
     (s.journal ?? []).map((j) => `${j.at}:${j.source ?? ''}:${j.text ?? ''}`).join(','),
+    ((s as unknown as { journaling?: { at?: string; who?: string; text?: string }[] }).journaling ?? [])
+      .map((j) => `${j.at ?? ''}:${j.who ?? ''}:${j.text ?? ''}`)
+      .join(','),
     s.existenceBeats ? `${s.existenceBeats.lastSlot ?? ''}:${s.existenceBeats.beats?.length ?? 0}:${(s.existenceBeats.beats ?? []).slice(-1).map((b) => `${b.slot}:${b.kind}:${b.status}:${b.journalAt ?? b.paintingId ?? ''}`).join('')}` : '',
     s.chat?.length ?? 0,
     (s.chat ?? []).map((c) => `${c.at}:${c.open ? 1 : 0}:${c.answer ?? ''}`).join(','),
@@ -125,6 +138,7 @@ const pulse = (s: Live): string => {
       .join(','),
     (s.sharedJobs ?? []).slice(-2).map((j) => `${j.id}:${j.workers.join('+')}:${j.result}`).join(','),
     (s.robotEvents ?? []).map((e) => `${e.id}:${e.at}:${e.kind}:${e.title}:${(e.lines ?? []).map((l) => `${l.who}=${l.text}`).join(';')}`).join(','),
+    s.cafePicture ? `${s.cafePicture.at}:${s.cafePicture.title}:${s.cafePicture.painted ? 1 : 0}:${s.cafePicture.imageUrl ?? ''}` : '',
   ].join('|')
 }
 
@@ -136,13 +150,14 @@ export async function loadLive(): Promise<Live | null> {
   inFlight = true
   try {
     const q = new URLSearchParams(location.search).get('state')
-    const url = q || `${STATE_URL}?t=${Date.now()}`
+    const url = q || localFile('/state/creature.json') || `${STATE_URL}?t=${Date.now()}`
     const res = await fetch(url, { cache: 'no-store' })
     if (!res.ok) return null
     const next = (await res.json()) as Live
     // His file comes from a cache that answers for minutes. The live card is the
     // same acts, written as they happen, so a strip is seconds behind him.
-    const card = await readLiveCard()
+    // A page pointed at its own state file shows that file, not the live card.
+    const card = q ? null : await readLiveCard()
     if (card && card.at && typeof card.at === 'string') {
       const cardAt = Date.parse(card.at)
       const fileAt = next.activityAt ? Date.parse(next.activityAt) : 0
@@ -250,6 +265,7 @@ async function poll(): Promise<void> {
 }
 
 void poll()
-setInterval(poll, 60_000)
+// A shorter read keeps neighbour walks and meeting lines close to the tick.
+setInterval(poll, 15_000)
 // the age of the last run moves every second, even when the file has not changed
 setInterval(() => worker(live), 1_000)
