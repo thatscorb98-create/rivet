@@ -1843,3 +1843,24 @@ check(724, 'the dock age element keeps the activity time, and repeated open asks
   if (open[0].id !== 'a-1') return `the kept open ask is ${open[0].id}, not the oldest`
   return null
 })
+
+// Check 725: Rivet is drawn at the same size as the other robots, the page
+// reads his file often enough to show a new act, and a stand does not fill a block.
+check(725, 'Rivet matches the other robots in size, the page polls sooner than a minute, and a stand lasts one short act', () => {
+  const enc = readFileSync('src/enclosure.ts', 'utf8')
+  if (!/const ROBOT_SCALE = 2\.8/.test(enc)) return 'Rivet has no shared robot scale'
+  if ((enc.match(/scale\.setScalar\(ROBOT_SCALE\)/g) ?? []).length < 3) return 'Rivet or a neighbour is not drawn at the shared scale'
+  if (/bot\.group\.scale\.setScalar\(1\.45\)/.test(enc)) return 'Rivet is still drawn smaller than the others'
+  if (!/poseFromLife/.test(enc)) return 'the page does not pose him from his real activity'
+  const view = readFileSync('src/mind-view.ts', 'utf8')
+  if (!/setInterval\(poll, 10_000\)/.test(view)) return 'the page still waits a minute between state reads'
+  const loop = readFileSync('scripts/mind/loop.ts', 'utf8')
+  if (!/const fallbackSecs = 40/.test(loop)) return 'a stand fallback still fills the rest of the block'
+  if (/fallbackSecs = Math\.max\(60, blockSecs\)/.test(loop)) return 'the old whole-block stand is still there'
+  const map = readFileSync('src/map2d.ts', 'utf8')
+  if (!/const busy =/.test(map)) return 'the map still freezes a robot that is not walking'
+  if (!/frames continue while the map is open/.test(map)) return 'the map still stops drawing when nobody is walking'
+  const tick = readFileSync('.github/workflows/tick.yml', 'utf8')
+  if (!/keeping this run's state files/.test(tick)) return 'a tick save conflict still drops the work he just did'
+  return null
+})

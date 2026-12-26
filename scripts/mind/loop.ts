@@ -3597,7 +3597,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     // stands quietly for the rest of the block, a longer wait than a decision
     // every forty-five seconds.
     const fallbackAction = 'stand'
-    const fallbackSecs = Math.max(60, blockSecs)
+    const fallbackSecs = 40
     await paceTo(Math.max(nextAllowedMs, latestActMs(state) + MIN_GAP_MS))
     const at2 = clockNow()
     const r = perform({ state, soul, action: fallbackAction, params: {}, now: at2, madeDir: args.madeDir, secs: fallbackSecs, yard: args.yard })

@@ -25191,7 +25191,7 @@ check(680, 'the 2D overview has no 3D canvas, no Three.js scene and no running l
   if (!(builderAt > enterAt && rendererAt > builderAt)) return 'the WebGL renderer is created outside the on-demand 3D builder'
   if (!/map2d = makeMap2D\(mapCanvas/.test(enc)) return 'the 2D map is not created at start'
   if (/WebGLRenderer|getContext\(['\"]webgl/.test(mapSrc)) return 'the 2D map code creates a WebGL context'
-  if (!/rafId = requestAnimationFrame\(frame\)/.test(mapSrc) || !/if \(robots\.some\(\(r\) => r\.moving\)\) schedule\(\)/.test(mapSrc)) return 'the 2D map loop is not limited to moving robots'
+  if (!/rafId = requestAnimationFrame\(frame\)/.test(mapSrc) || !/frames continue while the map is open/.test(mapSrc)) return 'the 2D map loop does not keep drawing while the map is open'
   if (!/const dprCap = \(\): number => \(isPhone\(\) \? 2 : 1\.5\)/.test(mapSrc) || !/const isPhone = \(\): boolean => (?:cssW|window\.innerWidth) < 760/.test(mapSrc)) return 'the 2D map does not cap DPR at 2 phone and 1.5 laptop'
   if (!/document\.addEventListener\('visibilitychange', onVisibility\)/.test(mapSrc)) return 'the 2D map does not stop drawing when the tab is hidden'
   if (!/if \(pausedNow\(\)\) return/.test(mapSrc) || !/pausedNow = /.test(mapSrc)) return 'the 2D map does not pause under a robot page, painting or walk mode'

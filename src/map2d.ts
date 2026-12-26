@@ -1081,7 +1081,12 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
       const d = drawn.find((x) => x.key === r.key)
       if (!d) continue
       const [x, y] = L.screen(r.dx, r.dz)
-      const bob = r.moving ? Math.abs(Math.sin(performance.now() / 110)) * 1.2 : 0
+      const busy = /paint|pick|mend|talk|meet|work|read|sit|look|examin|think|ponder|plant|water|tend|carve|shift/i.test(`${r.activity} ${r.lastAction}`)
+      const bob = r.moving
+        ? Math.abs(Math.sin(performance.now() / 110)) * 1.2
+        : busy
+          ? Math.abs(Math.sin(performance.now() / 260)) * 0.8
+          : Math.sin(performance.now() / 640) * 0.35
       const cy = y - bob
       c.save()
       // soft shadow on the ground
@@ -1127,7 +1132,7 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
       c.stroke()
       // two eyes face the way the robot is going, or forward when still
       c.fillStyle = '#10171b'
-      const look = r.moving ? 0.22 : 0
+      const look = r.moving ? 0.22 : Math.sin(performance.now() / 900 + r.dx) * 0.16
       c.beginPath()
       c.arc(x - bodyR * 0.26 + look * bodyR, cy + bodyR * 0.02, Math.max(0.85, bodyR * 0.15), 0, Math.PI * 2)
       c.arc(x + bodyR * 0.22 + look * bodyR, cy + bodyR * 0.02, Math.max(0.85, bodyR * 0.15), 0, Math.PI * 2)
@@ -1222,8 +1227,10 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
     const dt = lastFrame ? Math.min(0.1, (ts - lastFrame) / 1000) : 0
     lastFrame = ts
     const moving = stepRobots(dt)
-    if (dirty || moving) draw()
-    if (moving && !pausedNow()) {
+    // keep drawing while the map is open, so a robot that is working or looking
+    // still moves a little instead of freezing between walks
+    if (dirty || moving || robots.length) draw()
+    if (!pausedNow()) {
       rafId = requestAnimationFrame(frame)
       if (lastProbe) lastProbe.rafRunning = true
     } else {
@@ -1249,7 +1256,7 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
     rafId = requestAnimationFrame(frame)
   }
 
-  /** Call when a covering page closes or the size changes: draw once, then run only while moving. */
+  /** Call when a covering page closes or the size changes: keep the map drawing while it is open. */
   function refresh(): void {
     if (disposed) return
     active = true
@@ -1264,10 +1271,10 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
       }
       return
     }
-    // draw once now if no frame is scheduled; frames continue only while robots move
+    // draw once now if no frame is scheduled; frames continue while the map is open
     if (!rafId) {
       draw()
-      if (robots.some((r) => r.moving)) schedule()
+      schedule()
     }
   }
 

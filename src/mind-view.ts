@@ -250,6 +250,6 @@ async function poll(): Promise<void> {
 }
 
 void poll()
-setInterval(poll, 60_000)
+setInterval(poll, 10_000)
 // the age of the last run moves every second, even when the file has not changed
 setInterval(() => worker(live), 1_000)

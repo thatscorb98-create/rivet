@@ -1258,8 +1258,10 @@ export async function startEnclosure(): Promise<void> {
   }
 
   const bot = makeRobot()
-  // big enough to read on a phone: what he is doing must be visible
-  bot.group.scale.setScalar(1.45)
+  // Same size as Cog, Pip, Moss and Ruby, so he reads as one of the five.
+  const ROBOT_SCALE = 2.8
+  const TAG_Y = 3.45
+  bot.group.scale.setScalar(ROBOT_SCALE)
   const start = spotOf('middle')
   bot.group.position.set(start.x, 0, start.z)
 
@@ -1296,7 +1298,7 @@ export async function startEnclosure(): Promise<void> {
 
   // Cog, the neighbour: same make and crayon look, his own brass body.
   const cog = makeRobot({ body: 0xb07a45, dark: 0x6d4a2d })
-  cog.group.scale.setScalar(2.8)
+  cog.group.scale.setScalar(ROBOT_SCALE)
   cog.group.position.set(start.x + 0.9, 0, start.z + 0.4)
   const cogTag = makeTag('Cog', '#ffd08a')
   const rivetTag = makeTag('Rivet', '#f2e6c8')
@@ -1312,7 +1314,7 @@ export async function startEnclosure(): Promise<void> {
   ]
   const extras = EXTRA_DEFS.map((def, i) => {
     const robot = makeRobot({ body: def.body, dark: def.dark })
-    robot.group.scale.setScalar(2.8)
+    robot.group.scale.setScalar(ROBOT_SCALE)
     const target = new THREE.Vector3(start.x - 0.9 + i * 0.9, 0, start.z + 0.5 + (i % 2) * 0.5)
     robot.group.position.copy(target)
     const tag = makeTag(def.name, def.colour)
@@ -1481,6 +1483,20 @@ export async function startEnclosure(): Promise<void> {
 
   let state: Live | null = wopt.getState()
 
+  /** The body pose that matches the activity his file really records. */
+  const poseFromLife = (activity: string, lastAction: string, sitting: boolean): { anim: string; tool: string } => {
+    if (sitting) return { anim: 'sit', tool: '' }
+    const words = `${lastAction} ${activity}`.toLowerCase()
+    if (/\bpaint/.test(words)) return { anim: 'paint', tool: 'a crayon' }
+    if (/\b(sit|sitting|sat)\b/.test(words)) return { anim: 'sit', tool: '' }
+    if (/\b(read|reading)\b/.test(words)) return { anim: 'read', tool: '' }
+    if (/\b(walk|walking)\b/.test(words)) return { anim: 'walk', tool: '' }
+    if (/\b(look|looking|examin)/.test(words)) return { anim: 'look', tool: '' }
+    if (/\b(think|thinking|ponder|wonder)/.test(words)) return { anim: 'think', tool: '' }
+    if (/\b(pick|mend|shift|plant|water|tend|carve|sculpt|build|sweep|reach|work)/.test(words)) return { anim: 'reach', tool: '' }
+    return { anim: 'stand', tool: '' }
+  }
+
   /**
    * Where he really is while no block of his is running.
    *
@@ -1496,7 +1512,9 @@ export async function startEnclosure(): Promise<void> {
     // the place the state really records; the words always come from activity
     const acts = state?.plan?.acts ?? []
     const lastAct = acts.length ? acts[acts.length - 1] : null
-    const act = lastAct && lastAct.at === placeKey ? { ...lastAct, do: state?.activity || lastAct.do } : undefined
+    const fromPlan = lastAct && lastAct.at === placeKey ? { ...lastAct, do: state?.activity || lastAct.do } : undefined
+    const pose = poseFromLife(String(state?.activity ?? ''), String(state?.lastAction ?? ''), Boolean(state?.sitting))
+    const act = fromPlan?.anim ? fromPlan : { ...(fromPlan ?? {}), anim: pose.anim, tool: pose.tool, at: placeKey, do: state?.activity || '' }
     return { act, spot, started: 0, index: -2 }
   }
 
@@ -1547,8 +1565,8 @@ export async function startEnclosure(): Promise<void> {
         cog.group.rotation.y = cogFace
       }
       cogTag.visible = true
-      cogTag.position.set(cogTarget.x, 1.35, cogTarget.z + 2.8)
-      cog.setPose(neigh.lastAction === 'meet' ? 'talk' : 'stand', '')
+      cogTag.position.set(cogTarget.x, TAG_Y, cogTarget.z + 0.15)
+      cog.setPose(neigh.lastAction === 'meet' ? 'look' : neigh.lastAction === 'walk' ? 'walk' : neigh.lastAction === 'work' ? 'reach' : 'stand', '')
     } else {
       cog.group.visible = false
       cogTag.visible = false
@@ -1573,9 +1591,9 @@ export async function startEnclosure(): Promise<void> {
         extra.robot.group.position.copy(extra.target)
         extra.robot.group.rotation.y = extra.face
       }
-      extra.tag.position.set(extra.target.x, 1.35, extra.target.z + 2.8)
+      extra.tag.position.set(extra.target.x, TAG_Y, extra.target.z + 0.15)
       extra.robot.setWorking(rec.lastAction === 'work')
-      extra.robot.setPose(rec.lastAction === 'meet' ? 'talk' : 'stand', '')
+      extra.robot.setPose(rec.lastAction === 'meet' ? 'look' : rec.lastAction === 'walk' ? 'walk' : rec.lastAction === 'work' ? 'reach' : 'stand', '')
     }
     yard.setPicture(newest(next, 'painting'))
     yard.setThought(newest(next, 'thought'))
@@ -1717,7 +1735,7 @@ export async function startEnclosure(): Promise<void> {
     const current = actCached
     const spot: Spot = current.spot
     const p = bot.group.position
-    rivetTag.position.set(p.x, 1.35, p.z + 2.3)
+    rivetTag.position.set(p.x, TAG_Y, p.z + 0.15)
     const step = walker.next(p.x, p.z, spot)
     // sitting on a bench is a real place for his body: he rests on the bench
     // itself, not on the spot point beside it
