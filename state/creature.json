@@ -4,20 +4,20 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 20,
   "mood": 1,
-  "energy": 0.851,
+  "energy": 0.848,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.015,
+    "making": 0.03,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "sitting on the porch chair, pondering",
-  "place": "porch",
+  "activity": "walking to the small jetty",
+  "place": "jetty",
   "spot": {
-    "x": -8.02,
-    "z": -13.65
+    "x": 8.5,
+    "z": 15.6
   },
   "indoors": false,
   "house": {
@@ -152,11 +152,11 @@
       "text": "You painted the bean row in the art studio. It is not judged yet."
     }
   ],
-  "facing": 1.5707963267948966,
-  "hour": 5.17,
+  "facing": 3.141592653589793,
+  "hour": 5.18,
   "localDate": "2026-12-26",
-  "lastAction": "house",
-  "lastResult": "You sat at the porch of the house and looked out over the yard in the first light.",
+  "lastAction": "jetty",
+  "lastResult": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
   "thought": "Sitting on the porch chair, I watch the light on the house.",
   "thoughtAt": "2026-12-26T10:10:55.631Z",
   "resting": false,
@@ -171,7 +171,8 @@
       "look at the garden bed",
       "walking to the house",
       "mending what is worn",
-      "sit down"
+      "sit down",
+      "walk to the small jetty to bail the jetty"
     ],
     "step": 0,
     "move": "garden",
@@ -240,9 +241,19 @@
         "look": "the water",
         "startedAt": "2026-12-26T10:10:55.631Z",
         "endedAt": "2026-12-26T10:11:37.631Z"
+      },
+      {
+        "at": "jetty",
+        "do": "walk to the small jetty to bail the jetty",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the small jetty",
+        "startedAt": "2026-12-26T10:11:43.034Z",
+        "endedAt": "2026-12-26T10:12:03.034Z"
       }
     ],
-    "decided": 6,
+    "decided": 7,
     "day": "2026-12-26",
     "parts": [
       {
@@ -398,7 +409,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I sit down at the porch this time",
+    "partNote": "I walk to the jetty",
     "daySource": "model",
     "dayMadeAt": "2026-12-26T05:02:52.446Z",
     "carry": {
@@ -822,11 +833,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-26T09:56:59.980Z",
-      "kind": "act",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
       "at": "2026-12-26T09:57:20.115Z",
       "kind": "act",
       "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
@@ -900,6 +906,11 @@
       "at": "2026-12-26T10:10:55.631Z",
       "kind": "act",
       "text": "You sat at the porch of the house and looked out over the yard in the first light."
+    },
+    {
+      "at": "2026-12-26T10:11:43.034Z",
+      "kind": "act",
+      "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
     }
   ],
   "letters": [
@@ -1292,14 +1303,19 @@
       "lastAt": "2026-12-26T10:08:01.844Z",
       "lastText": "walked to the garden bed",
       "count": 1
+    },
+    "jetty": {
+      "lastAt": "2026-12-26T10:11:43.034Z",
+      "lastText": "walked to the small jetty",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.916,
-    "energy": 0.851,
-    "wonder": 0.975,
-    "joy": 0.99,
-    "calm": 0.524
+    "fullness": 0.926,
+    "energy": 0.848,
+    "wonder": 0.97,
+    "joy": 0.98,
+    "calm": 0.514
   },
   "frustration": 0.7,
   "project": {
@@ -1341,7 +1357,7 @@
         "place": "middle"
       }
     ],
-    "last": "You sat at the porch of the house and looked out over the yard in the first light.",
+    "last": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1359,11 +1375,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-26T09:14:40.630Z",
-        "growth": 0.14062504166666664,
-        "hoursGrown": 0.9375002777777776,
+        "growth": 0.14260016666666664,
+        "hoursGrown": 0.9506677777777776,
         "waterings": 1,
         "lastWateredAt": "2026-12-26T09:14:40.630Z",
-        "at": "2026-12-26T10:10:55.631Z",
+        "at": "2026-12-26T10:11:43.034Z",
         "picked": 30,
         "pickedAt": "2026-12-26T08:16:52.376Z",
         "tends": 0,
@@ -1535,10 +1551,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
         "growth": 1,
-        "hoursGrown": 38.48809500000006,
+        "hoursGrown": 38.50126250000006,
         "waterings": 3,
         "lastWateredAt": "2026-12-26T09:54:28.472Z",
-        "at": "2026-12-26T10:10:55.631Z",
+        "at": "2026-12-26T10:11:43.034Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1670,7 +1686,7 @@
         "picked": 14
       }
     ],
-    "at": "2026-12-26T10:10:55.631Z",
+    "at": "2026-12-26T10:11:43.034Z",
     "work": [
       {
         "at": "2026-12-24T07:24:30.038Z",
@@ -12148,7 +12164,7 @@
     }
   ],
   "picture": "painting-1798279316767",
-  "signalsSeenId": 26003,
+  "signalsSeenId": 26004,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12327,73 +12343,9 @@
   ],
   "worker": {
     "run": "51931796700-b2",
-    "at": "2026-12-26T10:10:55.642Z"
+    "at": "2026-12-26T10:11:43.044Z"
   },
   "events": [
-    {
-      "at": "2026-12-26T10:09:15.529Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (9169 ms, 6677 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 9169,
-      "tokens": 6677
-    },
-    {
-      "at": "2026-12-26T10:09:15.529Z",
-      "kind": "decide",
-      "text": "I wanted to look closely at the garden bed, but I am at the garden bed, so I did something else."
-    },
-    {
-      "at": "2026-12-26T10:09:15.535Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-26T10:09:15.536Z",
-      "kind": "decide",
-      "text": "examine: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-26T10:09:15.536Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-26T10:09:15.546Z",
-      "kind": "act",
-      "text": "look at the garden bed (20 s)"
-    },
-    {
-      "at": "2026-12-26T10:09:15.546Z",
-      "kind": "result",
-      "text": "You looked at the garden bed. the bean row: bean seed, grown 13 of 100, and the soil is still dark. the green row: greens, ripe and ready to pick (100 of 100)."
-    },
-    {
-      "at": "2026-12-26T10:09:15.546Z",
-      "kind": "memory",
-      "text": "kept: You looked at the garden bed. the bean row: bean seed, grown 13 of 100, and the soil is still dark. the green row: green"
-    },
-    {
-      "at": "2026-12-26T10:09:39.308Z",
-      "kind": "observe",
-      "text": "You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world fa"
-    },
-    {
-      "at": "2026-12-26T10:09:39.309Z",
-      "kind": "decide",
-      "text": "sky: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-26T10:09:40.938Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing, so the next step is the walk to real work at jetty"
-    },
-    {
-      "at": "2026-12-26T10:09:40.938Z",
-      "kind": "decide",
-      "text": "mostly pacing: walk to jetty for real work"
-    },
     {
       "at": "2026-12-26T10:09:40.938Z",
       "kind": "decide",
@@ -12536,6 +12488,67 @@
       "at": "2026-12-26T10:10:55.642Z",
       "kind": "memory",
       "text": "kept: You sat at the porch of the house and looked out over the yard in the first light."
+    },
+    {
+      "at": "2026-12-26T10:11:41.354Z",
+      "kind": "observe",
+      "text": "It is day 20, 05:10. The light is first grey light. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2026-12-26T10:11:41.354Z",
+      "kind": "recall",
+      "text": "follow: the board pinned line"
+    },
+    {
+      "at": "2026-12-26T10:11:41.354Z",
+      "kind": "decide",
+      "text": "ponder: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-26T10:11:43.031Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing, so the next step is the walk to real work at jetty"
+    },
+    {
+      "at": "2026-12-26T10:11:43.031Z",
+      "kind": "decide",
+      "text": "mostly pacing: walk to jetty for real work"
+    },
+    {
+      "at": "2026-12-26T10:11:43.032Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-26T10:11:43.034Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T10:11:43.034Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-26T10:11:43.044Z",
+      "kind": "act",
+      "text": "walk to the small jetty to bail the jetty (20 s)"
+    },
+    {
+      "at": "2026-12-26T10:11:43.044Z",
+      "kind": "result",
+      "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
+    },
+    {
+      "at": "2026-12-26T10:11:43.044Z",
+      "kind": "observe",
+      "text": "Close by: the small jetty, a clean plank walk over the pond with one small tied boat; the pond, still water, the sky lying in it."
+    },
+    {
+      "at": "2026-12-26T10:11:43.044Z",
+      "kind": "memory",
+      "text": "kept: You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
     }
   ],
   "lastCall": {
@@ -12548,76 +12561,19 @@
   },
   "last": {
     "success": true,
-    "action": "sit",
-    "message": "You sat at the porch of the house and looked out over the yard in the first light.",
+    "action": "walk",
+    "message": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
     "changes": {
-      "sat": true,
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "place": "porch",
-      "station": "the porch chair",
-      "thought": "Sitting on the porch chair, I watch the light on the house.",
-      "sitting": true
+      "place": "jetty"
     },
     "observations": [
-      "The yard lies out beyond the porch rail and nobody is in it."
+      "Close by: the small jetty, a clean plank walk over the pond with one small tied boat; the pond, still water, the sky lying in it."
     ],
-    "timestamp": "2026-12-26T10:10:55.631Z",
-    "secs": 42
+    "timestamp": "2026-12-26T10:11:43.034Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-26T08:48:00.996Z",
-      "startedAt": "2026-12-26T08:48:00.996Z",
-      "endedAt": "2026-12-26T08:48:00.996Z",
-      "changes": {
-        "place": "parkboard"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "parkboard"
-      },
-      "because": "I want to walk to the parkboard",
-      "say": "I walk to the parkboard",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
-      "learned": "Close by: the park notice board, a roofed board with four pinned notices; the park lamp post, a tall post with a glass lantern beside the park bench.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the parkboard",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"what kind of soil should the bean find at the greenhouse?\", so I went to the computer and looked it up. I read that greenhouse technology for arid regions. It left me feeling energy.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "the grass tufts",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "painting",
-          "text": "The orange brown fill covers the lower part nicely.",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-26T08:48:21.126Z",
       "startedAt": "2026-12-26T08:48:21.126Z",
@@ -16976,6 +16932,57 @@
       ],
       "secs": 42,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-26T10:11:43.034Z",
+      "startedAt": "2026-12-26T10:11:43.034Z",
+      "endedAt": "2026-12-26T10:11:43.034Z",
+      "changes": {
+        "place": "jetty"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "jetty"
+      },
+      "because": "I want to walk to the jetty",
+      "say": "I walk to the jetty",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
+      "learned": "Close by: the small jetty, a clean plank walk over the pond with one small tied boat; the pond, still water, the sky lying in it.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the jetty",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "the clay pot",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "the garden bed — dark soil, beans on sticks, a row of greens.",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "painting",
+          "text": "the bean row",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -17360,20 +17367,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-26T09:33:38.856Z",
-      "action": "picklegacy",
-      "what": "clear the old yard clutter",
-      "place": "tree",
-      "felt": {
-        "fullness": 95,
-        "energy": 90,
-        "wonder": 96,
-        "joy": 96,
-        "calm": 45
-      },
-      "said": "clear the old yard clutter"
-    },
     {
       "at": "2026-12-26T09:36:10.807Z",
       "action": "walk",
@@ -17918,9 +17911,23 @@
         "calm": 52
       },
       "said": "sit down"
+    },
+    {
+      "at": "2026-12-26T10:11:43.034Z",
+      "action": "walk",
+      "what": "walk to the small jetty to bail the jetty",
+      "place": "jetty",
+      "felt": {
+        "fullness": 93,
+        "energy": 85,
+        "wonder": 97,
+        "joy": 98,
+        "calm": 51
+      },
+      "said": "walk to the small jetty to bail the jetty"
     }
   ],
-  "lastLine": "You sat at the porch of the house and looked out over the yard in the first light.",
+  "lastLine": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18371,7 +18378,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-26T10:10:55.631Z",
+  "activityAt": "2026-12-26T10:11:43.034Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18819,11 +18826,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-26T09:14:40.630Z",
-      "growth": 0.14062504166666664,
-      "hoursGrown": 0.9375002777777776,
+      "growth": 0.14260016666666664,
+      "hoursGrown": 0.9506677777777776,
       "waterings": 1,
       "lastWateredAt": "2026-12-26T09:14:40.630Z",
-      "at": "2026-12-26T10:10:55.631Z",
+      "at": "2026-12-26T10:11:43.034Z",
       "picked": 30,
       "pickedAt": "2026-12-26T08:16:52.376Z",
       "tends": 0,
@@ -18995,10 +19002,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
       "growth": 1,
-      "hoursGrown": 38.48809500000006,
+      "hoursGrown": 38.50126250000006,
       "waterings": 3,
       "lastWateredAt": "2026-12-26T09:54:28.472Z",
-      "at": "2026-12-26T10:10:55.631Z",
+      "at": "2026-12-26T10:11:43.034Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -19191,18 +19198,6 @@
     "scrapes": 314
   },
   "trace": [
-    {
-      "at": "2026-12-25T23:46:58.790Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "questionTopic": "questions about his own world",
-      "questionPull": "walk",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-25T23:48:06.539Z",
       "action": "stand",
@@ -25347,14 +25342,14 @@
       "chair": "the porch chair",
       "bench": "the porch chair",
       "sitting": true
+    },
+    {
+      "at": "2026-12-26T10:11:43.034Z",
+      "action": "walk",
+      "place": "jetty"
     }
   ],
-  "sitting": {
-    "chair": "the porch chair",
-    "place": "porch",
-    "at": "2026-12-26T10:10:55.631Z",
-    "pondering": true
-  },
+  "sitting": null,
   "room": null,
   "interests": [
     {
@@ -48768,6 +48763,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-26T10:11:43.034Z",
+      "sentence": "I walk to the jetty"
+    },
+    {
       "at": "2026-12-26T10:10:55.631Z",
       "sentence": "I sit down at the porch this time"
     },
@@ -49002,10 +49001,6 @@
     {
       "at": "2026-12-26T06:28:16.618Z",
       "sentence": "I sat at the porch of the house and looked out over the yard in the deep night."
-    },
-    {
-      "at": "2026-12-26T06:21:44.315Z",
-      "sentence": "The boards were dry enough to walk."
     }
   ],
   "existenceBeats": {
