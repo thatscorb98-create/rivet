@@ -108,6 +108,8 @@ body.walking #map2d { visibility: hidden; }
 }
 .cams button.on { border-color: rgba(232, 167, 101, 0.6); color: var(--amber); }
 body.walking .dock { display: none; }
+/* the closed phone sheet still peeks above the dock; in walk mode it would cover the back button */
+body.walking .panel { display: none; }
 body.walking .stage { bottom: 0; right: 0 !important; }
 body.walking .head { opacity: 0.85; }
 

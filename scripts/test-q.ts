@@ -25160,6 +25160,10 @@ check(679, 'entering and leaving the 3D world works twice in a row with the heav
   if (!/onEscape:\s*\(\)\s*=>\s*wopt\.onExit\(\)/.test(enc) || !/onExit:\s*\(\)\s*=>\s*leave3D\(\)/.test(enc)) return 'Escape is not wired to leave the 3D view'
   if (!/new URLSearchParams\(location\.search\)\.get\('view'\)[\s\S]{0,160}enter3D\('view'\)/.test(enc)) return '?view=five and ?view=street no longer open the 3D view directly'
   if (!/mode: reason === 'walk' \? 'ground' : 'as-url'/.test(enc)) return 'named ?view URLs no longer keep their URL camera view'
+  const css = readFileSync('src/zoo.css', 'utf8')
+  if (!/body\.walking \.dock\s*\{[^}]*display:\s*none/.test(css)) return 'walk mode does not hide the dock'
+  if (!/body\.walking \.panel\s*\{[^}]*display:\s*none/.test(css)) return 'the closed phone panel covers the back to overview button in walk mode'
+  if (!/body\.walking #map2d\s*\{[^}]*visibility:\s*hidden/.test(css)) return 'the 2D map is not hidden under the 3D view'
   return null
 })
 
