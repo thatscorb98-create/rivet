@@ -177,6 +177,8 @@ const kept = personalDiaryText(
 )
 assert.ok(/what stays on my mind/i.test(kept), 'the diary keeps the personal note')
 assert.ok(!/Today I moved the pot/.test(kept), 'the diary does not show the action log')
+assert.equal(personalDiaryText('Pip sat at the quiet desk and wrote: The bean row is well grown.'), '', 'an old yard-fact desk note is not shown as a diary note')
+assert.equal(personalDiaryText('I wanted to keep this: The bean row is well grown.'), '', 'a copied yard fact is not a kept diary note')
 
 let guard = 0
 while (guard++ < 12) {
@@ -191,29 +193,45 @@ assert.ok(gallery.some((m) => /I painted/.test(String(m.text ?? ''))), 'a neighb
 assert.ok((state.journaling ?? []).some((j) => j.who !== 'Rivet' && String(j.text ?? '').trim()), 'a neighbour diary note is personal writing')
 
 const loop = fixture()
-loop.activity = 'standing still'
-const cafe = runRivetAmenityStep(loop, new Date('2026-12-25T19:00:00.000Z'), true)
+loop.activity = 'I walked to the art studio, in through its open door, and stopped inside at the easel'
+loop.lookups = [
+  {
+    at: '2026-12-25T18:50:00.000Z',
+    url: 'https://en.wikipedia.org/wiki/Seawater_greenhouse',
+    address: 'https://en.wikipedia.org/wiki/Seawater_greenhouse',
+    title: 'Seawater greenhouse',
+    lines: ['Greenhouse technology for arid regions', 'A seawater greenhouse grows crops and makes fresh water in dry land.'],
+    learned: 'I looked up a seawater greenhouse.',
+  },
+]
+const cafe = runRivetAmenityStep(loop, new Date('2026-12-25T19:00:00.000Z'))
 assert.equal(cafe.step, 'cafe')
 assert.equal(loop.place, 'netcafe')
-assert.ok(loop.cafePicture && loop.cafePicture.imageFetched === false, 'the cafe keeps a picture subject and does not fetch an image')
+assert.ok(loop.cafePicture && loop.cafePicture.imageFetched === false, 'the cafe keeps a picture subject and does not store image bytes')
+assert.match(String(loop.cafePicture?.title), /Seawater greenhouse/i)
 assert.match(String(loop.activity), /internet cafe/)
-const painted = runRivetAmenityStep(loop, new Date('2026-12-25T19:01:00.000Z'), true)
+const painted = runRivetAmenityStep(loop, new Date('2026-12-25T19:01:00.000Z'))
 assert.equal(painted.step, 'paint')
 assert.equal(loop.place, 'studio')
-const rivetPaint = ((loop as { made?: { who?: string; subject?: string; drawing?: unknown }[] }).made ?? []).find((m) => m.who === 'Rivet' && m.drawing)
+const rivetPaint = ((loop as { made?: { who?: string; subject?: string; drawing?: unknown; text?: string; title?: string }[] }).made ?? []).find((m) => m.who === 'Rivet' && m.drawing)
 assert.ok(rivetPaint, 'Rivet painted the cafe picture')
+assert.match(String(rivetPaint?.text), /Seawater greenhouse|cafe showed/i)
 const loopRobots = ensureNeighbours(loop, new Date('2026-12-25T19:02:00.000Z'))
 const watcher = loopRobots.find((r) => r.id === 'pip') ?? loopRobots[0]
 assert.ok(watcher, 'a neighbour is in the yard')
 watcher!.place = 'studio'
 noticePainting(loop, watcher!, new Date('2026-12-25T19:02:00.000Z'))
 assert.ok(watcher!.opinion && !watcher!.opinion.told, 'the neighbour formed an opinion of the painting')
+assert.match(String(watcher!.opinion?.text), /greenhouse|cafe|seawater/i)
+assert.doesNotMatch(String(watcher!.opinion?.text), /That is my opinion of the painting/)
 const talker = talkAboutPainting(loop, new Date('2026-12-25T19:03:00.000Z'))
 assert.ok(talker, 'the neighbour went to talk to Rivet')
 const opinionMeet = (loop.robotEvents ?? []).filter((e) => e.kind === 'meeting' && e.who.includes('Rivet')).slice(-1)[0]
-assert.ok(opinionMeet?.lines?.some((l) => /painting|picture|opinion|painted/i.test(l.text)), 'the talk is about the painting')
+assert.ok(opinionMeet?.lines?.some((l) => /painting|picture|painted|cafe|greenhouse|seawater/i.test(l.text)), 'the talk is about the painting')
+assert.ok(!opinionMeet?.lines?.some((l) => /That is my opinion of the painting/.test(l.text)), 'the talk does not use the old opinion template')
+assert.ok(!opinionMeet?.lines?.some((l) => /\bthe p,|\bgree\b/.test(l.text)), 'the talk does not cut a cafe line mid-word')
 const opinionAt = Date.parse(opinionMeet!.at)
-assert.ok(speechLine(loop, talker!.name, opinionAt + 3300), 'the painting talk shows in a speech bubble')
+assert.ok(speechLine(loop, talker!.name, opinionAt + 100), 'the painting talk shows in a speech bubble')
 
 globalThis.fetch = originalFetch
 console.log('five-robot checks passed: 4 neighbours + Rivet, meetings, shared job, shelves, one act, no network call')

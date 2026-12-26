@@ -36,6 +36,10 @@ export type Made = {
   place?: string
   /** the robot who made it, when a neighbour painted it */
   who?: string
+  /** the cafe photograph this painting was made from, when there was one */
+  cafeImageUrl?: string
+  /** the cafe page title this painting was made from */
+  cafeTitle?: string
   /** the shape family the crayon drew it as (one of SUBJECT_KEYS or an imagined look) */
   subjectKey?: string
   /** where the subject came from, in his own words, and whether it was imagined */
@@ -330,11 +334,13 @@ export function paintedNote(item: {
   note?: { works: string; weak: string; next: string }
   drawing?: { guess?: string; named?: boolean }
 }): string {
-  const title = (item.title ?? '').trim().replace(/\.+$/, '')
+  const title = (item.title ?? '').trim().replace(/\.+$/, '').replace(/\s+as I keep it$/i, '')
   const subject = (item.subject ?? '').trim().replace(/\.+$/, '')
   const name = title && title.toLowerCase() !== 'a painting' ? title : subject
   const who = String(item.who ?? '').trim()
-  const caption = String(item.text ?? '').trim()
+  const caption = String(item.text ?? '')
+    .trim()
+    .replace(/\s+as I keep it/gi, '')
   if (who && who !== 'Rivet') {
     const drew = caption || (name ? `${who} painted ${name}.` : `${who} painted this.`)
     return drew

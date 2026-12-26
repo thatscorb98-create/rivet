@@ -64,7 +64,7 @@ import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
 import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
-import { runRivetAmenityStep } from './mind/amenity'
+import { fillCafePictureImage, runRivetAmenityStep } from './mind/amenity'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
@@ -909,6 +909,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // and walks all come from real state; no model call is made.
   const amenityOut = runRivetAmenityStep(state, new Date())
   if (amenityOut.changed) {
+    if (amenityOut.step === 'cafe') fillCafePictureImage(state)
     write(state)
     void writeLive(state)
     console.log(`  amenity: Rivet ${amenityOut.step}`)

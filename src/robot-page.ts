@@ -6,6 +6,8 @@ import { sendSignal } from './signals'
 import { onLive, refreshLive } from './mind-view'
 import { distinctDiaryEntries } from './diary'
 import { drawPicture } from './picture'
+import { galleryCaptionOf, galleryTitleOf } from '../shared/painting-talk'
+import { imageUrlFromParseJson, wikiParseUrl } from '../shared/cafe-picture'
 
 /**
  * Piece 55: a robot's own page, redesigned as one calm page.
@@ -30,7 +32,13 @@ const esc = (v: unknown): string =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
 
-const clean = (v: unknown, max = 400): string => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+const clean = (v: unknown, max = 400): string => {
+  const text = String(v ?? '').replace(/\s+/g, ' ').trim()
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const space = cut.lastIndexOf(' ')
+  return `${(space > 24 ? cut.slice(0, space) : cut).replace(/[,\s]+$/, '')}`
+}
 
 const timeOf = (iso?: string | null): string => {
   if (!iso) return ''
@@ -231,15 +239,34 @@ function rowsHtml(rows: { when?: string; main: string; extra?: string; lines?: {
     .join('')}</ul>`
 }
 
+const cafeCard = (state?: PageState | null): string => {
+  const picture = state?.cafePicture
+  if (!picture) return ''
+  const img = picture.imageUrl
+    ? `<img class="cafePic" src="${esc(picture.imageUrl)}" alt="${esc(`the cafe picture of ${picture.title}`)}" referrerpolicy="no-referrer" />`
+    : ''
+  const raw = clean(picture.lines[1] || picture.lines[0] || '', 180)
+  const line = raw.match(/^(.+?[.!?])(?:\s|$)/)?.[1] || raw
+  return `<div class="cafeCard">${img}<p class="cafeSeen">The internet cafe showed ${esc(picture.title)}.${line ? ` ${esc(line)}` : ''}</p></div>`
+}
+
 function tabHtml(v: RobotView, tab: RTab, state?: PageState | null): string {
   if (tab === 'now') {
+    const lookingAtCafe = /cafe picture|internet cafe/i.test(`${v.activity} ${v.placeLabel}`)
+    const cafe = v.key === 'rivet' || lookingAtCafe ? cafeCard(state) : ''
+    if (v.key !== 'rivet') {
+      const own = `<ul class="robotRows"><li><span class="what">${esc(v.activity || `standing at ${v.placeLabel}`)}</span><span class="line">at ${esc(v.placeLabel)}</span></li>${
+        v.thoughts[0] ? `<li><span class="what">${esc(v.thoughts[0].text)}</span><span class="line">this robot's own thought</span></li>` : ''
+      }</ul>`
+      return `${cafe}${own}`
+    }
     const rows = state
       ? ROBOT_KEYS.map((key) => {
           const other = viewOf(state, key)
           return `<li><span class="what"><b>${esc(other.name)}</b> ${esc(other.activity || `at ${other.placeLabel}`)}</span><span class="line">at ${esc(other.placeLabel)}</span></li>`
         }).join('')
       : `<li><span class="what">${esc(v.activity || `standing at ${v.placeLabel}`)}</span><span class="line">at ${esc(v.placeLabel)}</span></li>`
-    return `<ul class="robotRows">${rows}</ul>`
+    return `${cafe}<ul class="robotRows">${rows}</ul>`
   }
   if (tab === 'diary') {
     const rows = v.diary.map((d) => ({ when: `${d.day ? `day ${d.day} · ` : ''}${timeOf(d.at)}`, main: d.text }))
@@ -250,8 +277,8 @@ function tabHtml(v: RobotView, tab: RTab, state?: PageState | null): string {
     return `<ul class="robotArt">${v.art
       .map((item) => {
         const who = item.who || 'Rivet'
-        const caption = item.text || item.title || 'a painting'
-        return `<li class="painting" data-pic="${esc(item.id)}"><canvas class="thumb" width="160" height="120" data-paint="${esc(item.id)}"></canvas><span class="madeTitle">${esc(who)} · ${esc(item.title || 'a painting')}</span><span class="madeWhen">${esc(caption)}</span></li>`
+        const caption = galleryCaptionOf(item) || galleryTitleOf(item.title) || 'a painting'
+        return `<li class="painting" data-pic="${esc(item.id)}"><canvas class="thumb" width="160" height="120" data-paint="${esc(item.id)}"></canvas><span class="madeTitle">${esc(who)} · ${esc(galleryTitleOf(item.title) || 'a painting')}</span><span class="madeWhen">${esc(caption)}</span></li>`
       })
       .join('')}</ul>`
   }
@@ -361,8 +388,9 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
               .map((s) => `<dt>${esc(s.label)}</dt><dd>${esc(s.value)}</dd>`)
               .join('')}</dl></details>`)
       const artSig = tab === 'art' ? v.art.map((item) => item.id).join(',') : ''
-      if (body.dataset.sig !== `${current}|${tab}|${note}|${artSig}|${v.diary[0]?.text ?? ''}`) {
-        body.dataset.sig = `${current}|${tab}|${note}|${artSig}|${v.diary[0]?.text ?? ''}`
+      const cafeSig = `${latest.cafePicture?.title ?? ''}|${latest.cafePicture?.imageUrl ?? ''}`
+      if (body.dataset.sig !== `${current}|${tab}|${note}|${artSig}|${v.diary[0]?.text ?? ''}|${cafeSig}`) {
+        body.dataset.sig = `${current}|${tab}|${note}|${artSig}|${v.diary[0]?.text ?? ''}|${cafeSig}`
         const keep = body.scrollTop
         body.innerHTML = html
         body.scrollTop = keep
@@ -471,9 +499,28 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
     void refreshLive()
   })
 
+  const fillCafeImage = async (s: PageState): Promise<void> => {
+    const picture = s.cafePicture
+    if (!picture || picture.imageUrl) return
+    const title = picture.wikiTitle || picture.title
+    const url = wikiParseUrl(title)
+    if (!url) return
+    try {
+      const res = await fetch(url, { cache: 'no-store' })
+      if (!res.ok) return
+      const imageUrl = imageUrlFromParseJson(await res.json())
+      if (!imageUrl) return
+      picture.imageUrl = imageUrl
+      render()
+    } catch {
+      // the cafe lines still show what he saw if the photograph cannot be read
+    }
+  }
+
   onLive((s) => {
     latest = s as PageState
     render()
+    void fillCafeImage(latest)
   })
 
   return {
@@ -484,6 +531,7 @@ export function makeRobotPage(opts?: { onOpen?: () => void; onClose?: () => void
     update: (s: CreatureState) => {
       latest = s as PageState
       render()
+      void fillCafeImage(latest)
     },
   }
 }

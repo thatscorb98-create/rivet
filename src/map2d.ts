@@ -214,26 +214,54 @@ function targetOf(state: StateLike, key: RobotKey): { x: number; z: number; plac
   }
 }
 
+const SHARE_SLOTS: [number, number][] = [
+  [0, 0],
+  [-6.4, 1.2],
+  [6.4, 1.2],
+  [-6.4, -4.6],
+  [6.4, -4.6],
+]
+
 /** Every robot that has real state now, with its real point and its real label. */
 export function robotModels(state: StateLike | null): RobotModel[] {
   if (!state) return []
-  const out: RobotModel[] = []
+  const raw: { key: RobotKey; t: NonNullable<ReturnType<typeof targetOf>> }[] = []
   for (const key of ROBOT_KEYS) {
     const t = targetOf(state, key)
-    if (!t) continue
-    const task = shortTask(t.activity, t.placeLabel)
+    if (t) raw.push({ key, t })
+  }
+  const byPlace = new Map<string, RobotKey[]>()
+  for (const row of raw) {
+    const list = byPlace.get(row.t.placeKey) ?? []
+    list.push(row.key)
+    byPlace.set(row.t.placeKey, list)
+  }
+  const out: RobotModel[] = []
+  for (const row of raw) {
+    const mates = byPlace.get(row.t.placeKey) ?? [row.key]
+    const crowded = mates.length > 1
+    let x = row.t.x
+    let z = row.t.z
+    if (crowded) {
+      const slot = SHARE_SLOTS[Math.max(0, mates.indexOf(row.key))] ?? [0, 0]
+      const spot = spotOf(row.t.placeKey)
+      const at = standAt(spot)
+      x = Math.max(MAP_BOUNDS.x0 + 0.8, Math.min(MAP_BOUNDS.x1 - 0.8, at.x + slot[0]))
+      z = Math.max(MAP_BOUNDS.z0 + 0.8, Math.min(MAP_BOUNDS.z1 - 0.8, at.z + slot[1]))
+    }
+    const task = shortTask(row.t.activity, row.t.placeLabel)
     out.push({
-      key,
-      name: ROBOT_NAMES[key],
-      colour: ROBOT_COLOURS[key],
-      placeKey: t.placeKey,
-      placeLabel: t.placeLabel,
-      activity: t.activity,
+      key: row.key,
+      name: ROBOT_NAMES[row.key],
+      colour: ROBOT_COLOURS[row.key],
+      placeKey: row.t.placeKey,
+      placeLabel: row.t.placeLabel,
+      activity: row.t.activity,
       task,
-      label: `${ROBOT_NAMES[key]}: ${task}`,
-      x: t.x,
-      z: t.z,
-      lastAction: t.lastAction,
+      label: `${ROBOT_NAMES[row.key]}: ${task}`,
+      x,
+      z,
+      lastAction: row.t.lastAction,
     })
   }
   return out
@@ -381,6 +409,19 @@ export function layoutLabels(items: LabelInput[], cssW: number, cssH: number, ma
       found = best
     }
     if (found) placed.push(found)
+  }
+  // A last pass pulls any remaining overlap apart inside the map card.
+  for (let i = 0; i < placed.length; i++) {
+    for (let j = i + 1; j < placed.length; j++) {
+      if (!boxOverlap(placed[i], placed[j], 2)) continue
+      const move = placed[j]
+      const down = move.y + move.h + 4
+      if (down + move.h <= maxY) move.y = down
+      else move.y = Math.max(minY, move.y - move.h - 4)
+      if (boxOverlap(placed[i], move, 2)) {
+        move.x = Math.max(minX, Math.min(maxX - move.w, placed[i].x + placed[i].w + 4))
+      }
+    }
   }
   return placed
 }
@@ -1082,7 +1123,8 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
     const taskPx = phone ? 9.5 : 10.5
     const labelInset = 4
     // every label must fit inside the map card, with a small inset on all sides
-    const maxLabelW = Math.min(cssW - 18, phone ? 190 : 250, Math.max(64, Math.floor(L.w - labelInset * 2)))
+    const crowded = robots.some((r, i) => robots.some((o, j) => j !== i && o.placeKey === r.placeKey))
+    const maxLabelW = Math.min(cssW - 18, phone ? 190 : crowded ? 168 : 250, Math.max(64, Math.floor(L.w - labelInset * 2)))
     const labelPadX = 4
     const labelH = Math.max(namePx, taskPx) + 7
     const nameFont = `700 ${namePx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
@@ -1300,13 +1342,38 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
         drawn.some((other) => other.box && hitsAt(x, y, other.box)) || placedBubbles.some((other) => hitsAt(x, y, other))
       let bx = candidates[0].x
       let by = candidates[0].y
-      const nearSpeaker = (x: number, y: number) => Math.hypot(x + bw / 2 - r.screenX, y + bh / 2 - r.screenY) < 96
-      const clear = candidates.find((spot) => !blocked(spot.x, spot.y) && nearSpeaker(spot.x, spot.y))
+      const nearSpeaker = (x: number, y: number) => Math.hypot(x + bw / 2 - r.screenX, y + bh / 2 - r.screenY) < 140
+      let clear =
+        candidates.find((spot) => !blocked(spot.x, spot.y) && nearSpeaker(spot.x, spot.y)) ||
+        candidates.find((spot) => !blocked(spot.x, spot.y))
+      if (!clear) {
+        for (let y = L.y + 4; y <= L.y + L.h - bh - 4 && !clear; y += 10) {
+          for (let x = L.x + 4; x <= L.x + L.w - bw - 4; x += 12) {
+            if (!blocked(x, y)) {
+              clear = { x, y }
+              break
+            }
+          }
+        }
+      }
       if (clear) {
         bx = clear.x
         by = clear.y
       }
       placedBubbles.push({ x: bx, y: by, w: bw, h: bh })
+      // Keep a robot label clear of the speech bubble that belongs to the talk.
+      for (const other of drawn) {
+        if (!other.box) continue
+        const hit =
+          bx < other.box.x + other.box.w + 3 &&
+          bx + bw + 3 > other.box.x &&
+          by < other.box.y + other.box.h + 3 &&
+          by + bh + 3 > other.box.y
+        if (!hit) continue
+        const below = by + bh + 4
+        if (below + other.box.h <= L.y + L.h - 4) other.box.y = below
+        else other.box.y = Math.max(L.y + 4, by - other.box.h - 4)
+      }
       c.fillStyle = 'rgba(244, 236, 220, 0.96)'
       rrect(c, bx, by, bw, bh, 7)
       c.fill()
@@ -1337,16 +1404,53 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
       lines.forEach((line, i) => c.fillText(line, bx + 6, by + 4 + i * (bubblePx + 3)))
     }
 
+    // redraw labels after bubbles, in case a bubble moved a label
+    for (const r of drawn) {
+      const box = r.box
+      if (!box) continue
+      const bottomMid = box.y + box.h
+      const cx = Math.max(box.x + 5, Math.min(box.x + box.w - 5, r.screenX))
+      c.strokeStyle = r.colour
+      c.globalAlpha = 0.7
+      c.lineWidth = 1
+      c.beginPath()
+      c.moveTo(r.screenX, r.screenY)
+      c.lineTo(cx, box.y < r.screenY ? bottomMid : box.y)
+      c.stroke()
+      c.globalAlpha = 1
+      c.fillStyle = 'rgba(8, 12, 15, 0.9)'
+      rrect(c, box.x, box.y, box.w, box.h, 5)
+      c.fill()
+      c.strokeStyle = r.colour
+      c.lineWidth = 1
+      c.globalAlpha = 0.75
+      rrect(c, box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1, 5)
+      c.stroke()
+      c.globalAlpha = 1
+      c.textAlign = 'left'
+      c.textBaseline = 'middle'
+      const baseY = box.y + box.h / 2 + 0.5
+      c.font = `700 ${namePx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
+      const nameText = `${r.name}: `
+      c.fillStyle = r.colour
+      c.fillText(nameText, box.x + labelPadX, baseY)
+      const nw = c.measureText(nameText).width
+      c.font = `500 ${taskPx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
+      c.fillStyle = COL.ink
+      c.fillText(r.labelText.slice(r.name.length + 2), box.x + labelPadX + nw, baseY)
+    }
+
     drawCount += 1
     if (firstDrawMs === 0) firstDrawMs = Math.round(performance.now() * 10) / 10
     dirty = false
 
     // overlap / clip check for the live proof
+    const liveBoxes = drawn.map((r) => r.box).filter((b): b is NonNullable<typeof b> => Boolean(b))
     let overlap = false
-    for (let i = 0; i < boxes.length; i++)
-      for (let j = i + 1; j < boxes.length; j++) if (boxOverlap(boxes[i], boxes[j], 0)) overlap = true
+    for (let i = 0; i < liveBoxes.length; i++)
+      for (let j = i + 1; j < liveBoxes.length; j++) if (boxOverlap(liveBoxes[i], liveBoxes[j], 0)) overlap = true
     // clipped means outside the map card itself, where the labels now live
-    const clipped = boxes.some(
+    const clipped = liveBoxes.some(
       (b) => b.x < L.x - 0.01 || b.y < L.y - 0.01 || b.x + b.w > L.x + L.w + 0.01 || b.y + b.h > L.y + L.h + 0.01,
     )
 

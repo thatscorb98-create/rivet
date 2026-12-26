@@ -3,6 +3,21 @@
 Newest first. One entry per change, with the commit it lives in. If you lose your
 place, read this file and `docs/PROGRESS.md` before touching anything.
 
+## 2026-12-26 (cafe picture, painting talk, and clearer labels)
+
+- The internet cafe keeps the last public page and shows the photograph from
+  that page. Rivet paints that same subject, and the painting note says what
+  the page showed.
+- A neighbour's opinion and the talk with Rivet use the painting, the cafe
+  lines, and that robot's own likes.
+- Map labels spread apart when two robots share the internet cafe or the art
+  studio.
+- Older gallery titles that said "as I keep it" show the painting's own name.
+- Rivet can visit the cafe after his mind block even when his last act was not
+  standing still. A waiting cafe picture is still painted first.
+- Old neighbour desk notes that only copied "The bean row is well grown" stay
+  out of the diary. Street and bench talk no longer repeat that garden fact.
+
 ## 2026-12-26 (robots use the amenities on their own)
 
 - The page opens on what each robot is doing now. The desktop side panel shows

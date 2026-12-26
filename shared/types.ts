@@ -917,7 +917,7 @@ export type CreatureState = {
   parkboard?: ParkBoardLine | null
   /** what he looked up at the internet cafe: the real address and the few lines he took */
   lookups?: LookupRecord[]
-  /** the picture the internet cafe gave him to paint. The cafe does not download an image file. */
+  /** the picture the internet cafe gave him to paint. The cafe stores the image address, not the image bytes. */
   cafePicture?: {
     at: string
     subject: string
@@ -925,6 +925,12 @@ export type CreatureState = {
     lines: string[]
     painted?: boolean
     imageFetched: false
+    /** the public page the cafe read */
+    pageUrl?: string
+    /** the Wikipedia title of that page */
+    wikiTitle?: string
+    /** a real photograph from that page, shown on the cafe visit and beside the painting */
+    imageUrl?: string
   }
   /** acts that returned an "already tried" refusal for a place and open part */
   blockedActs?: { action: string; place: string; part: string; at: string; why: string }[]

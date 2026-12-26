@@ -15,11 +15,26 @@ const ACTION_LOG =
 const PERSONAL =
   /\b(?:what stays on my mind|on my mind|I want|I like|I feel|what I feel|what is ahead|I keep|I have not said|a secret|I hope|I miss)\b/i
 
+/** A yard fact copied onto the desk is not a note the robot wanted to keep. */
+const YARD_FACT =
+  /^(?:the bean row is (?:well grown|small)|the weather is \w+|the sandbox is level and dry|the bean pot (?:is empty|has )|the yard has \d+ sticks)/i
+
+const yardFactOnly = (text: string): boolean => {
+  const line = clean(text).replace(/[.!?]+$/, '')
+  return Boolean(line) && YARD_FACT.test(line) && !PERSONAL.test(line)
+}
+
 /** True when a stored line is a day log rather than a note the robot kept. */
 export function diaryLooksLikeLog(text: unknown): boolean {
   const line = clean(text)
   if (!line) return false
   if (/sat at the quiet desk and wrote/i.test(line) || /\bToday I\b/.test(line)) return true
+  if (/^I wanted to keep this:/i.test(line)) {
+    const kept = line.replace(/^I wanted to keep this:\s*/i, '')
+    if (yardFactOnly(kept)) return true
+    return !PERSONAL.test(kept)
+  }
+  if (yardFactOnly(line)) return true
   if (ACTION_LOG.test(line) && !PERSONAL.test(line)) return true
   if (PERSONAL.test(line) && !ACTION_LOG.test(line)) return false
   return ACTION_LOG.test(line)
@@ -36,8 +51,11 @@ export function personalDiaryText(text: unknown): string {
   const desk = line.match(/wrote:\s*(.+)$/i)
   if (desk && /sat at the quiet desk/i.test(line)) {
     const kept = clean(desk[1]).replace(/^["']|["']$/g, '')
-    return kept ? `I wanted to keep this: ${kept.replace(/[.!?]+$/, '')}.` : ''
+    if (!kept || yardFactOnly(kept)) return ''
+    return PERSONAL.test(kept) ? kept : `I wanted to keep this: ${kept.replace(/[.!?]+$/, '')}.`
   }
+  if (/^I wanted to keep this:/i.test(line) && yardFactOnly(line.replace(/^I wanted to keep this:\s*/i, ''))) return ''
+  if (yardFactOnly(line)) return ''
   if (!diaryLooksLikeLog(line)) return line
   const kept = sentencesOf(line).filter(
     (s) => PERSONAL.test(s) && !/^Today I\b/i.test(s) && !/^I am \w+, a small robot/i.test(s) && !ACTION_LOG.test(s),

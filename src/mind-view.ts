@@ -138,6 +138,7 @@ const pulse = (s: Live): string => {
       .join(','),
     (s.sharedJobs ?? []).slice(-2).map((j) => `${j.id}:${j.workers.join('+')}:${j.result}`).join(','),
     (s.robotEvents ?? []).map((e) => `${e.id}:${e.at}:${e.kind}:${e.title}:${(e.lines ?? []).map((l) => `${l.who}=${l.text}`).join(';')}`).join(','),
+    s.cafePicture ? `${s.cafePicture.at}:${s.cafePicture.title}:${s.cafePicture.painted ? 1 : 0}:${s.cafePicture.imageUrl ?? ''}` : '',
   ].join('|')
 }
 

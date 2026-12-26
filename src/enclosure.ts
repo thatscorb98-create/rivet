@@ -16,6 +16,7 @@ import { becauseSentence, plainBecauseFor } from '../shared/say'
 import { diaryLineBad, storyFault, storyLineOf } from '../shared/story'
 import { repairMeterText } from '../shared/meter'
 import { distinctDiaryEntries } from './diary'
+import { galleryTitleOf } from '../shared/painting-talk'
 import { benchFor, floorAt, roomAt } from '../shared/rooms'
 
 /** The parts of his file that the page reads and older files may not have. */
@@ -467,11 +468,25 @@ export async function startEnclosure(): Promise<void> {
   const openPic = (item: Made) => {
     if (!picCanvas || !item.drawing) return
     drawPicture(picCanvas.getContext('2d')!, item.drawing)
-    set('picTitle', item.title || 'a painting')
+    set('picTitle', galleryTitleOf(item.title) || 'a painting')
     set('picDay', item.day ? `day ${item.day}` : ago(item.at))
     // the note opens with the whole name of the picture, the same words as the
     // title, so a pond and a bird is never called a pond
-    set('picNote', paintedNote(item))
+    const cafeBit = item.cafeImageUrl
+      ? ` The cafe picture he painted from is shown with this note.`
+      : item.cafeTitle
+        ? ` He painted this after the internet cafe showed him ${item.cafeTitle}.`
+        : ''
+    set('picNote', `${paintedNote(item)}${cafeBit}`)
+    const cafeImg = document.getElementById('picCafe') as HTMLImageElement | null
+    if (cafeImg) {
+      const src = item.cafeImageUrl || ''
+      cafeImg.hidden = !src
+      if (src) {
+        cafeImg.src = src
+        cafeImg.alt = `the cafe picture of ${item.cafeTitle || item.title || 'what he saw'}`
+      } else cafeImg.removeAttribute('src')
+    }
     picOpenNow = true
     picWrap?.classList.add('open')
     document.body.classList.add('showing')
@@ -487,7 +502,7 @@ export async function startEnclosure(): Promise<void> {
       if (item.kind === 'page' && item.href)
         return `<li class="made page"><a href="./${item.href}">${esc(item.title || 'a page he made')}</a>${when}</li>`
       if (item.kind === 'painting' && item.drawing)
-        return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="160" height="120" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.who || 'Rivet')} · ${esc(item.title || 'a painting')}</span>${when}</li>`
+        return `<li class="made painting" data-pic="${item.id}"><canvas class="thumb" width="160" height="120" data-paint="${item.id}"></canvas><span class="madeTitle">${esc(item.who || 'Rivet')} · ${esc(galleryTitleOf(item.title) || 'a painting')}</span>${when}</li>`
       if (item.kind === 'bag')
         return `<li class="made thought bag"><span class="madeTitle">${esc(item.text || item.title || 'my bag')}</span>${when}</li>`
       return `<li class="made thought"><span class="madeTitle">${esc(item.text || item.title || 'a thought')}</span>${when}</li>`
@@ -955,8 +970,7 @@ export async function startEnclosure(): Promise<void> {
       const robot = (s.neighbours ?? []).find((r) => r && r.name === owner)
       const place = spotOf(String(robot?.place ?? 'middle') as Parameters<typeof spotOf>[0])
       if (robot?.activity) rows.push(['Right now', `${owner} is at ${place.label}, ${robot.activity}`])
-      const lastNote = diaryOf(s)[0]?.text
-      if (lastNote) rows.push(['Latest note', lastNote.replace(/[\s.]+$/, '')])
+      // The notes list under this card already shows the newest diary line.
       const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
       if (host.dataset.sig === sig) return
       host.dataset.sig = sig
@@ -990,10 +1004,7 @@ export async function startEnclosure(): Promise<void> {
     if (wish) rows.push(['Wants to do', String(wish.text).trim().replace(/[\s.]+$/, '')])
     const openAsk = askRows(s).find((r) => r.status === 'open' && !diaryLineBad(r.text))
     if (openAsk) rows.push(['Keeps asking', openAsk.text])
-    const lastJournal = diaryOf(s)
-      .map((j) => j.text)
-      .find((text) => text && !noise(text) && !diaryLineBad(text))
-    if (lastJournal) rows.push(['Latest note', lastJournal.replace(/[\s.]+$/, '')])
+    // The notes list under this card already shows the newest diary line.
     const sig = rows.map(([label, text]) => `${label}|${text}`).join('\n')
     if (host.dataset.sig === sig) return
     host.dataset.sig = sig
