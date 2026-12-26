@@ -5,16 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "mend: You mended a patch on the house at the house, because I am keeping to get Corbin's answer about bean soil. It stays there when you go.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "look: You looked closely at the house. Stone walls, a sound roof, a door that shuts.",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "walk: You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
         "liked": null
       },
@@ -202,14 +192,19 @@
         "at": "",
         "did": "dropped a place nothing reads: park",
         "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "picklegacy: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 stic",
+        "liked": null
       }
     ],
     "likes": [
-      {
-        "at": "2026-12-25T09:25:42.315Z",
-        "act": "i walked to the garden bed, looked at dark soil with beans on sticks and a row of greens, then cleared old yard clutter. i stepped closer to the garden bed.",
-        "words": ""
-      },
       {
         "at": "2026-12-25T09:29:58.892Z",
         "act": "walk",
@@ -301,6 +296,13 @@
         "act": "walk",
         "words": "loose gravel at park edge",
         "thing": "loose gravel at park edge",
+        "kind": "place"
+      },
+      {
+        "at": "2026-12-26T11:10:22.538Z",
+        "act": "walk",
+        "words": "8 words or fewer",
+        "thing": "8 words or fewer",
         "kind": "place"
       }
     ],
@@ -408,7 +410,7 @@
         "likeCount": 45,
         "firstLikeAt": "2026-12-15T22:47:29.363Z",
         "lastLikeAt": "2026-12-23T09:39:56.079Z",
-        "lastSeenAt": "2026-12-26T10:51:44.270Z",
+        "lastSeenAt": "2026-12-26T11:10:42.943Z",
         "formedAt": "2026-12-15T23:51:31.593Z",
         "likes": [
           {
@@ -502,7 +504,7 @@
         "likeCount": 102,
         "firstLikeAt": "2026-12-15T23:33:33.923Z",
         "lastLikeAt": "2026-12-23T20:10:32.178Z",
-        "lastSeenAt": "2026-12-26T10:51:44.270Z",
+        "lastSeenAt": "2026-12-26T11:10:42.943Z",
         "formedAt": "2026-12-16T02:19:51.890Z",
         "likes": [
           {
@@ -686,7 +688,7 @@
         "likeCount": 115,
         "firstLikeAt": "2026-12-16T01:43:17.869Z",
         "lastLikeAt": "2026-12-25T23:20:46.402Z",
-        "lastSeenAt": "2026-12-26T10:48:47.264Z",
+        "lastSeenAt": "2026-12-26T11:10:22.538Z",
         "formedAt": "2026-12-16T03:53:32.070Z",
         "likes": [
           {
@@ -1082,23 +1084,6 @@
         ]
       },
       {
-        "key": "words or fewer",
-        "thing": "words or fewer",
-        "words": "words or fewer",
-        "likes": [
-          {
-            "at": "2026-12-24T11:09:41.119Z",
-            "words": "words or fewer",
-            "kind": "place"
-          },
-          {
-            "at": "2026-12-25T10:40:43.016Z",
-            "words": "words or fewer",
-            "kind": "place"
-          }
-        ]
-      },
-      {
         "key": "art studio",
         "thing": "the art studio",
         "words": "the art studio",
@@ -1335,7 +1320,6 @@
       }
     ],
     "interestMarks": [
-      "2026-12-22T19:39:01.993Z||stood at the park board and did nothing at all for a while · next|return to the water seat and complete the five‑minute sit before planting beans and painting",
       "2026-12-22T19:52:03.948Z|place|8 words or fewer|8 words or fewer",
       "2026-12-22T19:56:12.556Z||cleared 1 old piece of yard clutter from paths and open grass · next|sit at water seat for full five minutes, then walk to big tree, plant bean, return to paint water band",
       "2026-12-22T20:03:21.058Z||walked to journal, read an older note, looked at sky, read back a note about parkboard notice, sat at water seat · next|sit the full five minutes at water seat, then walk to the big tree and plant a",
@@ -1534,7 +1518,8 @@
       "2026-12-26T08:31:49.818Z|place|the mended patch on the house|the mended patch on the house",
       "2026-12-26T09:19:24.476Z|place|the quiet yard beyond the water seat|the quiet yard beyond the water seat",
       "2026-12-26T10:49:50.918Z|place|one real thing from this act that I|one real thing from this act that I",
-      "2026-12-26T10:51:44.270Z|place|loose gravel at park edge|loose gravel at park edge"
+      "2026-12-26T10:51:44.270Z|place|loose gravel at park edge|loose gravel at park edge",
+      "2026-12-26T11:10:22.538Z|place|8 words or fewer|8 words or fewer"
     ],
     "innerLife": {
       "insights": [
@@ -12310,13 +12295,13 @@
     ]
   },
   "runs": {
-    "cycles": 60959,
+    "cycles": 60961,
     "failures": 178,
-    "tokensIn": 68558984,
-    "tokensOut": 13915050,
+    "tokensIn": 68567851,
+    "tokensOut": 13915502,
     "lastCycleAt": "2026-12-26T10:51:32.022Z",
-    "lastError": "too slow",
-    "lastModel": "poolside/laguna-xs-2.1",
+    "lastError": null,
+    "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "failed"
   }
 }
