@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 20,
   "mood": 1,
-  "energy": 0.688,
+  "energy": 0.663,
   "needs": {
     "rest": 0,
-    "curiosity": 0,
+    "curiosity": 0.01,
     "company": 0,
-    "making": 0.03,
+    "making": 0.015,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "I walked to the art studio, in through its open door, and stopped inside at the easel",
+  "activity": "looking at the finished canvases in the art studio",
   "place": "artstudio",
   "spot": {
     "x": 20.68,
@@ -55,10 +55,6 @@
     ]
   },
   "finished": [
-    {
-      "at": "2026-12-26T17:27:26.926Z",
-      "text": "You painted the bean row whispers in the art studio. The judge said it reads: The upright green plant stems are neatly placed."
-    },
     {
       "at": "2026-12-26T18:00:55.675Z",
       "text": "You painted the sky from the left in the art studio. The judge said it reads: The round, bumpy tops look soft and cloud-like."
@@ -150,13 +146,17 @@
     {
       "at": "2026-12-27T03:40:44.973Z",
       "text": "You painted the sky at night in the art studio. It is not judged yet."
+    },
+    {
+      "at": "2026-12-27T04:05:15.375Z",
+      "text": "You painted the house at night in the art studio. It is not judged yet."
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 23.07,
+  "hour": 23.1,
   "localDate": "2026-12-26",
-  "lastAction": "artstudio",
-  "lastResult": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+  "lastAction": "easel",
+  "lastResult": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the house at night\", \"the sky at night\", \"a bag\".",
   "thought": "looking at the porch",
   "thoughtAt": "2026-12-27T03:43:21.494Z",
   "resting": false,
@@ -166,7 +166,9 @@
   "plan": {
     "goal": "open time",
     "steps": [
-      "walk to the art studio to paint a picture"
+      "walk to the art studio to paint a picture",
+      "painting the house",
+      "look at the finished canvases"
     ],
     "step": 0,
     "move": "artstudio",
@@ -185,9 +187,29 @@
         "look": "the art studio",
         "startedAt": "2026-12-27T04:04:54.641Z",
         "endedAt": "2026-12-27T04:05:14.641Z"
+      },
+      {
+        "at": "artstudio",
+        "do": "painting the house",
+        "secs": 52,
+        "anim": "paint",
+        "tool": "a crayon",
+        "look": "the canvas",
+        "startedAt": "2026-12-27T04:05:15.375Z",
+        "endedAt": "2026-12-27T04:06:07.375Z"
+      },
+      {
+        "at": "artstudio",
+        "do": "look at the finished canvases",
+        "secs": 20,
+        "anim": "look",
+        "tool": "",
+        "look": "the picture",
+        "startedAt": "2026-12-27T04:06:33.526Z",
+        "endedAt": "2026-12-27T04:06:53.526Z"
       }
     ],
-    "decided": 1,
+    "decided": 3,
     "day": "2026-12-26",
     "parts": [
       {
@@ -368,7 +390,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I want to paint a picture",
+    "partNote": "I look closely at the artstudio",
     "daySource": "model",
     "dayMadeAt": "2026-12-26T05:02:52.446Z",
     "carry": {
@@ -841,16 +863,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-27T03:20:01.211Z",
-      "kind": "act",
-      "text": "You looked at the garden bed. the bean row: bean seed, ripe and ready to pick (100 of 100). the green row: greens, ripe and ready to pick (100 of 100)."
-    },
-    {
-      "at": "2026-12-27T03:20:25.258Z",
-      "kind": "act",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
       "at": "2026-12-27T03:20:45.397Z",
       "kind": "act",
       "text": "You mended a patch on the house at the house, because I am keeping to get Corbin's answer about bean soil. It stays there when you go."
@@ -919,6 +931,16 @@
       "at": "2026-12-27T04:04:54.641Z",
       "kind": "act",
       "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door."
+    },
+    {
+      "at": "2026-12-27T04:05:15.375Z",
+      "kind": "act",
+      "text": "You drew the house at the easel in the art studio. It is on the canvas, waiting for the judge. 14 shapes in 4 colours."
+    },
+    {
+      "at": "2026-12-27T04:06:33.526Z",
+      "kind": "act",
+      "text": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the house at night\", \"the sky at night\", \"a bag\"."
     }
   ],
   "letters": [
@@ -1335,11 +1357,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.87,
-    "energy": 0.688,
-    "wonder": 0.995,
-    "joy": 0.99,
-    "calm": 0.474
+    "fullness": 0.833,
+    "energy": 0.663,
+    "wonder": 1,
+    "joy": 1,
+    "calm": 0.454
   },
   "frustration": 0,
   "project": {
@@ -1377,7 +1399,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+    "last": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the house at night\", \"the sky at night\", \"a bag\".",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1396,10 +1418,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-26T09:14:40.630Z",
         "growth": 1,
-        "hoursGrown": 18.812376666666662,
+        "hoursGrown": 18.839844722222214,
         "waterings": 2,
         "lastWateredAt": "2026-12-26T15:49:27.392Z",
-        "at": "2026-12-27T04:04:54.641Z",
+        "at": "2026-12-27T04:06:33.526Z",
         "picked": 30,
         "pickedAt": "2026-12-26T08:16:52.376Z",
         "tends": 0,
@@ -1571,10 +1593,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
         "growth": 1,
-        "hoursGrown": 56.38782000000014,
+        "hoursGrown": 56.41528805555569,
         "waterings": 3,
         "lastWateredAt": "2026-12-26T09:54:28.472Z",
-        "at": "2026-12-27T04:04:54.641Z",
+        "at": "2026-12-27T04:06:33.526Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1700,13 +1722,13 @@
         "seed": "bean seed",
         "stage": "pods with beans filling them",
         "growth": 1,
-        "wet": 0.655,
+        "wet": 0.654,
         "ripe": true,
         "dead": false,
         "picked": 14
       }
     ],
-    "at": "2026-12-27T04:04:54.641Z",
+    "at": "2026-12-27T04:06:33.526Z",
     "work": [
       {
         "at": "2026-12-24T12:18:48.686Z",
@@ -4481,252 +4503,6 @@
           "The yellow rectangle is floating without limbs or clothes"
         ],
         "self": true
-      }
-    },
-    {
-      "id": "painting-1798293940184",
-      "at": "2026-12-26T14:05:40.184Z",
-      "kind": "painting",
-      "title": "the notebook at morning",
-      "drawing": {
-        "title": "the notebook at morning",
-        "shapes": [
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.17,
-            "w": 1.06,
-            "h": 0.38,
-            "color": "sea",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.33501986605115236,
-            "y": 0.11560000000000002,
-            "w": 0.34,
-            "h": 0.1,
-            "color": "paper",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.5915079444553704,
-            "y": 0.0884,
-            "w": 0.26,
-            "h": 0.08,
-            "color": "paper",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.86,
-            "y": 0.26520000000000005,
-            "w": 0.13,
-            "h": 0.15,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.67,
-            "w": 1.06,
-            "h": 0.7,
-            "color": "wall",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.34,
-            "w": 1.08,
-            "h": 0.014,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.24,
-            "y": 0.8300000000000001,
-            "w": 0.08,
-            "h": 0.035,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.66,
-            "y": 0.89,
-            "w": 0.06,
-            "h": 0.03,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.17856861806008964,
-            "y": 0.93,
-            "w": 0.13,
-            "h": 0.07,
-            "color": "wood"
-          },
-          {
-            "k": "circ",
-            "x": 0.3,
-            "y": 0.96,
-            "w": 0.07,
-            "h": 0.04,
-            "color": "dark"
-          },
-          {
-            "k": "rect",
-            "x": 0.26,
-            "y": 0.5399999999999999,
-            "w": 0.4128,
-            "h": 0.8199999999999998,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.69,
-            "y": 0.5399999999999999,
-            "w": 0.4128,
-            "h": 0.8199999999999998,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.27028421052631574,
-            "y": 0.49684210526315775,
-            "w": 0.4505684210526315,
-            "h": 0.6905263157894735,
-            "color": "paper"
-          },
-          {
-            "k": "rect",
-            "x": 0.6242947368421053,
-            "y": 0.49684210526315775,
-            "w": 0.4505684210526315,
-            "h": 0.6905263157894735,
-            "color": "paper"
-          },
-          {
-            "k": "line",
-            "x": 0.40677894736842113,
-            "y": 0.5399999999999999,
-            "w": 0.04661052631578946,
-            "h": 0.7768421052631578,
-            "color": "dark"
-          },
-          {
-            "k": "line",
-            "x": 0.17372631578947378,
-            "y": 0.3242105263157895,
-            "w": 0.2485894736842105,
-            "h": 0.043157894736842096,
-            "color": "wood"
-          },
-          {
-            "k": "line",
-            "x": 0.6398315789473685,
-            "y": 0.41052631578947374,
-            "w": 0.15536842105263157,
-            "h": 0.043157894736842096,
-            "color": "wood"
-          },
-          {
-            "k": "line",
-            "x": 0.8462421052631579,
-            "y": 0.43210526315789477,
-            "w": 0.2175157894736842,
-            "h": 0.07552631578947368,
-            "color": "wood",
-            "rot": -25
-          }
-        ],
-        "composition": {
-          "light": "bottom-right",
-          "horizon": "low",
-          "sky": "clouds",
-          "ground": "stones",
-          "colors": [
-            "sea",
-            "wall",
-            "paper"
-          ],
-          "sign": true
-        },
-        "sign": false,
-        "drawingVersion": 4,
-        "hero": {
-          "from": 10,
-          "to": 17
-        },
-        "plan": {
-          "subject": "the notebook",
-          "horizon": 0.34,
-          "shapes": [
-            {
-              "name": "an open book with two pages and a pencil beside it",
-              "where": "around the middle of the picture, joined to the rest",
-              "color": "paper"
-            }
-          ]
-        },
-        "guess": "open book illustration",
-        "named": true
-      },
-      "subject": "the notebook",
-      "subjectKey": "book",
-      "place": "studio",
-      "source": {
-        "shelf": "wonder",
-        "words": "Why did I make the notebook (2026-12-25)?",
-        "why": "I wondered about it and do not have the answer",
-        "imagined": true,
-        "subject": "the notebook",
-        "look": "book",
-        "seeing": "I picture the notebook in the middle as a open book in soft white. I see sea blue across the top and pale wall along the ground, with small shapes along the edge.",
-        "plan": [
-          "an open book with two pages and a pencil beside it (around the middle of the picture, joined to the rest)"
-        ],
-        "at": "2026-12-25T08:11:20.522Z",
-        "mood": "curious",
-        "feeling": "wonder"
-      },
-      "day": 20,
-      "followed": {
-        "rule": "light in a corner",
-        "because": "his note said the light sat in the middle of the sky",
-        "before": {
-          "colours": 4,
-          "shapes": 20,
-          "heroWidth": 0.91,
-          "heroHeight": 0.82,
-          "offCentre": 0,
-          "groundGap": 0,
-          "light": "bottom-left"
-        },
-        "after": {
-          "colours": 4,
-          "shapes": 18,
-          "heroWidth": 0.91,
-          "heroHeight": 0.82,
-          "offCentre": 0,
-          "groundGap": 0,
-          "light": "bottom-right"
-        },
-        "next": "Add faint lines for ruled notebook paper to make the pages look more authentic."
-      },
-      "note": {
-        "works": "The heavy black spine stripe right down the middle shows how a book binds open.",
-        "weak": "The floating circle and bar shapes on the right page look like random scribbles rather than writing.",
-        "next": "Draw clear horizontal lines instead of random shapes to show lines of text.",
-        "verdict": "good",
-        "reads": "yes",
-        "fixes": [
-          "The circle shape on the right floats off the page edge awkwardly."
-        ]
       }
     },
     {
@@ -12002,10 +11778,234 @@
         "missing": "a full blue sky with soft white and grey clouds and no ground stripe",
         "next": "Soften the gray shading at the bottom of the clouds so it blends into the white."
       }
+    },
+    {
+      "id": "painting-1798344315375",
+      "at": "2026-12-27T04:05:15.375Z",
+      "kind": "painting",
+      "title": "the house at night",
+      "drawing": {
+        "title": "the house at night",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.17,
+            "w": 1.06,
+            "h": 0.38,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.14,
+            "y": 0.061200000000000004,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "cloth"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.67,
+            "w": 1.06,
+            "h": 0.7,
+            "color": "plant",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.34,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "rect",
+            "x": 0.87,
+            "y": 0.94,
+            "w": 0.11,
+            "h": 0.1,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.87,
+            "y": 0.885,
+            "w": 0.13,
+            "h": 0.04,
+            "color": "wood"
+          },
+          {
+            "k": "line",
+            "x": 0.87,
+            "y": 0.8,
+            "w": 0.02,
+            "h": 0.13,
+            "color": "dark"
+          },
+          {
+            "k": "circ",
+            "x": 0.87,
+            "y": 0.75,
+            "w": 0.11,
+            "h": 0.07,
+            "color": "dark"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.6699999999999999,
+            "w": 0.5873170731707319,
+            "h": 0.43999999999999995,
+            "color": "cloth"
+          },
+          {
+            "k": "tri",
+            "x": 0.5,
+            "y": 0.32999999999999996,
+            "w": 0.86,
+            "h": 0.31999999999999995,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.35317073170731705,
+            "y": 0.7499999999999999,
+            "w": 0.14682926829268297,
+            "h": 0.24999999999999997,
+            "color": "dark"
+          },
+          {
+            "k": "rect",
+            "x": 0.6678048780487805,
+            "y": 0.69,
+            "w": 0.16780487804878053,
+            "h": 0.14999999999999997,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.9199999999999999,
+            "w": 0.7131707317073173,
+            "h": 0.05999999999999999,
+            "color": "cloth"
+          },
+          {
+            "k": "rect",
+            "x": 0.7097560975609756,
+            "y": 0.21000000000000008,
+            "w": 0.10487804878048784,
+            "h": 0.15999999999999998,
+            "color": "cloth"
+          }
+        ],
+        "composition": {
+          "light": "top-left",
+          "horizon": "low",
+          "sky": "clear",
+          "ground": "plain",
+          "colors": [
+            "iron",
+            "plant",
+            "cloth"
+          ],
+          "sign": false
+        },
+        "sign": false,
+        "drawingVersion": 4,
+        "hero": {
+          "from": 8,
+          "to": 13
+        },
+        "plan": {
+          "subject": "the house",
+          "horizon": 0.34,
+          "shapes": [
+            {
+              "name": "a house wall",
+              "where": "joined to the rest of the thing",
+              "color": "cloth"
+            },
+            {
+              "name": "a pitched roof",
+              "where": "joined to the rest of the thing",
+              "color": "wood"
+            },
+            {
+              "name": "a dark door",
+              "where": "joined to the rest of the thing",
+              "color": "dark"
+            },
+            {
+              "name": "a window",
+              "where": "joined to the rest of the thing",
+              "color": "wood"
+            },
+            {
+              "name": "a front step",
+              "where": "joined to the rest of the thing",
+              "color": "cloth"
+            }
+          ]
+        },
+        "guess": "",
+        "named": false
+      },
+      "subject": "the house",
+      "subjectKey": "house",
+      "place": "artstudio",
+      "source": {
+        "shelf": "dream",
+        "words": "My servo that sticks whirs and counts the beans in the row, each one a tiny gear turning in the dark soil. The house paints itself upside down with my memory files running backward. I am switched off but still watching the pond pour upward.",
+        "why": "I saw it in a dream I kept",
+        "imagined": false,
+        "subject": "the house",
+        "look": "house",
+        "seeing": "I picture the house in the middle as a small house in deep red. I see iron grey across the top and leaf green along the ground, with small shapes along the edge.",
+        "plan": [
+          "a house wall (joined to the rest of the thing)",
+          "a pitched roof (joined to the rest of the thing)",
+          "a dark door (joined to the rest of the thing)",
+          "a window (joined to the rest of the thing)",
+          "a front step (joined to the rest of the thing)"
+        ],
+        "at": "2026-12-24T05:46:26.383Z",
+        "mood": "quiet",
+        "feeling": "wonder"
+      },
+      "day": 20,
+      "followed": {
+        "rule": "change the parts for the blind guess",
+        "because": "the blind guess said \"something else\" and did not name the house; the next picture must show a wall with a pitched roof, a door and a window",
+        "before": {
+          "colours": 4,
+          "shapes": 17,
+          "heroWidth": 0.86,
+          "heroHeight": 0.82,
+          "offCentre": 0,
+          "groundGap": 0,
+          "light": "bottom-right"
+        },
+        "after": {
+          "colours": 4,
+          "shapes": 14,
+          "heroWidth": 0.86,
+          "heroHeight": 0.82,
+          "offCentre": 0,
+          "groundGap": 0,
+          "light": "top-left"
+        },
+        "guess": "something else",
+        "missing": "a wall with a pitched roof, a door and a window"
+      }
     }
   ],
-  "picture": "painting-1798342844973",
-  "signalsSeenId": 27055,
+  "picture": "painting-1798344315375",
+  "signalsSeenId": 27056,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12179,106 +12179,9 @@
   ],
   "worker": {
     "run": "52053619508",
-    "at": "2026-12-27T04:04:54.662Z"
+    "at": "2026-12-27T04:06:33.549Z"
   },
   "events": [
-    {
-      "at": "2026-12-27T03:42:17.845Z",
-      "kind": "observe",
-      "text": "caught his eye: easel holds the sky at night, paint still wet"
-    },
-    {
-      "at": "2026-12-27T03:42:17.845Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-27T03:42:17.845Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-27T03:42:18.320Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
-    {
-      "at": "2026-12-27T03:42:18.320Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-27T03:42:18.320Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2026-12-27T03:42:18.320Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-27T03:42:38.307Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (441/735 quiet, share 0.60, 194 real change), so the act is real work here: shift, mend"
-    },
-    {
-      "at": "2026-12-27T03:42:38.415Z",
-      "kind": "observe",
-      "text": "It is day 20, 22:41. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-27T03:42:38.415Z",
-      "kind": "decide",
-      "text": "arrival: stand at house"
-    },
-    {
-      "at": "2026-12-27T03:42:38.420Z",
-      "kind": "decide",
-      "text": "high making need: shift is a real change act at house"
-    },
-    {
-      "at": "2026-12-27T03:42:38.426Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-27T03:42:38.431Z",
-      "kind": "decide",
-      "text": "shift: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-27T03:42:38.431Z",
-      "kind": "validate",
-      "text": "shift is allowed now, 42 seconds"
-    },
-    {
-      "at": "2026-12-27T03:42:38.455Z",
-      "kind": "act",
-      "text": "moving something to a new place (42 s)"
-    },
-    {
-      "at": "2026-12-27T03:42:38.455Z",
-      "kind": "result",
-      "text": "You moved the pot, carried to a new place at the house, because I am keeping to get Corbin's answer about bean soil. It stays there when you go."
-    },
-    {
-      "at": "2026-12-27T03:42:38.455Z",
-      "kind": "observe",
-      "text": "the pot, carried to a new place at the house."
-    },
-    {
-      "at": "2026-12-27T03:42:38.455Z",
-      "kind": "memory",
-      "text": "kept: You moved the pot, carried to a new place at the house, because I am keeping to get Corbin's answer about bean soil. It"
-    },
-    {
-      "at": "2026-12-27T03:43:21.472Z",
-      "kind": "observe",
-      "text": "It is day 20, 22:43. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are abo"
-    },
     {
       "at": "2026-12-27T03:43:21.472Z",
       "kind": "recall",
@@ -12388,6 +12291,103 @@
       "at": "2026-12-27T04:04:54.661Z",
       "kind": "memory",
       "text": "kept: You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new s"
+    },
+    {
+      "at": "2026-12-27T04:05:14.976Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (441/735 quiet, share 0.60, 194 real change), so the act is real work here: paint, paint"
+    },
+    {
+      "at": "2026-12-27T04:05:15.189Z",
+      "kind": "observe",
+      "text": "You are at the art studio. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door. — You are Rivet, a small robot in a small computer world. This yard and its map are your wo"
+    },
+    {
+      "at": "2026-12-27T04:05:15.372Z",
+      "kind": "decide",
+      "text": "arrival: paint at artstudio"
+    },
+    {
+      "at": "2026-12-27T04:05:15.372Z",
+      "kind": "decide",
+      "text": "interest pull: the house -> paint"
+    },
+    {
+      "at": "2026-12-27T04:05:15.374Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-27T04:05:15.375Z",
+      "kind": "decide",
+      "text": "paint: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-27T04:05:15.375Z",
+      "kind": "validate",
+      "text": "paint is allowed now, 52 seconds"
+    },
+    {
+      "at": "2026-12-27T04:06:32.996Z",
+      "kind": "act",
+      "text": "painting the house (52 s)"
+    },
+    {
+      "at": "2026-12-27T04:06:32.996Z",
+      "kind": "result",
+      "text": "You painted the house at night in the art studio. The judge did not answer this time, so it is not judged yet. The picture is safe in what you made."
+    },
+    {
+      "at": "2026-12-27T04:06:32.996Z",
+      "kind": "observe",
+      "text": "The judge did not answer (the judge is not answering right now). The picture is safe in what you made and is not judged yet."
+    },
+    {
+      "at": "2026-12-27T04:06:32.996Z",
+      "kind": "memory",
+      "text": "kept: You painted the house at night in the art studio. The judge did not answer this time, so it is not judged yet. The pictu"
+    },
+    {
+      "at": "2026-12-27T04:06:33.516Z",
+      "kind": "observe",
+      "text": "It is day 20, 23:06. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are abo"
+    },
+    {
+      "at": "2026-12-27T04:06:33.517Z",
+      "kind": "decide",
+      "text": "examine: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-27T04:06:33.524Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-27T04:06:33.526Z",
+      "kind": "decide",
+      "text": "examine: It is late and the yard is holding its breath.",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-27T04:06:33.526Z",
+      "kind": "validate",
+      "text": "examine is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-27T04:06:33.549Z",
+      "kind": "act",
+      "text": "look at the finished canvases (20 s)"
+    },
+    {
+      "at": "2026-12-27T04:06:33.549Z",
+      "kind": "result",
+      "text": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the house at night\", \"the sky at night\", \"a bag\"."
+    },
+    {
+      "at": "2026-12-27T04:06:33.549Z",
+      "kind": "memory",
+      "text": "kept: You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the house at night\", \"the sky at"
     }
   ],
   "lastCall": {
@@ -12400,131 +12400,18 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+    "action": "examine",
+    "message": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the house at night\", \"the sky at night\", \"a bag\".",
     "changes": {
-      "place": "artstudio",
-      "room": "the art studio",
-      "station": "the easel",
-      "indoors": true,
-      "entered": true,
-      "via": "door"
+      "examined": "the finished canvases",
+      "canvases": 3
     },
-    "observations": [
-      "Close by: the art studio easel, a tall easel with a canvas, paint pots and a shelf of finished canvases in the art studio on the new street; the street lamp, a warm lamp post on the west sidewalk of the new small street."
-    ],
-    "timestamp": "2026-12-27T04:04:54.641Z",
+    "observations": [],
+    "timestamp": "2026-12-27T04:06:33.526Z",
     "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-27T00:12:05.036Z",
-      "startedAt": "2026-12-27T00:12:05.036Z",
-      "endedAt": "2026-12-27T00:12:05.036Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "interest": "the house",
-        "pull": "walk"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "I want to walk to the house",
-      "say": "I walk to the house",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the house",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the house",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "the house — stone walls, a sound roof, a door that shuts.",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "the mend",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-27T00:19:17.541Z",
-      "startedAt": "2026-12-27T00:19:17.541Z",
-      "endedAt": "2026-12-27T00:19:17.541Z",
-      "changes": {
-        "examined": "the porch",
-        "place": "house"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I want to look closely at the porch",
-      "say": "I look closely at the porch",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You looked at the porch and the pot on it. bean seed grows in it, 100 of 100 grown.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look closely at the porch",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I tried to look up what he read on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "I am Rivet, a small robot in my little world, and at 18:30 on day 20 I am looking at my own day. Today I painted the cat at evening in the art studio, and I looked at the shelf of finished canvases in the art studio. Right now I am at the art studio and looking at the finished canvases in the art studio. What stays on my mind is the pick greens. Right now wonder is the strongest of what I feel. What is ahead of me is this: I tend the bean row and greens because something in me keeps returning to the doing.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        },
-        {
-          "kind": "painting",
-          "text": "the bean",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-27T00:19:41.610Z",
       "startedAt": "2026-12-27T00:19:41.610Z",
@@ -16782,6 +16669,134 @@
       ],
       "secs": 20,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-27T04:05:15.375Z",
+      "startedAt": "2026-12-27T04:05:15.375Z",
+      "endedAt": "2026-12-27T04:05:15.375Z",
+      "changes": {
+        "pending": false,
+        "drawing": "the house at night",
+        "attempt": 1,
+        "place": "studio",
+        "station": "the easel",
+        "easel": true,
+        "subject": "the house",
+        "source": "dream",
+        "imagined": false,
+        "self": false,
+        "seeing": "I picture the house in the middle as a small house in deep red. I see iron grey across the top and leaf green along the ground, with small shapes along the edge.",
+        "shapes": 14,
+        "colours": 4,
+        "reads": "house",
+        "simple": false,
+        "room": "the art studio",
+        "indoors": true,
+        "activity": "painting the house in the art studio",
+        "change": "change the parts for the blind guess, the blind guess said \"something else\" and did not name the house; the next picture must show a wall with a pitched roof, a door and a window",
+        "settledPaint": true,
+        "attempts": 1,
+        "accepted": true,
+        "painting": "the house at night",
+        "unjudged": true,
+        "notJudgedYet": true,
+        "interest": "the house",
+        "pull": "paint"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "paint",
+      "params": {
+        "subject": "the house",
+        "title": "the house at night"
+      },
+      "because": "I want to paint the house",
+      "say": "I paint the house",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "I painted the house at night in the art studio. The judge did not answer this time, so it is not judged yet. The picture is safe in what I made.",
+      "learned": "The judge did not answer (the judge is not answering right now). The picture is safe in what you made and is not judged yet.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I paint the house",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "the garden bed",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "the pot, carried to a new place at the house.",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "painting",
+          "text": "the sky at night",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 52,
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-27T04:06:33.526Z",
+      "startedAt": "2026-12-27T04:06:33.526Z",
+      "endedAt": "2026-12-27T04:06:33.526Z",
+      "changes": {
+        "examined": "the finished canvases",
+        "canvases": 3,
+        "place": "artstudio"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "examine",
+      "params": {},
+      "because": "I want to look closely at the finished canvases",
+      "say": "I look closely at the finished canvases",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the house at night\", \"the sky at night\", \"a bag\".",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look closely at the finished canvases",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "the garden bed",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "the pot, carried to a new place at the house.",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "painting",
+          "text": "the sky at night",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -17148,34 +17163,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-27T02:01:04.509Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 87,
-        "energy": 73,
-        "wonder": 98,
-        "joy": 92,
-        "calm": 47
-      },
-      "said": "I am walking to the greenhouse."
-    },
-    {
-      "at": "2026-12-27T02:01:25.052Z",
-      "action": "sit",
-      "what": "an act",
-      "place": "porch",
-      "felt": {
-        "fullness": 88,
-        "energy": 80,
-        "wonder": 97,
-        "joy": 91,
-        "calm": 51
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-27T02:02:07.641Z",
       "action": "examine",
@@ -17707,6 +17694,34 @@
         "calm": 47
       },
       "said": "walk to the art studio to paint a picture"
+    },
+    {
+      "at": "2026-12-27T04:05:15.375Z",
+      "action": "paint",
+      "what": "painting the house",
+      "place": "artstudio",
+      "felt": {
+        "fullness": 84,
+        "energy": 65,
+        "wonder": 100,
+        "joy": 100,
+        "calm": 46
+      },
+      "said": "paint a picture"
+    },
+    {
+      "at": "2026-12-27T04:06:33.526Z",
+      "action": "examine",
+      "what": "look at the finished canvases",
+      "place": "artstudio",
+      "felt": {
+        "fullness": 83,
+        "energy": 66,
+        "wonder": 100,
+        "joy": 100,
+        "calm": 45
+      },
+      "said": "look at the finished canvases"
     }
   ],
   "lastLine": "looking at the porch",
@@ -18160,7 +18175,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-27T04:04:54.641Z",
+  "activityAt": "2026-12-27T04:06:33.526Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18746,10 +18761,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-26T09:14:40.630Z",
       "growth": 1,
-      "hoursGrown": 18.812376666666662,
+      "hoursGrown": 18.839844722222214,
       "waterings": 2,
       "lastWateredAt": "2026-12-26T15:49:27.392Z",
-      "at": "2026-12-27T04:04:54.641Z",
+      "at": "2026-12-27T04:06:33.526Z",
       "picked": 30,
       "pickedAt": "2026-12-26T08:16:52.376Z",
       "tends": 0,
@@ -18921,10 +18936,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
       "growth": 1,
-      "hoursGrown": 56.38782000000014,
+      "hoursGrown": 56.41528805555569,
       "waterings": 3,
       "lastWateredAt": "2026-12-26T09:54:28.472Z",
-      "at": "2026-12-27T04:04:54.641Z",
+      "at": "2026-12-27T04:06:33.526Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -19117,20 +19132,6 @@
     "scrapes": 319
   },
   "trace": [
-    {
-      "at": "2026-12-26T10:54:25.719Z",
-      "action": "shift",
-      "place": "house"
-    },
-    {
-      "at": "2026-12-26T10:55:08.823Z",
-      "action": "sit",
-      "place": "porch",
-      "station": "the porch chair",
-      "chair": "the porch chair",
-      "bench": "the porch chair",
-      "sitting": true
-    },
     {
       "at": "2026-12-26T10:55:54.262Z",
       "action": "walk",
@@ -24823,6 +24824,24 @@
       "via": "door",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2026-12-27T04:05:15.375Z",
+      "action": "paint",
+      "place": "studio",
+      "subject": "the house",
+      "source": "dream",
+      "room": "the art studio",
+      "station": "the easel",
+      "interest": "the house",
+      "pull": "paint",
+      "imagined": false,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-27T04:06:33.526Z",
+      "action": "examine",
+      "place": "artstudio"
     }
   ],
   "sitting": null,
@@ -41790,14 +41809,14 @@
       "judge": "google-fallback"
     },
     {
-      "at": "2026-12-26T21:01:24.221Z",
+      "at": "2026-12-27T04:05:15.375Z",
       "try": 1,
-      "id": "painting-1798318884221",
-      "title": "the sun",
-      "subject": "the sun",
-      "look": "sun",
+      "id": "painting-1798344315375",
+      "title": "the house at night",
+      "subject": "the house",
+      "look": "house",
       "guide": "",
-      "shapes": 17,
+      "shapes": 14,
       "works": "",
       "weak": "",
       "next": "",
@@ -41807,233 +41826,202 @@
       "passed": false,
       "outcome": "unjudged",
       "reason": "the judge is not answering right now",
-      "tries": 5,
-      "lastTryAt": "2026-12-26T22:02:37.296Z",
-      "seeing": "I picture the sun in the middle as a round sun in warm gold. I see soft white across the top and iron grey along the ground, with small shapes along the edge.",
+      "tries": 1,
+      "lastTryAt": "2026-12-27T04:05:15.417Z",
+      "seeing": "I picture the house in the middle as a small house in deep red. I see iron grey across the top and leaf green along the ground, with small shapes along the edge.",
       "drawing": {
-        "title": "the sun",
+        "title": "the house at night",
         "shapes": [
           {
             "k": "rect",
             "x": 0.5,
-            "y": 0.25,
+            "y": 0.17,
             "w": 1.06,
-            "h": 0.54,
-            "color": "paper",
-            "outline": false
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.05,
-            "w": 1.06,
-            "h": 0.08,
+            "h": 0.38,
             "color": "iron",
             "outline": false
           },
           {
             "k": "circ",
             "x": 0.14,
-            "y": 0.39,
+            "y": 0.061200000000000004,
             "w": 0.13,
             "h": 0.15,
-            "color": "glow"
+            "color": "cloth"
           },
           {
             "k": "rect",
             "x": 0.5,
-            "y": 0.75,
+            "y": 0.67,
             "w": 1.06,
-            "h": 0.54,
-            "color": "iron",
+            "h": 0.7,
+            "color": "plant",
             "outline": false
           },
           {
             "k": "line",
             "x": 0.5,
-            "y": 0.5,
+            "y": 0.34,
             "w": 1.08,
             "h": 0.014,
             "color": "dark",
             "outline": false
           },
           {
-            "k": "line",
-            "x": 0.12,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
+            "k": "rect",
+            "x": 0.87,
+            "y": 0.94,
+            "w": 0.11,
+            "h": 0.1,
+            "color": "wood"
           },
           {
-            "k": "line",
-            "x": 0.31,
-            "y": 0.9299999999999999,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.6900000000000001,
-            "y": 0.9299999999999999,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.88,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.22978877757210286,
-            "y": 0.93,
+            "k": "rect",
+            "x": 0.87,
+            "y": 0.885,
             "w": 0.13,
-            "h": 0.07,
-            "color": "glow"
-          },
-          {
-            "k": "circ",
-            "x": 0.3,
-            "y": 0.96,
-            "w": 0.07,
             "h": 0.04,
-            "color": "paper"
+            "color": "wood"
+          },
+          {
+            "k": "line",
+            "x": 0.87,
+            "y": 0.8,
+            "w": 0.02,
+            "h": 0.13,
+            "color": "dark"
           },
           {
             "k": "circ",
-            "x": 0.5,
-            "y": 0.5399999999999998,
-            "w": 0.5159999999999999,
-            "h": 0.4341176470588235,
-            "color": "glow"
+            "x": 0.87,
+            "y": 0.75,
+            "w": 0.11,
+            "h": 0.07,
+            "color": "dark"
           },
           {
             "k": "rect",
             "x": 0.5,
-            "y": 0.2023529411764704,
-            "w": 0.08599999999999998,
-            "h": 0.14470588235294116,
-            "color": "glow"
+            "y": 0.6699999999999999,
+            "w": 0.5873170731707319,
+            "h": 0.43999999999999995,
+            "color": "cloth"
+          },
+          {
+            "k": "tri",
+            "x": 0.5,
+            "y": 0.32999999999999996,
+            "w": 0.86,
+            "h": 0.31999999999999995,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.35317073170731705,
+            "y": 0.7499999999999999,
+            "w": 0.14682926829268297,
+            "h": 0.24999999999999997,
+            "color": "dark"
+          },
+          {
+            "k": "rect",
+            "x": 0.6678048780487805,
+            "y": 0.69,
+            "w": 0.16780487804878053,
+            "h": 0.14999999999999997,
+            "color": "wood"
           },
           {
             "k": "rect",
             "x": 0.5,
-            "y": 0.8776470588235293,
-            "w": 0.08599999999999998,
-            "h": 0.14470588235294116,
-            "color": "glow"
+            "y": 0.9199999999999999,
+            "w": 0.7131707317073173,
+            "h": 0.05999999999999999,
+            "color": "cloth"
           },
           {
             "k": "rect",
-            "x": 0.15600000000000008,
-            "y": 0.5399999999999998,
-            "w": 0.17199999999999996,
-            "h": 0.07235294117647058,
-            "color": "glow"
-          },
-          {
-            "k": "rect",
-            "x": 0.8439999999999999,
-            "y": 0.5399999999999998,
-            "w": 0.17199999999999996,
-            "h": 0.07235294117647058,
-            "color": "glow"
+            "x": 0.7097560975609756,
+            "y": 0.21000000000000008,
+            "w": 0.10487804878048784,
+            "h": 0.15999999999999998,
+            "color": "cloth"
           }
         ],
         "composition": {
-          "light": "bottom-left",
-          "horizon": "middle",
-          "sky": "band",
-          "ground": "hatched",
+          "light": "top-left",
+          "horizon": "low",
+          "sky": "clear",
+          "ground": "plain",
           "colors": [
-            "paper",
             "iron",
-            "glow"
+            "plant",
+            "cloth"
           ],
           "sign": false
         },
         "sign": false,
         "drawingVersion": 4,
         "hero": {
-          "from": 12,
-          "to": 16
+          "from": 8,
+          "to": 13
         },
         "plan": {
-          "subject": "the sun",
-          "horizon": 0.5,
+          "subject": "the house",
+          "horizon": 0.34,
           "shapes": [
             {
-              "name": "a round sun disc",
+              "name": "a house wall",
               "where": "joined to the rest of the thing",
-              "color": "glow"
+              "color": "cloth"
             },
             {
-              "name": "a top ray",
+              "name": "a pitched roof",
               "where": "joined to the rest of the thing",
-              "color": "glow"
+              "color": "wood"
             },
             {
-              "name": "a bottom ray",
+              "name": "a dark door",
               "where": "joined to the rest of the thing",
-              "color": "glow"
+              "color": "dark"
             },
             {
-              "name": "a left ray",
+              "name": "a window",
               "where": "joined to the rest of the thing",
-              "color": "glow"
+              "color": "wood"
             },
             {
-              "name": "a right ray",
+              "name": "a front step",
               "where": "joined to the rest of the thing",
-              "color": "glow"
+              "color": "cloth"
             }
           ]
         },
-        "guess": "turtle swimming underwater",
+        "guess": "",
         "named": false
       },
       "source": {
-        "shelf": "learned",
-        "words": "stand in the sun",
-        "why": "stand in the sun",
+        "shelf": "dream",
+        "words": "My servo that sticks whirs and counts the beans in the row, each one a tiny gear turning in the dark soil. The house paints itself upside down with my memory files running backward. I am switched off but still watching the pond pour upward.",
+        "why": "I saw it in a dream I kept",
         "imagined": false,
-        "subject": "the sun",
-        "look": "sun",
-        "seeing": "I picture the sun in the middle as a round sun in warm gold. I see soft white across the top and iron grey along the ground, with small shapes along the edge.",
+        "subject": "the house",
+        "look": "house",
+        "seeing": "I picture the house in the middle as a small house in deep red. I see iron grey across the top and leaf green along the ground, with small shapes along the edge.",
         "plan": [
-          "a round sun disc (joined to the rest of the thing)",
-          "a top ray (joined to the rest of the thing)",
-          "a bottom ray (joined to the rest of the thing)",
-          "a left ray (joined to the rest of the thing)",
-          "a right ray (joined to the rest of the thing)"
+          "a house wall (joined to the rest of the thing)",
+          "a pitched roof (joined to the rest of the thing)",
+          "a dark door (joined to the rest of the thing)",
+          "a window (joined to the rest of the thing)",
+          "a front step (joined to the rest of the thing)"
         ],
-        "at": "2026-12-26T20:59:21.664Z",
-        "mood": "curious",
-        "feeling": "energy"
+        "at": "2026-12-24T05:46:26.383Z",
+        "mood": "quiet",
+        "feeling": "wonder"
       },
-      "subjectKey": "sun",
+      "subjectKey": "house",
       "day": 20,
-      "place": "studio",
-      "gaveUp": true
+      "place": "artstudio"
     },
     {
       "at": "2026-12-26T21:25:56.257Z",
@@ -42295,7 +42283,8 @@
       },
       "subjectKey": "soil",
       "day": 20,
-      "place": "artstudio"
+      "place": "artstudio",
+      "gaveUp": true
     },
     {
       "at": "2026-12-26T22:04:39.244Z",
@@ -45880,7 +45869,6 @@
     "leftOpen": "I look closely at the garden."
   },
   "paintPendingJudge": [
-    "painting-1798322557296",
     "painting-1798324566473",
     "painting-1798326498546",
     "painting-1798326326101",
@@ -45889,7 +45877,8 @@
     "painting-1798337055125",
     "painting-1798340793834",
     "painting-1798340455310",
-    "painting-1798342844973"
+    "painting-1798342844973",
+    "painting-1798344315375"
   ],
   "hisRequests": [
     {
@@ -47003,6 +46992,14 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-27T04:06:33.526Z",
+      "sentence": "I look closely at the artstudio"
+    },
+    {
+      "at": "2026-12-27T04:05:15.375Z",
+      "sentence": "I paint the house this time"
+    },
+    {
       "at": "2026-12-27T04:04:54.641Z",
       "sentence": "I want to paint a picture"
     },
@@ -47233,14 +47230,6 @@
     {
       "at": "2026-12-26T19:13:17.907Z",
       "sentence": "I sat and looked over the yard in the midday."
-    },
-    {
-      "at": "2026-12-26T19:13:17.907Z",
-      "sentence": "I cleared the last old piece from the paths and the grass."
-    },
-    {
-      "at": "2026-12-26T18:52:13.575Z",
-      "sentence": "I cleared old clutter at the journaling place and updated the yard record."
     }
   ],
   "existenceBeats": {
