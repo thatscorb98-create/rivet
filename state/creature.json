@@ -161,8 +161,8 @@
   "thoughtAt": "2026-12-27T11:19:11.912Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-27T11:17:24.101Z",
-  "ticks": 12600,
+  "lastTick": "2026-12-27T11:19:44.999Z",
+  "ticks": 12601,
   "plan": {
     "goal": "I look closely at the garden.",
     "sideIntention": "stay seated and notice the light",
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "garden",
     "startedAt": "2026-12-27T11:17:51.592Z",
-    "endsAt": "2026-12-27T11:22:51.592Z",
-    "outcome": "running",
-    "after": "",
-    "note": "",
+    "endsAt": "2026-12-27T11:19:43.912Z",
+    "outcome": "partly",
+    "after": "I look at the garden bed again after picking",
+    "note": "3 acts over 72 of 300 seconds: walk to the garden bed; looking at the garden bed; I pick the bean seed from the bean row. It stopped because empty time: nothing in his state asks for another act. The goal was not done: stay seated and notice the light. the block filled with other real work first.",
     "acts": [
       {
         "at": "garden",
@@ -247,11 +247,11 @@
       {
         "at": "morning work",
         "startHour": 8,
-        "endHour": 11,
+        "endHour": 10.5,
         "what": "I look closely at the garden.",
-        "why": "I want to see a real result from my work",
+        "why": "Because yesterday I wrote: \"I sit and think at the park.\"",
         "status": "planned",
-        "note": "I want to see a real result from my work",
+        "note": "I look closely at the garden.",
         "key": "morning",
         "acts": [
           "paint",
@@ -274,7 +274,7 @@
       },
       {
         "at": "midday work",
-        "startHour": 11,
+        "startHour": 10.5,
         "endHour": 14,
         "what": "find an answer or read what is here",
         "why": "I want to see what this place can teach me",
@@ -299,7 +299,7 @@
       {
         "at": "afternoon work",
         "startHour": 14,
-        "endHour": 18,
+        "endHour": 17.5,
         "what": "work with my hands and tend the yard",
         "why": "I want to see real work take shape",
         "status": "planned",
@@ -327,8 +327,8 @@
       },
       {
         "at": "evening",
-        "startHour": 18,
-        "endHour": 21,
+        "startHour": 17.5,
+        "endHour": 20.5,
         "what": "sit quietly and watch the light change",
         "why": "I want to feel calm as the day slows",
         "status": "planned",
@@ -350,7 +350,7 @@
       },
       {
         "at": "night wind-down",
-        "startHour": 21,
+        "startHour": 20.5,
         "endHour": 23.5,
         "what": "wind down and rest for the night",
         "why": "I want to rest and be ready for tomorrow",
@@ -845,7 +845,8 @@
           "atHour": 5.03
         }
       ]
-    }
+    },
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -12758,7 +12759,7 @@
     }
   ],
   "picture": "painting-1798365732718",
-  "signalsSeenId": 27343,
+  "signalsSeenId": 27344,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12935,17 +12936,6 @@
     "at": "2026-12-27T11:19:11.970Z"
   },
   "events": [
-    {
-      "at": "2026-12-27T11:15:58.697Z",
-      "kind": "decide",
-      "text": "look: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-27T11:15:58.697Z",
-      "kind": "validate",
-      "text": "look is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-27T11:15:58.707Z",
       "kind": "act",
@@ -13143,6 +13133,16 @@
       "at": "2026-12-27T11:19:11.970Z",
       "kind": "memory",
       "text": "kept: You picked bean seed from the bean row. It came off in your hand, 100 of 100 grown, and the row is bare soil again, read"
+    },
+    {
+      "at": "2026-12-27T11:19:44.996Z",
+      "kind": "observe",
+      "text": "It is day 21, 06:19. The light is first grey light. clear, the sea doing its one colour. — You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed."
+    },
+    {
+      "at": "2026-12-27T11:19:44.996Z",
+      "kind": "recall",
+      "text": "sit: the yard is clean and the path is"
     }
   ],
   "lastCall": {
@@ -48926,18 +48926,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-27T09:20:00.508Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 82 of 300 seconds: walking to the house; moving something to a new place; I look at the porch and the yard beyond it",
-      "internal": true
-    },
-    {
-      "at": "2026-12-27T09:21:47.355Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
       "at": "2026-12-27T09:23:47.892Z",
       "kind": "decide",
       "text": "empty time: nothing in his state asks for another act",
@@ -49404,6 +49392,18 @@
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
       "internal": true
+    },
+    {
+      "at": "2026-12-27T11:19:44.999Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-27T11:19:44.999Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 72 of 300 seconds: walk to the garden bed; looking at the garden bed; I pick the bean seed from the bean row",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -49528,21 +49528,21 @@
     "name": "Cog",
     "colour": "brass",
     "voice": "plain and blunt; says what it would look at next",
-    "place": "street",
+    "place": "sandbox",
     "spot": {
-      "key": "street",
-      "label": "the street",
-      "x": 28,
-      "z": -5,
-      "face": 0
+      "key": "sandbox",
+      "label": "the sandbox",
+      "x": -7.15,
+      "z": 9.1,
+      "face": -2.2
     },
-    "facing": 0,
-    "activity": "talking with Ruby at the street",
-    "activityAt": "2026-12-27T11:16:19.835Z",
-    "lastAction": "meet",
-    "lastResult": "I met Ruby at the street and we talked.",
-    "thought": "Ruby is at the street. I told Ruby what I think.",
-    "thoughtAt": "2026-12-27T11:16:19.835Z",
+    "facing": -2.2,
+    "activity": "walking to the sandbox",
+    "activityAt": "2026-12-27T11:19:45.002Z",
+    "lastAction": "walk",
+    "lastResult": "I walked to the sandbox.",
+    "thought": "I walked to the sandbox. The sandbox is level and dry.",
+    "thoughtAt": "2026-12-27T11:19:45.002Z",
     "shelves": {
       "DID": [
         {
@@ -49943,8 +49943,8 @@
       ]
     },
     "lastMeetingAt": "2026-12-27T11:16:19.835Z",
-    "lastActAt": "2026-12-27T11:16:19.835Z",
-    "lastMoveTo": "street",
+    "lastActAt": "2026-12-27T11:19:45.002Z",
+    "lastMoveTo": "sandbox",
     "metWith": [
       "Rivet",
       "Pip",
@@ -49952,10 +49952,6 @@
       "Ruby"
     ],
     "thoughts": [
-      {
-        "at": "2026-12-27T05:43:51.805Z",
-        "text": "Pip is at the sandbox. I told Pip what I think"
-      },
       {
         "at": "2026-12-27T06:56:51.587Z",
         "text": "Pip is at the sandbox. I told Pip what I think"
@@ -50111,6 +50107,10 @@
       {
         "at": "2026-12-27T11:16:19.835Z",
         "text": "Ruby is at the street. I told Ruby what I think"
+      },
+      {
+        "at": "2026-12-27T11:19:45.002Z",
+        "text": "I walked to the sandbox. The sandbox is level and dry"
       }
     ],
     "chat": [
@@ -50127,50 +50127,6 @@
     ]
   },
   "robotEvents": [
-    {
-      "id": "act-1798367279820-ruby",
-      "at": "2026-12-27T10:27:59.820Z",
-      "kind": "act",
-      "who": [
-        "Ruby"
-      ],
-      "place": "pond",
-      "placeLabel": "the pond",
-      "title": "Ruby walked to the pond"
-    },
-    {
-      "id": "act-1798367279821-cog",
-      "at": "2026-12-27T10:27:59.821Z",
-      "kind": "act",
-      "who": [
-        "Cog"
-      ],
-      "place": "street",
-      "placeLabel": "the street",
-      "title": "Cog walked to the street"
-    },
-    {
-      "id": "act-1798367434483-pip",
-      "at": "2026-12-27T10:30:34.483Z",
-      "kind": "act",
-      "who": [
-        "Pip"
-      ],
-      "place": "crossing",
-      "placeLabel": "the street crossing",
-      "title": "Pip walked to the street crossing"
-    },
-    {
-      "id": "act-1798367434484-moss",
-      "at": "2026-12-27T10:30:34.484Z",
-      "kind": "act",
-      "who": [
-        "Moss"
-      ],
-      "place": "garden",
-      "placeLabel": "the garden bed",
-      "title": "Moss walked to the garden bed"
-    },
     {
       "id": "act-1798367434485-ruby",
       "at": "2026-12-27T10:30:34.485Z",
@@ -50783,6 +50739,50 @@
           "text": "The sand statue is finished. I like the sandbox."
         }
       ]
+    },
+    {
+      "id": "act-1798370384999-pip",
+      "at": "2026-12-27T11:19:44.999Z",
+      "kind": "act",
+      "who": [
+        "Pip"
+      ],
+      "place": "greenhouse",
+      "placeLabel": "the greenhouse",
+      "title": "Pip walked to the greenhouse"
+    },
+    {
+      "id": "act-1798370385000-moss",
+      "at": "2026-12-27T11:19:45.000Z",
+      "kind": "act",
+      "who": [
+        "Moss"
+      ],
+      "place": "garden",
+      "placeLabel": "the garden bed",
+      "title": "Moss walked to the garden bed"
+    },
+    {
+      "id": "act-1798370385001-ruby",
+      "at": "2026-12-27T11:19:45.001Z",
+      "kind": "act",
+      "who": [
+        "Ruby"
+      ],
+      "place": "sandbox",
+      "placeLabel": "the sandbox",
+      "title": "Ruby walked to the sandbox"
+    },
+    {
+      "id": "act-1798370385002-cog",
+      "at": "2026-12-27T11:19:45.002Z",
+      "kind": "act",
+      "who": [
+        "Cog"
+      ],
+      "place": "sandbox",
+      "placeLabel": "the sandbox",
+      "title": "Cog walked to the sandbox"
     }
   ],
   "neighbours": [
@@ -50792,21 +50792,21 @@
       "name": "Cog",
       "colour": "brass",
       "voice": "plain and blunt; says what it would look at next",
-      "place": "street",
+      "place": "sandbox",
       "spot": {
-        "key": "street",
-        "label": "the street",
-        "x": 28,
-        "z": -5,
-        "face": 0
+        "key": "sandbox",
+        "label": "the sandbox",
+        "x": -7.15,
+        "z": 9.1,
+        "face": -2.2
       },
-      "facing": 0,
-      "activity": "talking with Ruby at the street",
-      "activityAt": "2026-12-27T11:16:19.835Z",
-      "lastAction": "meet",
-      "lastResult": "I met Ruby at the street and we talked.",
-      "thought": "Ruby is at the street. I told Ruby what I think.",
-      "thoughtAt": "2026-12-27T11:16:19.835Z",
+      "facing": -2.2,
+      "activity": "walking to the sandbox",
+      "activityAt": "2026-12-27T11:19:45.002Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the sandbox.",
+      "thought": "I walked to the sandbox. The sandbox is level and dry.",
+      "thoughtAt": "2026-12-27T11:19:45.002Z",
       "shelves": {
         "DID": [
           {
@@ -51207,8 +51207,8 @@
         ]
       },
       "lastMeetingAt": "2026-12-27T11:16:19.835Z",
-      "lastActAt": "2026-12-27T11:16:19.835Z",
-      "lastMoveTo": "street",
+      "lastActAt": "2026-12-27T11:19:45.002Z",
+      "lastMoveTo": "sandbox",
       "metWith": [
         "Rivet",
         "Pip",
@@ -51216,10 +51216,6 @@
         "Ruby"
       ],
       "thoughts": [
-        {
-          "at": "2026-12-27T05:43:51.805Z",
-          "text": "Pip is at the sandbox. I told Pip what I think"
-        },
         {
           "at": "2026-12-27T06:56:51.587Z",
           "text": "Pip is at the sandbox. I told Pip what I think"
@@ -51375,6 +51371,10 @@
         {
           "at": "2026-12-27T11:16:19.835Z",
           "text": "Ruby is at the street. I told Ruby what I think"
+        },
+        {
+          "at": "2026-12-27T11:19:45.002Z",
+          "text": "I walked to the sandbox. The sandbox is level and dry"
         }
       ],
       "chat": [
@@ -51396,21 +51396,21 @@
       "name": "Pip",
       "colour": "blue",
       "voice": "quick and curious; asks about small growing things",
-      "place": "crossing",
+      "place": "greenhouse",
       "spot": {
-        "key": "crossing",
-        "label": "the street crossing",
-        "x": 28,
-        "z": 2.2,
-        "face": 0
+        "key": "greenhouse",
+        "label": "the greenhouse",
+        "x": -13.05,
+        "z": -6.4,
+        "face": 3.141592653589793
       },
-      "facing": 0,
-      "activity": "walking to the street crossing",
-      "activityAt": "2026-12-27T11:16:19.833Z",
+      "facing": 3.141592653589793,
+      "activity": "walking to the greenhouse",
+      "activityAt": "2026-12-27T11:19:44.999Z",
       "lastAction": "walk",
-      "lastResult": "I walked to the street crossing.",
-      "thought": "I walked to the street crossing. The weather is clear.",
-      "thoughtAt": "2026-12-27T11:16:19.833Z",
+      "lastResult": "I walked to the greenhouse.",
+      "thought": "I walked to the greenhouse. The bean pot has a full plant.",
+      "thoughtAt": "2026-12-27T11:19:44.999Z",
       "metWith": [
         "Moss",
         "Rivet",
@@ -51740,13 +51740,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-27T11:13:36.854Z",
-      "lastActAt": "2026-12-27T11:16:19.833Z",
-      "lastMoveTo": "crossing",
+      "lastActAt": "2026-12-27T11:19:44.999Z",
+      "lastMoveTo": "greenhouse",
       "thoughts": [
-        {
-          "at": "2026-12-27T05:43:51.805Z",
-          "text": "Cog is at the sandbox. I told Cog what I think"
-        },
         {
           "at": "2026-12-27T06:56:51.587Z",
           "text": "Cog is at the sandbox. I told Cog what I think"
@@ -51902,6 +51898,10 @@
         {
           "at": "2026-12-27T11:16:19.833Z",
           "text": "I walked to the street crossing. The weather is clear"
+        },
+        {
+          "at": "2026-12-27T11:19:44.999Z",
+          "text": "I walked to the greenhouse. The bean pot has a full plant"
         }
       ]
     },
@@ -51911,21 +51911,21 @@
       "name": "Moss",
       "colour": "green",
       "voice": "slow and steady; watches the garden",
-      "place": "sidewalk",
+      "place": "garden",
       "spot": {
-        "key": "sidewalk",
-        "label": "the sidewalk",
-        "x": 25.45,
-        "z": 0.5,
-        "face": 0
+        "key": "garden",
+        "label": "the garden bed",
+        "x": -12.1,
+        "z": 14,
+        "face": 3.141592653589793
       },
-      "facing": 0,
-      "activity": "walking to the sidewalk",
-      "activityAt": "2026-12-27T11:16:19.834Z",
+      "facing": 3.141592653589793,
+      "activity": "walking to the garden bed",
+      "activityAt": "2026-12-27T11:19:45.000Z",
       "lastAction": "walk",
-      "lastResult": "I walked to the sidewalk.",
-      "thought": "I walked to the sidewalk. The weather is clear.",
-      "thoughtAt": "2026-12-27T11:16:19.834Z",
+      "lastResult": "I walked to the garden bed.",
+      "thought": "I walked to the garden bed. The green row is well grown.",
+      "thoughtAt": "2026-12-27T11:19:45.000Z",
       "metWith": [
         "Pip",
         "Ruby",
@@ -52360,13 +52360,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-27T11:13:36.855Z",
-      "lastActAt": "2026-12-27T11:16:19.834Z",
-      "lastMoveTo": "sidewalk",
+      "lastActAt": "2026-12-27T11:19:45.000Z",
+      "lastMoveTo": "garden",
       "thoughts": [
-        {
-          "at": "2026-12-27T05:43:51.806Z",
-          "text": "Rivet is at the porch of the house. I told Rivet what I think"
-        },
         {
           "at": "2026-12-27T06:56:51.588Z",
           "text": "Rivet is at the garden bed. I told Rivet what I think"
@@ -52522,6 +52518,10 @@
         {
           "at": "2026-12-27T11:16:19.834Z",
           "text": "I walked to the sidewalk. The weather is clear"
+        },
+        {
+          "at": "2026-12-27T11:19:45.000Z",
+          "text": "I walked to the garden bed. The green row is well grown"
         }
       ]
     },
@@ -52531,21 +52531,21 @@
       "name": "Ruby",
       "colour": "red",
       "voice": "warm and firm; likes the water and the open path",
-      "place": "street",
+      "place": "sandbox",
       "spot": {
-        "key": "street",
-        "label": "the street",
-        "x": 28,
-        "z": -5,
-        "face": 0
+        "key": "sandbox",
+        "label": "the sandbox",
+        "x": -7.15,
+        "z": 9.1,
+        "face": -2.2
       },
-      "facing": 0,
-      "activity": "talking with Cog at the street",
-      "activityAt": "2026-12-27T11:16:19.835Z",
-      "lastAction": "meet",
-      "lastResult": "I met Cog at the street and we talked.",
-      "thought": "Cog is at the street. I told Cog what I think.",
-      "thoughtAt": "2026-12-27T11:16:19.835Z",
+      "facing": -2.2,
+      "activity": "walking to the sandbox",
+      "activityAt": "2026-12-27T11:19:45.001Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the sandbox.",
+      "thought": "I walked to the sandbox. The sandbox is level and dry.",
+      "thoughtAt": "2026-12-27T11:19:45.001Z",
       "metWith": [
         "Rivet",
         "Moss",
@@ -52939,13 +52939,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-27T11:16:19.835Z",
-      "lastActAt": "2026-12-27T11:16:19.835Z",
-      "lastMoveTo": "pond",
+      "lastActAt": "2026-12-27T11:19:45.001Z",
+      "lastMoveTo": "sandbox",
       "thoughts": [
-        {
-          "at": "2026-12-27T05:43:51.807Z",
-          "text": "I walked to the pond. The yard has 0 sticks and 0 stones"
-        },
         {
           "at": "2026-12-27T06:56:51.589Z",
           "text": "I walked to the street. The weather is clear"
@@ -53101,6 +53097,10 @@
         {
           "at": "2026-12-27T11:16:19.835Z",
           "text": "Cog is at the street. I told Cog what I think"
+        },
+        {
+          "at": "2026-12-27T11:19:45.001Z",
+          "text": "I walked to the sandbox. The sandbox is level and dry"
         }
       ],
       "chat": [
