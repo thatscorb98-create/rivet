@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 21,
   "mood": 1,
-  "energy": 0.98,
+  "energy": 0.999,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.06,
+    "making": 0,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "walking to the loose stones",
+  "activity": "building the cairn at the loose stones",
   "place": "stones",
   "spot": {
     "x": -4,
@@ -156,9 +156,9 @@
   "hour": 5.12,
   "localDate": "2026-12-27",
   "lastAction": "stones",
-  "lastResult": "You walked to the loose stones. A worn patch of gravel at the edge of the open park.",
-  "thought": "i am walking to the loose stones",
-  "thoughtAt": "2026-12-27T10:07:22.441Z",
+  "lastResult": "You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot.",
+  "thought": "add a stone to the cairn",
+  "thoughtAt": "2026-12-27T10:07:42.955Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-27T10:05:34.361Z",
@@ -168,7 +168,8 @@
     "steps": [
       "walking to the house",
       "rest quietly where he is",
-      "my body moves toward the worn gravel"
+      "my body moves toward the worn gravel",
+      "add a stone to the cairn"
     ],
     "step": 0,
     "move": "house",
@@ -207,9 +208,19 @@
         "look": "the loose stones",
         "startedAt": "2026-12-27T10:07:22.441Z",
         "endedAt": "2026-12-27T10:07:42.441Z"
+      },
+      {
+        "at": "stones",
+        "do": "add a stone to the cairn",
+        "secs": 27,
+        "anim": "reach",
+        "tool": "",
+        "look": "the cairn at the loose stones",
+        "startedAt": "2026-12-27T10:07:42.955Z",
+        "endedAt": "2026-12-27T10:08:09.955Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-27",
     "parts": [
       {
@@ -365,7 +376,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I want to see what other seeds might",
+    "partNote": "I add a stone to the cairn",
     "daySource": "model",
     "dayMadeAt": "2026-12-27T05:10:09.524Z",
     "carry": {
@@ -849,11 +860,6 @@
     {
       "at": "2026-12-27T09:57:17.753Z",
       "kind": "heard",
-      "text": "I met Moss at the house. Moss said: \"I came over to the house. The yard has 0 sticks and 0 stones.\""
-    },
-    {
-      "at": "2026-12-27T09:57:17.753Z",
-      "kind": "heard",
       "text": "I met Moss at the house. I said: \"The bean row is well grown. I want to check the bean pot next.\""
     },
     {
@@ -925,6 +931,11 @@
       "at": "2026-12-27T10:07:22.441Z",
       "kind": "act",
       "text": "You walked to the loose stones. A worn patch of gravel at the edge of the open park."
+    },
+    {
+      "at": "2026-12-27T10:07:42.955Z",
+      "kind": "act",
+      "text": "You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot."
     }
   ],
   "letters": [
@@ -1216,12 +1227,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-27T09:44:14.932Z",
-      "day": 21,
-      "kind": "thought",
-      "text": "clear the old yard clutter"
-    },
-    {
       "at": "2026-12-27T09:46:04.580Z",
       "day": 21,
       "kind": "thought",
@@ -1286,6 +1291,12 @@
       "day": 21,
       "kind": "thought",
       "text": "i am walking to the loose stones"
+    },
+    {
+      "at": "2026-12-27T10:07:42.955Z",
+      "day": 21,
+      "kind": "thought",
+      "text": "add a stone to the cairn"
     }
   ],
   "places": {
@@ -1341,11 +1352,11 @@
     }
   },
   "feelings": {
-    "fullness": 1,
-    "energy": 0.98,
-    "wonder": 0.98,
-    "joy": 0.908,
-    "calm": 0.47
+    "fullness": 0.99,
+    "energy": 0.999,
+    "wonder": 0.97,
+    "joy": 0.9,
+    "calm": 0.46
   },
   "frustration": 0,
   "project": {
@@ -1383,7 +1394,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the loose stones. A worn patch of gravel at the edge of the open park.",
+    "last": "You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1402,10 +1413,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-26T09:14:40.630Z",
         "growth": 1,
-        "hoursGrown": 24.85343222222221,
+        "hoursGrown": 24.859130555555545,
         "waterings": 2,
         "lastWateredAt": "2026-12-26T15:49:27.392Z",
-        "at": "2026-12-27T10:07:22.441Z",
+        "at": "2026-12-27T10:07:42.955Z",
         "picked": 30,
         "pickedAt": "2026-12-26T08:16:52.376Z",
         "tends": 0,
@@ -1577,10 +1588,10 @@
         "seed": "greens",
         "plantedAt": "2026-12-24T19:40:54.630Z",
         "growth": 1,
-        "hoursGrown": 62.4288755555557,
+        "hoursGrown": 62.434573888889034,
         "waterings": 3,
         "lastWateredAt": "2026-12-26T09:54:28.472Z",
-        "at": "2026-12-27T10:07:22.441Z",
+        "at": "2026-12-27T10:07:42.955Z",
         "picked": 22,
         "pickedAt": "2026-12-24T18:36:40.146Z",
         "tends": 0,
@@ -1712,7 +1723,7 @@
         "picked": 14
       }
     ],
-    "at": "2026-12-27T10:07:22.441Z",
+    "at": "2026-12-27T10:07:42.955Z",
     "work": [
       {
         "at": "2026-12-25T07:05:29.423Z",
@@ -1911,13 +1922,13 @@
       },
       "stones": {
         "pieces": [
-          "the follow",
           "the examine",
           "the sky close up",
           "the sun",
-          "the sun"
+          "the sun",
+          "the big tree"
         ],
-        "at": "2026-12-27T04:54:25.350Z"
+        "at": "2026-12-27T10:07:42.955Z"
       },
       "tree": {
         "hang": {
@@ -12735,7 +12746,7 @@
     }
   ],
   "picture": "painting-1798365732718",
-  "signalsSeenId": 27258,
+  "signalsSeenId": 27259,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12909,60 +12920,9 @@
   ],
   "worker": {
     "run": "52091895187-b2",
-    "at": "2026-12-27T10:07:22.521Z"
+    "at": "2026-12-27T10:07:42.971Z"
   },
   "events": [
-    {
-      "at": "2026-12-27T10:04:04.223Z",
-      "kind": "decide",
-      "text": "I wanted to look closely at the porch, but I am at the porch of the house, so I did something else."
-    },
-    {
-      "at": "2026-12-27T10:04:04.254Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-27T10:04:04.266Z",
-      "kind": "decide",
-      "text": "examine: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-27T10:04:04.266Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-27T10:04:04.329Z",
-      "kind": "act",
-      "text": "look out from the porch (20 s)"
-    },
-    {
-      "at": "2026-12-27T10:04:04.329Z",
-      "kind": "result",
-      "text": "You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
-    },
-    {
-      "at": "2026-12-27T10:04:04.329Z",
-      "kind": "memory",
-      "text": "kept: You looked out from the porch over the yard. The chair faces the open grass and the path lies below."
-    },
-    {
-      "at": "2026-12-27T10:04:24.784Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (78/130 quiet, share 0.60, 37 real change), so the act is real work here: shift"
-    },
-    {
-      "at": "2026-12-27T10:04:26.568Z",
-      "kind": "observe",
-      "text": "It is day 21, 05:04. The light is first grey light. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
-    },
-    {
-      "at": "2026-12-27T10:06:34.938Z",
-      "kind": "observe",
-      "text": "It is day 21, 05:05. The light is first grey light. clear, the sea doing its one colour. — You have not done anything yet this block."
-    },
     {
       "at": "2026-12-27T10:06:34.939Z",
       "kind": "decide",
@@ -13118,6 +13078,57 @@
       "at": "2026-12-27T10:07:22.521Z",
       "kind": "memory",
       "text": "kept: You walked to the loose stones. A worn patch of gravel at the edge of the open park."
+    },
+    {
+      "at": "2026-12-27T10:07:42.857Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (81/134 quiet, share 0.60, 37 real change), so the act is real work here: shift, cairn"
+    },
+    {
+      "at": "2026-12-27T10:07:42.949Z",
+      "kind": "observe",
+      "text": "It is day 21, 05:07. The light is first grey light. clear, the sea doing its one colour. — You are at the loose stones. A worn patch of gravel at the edge of the open park."
+    },
+    {
+      "at": "2026-12-27T10:07:42.950Z",
+      "kind": "decide",
+      "text": "arrival: cairn at stones"
+    },
+    {
+      "at": "2026-12-27T10:07:42.952Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-27T10:07:42.955Z",
+      "kind": "decide",
+      "text": "cairn: It is late and the yard is holding its breath.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-27T10:07:42.955Z",
+      "kind": "validate",
+      "text": "cairn is allowed now, 27 seconds"
+    },
+    {
+      "at": "2026-12-27T10:07:42.970Z",
+      "kind": "act",
+      "text": "add a stone to the cairn (27 s)"
+    },
+    {
+      "at": "2026-12-27T10:07:42.970Z",
+      "kind": "result",
+      "text": "You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot."
+    },
+    {
+      "at": "2026-12-27T10:07:42.970Z",
+      "kind": "observe",
+      "text": "The stones balance and the grass around the spot stays clear."
+    },
+    {
+      "at": "2026-12-27T10:07:42.970Z",
+      "kind": "memory",
+      "text": "kept: You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot."
     }
   ],
   "lastCall": {
@@ -13130,72 +13141,22 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the loose stones. A worn patch of gravel at the edge of the open park.",
+    "action": "cairn",
+    "message": "You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot.",
     "changes": {
-      "place": "stones"
+      "cairn": 5,
+      "stones": 5,
+      "place": "stones",
+      "station": "add a stone to the cairn"
     },
     "observations": [
-      "Close by: the lantern on the post, glass and a warm filament, off in the day; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
+      "The stones balance and the grass around the spot stays clear."
     ],
-    "timestamp": "2026-12-27T10:07:22.441Z",
-    "secs": 20
+    "timestamp": "2026-12-27T10:07:42.955Z",
+    "secs": 27
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-27T08:40:37.163Z",
-      "startedAt": "2026-12-27T08:40:37.163Z",
-      "endedAt": "2026-12-27T08:40:37.163Z",
-      "changes": {
-        "place": "parkboard"
-      },
-      "consider": "the bean pot is ripe and I wonder about the soil beneath it",
-      "notice": "the yard holds its breath in deep night, one bulb glows",
-      "interest": "the soil that feeds the bean row and what it might teach",
-      "action": "walk",
-      "params": {
-        "to": "parkboard"
-      },
-      "because": "I want to walk to the parkboard",
-      "say": "I am walking to the park notice board.",
-      "sayRepaired": true,
-      "sayFrom": "I walk across the yard toward the board",
-      "think": "what will I find on the board that I have not seen before",
-      "next": "find a place to stand and read",
-      "ok": true,
-      "result": "You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
-      "learned": "Close by: the park notice board, a roofed board with four pinned notices; the park lamp post, a tall post with a glass lantern beside the park bench.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the parkboard",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the clay pot",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "stood at the big tree and did nothing",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "looking at the notebook",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-27T08:40:57.525Z",
       "startedAt": "2026-12-27T08:40:57.525Z",
@@ -17445,6 +17406,58 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-27T10:07:42.955Z",
+      "startedAt": "2026-12-27T10:07:42.955Z",
+      "endedAt": "2026-12-27T10:07:42.955Z",
+      "changes": {
+        "cairn": 5,
+        "stones": 5,
+        "place": "stones",
+        "station": "add a stone to the cairn"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "cairn",
+      "params": {},
+      "because": "I want to add a stone to the cairn",
+      "say": "I add a stone to the cairn",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You set one stone on the cairn at the loose stones. The cairn is 5 of 5 stones high, all in the one fixed spot.",
+      "learned": "The stones balance and the grass around the spot stays clear.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I add a stone to the cairn",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "the fire pit",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "stood at the garden bed and did nothing",
+          "why": "it is something I found in the yard",
+          "feeling": "wonder",
+          "source": "discovery"
+        },
+        {
+          "kind": "painting",
+          "text": "the sky from low down",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 27,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -17819,20 +17832,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-27T09:29:24.472Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 100,
-        "energy": 98,
-        "wonder": 99,
-        "joy": 92,
-        "calm": 49
-      },
-      "said": "I am walking to the greenhouse."
-    },
     {
       "at": "2026-12-27T09:29:44.882Z",
       "action": "shift",
@@ -18378,9 +18377,23 @@
         "calm": 47
       },
       "said": "i am walking to the loose stones"
+    },
+    {
+      "at": "2026-12-27T10:07:42.955Z",
+      "action": "cairn",
+      "what": "add a stone to the cairn",
+      "place": "stones",
+      "felt": {
+        "fullness": 99,
+        "energy": 100,
+        "wonder": 97,
+        "joy": 90,
+        "calm": 46
+      },
+      "said": "add a stone to the cairn"
     }
   ],
-  "lastLine": "i am walking to the loose stones",
+  "lastLine": "add a stone to the cairn",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18831,7 +18844,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-27T10:07:22.441Z",
+  "activityAt": "2026-12-27T10:07:42.955Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -19432,10 +19445,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-26T09:14:40.630Z",
       "growth": 1,
-      "hoursGrown": 24.85343222222221,
+      "hoursGrown": 24.859130555555545,
       "waterings": 2,
       "lastWateredAt": "2026-12-26T15:49:27.392Z",
-      "at": "2026-12-27T10:07:22.441Z",
+      "at": "2026-12-27T10:07:42.955Z",
       "picked": 30,
       "pickedAt": "2026-12-26T08:16:52.376Z",
       "tends": 0,
@@ -19607,10 +19620,10 @@
       "seed": "greens",
       "plantedAt": "2026-12-24T19:40:54.630Z",
       "growth": 1,
-      "hoursGrown": 62.4288755555557,
+      "hoursGrown": 62.434573888889034,
       "waterings": 3,
       "lastWateredAt": "2026-12-26T09:54:28.472Z",
-      "at": "2026-12-27T10:07:22.441Z",
+      "at": "2026-12-27T10:07:42.955Z",
       "picked": 22,
       "pickedAt": "2026-12-24T18:36:40.146Z",
       "tends": 0,
@@ -19803,13 +19816,6 @@
     "scrapes": 320
   },
   "trace": [
-    {
-      "at": "2026-12-26T12:52:43.280Z",
-      "action": "answer",
-      "place": "parkboard",
-      "words": "I cleared a piece of yard clutter and stood still in the sun at the porch",
-      "datedAt": "2026-12-26T12:52:43.280Z"
-    },
     {
       "at": "2026-12-26T12:52:46.602Z",
       "action": "walk",
@@ -25405,6 +25411,12 @@
       "at": "2026-12-27T10:07:22.441Z",
       "action": "walk",
       "place": "stones"
+    },
+    {
+      "at": "2026-12-27T10:07:42.955Z",
+      "action": "cairn",
+      "place": "stones",
+      "station": "add a stone to the cairn"
     }
   ],
   "sitting": null,
@@ -47808,6 +47820,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-27T10:07:42.955Z",
+      "sentence": "I add a stone to the cairn"
+    },
+    {
       "at": "2026-12-27T10:07:22.441Z",
       "sentence": "I want to see what other seeds might"
     },
@@ -48042,10 +48058,6 @@
     {
       "at": "2026-12-26T20:53:39.371Z",
       "sentence": "I whittled the sky closed up and set it on the shelf."
-    },
-    {
-      "at": "2026-12-26T20:42:36.128Z",
-      "sentence": "The judge read it as the stone and passed it."
     }
   ],
   "existenceBeats": {
