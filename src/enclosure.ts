@@ -1251,7 +1251,6 @@ export async function startEnclosure(): Promise<void> {
   const rivetTag = makeTag('Rivet', '#f2e6c8')
   const cogTarget = new THREE.Vector3(start.x + 0.9, 0, start.z + 0.4)
   let cogFace = 0
-  let cogPlaced = false
 
   // The other three neighbours: blue Pip, green Moss and red Ruby.
   const EXTRA_DEFS = [
@@ -1265,7 +1264,7 @@ export async function startEnclosure(): Promise<void> {
     const target = new THREE.Vector3(start.x - 0.9 + i * 0.9, 0, start.z + 0.5 + (i % 2) * 0.5)
     robot.group.position.copy(target)
     const tag = makeTag(def.name, def.colour)
-    return { id: def.id, robot, tag, target, face: 0, placed: false }
+    return { id: def.id, robot, tag, target, face: 0 }
   })
 
   // Piece 54: robot name tags stay small on screen in ground view and fade out
@@ -1490,11 +1489,8 @@ export async function startEnclosure(): Promise<void> {
       const np = standAt(ns)
       cogTarget.set(np.x + FRIEND_OFFSET.cog[0], 0, np.z + FRIEND_OFFSET.cog[1])
       cogFace = Number.isFinite(neigh.facing) ? neigh.facing : ns.face
-      if (!cogPlaced) {
-        cogPlaced = true
-        cog.group.position.copy(cogTarget)
-        cog.group.rotation.y = cogFace
-      }
+      cog.group.position.copy(cogTarget)
+      cog.group.rotation.y = cogFace
       cogTag.visible = true
       cogTag.position.set(cogTarget.x, 1.35, cogTarget.z + 2.8)
       cog.setPose(neigh.lastAction === 'meet' ? 'talk' : 'stand', '')
@@ -1517,11 +1513,8 @@ export async function startEnclosure(): Promise<void> {
       const off = FRIEND_OFFSET[extra.id as keyof typeof FRIEND_OFFSET] ?? [0, 0]
       extra.target.set(np.x + off[0], 0, np.z + off[1])
       extra.face = Number.isFinite(rec.facing) ? rec.facing : ns.face
-      if (!extra.placed) {
-        extra.placed = true
-        extra.robot.group.position.copy(extra.target)
-        extra.robot.group.rotation.y = extra.face
-      }
+      extra.robot.group.position.copy(extra.target)
+      extra.robot.group.rotation.y = extra.face
       extra.tag.position.set(extra.target.x, 1.35, extra.target.z + 2.8)
       extra.robot.setWorking(rec.lastAction === 'work')
       extra.robot.setPose(rec.lastAction === 'meet' ? 'talk' : 'stand', '')

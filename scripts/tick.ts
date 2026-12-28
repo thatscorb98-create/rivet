@@ -17,7 +17,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { finishRun, runCommand, withTimeout } from './deadline'
 import { dirname, relative, resolve } from 'node:path'
-import type { CreatureState } from '../shared/types'
+import type { CreatureState, Neighbour } from '../shared/types'
 import { isSelfPicture, type Made } from '../shared/zoo'
 import { logLine, type Soul } from '../shared/soul'
 import { askNvidia, clearStopForLine, lineStopped, stopForLine } from './mind/model'
@@ -185,7 +185,26 @@ const lineWaiting = (): Promise<'line'> =>
     }, 500)
   })
 
-const read = (): CreatureState => JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
+const read = (): CreatureState => {
+  const state = JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
+  // Load each neighbour robot's own state file so Pip, Moss and Ruby keep their
+  // shelves, wants and last act across restarts. Cog is kept in neighbour.json.
+  const stateDir = dirname(statePath)
+  for (const id of ['pip', 'moss', 'ruby']) {
+    try {
+      const robot = JSON.parse(readFileSync(resolve(stateDir, `${id}.json`), 'utf8')) as Neighbour
+      if (robot && robot.id === id) {
+        state.neighbours = state.neighbours ?? []
+        const idx = state.neighbours.findIndex((r) => r && r.id === id)
+        if (idx >= 0) state.neighbours[idx] = robot
+        else state.neighbours.push(robot)
+      }
+    } catch {
+      // no robot file yet: the blank neighbour will be created by ensureNeighbours
+    }
+  }
+  return state
+}
 
 /** One read of the person's lines, timed and said out loud. */
 async function readSignalsTimed(after: number) {
@@ -202,12 +221,24 @@ const write = (state: CreatureState): void => {
   // The trace and decisions are always oldest to newest on disk.
   normalizeActLog(state)
   writeStateJson(statePath, state)
+  const stateDir = dirname(statePath)
   // Cog's own file holds his own shelves, apart from Rivet's soul.
   if (state.neighbour?.version === 1) {
     try {
-      writeFileSync(resolve(dirname(statePath), 'neighbour.json'), `${JSON.stringify(state.neighbour, null, 2)}\n`, 'utf8')
+      writeFileSync(resolve(stateDir, 'neighbour.json'), `${JSON.stringify(state.neighbour, null, 2)}\n`, 'utf8')
     } catch {
       // the next write tries again
+    }
+  }
+  // Each neighbour robot keeps its own file: Pip, Moss, Ruby.
+  if (Array.isArray(state.neighbours)) {
+    for (const n of state.neighbours) {
+      if (!n || n.id === 'cog' || n.id === 'rivet') continue
+      try {
+        writeFileSync(resolve(stateDir, `${n.id}.json`), `${JSON.stringify(n, null, 2)}\n`, 'utf8')
+      } catch {
+        // the next write tries again
+      }
     }
   }
 }
