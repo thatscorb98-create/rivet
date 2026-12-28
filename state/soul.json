@@ -5,11 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "walk: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "picklegacy: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 stic",
         "liked": null
       },
@@ -202,16 +197,14 @@
         "at": "",
         "did": "examine: You looked at the porch and the pot on it. a bean seed grows in it, 60 of 100 grown.",
         "liked": null
+      },
+      {
+        "at": "2026-12-28T16:57:11.805Z",
+        "did": "I am at the bean row, looking at the beans, ready to pick them.",
+        "liked": true
       }
     ],
     "likes": [
-      {
-        "at": "2026-12-27T19:17:08.719Z",
-        "act": "i looked at the garden bed at garden. dark soil. beans on sticks. a row of greens.",
-        "words": "the garden bed",
-        "thing": "the garden bed",
-        "kind": "place"
-      },
       {
         "at": "2026-12-27T19:19:42.773Z",
         "act": "i stood still in the sun at the loose stones until the cold went out of my hands.",
@@ -294,6 +287,13 @@
         "at": "2026-12-28T15:46:55.112Z",
         "act": "i am at the bean row, looking at the beans, ready to pick them.",
         "words": ""
+      },
+      {
+        "at": "2026-12-28T16:57:11.805Z",
+        "act": "i am at the bean row, looking at the beans, ready to pick them.",
+        "words": "the bean row",
+        "thing": "the bean row",
+        "kind": "subject"
       }
     ],
     "interests": [
@@ -822,17 +822,6 @@
     ],
     "interestSeeds": [
       {
-        "key": "park bench",
-        "thing": "the park bench",
-        "words": "the park bench",
-        "likes": [
-          {
-            "at": "2026-12-23T17:13:12.384Z",
-            "words": "the park bench"
-          }
-        ]
-      },
-      {
         "key": "or the seed pot",
         "thing": "or the seed pot",
         "words": "or the seed pot",
@@ -1315,10 +1304,21 @@
             "kind": "place"
           }
         ]
+      },
+      {
+        "key": "bean row",
+        "thing": "the bean row",
+        "words": "the bean row",
+        "likes": [
+          {
+            "at": "2026-12-28T16:57:11.805Z",
+            "words": "the bean row",
+            "kind": "subject"
+          }
+        ]
       }
     ],
     "interestMarks": [
-      "2026-12-22T22:22:27.447Z||stood still in the sun at the porch of the house until the cold went out of my hands · next|return to the water seat and start the five-minute sit, then plant a bean and paint the water band",
       "2026-12-22T22:26:34.224Z||walked to the house and stood inside doing nothing for a while · next|return to the water seat and complete the five-minute sit, then plant a bean and paint the water band",
       "2026-12-22T22:28:24.354Z|place|the porch of the house|the porch of the house",
       "2026-12-22T22:37:21.964Z||stood in the sun at the bench in the park until the cold went out of my hands · next|return to the water seat and start the five‑minute sit timer",
@@ -1517,7 +1517,8 @@
       "2026-12-28T15:36:38.491Z||i am walking to the bean row, looking for the beans to pick.|",
       "2026-12-28T15:39:09.707Z||i am standing at the bean row, looking at the beans, ready to pick them.|",
       "2026-12-28T15:43:19.851Z||i am standing at the bean row, looking at the beans, ready to pick them.|",
-      "2026-12-28T15:46:55.112Z||i am at the bean row, looking at the beans, ready to pick them.|"
+      "2026-12-28T15:46:55.112Z||i am at the bean row, looking at the beans, ready to pick them.|",
+      "2026-12-28T16:57:11.805Z|subject|the bean row|the bean row"
     ],
     "innerLife": {
       "insights": [
@@ -13426,6 +13427,11 @@
           "id": "ans-1798476324974-2271",
           "at": "2026-12-28T16:45:24.974Z",
           "words": "I stood in the sun at the greenhouse until the cold left my hands, and I pinched dry leaves from a bean seed into a bucket."
+        },
+        {
+          "id": "ans-1798477031805-2272",
+          "at": "2026-12-28T16:57:11.805Z",
+          "words": "I picked greens from the greenhouse tray that was thin in one corner, and sat at the porch looking out over the yard. I painted the easel and the judge said it looked like floating geometric shaped. I cleared old clutter at the art studio so none remained out of place."
         }
       ]
     },
@@ -13656,9 +13662,9 @@
   "runs": {
     "cycles": 61510,
     "failures": 199,
-    "tokensIn": 71346401,
-    "tokensOut": 14110539,
-    "lastCycleAt": "2026-12-28T15:46:55.112Z",
+    "tokensIn": 71358233,
+    "tokensOut": 14111944,
+    "lastCycleAt": "2026-12-28T16:57:11.805Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "mixed"
