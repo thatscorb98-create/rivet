@@ -1,7 +1,7 @@
 import type * as T3 from 'three'
 import { drawPicture } from './feed'
 import { makeRobotPage, type RobotKey } from './robot-page'
-import { makeMap2D, FRIEND_OFFSET, type Map2D } from './map2d'
+import { makeMap2D, FRIEND_OFFSET, type Map2D, ROBOT_KEYS } from './map2d'
 import type { CreatureState } from '../shared/types'
 import { isSelfPicture, orderGallery, paintedNote, spotOf, toWorld, YARD_AT, YARD_SCALE, type Made, type Spot } from '../shared/zoo'
 import { sendSignal } from './signals'
@@ -232,23 +232,18 @@ export async function startEnclosure(): Promise<void> {
     if (!walkBtn) return
     walkBtn.textContent = text
     walkBtn.setAttribute('aria-label', text)
-    walkBtn.classList.toggle('on', text === 'back to overview')
   }
+
   const setLoadingLine = (on: boolean): void => {
     if (worldLoad) worldLoad.hidden = !on
   }
 
-  // Piece 55b: the dock is as tall as its own line plus chips and padding.
-  // Its real height drives --dock-h, so the stage and the sheet stop exactly
-  // at the dock's top edge and the dock children can never spill past it.
   const dockEl = document.getElementById('dock')
   const syncDockH = () => {
     if (!dockEl) return
     const h = dockEl.getBoundingClientRect().height
     if (h <= 0) return
-    document.documentElement.style.setProperty('--dock-h', `${Math.round(h * 100) / 100}px`)
   }
-  syncDockH()
   if (dockEl && typeof ResizeObserver !== 'undefined') new ResizeObserver(syncDockH).observe(dockEl)
   window.addEventListener('resize', syncDockH)
 
@@ -269,8 +264,6 @@ export async function startEnclosure(): Promise<void> {
     },
   })
 
-  // piece 56: the overview is a light 2D map. No WebGL and no 3D scene exist
-  // here. The 3D world starts only when Corbin taps "walk the map".
   map2d = makeMap2D(mapCanvas, {
     onRobotClick: (key) => {
       closePanel()
@@ -284,7 +277,32 @@ export async function startEnclosure(): Promise<void> {
       (panelOpenNow && isPhone()),
   })
 
-  setWalkLabel('walk the map')
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return
+    if (picOpenNow) {
+      closePic()
+      e.preventDefault()
+      return
+    }
+    if (pageOpenNow) return
+    if (panelOpenNow) {
+      closePanel()
+      e.preventDefault()
+    }
+  })
+
+  // robot chip clicks open robot pages
+  const chipEls = Array.from(document.querySelectorAll('.chip[data-robot]')) as HTMLButtonElement[]
+  for (const chip of chipEls) {
+    chip.addEventListener('click', () => {
+      const key = chip.dataset.robot
+      if (key && ROBOT_KEYS.includes(key as RobotKey)) {
+        closePanel()
+        robotPage.open(key as RobotKey)
+      }
+    })
+  }
+
   walkBtn?.addEventListener('click', () => {
     closePanel()
     if (worldHandle) {
