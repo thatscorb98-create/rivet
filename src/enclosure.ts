@@ -1245,7 +1245,7 @@ export async function startEnclosure(): Promise<void> {
 
   // Cog, the neighbour: same make and crayon look, his own brass body.
   const cog = makeRobot({ body: 0xb07a45, dark: 0x6d4a2d })
-  cog.group.scale.setScalar(2.8)
+  cog.group.scale.setScalar(1.45)
   cog.group.position.set(start.x + 0.9, 0, start.z + 0.4)
   const cogTag = makeTag('Cog', '#ffd08a')
   const rivetTag = makeTag('Rivet', '#f2e6c8')
@@ -1260,7 +1260,7 @@ export async function startEnclosure(): Promise<void> {
   ]
   const extras = EXTRA_DEFS.map((def, i) => {
     const robot = makeRobot({ body: def.body, dark: def.dark })
-    robot.group.scale.setScalar(2.8)
+    robot.group.scale.setScalar(1.45)
     const target = new THREE.Vector3(start.x - 0.9 + i * 0.9, 0, start.z + 0.5 + (i % 2) * 0.5)
     robot.group.position.copy(target)
     const tag = makeTag(def.name, def.colour)

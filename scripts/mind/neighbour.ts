@@ -789,10 +789,11 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
     artstudio: 'I painted at the easel',
     journalnook: 'I wrote a diary line',
     bench: 'I sat on the bench and watched',
+    netcafe: 'I looked something up at the computer',
   }
   const offsets: Record<string, number> = { cog: 0, pip: 1, moss: 2, ruby: 0 }
   const start = offsets[n.id] ?? 0
-  const rotated = [...['artstudio', 'journalnook', 'bench'].slice(start), ...['artstudio', 'journalnook', 'bench'].slice(0, start)]
+  const rotated = [...['artstudio', 'journalnook', 'bench', 'netcafe'].slice(start), ...['artstudio', 'journalnook', 'bench', 'netcafe'].slice(0, start)]
   const newPlace = rotated.find((p) => options.includes(p) && !n.shelves.DID.some((d) => d && d.text.includes(newMarks[p])))
   const next =
     newPlace ?? options.find((p) => p === spec.wantPlace) ?? options[0] ?? spec.places.find((p) => p !== cur) ?? 'middle'
@@ -819,10 +820,31 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
     actLine = 'I painted at the easel and looked at the shelf of finished canvases.'
     activity = 'painting at the easel in the art studio'
     title = `${n.name} painted at the easel at the art studio`
+    // add a real painting to what he made, so it shows on the page
+    const paintingId = `painting-${n.id}-${Date.parse(at)}`
+    ;(state as { made?: { id: string; at: string; kind: string; title: string; subject?: string; place?: string }[] }).made = [
+      ...(((state as { made?: { id: string; at: string; kind: string; title: string; subject?: string; place?: string }[] }).made ?? [])),
+      {
+        id: paintingId,
+        at,
+        kind: 'painting',
+        title: `${n.name} painted ${fact}`,
+        subject: fact,
+        place: 'artstudio',
+      },
+    ].slice(-60)
   } else if (next === 'journalnook') {
     const line = `${n.name} sat at the quiet desk and wrote: ${f.gardenLine || f.weatherLine}`.replace(/\s+/g, ' ').trim()
     if (Array.isArray(state.journaling)) state.journaling = [...state.journaling, { at, who: n.name, text: line }].slice(-60)
     else state.journaling = [{ at, who: n.name, text: line }]
+    // add to the main journal so it shows on the diary page
+    state.journal = [...(state.journal ?? []), {
+      at,
+      day: state.day,
+      block: 'neighbour',
+      text: line,
+      source: 'own' as const,
+    }].slice(-60)
     actLine = `I wrote a diary line at the journaling place: "${f.gardenLine || f.weatherLine}"`
     activity = 'sitting at the writing desk, writing a diary line in the journaling place'
     title = `${n.name} wrote a diary line at the journaling place`
@@ -830,6 +852,17 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
     actLine = `I sat on the bench and watched the new street. ${f.weatherLine} ${f.gardenLine || f.potLine || ''}`.trim()
     activity = 'sitting on the bench, watching the new street'
     title = `${n.name} sat on the bench and watched the street`
+  } else if (next === 'netcafe') {
+    actLine = `I looked something up at the internet cafe computer.`
+    activity = 'looking something up at the internet cafe computer'
+    title = `${n.name} looked something up at the internet cafe`
+    // a real lookup discovery
+    const lookupText = `${n.name} read something at the computer: ${f.weatherLine} ${f.gardenLine || f.potLine || f.sandboxLine}`.replace(/\s+/g, ' ').trim()
+    state.discoveries = [...(state.discoveries ?? []), {
+      at,
+      text: lookupText,
+      place: 'netcafe',
+    }].slice(-20)
   }
   n.place = next
   n.spot = spot
