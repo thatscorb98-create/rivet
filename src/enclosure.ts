@@ -7,7 +7,7 @@ import { isSelfPicture, orderGallery, paintedNote, spotOf, toWorld, YARD_AT, YAR
 import { sendSignal } from './signals'
 import { BUILDS, clockAt, timeAgo } from '../shared/mind'
 import { onLive } from './mind-view'
-import { askRows, hasOpenAsk, type HisAsk } from '../shared/asks'
+import { askRows, type HisAsk } from '../shared/asks'
 import { requestRows } from '../shared/requests'
 import type { SandboxWork } from '../shared/sandbox'
 import type { YardChange } from '../shared/changes'
@@ -418,6 +418,13 @@ export async function startEnclosure(): Promise<void> {
     return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
   }
 
+  /** A short local time for a bulletin line. */
+  const timeOf = (iso: string): string => {
+    const at = new Date(iso)
+    if (Number.isNaN(at.getTime())) return ''
+    return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
+  }
+
   /**
    * His diary, one page for each entry he wrote: its own day, the time he wrote
    * it, and his words. Newest page first. The desk shows these pages one after
@@ -519,7 +526,7 @@ export async function startEnclosure(): Promise<void> {
   const pageRows = (): number => (isPhone() ? 6 : 8)
 
   const paneIds: [string, string, string][] = [
-    ['chatBtn', 'chatSheet', 'chat'],
+    ['boardBtn', 'boardSheet', 'bulletin board'],
     ['requestsBtn', 'requestSheet', 'what Rivet asks for'],
     ['moreBtn', 'moreSheet', 'what Rivet made'],
     ['diaryBtn', 'diarySheet', 'what Rivet wrote'],
@@ -549,7 +556,7 @@ export async function startEnclosure(): Promise<void> {
     syncViews()
   }
   function btnOf(pane: string): string {
-    return pane === 'chatSheet' ? 'chatBtn' : pane === 'requestSheet' ? 'requestsBtn' : pane === 'moreSheet' ? 'moreBtn' : pane === 'diarySheet' ? 'diaryBtn' : ''
+    return pane === 'boardSheet' ? 'boardBtn' : pane === 'requestSheet' ? 'requestsBtn' : pane === 'moreSheet' ? 'moreBtn' : pane === 'diarySheet' ? 'diaryBtn' : ''
   }
 
   const showPane = (id: string, title?: string): void => {
@@ -575,11 +582,12 @@ export async function startEnclosure(): Promise<void> {
     } else {
       nowBtn?.classList.remove('on')
     }
-    if (id === 'requestSheet' || id === 'moreSheet') {
+    if (id === 'boardSheet' || id === 'requestSheet' || id === 'moreSheet') {
       if (sheetBody) sheetBody.scrollTop = 0
     }
     if (sheetBody) sheetBody.scrollTop = 0
     if (state) {
+      if (id === 'boardSheet') boardDom(state)
       if (id === 'requestSheet') requestsDom(state)
       if (id === 'moreSheet') galleryOf(state)
       if (id === 'diarySheet') diaryDom(state)
@@ -588,7 +596,7 @@ export async function startEnclosure(): Promise<void> {
   }
 
   const openPanel = (id: string, title?: string): void => {
-    if (id === 'chatSheet' || id === 'requestSheet' || id === 'moreSheet' || id === 'diarySheet') {
+    if (id === 'boardSheet' || id === 'requestSheet' || id === 'moreSheet' || id === 'diarySheet') {
       // tapping the active chip again closes the panel
       if (panelOpenNow && activePane === id) {
         closePanel()
@@ -819,27 +827,25 @@ export async function startEnclosure(): Promise<void> {
     ].join('')
   }
 
-  function chatDom(s: Live) {
-    const list = document.getElementById('chatList')
-    if (!list) return
-    const chat = s.chat ?? []
-    const sig = chat.slice(-20).map((c) => `${c.at}:${c.from}:${c.open ? 1 : 0}:${c.answer ?? ''}:${c.text}`).join('|')
-    if (list.dataset.sig === sig) return
-    list.dataset.sig = sig
+  function boardDom(s: Live) {
+    const host = document.getElementById('boardNotice')
+    if (!host) return
+    const bulletin = (s.bulletin ?? []).slice(-1)[0]
     const esc = (v = '') => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    if (!chat.length) {
-      list.innerHTML = '<li class="none">nothing said yet</li>'
+    if (!bulletin) {
+      host.innerHTML = '<div class="boardEmpty"><span class="sectionLabel">bulletin board</span><p class="none">no notice pinned yet</p></div>'
       return
     }
-    list.innerHTML = chat
-      .slice(-20)
-      .reverse()
-      .map((c) => {
-        const who = c.from === 'person' ? 'you' : 'Rivet'
-        const extra = c.from === 'him' && c.open ? '<em>waiting on you</em>' : c.answer ? `<em>you said: ${esc(c.answer)}</em>` : ''
-        return `<li class="say ${c.from}"><span class="who">${who}</span><span class="what">${esc(c.text)}</span>${extra}</li>`
-      })
-      .join('')
+    const sig = `${bulletin.text}|${bulletin.at}|${bulletin.by}`
+    if (host.dataset.sig === sig) return
+    host.dataset.sig = sig
+    host.innerHTML = `
+      <div class="boardNotice">
+        <span class="sectionLabel">bulletin board</span>
+        <p class="boardText">${esc(bulletin.text)}</p>
+        <span class="boardMeta">posted ${esc(bulletin.by)} · ${esc(timeOf(bulletin.at))}</span>
+      </div>
+    `
   }
 
   function notesDom(s: Live) {
@@ -987,7 +993,7 @@ export async function startEnclosure(): Promise<void> {
     }
   })
 
-  function boardDom(s: Live) {
+  function parkBoardDom(s: Live) {
     const host = document.getElementById('parkBoardSaved')
     const input = document.getElementById('parkBoardText') as HTMLInputElement | null
     const saved = s.parkboard?.text ?? ''
@@ -1022,19 +1028,18 @@ export async function startEnclosure(): Promise<void> {
     }
   })
 
-  document.getElementById('askForm')?.addEventListener('submit', async (e) => {
+  document.getElementById('boardForm')?.addEventListener('submit', async (e) => {
     e.preventDefault()
-    const input = document.getElementById('askText') as HTMLInputElement | null
+    const input = document.getElementById('boardText') as HTMLInputElement | null
     const words = (input?.value ?? '').trim()
     if (!words) return
     if (input) input.value = ''
-    const list = document.getElementById('chatList')
-    if (list) {
-      delete list.dataset.sig
-      list.insertAdjacentHTML('afterbegin', `<li class="say person"><span class="who">you</span><span class="what">${words.replace(/</g, '&lt;')}</span><em>on its way to him</em></li>`)
-      if (sheetBody) sheetBody.scrollTop = 0
+    const ok = await sendSignal('bulletin', 'corbin', words.slice(0, 200))
+    if (ok && state) {
+      const list = document.getElementById('boardNotice')
+      if (list) delete list.dataset.sig
+      boardDom(state)
     }
-    await sendSignal(state && hasOpenAsk(state) ? 'answer' : 'ask', '', words.slice(0, 200))
   })
 
   let liveHour = 12
@@ -1098,10 +1103,10 @@ export async function startEnclosure(): Promise<void> {
     nowDom(s)
     yardEventsDom(s)
     if (activePane === 'moreSheet') galleryOf(s)
-    boardDom(s)
+    parkBoardDom(s)
     notesDom(s)
     diaryDom(s)
-    if (activePane === 'chatSheet') chatDom(s)
+    if (activePane === 'boardSheet') boardDom(s)
     if (activePane === 'requestSheet') requestsDom(s)
   }
 

@@ -59,12 +59,12 @@
           <div class="acts" id="paneActs"></div>
         </div>
 
-        <div class="pane" id="paneChat">
-          <div class="section"><span>chat with rivet</span></div>
-          <ul id="chatList" class="chat"></ul>
+        <div class="pane" id="paneBoard">
+          <div class="section"><span>bulletin board</span></div>
+          <div id="boardNotice"></div>
           <div class="composer" style="position:absolute;bottom:8px;left:0;right:0;display:grid;gap:6px;padding:8px 10px;background:rgba(10,14,17,0.5);border-top:1px solid var(--stroke);">
-            <input id="askText" type="text" maxlength="200" placeholder="say something to him" />
-            <button type="submit" id="askSend">send</button>
+            <input id="boardText" type="text" maxlength="200" placeholder="leave a notice for the yard" />
+            <button type="submit" id="boardSend">post</button>
           </div>
         </div>
 

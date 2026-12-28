@@ -548,6 +548,47 @@ export function ensureNeighbours(state: CreatureState, now: Date = new Date()): 
   return out
 }
 
+/** Gather recent shared discoveries, paintings and diary lines that robots can talk about. */
+function sharedInsights(state: CreatureState): {
+  discovery: string | null
+  painting: string | null
+  diary: string | null
+} {
+  const discovery = (state.discoveries ?? []).slice(-3).find((d) => d && d.text)
+  const painting = ((state as { made?: { id: string; at: string; kind: string; title?: string; subject?: string; place?: string }[] }).made ?? []).slice(-6).find((m) => m && m.kind === 'painting' && m.title)
+  const diary = (state.journaling ?? []).slice(-3).find((j) => j && j.text)
+  return {
+    discovery: discovery ? `"${clean(discovery.text, 120)}"` : null,
+    painting: painting ? `"${clean(painting.title, 120)}"` : null,
+    diary: diary ? `"${clean(diary.text, 120)}"` : null,
+  }
+}
+
+/** Read the latest bulletin board notice and turn it into a place suggestion. */
+function bulletinSuggestion(state: CreatureState): { place: string; text: string } | null {
+  const bulletin = (state.bulletin ?? []).slice(-1)[0]
+  if (!bulletin || !bulletin.text) return null
+  const t = bulletin.text.toLowerCase()
+  const places: [RegExp, string][] = [
+    [/garden|bean/, 'garden'],
+    [/sandbox|sand/, 'sandbox'],
+    [/art|paint|easel/, 'artstudio'],
+    [/journal|write|desk/, 'journalnook'],
+    [/computer|lookup|internet|read/, 'netcafe'],
+    [/bench|sit|watch/, 'bench'],
+    [/pond|water/, 'pond'],
+    [/greenhouse|pot|plant/, 'greenhouse'],
+    [/seat|rest/, 'seat'],
+    [/workbench|tool/, 'workbench'],
+    [/park|path/, 'park'],
+    [/street|walk/, 'street'],
+  ]
+  for (const [re, place] of places) {
+    if (re.test(t)) return { place, text: bulletin.text }
+  }
+  return null
+}
+
 /** Talk between one neighbour and Rivet, three lines each, about real yard things. */
 export function meetingLinesWithRivet(
   state: CreatureState,
@@ -557,6 +598,7 @@ export function meetingLinesWithRivet(
   moved: boolean,
 ): RobotEventLine[] {
   const f = yardFacts(state)
+  const insights = sharedInsights(state)
   const label = spotOfPlace(placeKey).label
   const rivetLine = f.rivetLine || `I am at ${label}`
   const suggestion = spec.wantThing === 'the garden bed' ? 'the bean pot' : 'the garden bed'
@@ -568,6 +610,16 @@ export function meetingLinesWithRivet(
     { who: 'Rivet', text: `${f.statueLine || f.weatherLine}` },
     { who: robot.name, text: `${f.weatherLine} I like ${spec.likeThing}.` },
   ]
+  // share what one robot found with the other
+  if (insights.discovery) {
+    raw.push({ who: robot.name, text: `I read ${insights.discovery} at the computer.` })
+  }
+  if (insights.painting) {
+    raw.push({ who: 'Rivet', text: `I saw ${insights.painting} on the easel shelf.` })
+  }
+  if (insights.diary) {
+    raw.push({ who: robot.name, text: `I read ${insights.diary} at the writing desk.` })
+  }
   return raw.map((line) => ({ who: line.who, text: sentence(line.text) })).filter((line) => line.text.length > 0)
 }
 
@@ -582,6 +634,7 @@ export function meetingLinesBetween(
   movedA: boolean,
 ): RobotEventLine[] {
   const f = yardFacts(state)
+  const insights = sharedInsights(state)
   const label = spotOfPlace(placeKey).label
   const raw: RobotEventLine[] = [
     { who: a.name, text: `${movedA ? `I came over to ${label}` : `I am at ${label}`}. ${f.tidyLine || f.weatherLine}` },
@@ -591,6 +644,16 @@ export function meetingLinesBetween(
     { who: a.name, text: `${f.weatherLine} I like ${specA.likeThing}.` },
     { who: b.name, text: `${f.statueLine || f.weatherLine} I like ${specB.likeThing}.` },
   ]
+  // share what one robot found with the other
+  if (insights.discovery) {
+    raw.push({ who: a.name, text: `I read ${insights.discovery} at the computer.` })
+  }
+  if (insights.painting) {
+    raw.push({ who: b.name, text: `I saw ${insights.painting} on the easel shelf.` })
+  }
+  if (insights.diary) {
+    raw.push({ who: a.name, text: `I read ${insights.diary} at the writing desk.` })
+  }
   return raw.map((line) => ({ who: line.who, text: sentence(line.text) })).filter((line) => line.text.length > 0)
 }
 
@@ -795,8 +858,14 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
   const start = offsets[n.id] ?? 0
   const rotated = [...['artstudio', 'journalnook', 'bench', 'netcafe'].slice(start), ...['artstudio', 'journalnook', 'bench', 'netcafe'].slice(0, start)]
   const newPlace = rotated.find((p) => options.includes(p) && !n.shelves.DID.some((d) => d && d.text.includes(newMarks[p])))
+  const suggestion = bulletinSuggestion(state)
   const next =
-    newPlace ?? options.find((p) => p === spec.wantPlace) ?? options[0] ?? spec.places.find((p) => p !== cur) ?? 'middle'
+    newPlace ??
+    (suggestion && options.includes(suggestion.place) ? suggestion.place : null) ??
+    options.find((p) => p === spec.wantPlace) ??
+    options[0] ??
+    spec.places.find((p) => p !== cur) ??
+    'middle'
   const spot = spotOfPlace(next)
   const f = yardFacts(state)
   const fact =
@@ -813,6 +882,9 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
   // there, and writes the result on its own shelves (and a shared diary line at
   // the journaling place).
   let didLine = `I walked to ${spot.label}.`
+  if (suggestion && suggestion.place === next) {
+    didLine = `I walked to ${spot.label} because ${suggestion.text}.`
+  }
   let actLine = ''
   let activity = `walking to ${spot.label}`
   let title = `${n.name} walked to ${spot.label}`

@@ -1028,6 +1028,8 @@ export type CreatureState = {
   /** the things he has changed in his yard, newest last */
   /** the chat with the person: his questions and Corbin's words, in order */
   chat?: ChatLine[]
+  /** the bulletin board notice Corbin left for the yard, newest last */
+  bulletin?: { text: string; at: string; by: string }[]
   /** person chat lines that still need a reply from Rivet */
   pendingChat?: PendingChat[]
   /** his one open question to the person, if he has one */
