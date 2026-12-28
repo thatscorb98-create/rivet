@@ -1331,28 +1331,6 @@ export async function startEnclosure(): Promise<void> {
     }
   }
 
-  /** A small reading of each tag and robot on screen, for a live check. Not drawn. */
-  const writeTagProbe = (): void => {
-    const rect = canvas.getBoundingClientRect()
-    const probe = tagPairs.map(({ key, tag, robot }) => {
-      robot.getWorldPosition(tagAt)
-      const away = cam.position.distanceTo(tagAt)
-      tagAt.y += 0.55
-      const p = tagAt.clone().project(cam)
-      return {
-        key,
-        mode: rig.mode,
-        visible: tag.visible,
-        opacity: Math.round((tag.material as T3.SpriteMaterial).opacity * 1000) / 1000,
-        grey: (tag.material as T3.SpriteMaterial).sizeAttenuation ? 0 : 1,
-        dist: Math.round(away * 100) / 100,
-        x: Math.round((p.x * 0.5 + 0.5) * rect.width),
-        y: Math.round((-p.y * 0.5 + 0.5) * rect.height),
-      }
-    })
-    ;(window as unknown as { __rivetTags?: unknown }).__rivetTags = probe
-  }
-
   // Clicking any robot opens its page. A click is not a drag.
   const pickables: { key: RobotKey; group: T3.Group }[] = tagPairs.map((p) => ({ key: p.key, group: p.robot }))
   for (const p of pickables) {
@@ -1551,7 +1529,6 @@ export async function startEnclosure(): Promise<void> {
     const nookLast = (next as unknown as { journaling?: { text?: string }[] }).journaling?.slice(-1)[0]?.text
     yard.setNote(nookLast || (next.journal ?? []).slice(-1)[0]?.text || '')
     syncBuilt(next.wishes)
-    r.shadowMap.needsUpdate = true
   }
   const clock = new THREE.Clock()
   let lastIndex = -2
@@ -1717,38 +1694,40 @@ export async function startEnclosure(): Promise<void> {
     // a small reading of what his body really did this frame, for a check of the
     // motion on a real page. It is not drawn anywhere.
     frames += 1
-    ;(window as unknown as { __rivet?: Record<string, number | string> }).__rivet = {
-      frame: frames,
-      t: Math.round(t * 1000) / 1000,
-      x: Math.round(p.x * 1000) / 1000,
-      z: Math.round(p.z * 1000) / 1000,
-      face: Math.round((bot.group.rotation.y * 180) / Math.PI * 10) / 10,
-      place: spot.key,
-      act: current.index,
-      cost: Math.round(costMs * 100) / 100,
+    const wrote = frames % 60 === 0
+    if (wrote) {
+      ;(window as unknown as { __rivet?: Record<string, number | string> }).__rivet = {
+        frame: frames,
+        t: Math.round(t * 1000) / 1000,
+        x: Math.round(p.x * 1000) / 1000,
+        z: Math.round(p.z * 1000) / 1000,
+        face: Math.round((bot.group.rotation.y * 180) / Math.PI * 10) / 10,
+        place: spot.key,
+        act: current.index,
+        cost: Math.round(costMs * 100) / 100,
+      }
     }
 
-    // The head, read from the world: its up axis, the way its face points, and
-    // the angle between that face and the body's own forward axis. It is
-    // updated every frame and written nowhere on the page, so a check can sample
-    // the real angles from outside.
-    bot.head.getWorldQuaternion(headQuat)
-    bot.group.getWorldQuaternion(bodyQuat)
-    upNow.copy(WORLD_UP).applyQuaternion(headQuat).normalize()
-    faceNow.copy(HEAD_FWD).applyQuaternion(headQuat).normalize()
-    bodyFwd.copy(HEAD_FWD).applyQuaternion(bodyQuat).normalize()
-    headProbe.upDeg = Math.round(upNow.angleTo(WORLD_UP) * 180 / Math.PI * 100) / 100
-    headProbe.faceDeg = Math.round(faceNow.angleTo(bodyFwd) * 180 / Math.PI * 100) / 100
-    headProbe.upx = Math.round(upNow.x * 1000) / 1000
-    headProbe.upy = Math.round(upNow.y * 1000) / 1000
-    headProbe.upz = Math.round(upNow.z * 1000) / 1000
-    headProbe.fx = Math.round(faceNow.x * 1000) / 1000
-    headProbe.fy = Math.round(faceNow.y * 1000) / 1000
-    headProbe.fz = Math.round(faceNow.z * 1000) / 1000
-    headProbe.yawDeg = Math.round((bot.head.rotation.y * 180) / Math.PI * 100) / 100
-    headProbe.pitchDeg = Math.round((bot.head.rotation.x * 180) / Math.PI * 100) / 100
-    headProbe.ms = now
-    ;(window as unknown as { __head?: Record<string, number> }).__head = headProbe
+    // head probe only occasionally
+    if (wrote) {
+      bot.head.getWorldQuaternion(headQuat)
+      bot.group.getWorldQuaternion(bodyQuat)
+      upNow.copy(WORLD_UP).applyQuaternion(headQuat).normalize()
+      faceNow.copy(HEAD_FWD).applyQuaternion(headQuat).normalize()
+      bodyFwd.copy(HEAD_FWD).applyQuaternion(bodyQuat).normalize()
+      headProbe.upDeg = Math.round(upNow.angleTo(WORLD_UP) * 180 / Math.PI * 100) / 100
+      headProbe.faceDeg = Math.round(faceNow.angleTo(bodyFwd) * 180 / Math.PI * 100) / 100
+      headProbe.upx = Math.round(upNow.x * 1000) / 1000
+      headProbe.upy = Math.round(upNow.y * 1000) / 1000
+      headProbe.upz = Math.round(upNow.z * 1000) / 1000
+      headProbe.fx = Math.round(faceNow.x * 1000) / 1000
+      headProbe.fy = Math.round(faceNow.y * 1000) / 1000
+      headProbe.fz = Math.round(faceNow.z * 1000) / 1000
+      headProbe.yawDeg = Math.round((bot.head.rotation.y * 180) / Math.PI * 100) / 100
+      headProbe.pitchDeg = Math.round((bot.head.rotation.x * 180) / Math.PI * 100) / 100
+      headProbe.ms = now
+      ;(window as unknown as { __head?: Record<string, number> }).__head = headProbe
+    }
 
     if (current.index !== lastIndex) {
       lastIndex = current.index
@@ -1767,19 +1746,21 @@ export async function startEnclosure(): Promise<void> {
       label.position.set(p.x, 1.75, p.z)
     }
     rig.update(realDt)
-    updateTags()
-    writeTagProbe()
-    // a small reading of the camera, for a live check of the two views. Not drawn.
-    ;(window as unknown as { __rivetCam?: Record<string, number | string | boolean> }).__rivetCam = {
-      mode: rig.mode,
-      ...rig.info,
-      stageW: canvas.clientWidth,
-      stageH: canvas.clientHeight,
-      panelH: Math.round(panelEl?.classList.contains('open') ? panelEl.getBoundingClientRect().height : 0),
-      running: loopRunning,
-      quality: Math.round(quality * 100) / 100,
-      slowLevel,
-      gapMs: Math.round(frameGapMs()),
+    // tags only need refreshing when the camera or robots actually move
+    if (wrote) updateTags()
+    // writeTagProbe and __rivetCam are debug-only reads, not needed every frame
+    if (wrote) {
+      ;(window as unknown as { __rivetCam?: Record<string, number | string | boolean> }).__rivetCam = {
+        mode: rig.mode,
+        ...rig.info,
+        stageW: canvas.clientWidth,
+        stageH: canvas.clientHeight,
+        panelH: Math.round(panelEl?.classList.contains('open') ? panelEl.getBoundingClientRect().height : 0),
+        running: loopRunning,
+        quality: Math.round(quality * 100) / 100,
+        slowLevel,
+        gapMs: Math.round(frameGapMs()),
+      }
     }
     r.render(sc, cam)
     // the cost of the script of this frame, smoothed over a few frames
