@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 22,
   "mood": 1,
-  "energy": 0.923,
+  "energy": 0.88,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.03,
-    "quiet": 0
+    "making": 0,
+    "quiet": 0.01
   },
   "wearing": "scarf",
-  "activity": "I walked to the art studio, in through its open door, and stopped inside at the easel",
+  "activity": "painting the house in the art studio",
   "place": "artstudio",
   "spot": {
     "x": 20.68,
@@ -55,10 +55,6 @@
     ]
   },
   "finished": [
-    {
-      "at": "2026-12-27T23:37:44.531Z",
-      "text": "You wrote a page called \"paint the sky from the left\" and put it up where the person can open it."
-    },
     {
       "at": "2026-12-28T00:00:07.726Z",
       "text": "You painted a view in the art studio. The judge said it does not read: The black lines divide the canvas into confusing overlapping shapes."
@@ -150,13 +146,17 @@
     {
       "at": "2026-12-28T09:28:12.567Z",
       "text": "You wrote a page called \"paint the artstudio\" and put it up where the person can open it."
+    },
+    {
+      "at": "2026-12-28T09:55:19.002Z",
+      "text": "You painted the house from above in the art studio. The judge said it reads: The pink rectangle clearly establishes the walls of a building."
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 4.9,
+  "hour": 4.92,
   "localDate": "2026-12-28",
-  "lastAction": "artstudio",
-  "lastResult": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+  "lastAction": "easel",
+  "lastResult": "You painted the house from above in the art studio. The judge read it as the house and passed it.",
   "thought": "moving something to a new place",
   "thoughtAt": "2026-12-28T09:53:40.134Z",
   "resting": false,
@@ -168,7 +168,8 @@
     "steps": [
       "moving something to a new place",
       "look at the porch",
-      "walk to the art studio to paint a picture"
+      "walk to the art studio to paint a picture",
+      "painting the house"
     ],
     "step": 0,
     "move": "house",
@@ -207,9 +208,19 @@
         "look": "the art studio",
         "startedAt": "2026-12-28T09:54:58.123Z",
         "endedAt": "2026-12-28T09:55:18.123Z"
+      },
+      {
+        "at": "artstudio",
+        "do": "painting the house",
+        "secs": 52,
+        "anim": "paint",
+        "tool": "a crayon",
+        "look": "the canvas",
+        "startedAt": "2026-12-28T09:55:19.002Z",
+        "endedAt": "2026-12-28T09:56:11.002Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-28",
     "parts": [
       {
@@ -360,7 +371,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the artstudio this time",
+    "partNote": "I paint the house",
     "daySource": "model",
     "dayMadeAt": "2026-12-27T05:10:09.524Z",
     "carry": {
@@ -894,11 +905,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-28T09:50:27.214Z",
-      "kind": "act",
-      "text": "You sat at the porch of the house and looked out over the yard in the deep night."
-    },
-    {
       "at": "2026-12-28T09:51:12.776Z",
       "kind": "act",
       "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left."
@@ -972,6 +978,11 @@
       "at": "2026-12-28T09:54:58.123Z",
       "kind": "act",
       "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door."
+    },
+    {
+      "at": "2026-12-28T09:55:19.002Z",
+      "kind": "act",
+      "text": "You drew the house at the easel in the art studio. It is on the canvas, waiting for the judge. 17 shapes in 4 colours."
     }
   ],
   "letters": [
@@ -1374,11 +1385,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.987,
-    "energy": 0.923,
-    "wonder": 0.975,
-    "joy": 0.951,
-    "calm": 0.524
+    "fullness": 0.96,
+    "energy": 0.88,
+    "wonder": 0.999,
+    "joy": 1,
+    "calm": 0.514
   },
   "frustration": 0,
   "project": {
@@ -1418,7 +1429,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+    "last": "You painted the house from above in the art studio. The judge read it as the house and passed it.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1436,11 +1447,11 @@
         "name": "the bean row",
         "seed": "beans",
         "plantedAt": "2026-12-28T07:23:06.328Z",
-        "growth": 0.37965812499999996,
-        "hoursGrown": 2.531054166666666,
+        "growth": 0.38052920833333326,
+        "hoursGrown": 2.5368613888888882,
         "waterings": 1,
         "lastWateredAt": "2026-12-28T07:23:06.328Z",
-        "at": "2026-12-28T09:54:58.123Z",
+        "at": "2026-12-28T09:55:19.029Z",
         "picked": 33,
         "pickedAt": "2026-12-28T05:14:01.753Z",
         "tends": 0,
@@ -1630,10 +1641,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T01:33:11.621Z",
         "growth": 1,
-        "hoursGrown": 8.362917222222222,
+        "hoursGrown": 8.368724444444446,
         "waterings": 1,
         "lastWateredAt": "2026-12-28T01:33:11.621Z",
-        "at": "2026-12-28T09:54:58.123Z",
+        "at": "2026-12-28T09:55:19.029Z",
         "picked": 23,
         "pickedAt": "2026-12-28T00:47:05.733Z",
         "tends": 0,
@@ -1771,7 +1782,7 @@
         "picked": 15
       }
     ],
-    "at": "2026-12-28T09:54:58.123Z",
+    "at": "2026-12-28T09:55:19.029Z",
     "work": [
       {
         "at": "2026-12-26T07:23:27.559Z",
@@ -4548,178 +4559,6 @@
           "The yellow rectangle is floating without limbs or clothes"
         ],
         "self": true
-      }
-    },
-    {
-      "id": "painting-1798412510730",
-      "at": "2026-12-27T23:01:50.730Z",
-      "kind": "painting",
-      "title": "the sky from the left",
-      "drawing": {
-        "title": "the sky from the left",
-        "shapes": [
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.5,
-            "w": 1.06,
-            "h": 1.06,
-            "color": "sky",
-            "outline": false
-          },
-          {
-            "k": "cloud",
-            "x": 0.26,
-            "y": 0.24,
-            "w": 0.44,
-            "h": 0.19,
-            "color": "paper",
-            "topColor": "snow",
-            "outlineColor": "iron",
-            "puffs": 3
-          },
-          {
-            "k": "cloud",
-            "x": 0.74,
-            "y": 0.2,
-            "w": 0.34,
-            "h": 0.16,
-            "color": "paper",
-            "topColor": "snow",
-            "outlineColor": "iron",
-            "puffs": 2
-          },
-          {
-            "k": "cloud",
-            "x": 0.31,
-            "y": 0.5,
-            "w": 0.4,
-            "h": 0.17,
-            "color": "wall",
-            "topColor": "paper",
-            "outlineColor": "iron",
-            "puffs": 3
-          },
-          {
-            "k": "cloud",
-            "x": 0.69,
-            "y": 0.46,
-            "w": 0.32,
-            "h": 0.15,
-            "color": "wall",
-            "topColor": "paper",
-            "outlineColor": "iron",
-            "puffs": 2
-          }
-        ],
-        "composition": {
-          "light": "top-left",
-          "horizon": "high",
-          "sky": "clear",
-          "ground": "hatched",
-          "colors": [
-            "sky",
-            "wall",
-            "paper"
-          ],
-          "sign": false
-        },
-        "sign": false,
-        "drawingVersion": 4,
-        "hero": {
-          "from": 1,
-          "to": 4
-        },
-        "plan": {
-          "subject": "the sky close up",
-          "horizon": 0.66,
-          "shapes": [
-            {
-              "name": "a full blue sky field",
-              "where": "joined to the rest of the thing",
-              "color": "sky"
-            },
-            {
-              "name": "a soft white cloud high left",
-              "where": "joined to the rest of the thing",
-              "color": "paper"
-            },
-            {
-              "name": "a soft white cloud high right",
-              "where": "joined to the rest of the thing",
-              "color": "paper"
-            },
-            {
-              "name": "a soft grey cloud low left",
-              "where": "joined to the rest of the thing",
-              "color": "wall"
-            },
-            {
-              "name": "a soft grey cloud low right",
-              "where": "joined to the rest of the thing",
-              "color": "wall"
-            }
-          ]
-        },
-        "guess": "four cartoon clouds",
-        "named": true
-      },
-      "subject": "the sky close up",
-      "subjectKey": "sky",
-      "place": "studio",
-      "source": {
-        "shelf": "wonder",
-        "words": "Why did I make the sky close up?",
-        "why": "I wondered about it and do not have the answer",
-        "imagined": true,
-        "subject": "the sky close up",
-        "look": "cloud",
-        "seeing": "I picture the sky close up in the middle as a soft cloud in soft white. I see sky blue across the top and pale wall along the ground, with small shapes along the edge.",
-        "plan": [
-          "a full blue sky field (joined to the rest of the thing)",
-          "a soft white cloud high left (joined to the rest of the thing)",
-          "a soft white cloud high right (joined to the rest of the thing)",
-          "a soft grey cloud low left (joined to the rest of the thing)",
-          "a soft grey cloud low right (joined to the rest of the thing)"
-        ],
-        "at": "2026-12-26T17:08:03.036Z",
-        "mood": "curious",
-        "feeling": "wonder"
-      },
-      "day": 21,
-      "followed": {
-        "rule": "less flat, more shapes",
-        "because": "his judge said the picture looked flat or too plain",
-        "before": {
-          "colours": 3,
-          "shapes": 6,
-          "heroWidth": 0.87,
-          "heroHeight": 0.47,
-          "offCentre": 0.02,
-          "groundGap": 0.08,
-          "light": "top-left"
-        },
-        "after": {
-          "colours": 3,
-          "shapes": 5,
-          "heroWidth": 0.87,
-          "heroHeight": 0.47,
-          "offCentre": 0.02,
-          "groundGap": 0.08,
-          "light": "top-left"
-        },
-        "next": "Add some darker blue and purple tones inside the sky to make it feel like night."
-      },
-      "note": {
-        "works": "The round, bumpy white puffs look like clouds.",
-        "weak": "The shapes look like separate stamps rather than a big sky.",
-        "next": "Fill more of the blue field with overlapping cloud shapes so it feels like a whole sky.",
-        "verdict": "mixed",
-        "reads": "yes",
-        "fixes": [
-          "The clouds are isolated shapes floating in empty blue.",
-          "The grey shading underneath is too flat and uniform."
-        ]
       }
     },
     {
@@ -11912,10 +11751,273 @@
       "text": "At the artstudio I paint the artstudio, iron grey at the top and pale wall at the ground. At the streetbench I stack wood by the garden. In the house I mend what is worn. At the greenhouse I sow a seed tray.",
       "href": "made/paint-the-artstudio-2612280928/index.html",
       "day": 22
+    },
+    {
+      "id": "painting-1798451719002",
+      "at": "2026-12-28T09:55:19.002Z",
+      "kind": "painting",
+      "title": "the house from above",
+      "drawing": {
+        "title": "the house from above",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.25,
+            "w": 1.06,
+            "h": 0.54,
+            "color": "paper",
+            "outline": false
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.05,
+            "w": 1.06,
+            "h": 0.08,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.14,
+            "y": 0.39,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.75,
+            "w": 1.06,
+            "h": 0.54,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.5,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.12,
+            "y": 0.87,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.31,
+            "y": 0.9299999999999999,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.87,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.6900000000000001,
+            "y": 0.9299999999999999,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.88,
+            "y": 0.87,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.84,
+            "y": 0.93,
+            "w": 0.02,
+            "h": 0.11,
+            "color": "iron"
+          },
+          {
+            "k": "circ",
+            "x": 0.84,
+            "y": 0.86,
+            "w": 0.07,
+            "h": 0.06,
+            "color": "dark"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.6556410256410257,
+            "w": 0.5873170731707319,
+            "h": 0.46256410256410246,
+            "color": "cloth"
+          },
+          {
+            "k": "tri",
+            "x": 0.5,
+            "y": 0.2982051282051281,
+            "w": 0.86,
+            "h": 0.33641025641025635,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.35317073170731705,
+            "y": 0.7397435897435897,
+            "w": 0.14682926829268297,
+            "h": 0.2628205128205128,
+            "color": "dark"
+          },
+          {
+            "k": "rect",
+            "x": 0.6678048780487805,
+            "y": 0.6766666666666666,
+            "w": 0.16780487804878053,
+            "h": 0.15769230769230766,
+            "color": "wood"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.9184615384615384,
+            "w": 0.7131707317073173,
+            "h": 0.06307692307692306,
+            "color": "cloth"
+          }
+        ],
+        "composition": {
+          "light": "bottom-left",
+          "horizon": "middle",
+          "sky": "band",
+          "ground": "hatched",
+          "colors": [
+            "paper",
+            "iron",
+            "cloth"
+          ],
+          "sign": false
+        },
+        "sign": false,
+        "drawingVersion": 4,
+        "hero": {
+          "from": 12,
+          "to": 16
+        },
+        "plan": {
+          "subject": "the house",
+          "horizon": 0.5,
+          "shapes": [
+            {
+              "name": "a house wall",
+              "where": "joined to the rest of the thing",
+              "color": "cloth"
+            },
+            {
+              "name": "a pitched roof",
+              "where": "joined to the rest of the thing",
+              "color": "wood"
+            },
+            {
+              "name": "a dark door",
+              "where": "joined to the rest of the thing",
+              "color": "dark"
+            },
+            {
+              "name": "a window",
+              "where": "joined to the rest of the thing",
+              "color": "wood"
+            },
+            {
+              "name": "a front step",
+              "where": "joined to the rest of the thing",
+              "color": "cloth"
+            }
+          ]
+        },
+        "guess": "red house drawing",
+        "named": true
+      },
+      "subject": "the house",
+      "subjectKey": "house",
+      "place": "artstudio",
+      "source": {
+        "shelf": "thought",
+        "words": "what does the house front hold in the night light",
+        "why": "it was on my mind",
+        "imagined": false,
+        "subject": "the house",
+        "look": "house",
+        "seeing": "I picture the house in the middle as a small house in deep red. I see soft white across the top and iron grey along the ground, with small shapes along the edge.",
+        "plan": [
+          "a house wall (joined to the rest of the thing)",
+          "a pitched roof (joined to the rest of the thing)",
+          "a dark door (joined to the rest of the thing)",
+          "a window (joined to the rest of the thing)",
+          "a front step (joined to the rest of the thing)"
+        ],
+        "at": "2026-12-28T07:57:16.474Z",
+        "mood": "quiet",
+        "feeling": "fullness"
+      },
+      "day": 22,
+      "followed": {
+        "rule": "light in a corner",
+        "because": "his note said the light sat in the middle of the sky",
+        "before": {
+          "colours": 4,
+          "shapes": 18,
+          "heroWidth": 0.86,
+          "heroHeight": 0.82,
+          "offCentre": 0,
+          "groundGap": 0,
+          "light": "top-left"
+        },
+        "after": {
+          "colours": 4,
+          "shapes": 17,
+          "heroWidth": 0.86,
+          "heroHeight": 0.82,
+          "offCentre": 0,
+          "groundGap": 0,
+          "light": "bottom-left"
+        },
+        "next": "Leave out the stray black marks at the bottom left."
+      },
+      "note": {
+        "works": "The pink rectangle clearly establishes the walls of a building.",
+        "weak": "The small round shape on the left roof looks disjointed and confusing.",
+        "next": "Remove the floating circle on the left roof to clean up the silhouette.",
+        "verdict": "good",
+        "reads": "yes",
+        "fixes": [
+          "The round shape on the upper left roof floats awkwardly without connection."
+        ]
+      }
     }
   ],
-  "picture": "painting-1798448553258",
-  "signalsSeenId": 29099,
+  "picture": "painting-1798451719002",
+  "signalsSeenId": 29100,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12089,70 +12191,9 @@
   ],
   "worker": {
     "run": "52269771177-b2",
-    "at": "2026-12-28T09:54:58.131Z"
+    "at": "2026-12-28T09:56:38.189Z"
   },
   "events": [
-    {
-      "at": "2026-12-28T09:52:20.276Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-28T09:52:20.276Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-28T09:52:20.285Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
-    {
-      "at": "2026-12-28T09:52:20.285Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-28T09:52:20.285Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2026-12-28T09:52:20.285Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-28T09:52:40.726Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (172/286 quiet, share 0.60, 68 real change), so the act is real work here: shift, mend"
-    },
-    {
-      "at": "2026-12-28T09:52:40.754Z",
-      "kind": "observe",
-      "text": "You are at the house. The door of your house, and the step in front of it. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong a"
-    },
-    {
-      "at": "2026-12-28T09:52:40.754Z",
-      "kind": "recall",
-      "text": "walk: the garden bed"
-    },
-    {
-      "at": "2026-12-28T09:52:40.754Z",
-      "kind": "decide",
-      "text": "every act here is in cool-down"
-    },
-    {
-      "at": "2026-12-28T09:53:40.130Z",
-      "kind": "observe",
-      "text": "It is day 22, 04:52. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are"
-    },
-    {
-      "at": "2026-12-28T09:53:40.131Z",
-      "kind": "decide",
-      "text": "arrival: stand at house"
-    },
     {
       "at": "2026-12-28T09:53:40.131Z",
       "kind": "decide",
@@ -12298,6 +12339,67 @@
       "at": "2026-12-28T09:54:58.131Z",
       "kind": "memory",
       "text": "kept: You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new s"
+    },
+    {
+      "at": "2026-12-28T09:55:18.729Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (174/289 quiet, share 0.60, 69 real change), so the act is real work here: paint, paint"
+    },
+    {
+      "at": "2026-12-28T09:55:18.882Z",
+      "kind": "observe",
+      "text": "It is day 22, 04:55. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the art studio. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases insi"
+    },
+    {
+      "at": "2026-12-28T09:55:18.999Z",
+      "kind": "decide",
+      "text": "arrival: paint at artstudio"
+    },
+    {
+      "at": "2026-12-28T09:55:18.999Z",
+      "kind": "decide",
+      "text": "interest pull: the house -> paint"
+    },
+    {
+      "at": "2026-12-28T09:55:19.000Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-28T09:55:19.002Z",
+      "kind": "decide",
+      "text": "paint: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-28T09:55:19.002Z",
+      "kind": "validate",
+      "text": "paint is allowed now, 52 seconds"
+    },
+    {
+      "at": "2026-12-28T09:56:38.189Z",
+      "kind": "act",
+      "text": "painting the house (52 s)"
+    },
+    {
+      "at": "2026-12-28T09:56:38.189Z",
+      "kind": "result",
+      "text": "You painted the house from above in the art studio. The judge read it as the house and passed it."
+    },
+    {
+      "at": "2026-12-28T09:56:38.189Z",
+      "kind": "observe",
+      "text": "The judge saw the drawing: The pink rectangle clearly establishes the walls of a building."
+    },
+    {
+      "at": "2026-12-28T09:56:38.189Z",
+      "kind": "observe",
+      "text": "The judge named this weak point: The small round shape on the left roof looks disjointed and confusing."
+    },
+    {
+      "at": "2026-12-28T09:56:38.189Z",
+      "kind": "memory",
+      "text": "kept: You painted the house from above in the art studio. The judge read it as the house and passed it."
     }
   ],
   "lastCall": {
@@ -12310,75 +12412,26 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+    "action": "paint",
+    "message": "You painted the house from above in the art studio. The judge read it as the house and passed it.",
     "changes": {
-      "place": "artstudio",
-      "room": "the art studio",
+      "painting": "the house from above",
+      "place": "studio",
       "station": "the easel",
-      "indoors": true,
-      "entered": true,
-      "via": "door"
+      "accepted": true,
+      "reads": "yes",
+      "subject": "the house",
+      "attempts": 1
     },
     "observations": [
-      "Close by: the art studio easel, a tall easel with a canvas, paint pots and a shelf of finished canvases in the art studio on the new street; the street lamp, a warm lamp post on the west sidewalk of the new small street."
+      "The judge saw the drawing: The pink rectangle clearly establishes the walls of a building.",
+      "The judge named this weak point: The small round shape on the left roof looks disjointed and confusing."
     ],
-    "timestamp": "2026-12-28T09:54:58.123Z",
-    "secs": 20
+    "timestamp": "2026-12-28T09:55:19.002Z",
+    "secs": 60
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-28T08:01:36.558Z",
-      "startedAt": "2026-12-28T08:01:36.558Z",
-      "endedAt": "2026-12-28T08:01:36.558Z",
-      "changes": {
-        "planed": 230,
-        "place": "workbench",
-        "station": "the workbench"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "planeboard",
-      "params": {},
-      "because": "I want to plane a board at the workbench",
-      "say": "I plane a board at the workbench",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You ran the plane along the plank clamped on the workbench until the shavings curled. 230 boards are smoother at the corner.",
-      "learned": "The shavings lie in curls by your feet and the board is flat under your hand.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I plane a board at the workbench",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I kept wondering \"what does the pond hold in its dark water tonight\", so I went to the computer and looked it up. I read that dark Waters , a book by Catherine MacPhail nominated for the 2002 Carnegie Medal. It left me feeling fullness.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "Cog sat at the quiet desk and wrote: The bean row is small.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        },
-        {
-          "kind": "painting",
-          "text": "house with a pail",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 37,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-28T08:05:17.438Z",
       "startedAt": "2026-12-28T08:05:17.438Z",
@@ -16706,6 +16759,82 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-28T09:55:19.002Z",
+      "startedAt": "2026-12-28T09:55:19.002Z",
+      "endedAt": "2026-12-28T09:55:19.002Z",
+      "changes": {
+        "pending": false,
+        "drawing": "the house from above",
+        "attempt": 1,
+        "place": "studio",
+        "station": "the easel",
+        "easel": true,
+        "subject": "the house",
+        "source": "thought",
+        "imagined": false,
+        "self": false,
+        "seeing": "I picture the house in the middle as a small house in deep red. I see soft white across the top and iron grey along the ground, with small shapes along the edge.",
+        "shapes": 17,
+        "colours": 4,
+        "reads": "house",
+        "simple": false,
+        "room": "the art studio",
+        "indoors": true,
+        "activity": "painting the house in the art studio",
+        "change": "light in a corner, his note said the light sat in the middle of the sky",
+        "settledPaint": true,
+        "attempts": 1,
+        "accepted": true,
+        "painting": "the house from above",
+        "interest": "the house",
+        "pull": "paint"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "paint",
+      "params": {
+        "subject": "the house",
+        "title": "the house from above"
+      },
+      "because": "I want to paint the house",
+      "say": "I paint the house",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You painted the house from above in the art studio. The judge read it as the house and passed it.",
+      "learned": "The judge saw the drawing: The pink rectangle clearly establishes the walls of a building.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I paint the house",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"what does the pond hold in its dark water tonight\", so I went to the computer and looked it up. I read that dark Waters , a book by Catherine MacPhail nominated for the 2002 Carnegie Medal. It left me feeling fullness.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "the house",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "memory",
+          "text": "walking to the house",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 52,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -17091,20 +17220,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-28T09:02:33.258Z",
-      "action": "paint",
-      "what": "an act",
-      "place": "artstudio",
-      "felt": {
-        "fullness": 95,
-        "energy": 92,
-        "wonder": 99,
-        "joy": 98,
-        "calm": 48
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-28T09:03:53.540Z",
       "action": "examine",
@@ -17650,6 +17765,20 @@
         "calm": 52
       },
       "said": "walk to the art studio to paint a picture"
+    },
+    {
+      "at": "2026-12-28T09:55:19.002Z",
+      "action": "paint",
+      "what": "painting the house",
+      "place": "artstudio",
+      "felt": {
+        "fullness": 96,
+        "energy": 88,
+        "wonder": 100,
+        "joy": 100,
+        "calm": 51
+      },
+      "said": "paint a picture"
     }
   ],
   "lastLine": "moving something to a new place",
@@ -18103,7 +18232,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-28T09:54:58.123Z",
+  "activityAt": "2026-12-28T09:55:19.002Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18763,11 +18892,11 @@
       "name": "the bean row",
       "seed": "beans",
       "plantedAt": "2026-12-28T07:23:06.328Z",
-      "growth": 0.37965812499999996,
-      "hoursGrown": 2.531054166666666,
+      "growth": 0.38052920833333326,
+      "hoursGrown": 2.5368613888888882,
       "waterings": 1,
       "lastWateredAt": "2026-12-28T07:23:06.328Z",
-      "at": "2026-12-28T09:54:58.123Z",
+      "at": "2026-12-28T09:55:19.029Z",
       "picked": 33,
       "pickedAt": "2026-12-28T05:14:01.753Z",
       "tends": 0,
@@ -18957,10 +19086,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T01:33:11.621Z",
       "growth": 1,
-      "hoursGrown": 8.362917222222222,
+      "hoursGrown": 8.368724444444446,
       "waterings": 1,
       "lastWateredAt": "2026-12-28T01:33:11.621Z",
-      "at": "2026-12-28T09:54:58.123Z",
+      "at": "2026-12-28T09:55:19.029Z",
       "picked": 23,
       "pickedAt": "2026-12-28T00:47:05.733Z",
       "tends": 0,
@@ -19159,12 +19288,6 @@
     "scrapes": 326
   },
   "trace": [
-    {
-      "at": "2026-12-27T20:39:12.927Z",
-      "action": "look",
-      "place": "garden",
-      "looked": "the garden bed"
-    },
     {
       "at": "2026-12-27T20:39:34.583Z",
       "action": "examine",
@@ -24790,6 +24913,19 @@
       "station": "the easel",
       "via": "door",
       "entered": true,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-28T09:55:19.002Z",
+      "action": "paint",
+      "place": "studio",
+      "subject": "the house",
+      "source": "thought",
+      "room": "the art studio",
+      "station": "the easel",
+      "interest": "the house",
+      "pull": "paint",
+      "imagined": false,
       "indoors": true
     }
   ],
@@ -37780,38 +37916,6 @@
   "paintPending": null,
   "paintTries": [
     {
-      "at": "2026-12-26T16:02:13.132Z",
-      "try": 1,
-      "id": "painting-1798300933132",
-      "title": "the chisel from the left",
-      "subject": "the chisel",
-      "look": "chisel",
-      "guide": "",
-      "shapes": 12,
-      "works": "The dark triangle shape has a clear bottom edge sitting on the gray ground.",
-      "weak": "The shapes are just stacked blocks with no handle or steel blade.",
-      "next": "Draw a long metal bar with a slanted cutting edge at the tip instead of floating rectangles.",
-      "reads": "no",
-      "verdict": "failed",
-      "fixes": [
-        "The main brown shape is a floating rectangle, not a long metal shaft with a bevel."
-      ],
-      "passed": false,
-      "outcome": "judged",
-      "tries": 1,
-      "lastTryAt": "2026-12-26T16:02:13.137Z",
-      "couldTell": "no",
-      "tellReason": "It looks like a floating brown block over a triangle and shapes, not a chisel.",
-      "plan": [
-        "a wooden chisel handle (joined to the rest of the thing)",
-        "an iron collar (joined to the rest of the thing)",
-        "a long chisel blade (joined to the rest of the thing)",
-        "a sharp blade tip (joined to the rest of the thing)"
-      ],
-      "seeing": "I picture the chisel in the middle as a simple shape in iron grey. I see sky blue across the top and pale wall along the ground, with small shapes along the edge.",
-      "judge": "google-fallback"
-    },
-    {
       "at": "2026-12-26T16:02:16.137Z",
       "try": 2,
       "id": "painting-1798300936137-r2",
@@ -47552,6 +47656,39 @@
       "day": 22,
       "place": "artstudio",
       "judge": "google-fallback"
+    },
+    {
+      "at": "2026-12-28T09:55:19.002Z",
+      "try": 1,
+      "id": "painting-1798451719002",
+      "title": "the house from above",
+      "subject": "the house",
+      "look": "house",
+      "guide": "Leave out the stray black marks at the bottom left.",
+      "shapes": 17,
+      "works": "The pink rectangle clearly establishes the walls of a building.",
+      "weak": "The small round shape on the left roof looks disjointed and confusing.",
+      "next": "Remove the floating circle on the left roof to clean up the silhouette.",
+      "reads": "yes",
+      "verdict": "good",
+      "fixes": [
+        "The round shape on the upper left roof floats awkwardly without connection."
+      ],
+      "passed": true,
+      "outcome": "judged",
+      "tries": 1,
+      "lastTryAt": "2026-12-28T09:55:19.029Z",
+      "couldTell": "yes",
+      "tellReason": "The pink square, brown roof triangle, and door read clearly as a simple house.",
+      "plan": [
+        "a house wall (joined to the rest of the thing)",
+        "a pitched roof (joined to the rest of the thing)",
+        "a dark door (joined to the rest of the thing)",
+        "a window (joined to the rest of the thing)",
+        "a front step (joined to the rest of the thing)"
+      ],
+      "seeing": "I picture the house in the middle as a small house in deep red. I see soft white across the top and iron grey along the ground, with small shapes along the edge.",
+      "judge": "google-fallback"
     }
   ],
   "topics": [
@@ -49470,6 +49607,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-28T09:55:19.002Z",
+      "sentence": "I paint the house"
+    },
+    {
       "at": "2026-12-28T09:54:58.123Z",
       "sentence": "I walk to the artstudio this time"
     },
@@ -49704,10 +49845,6 @@
     {
       "at": "2026-12-28T05:20:01.948Z",
       "sentence": "The newest notice poured upward."
-    },
-    {
-      "at": "2026-12-28T05:20:01.948Z",
-      "sentence": "The water went dark at the edge tonight, I read at the notice board."
     }
   ],
   "existenceBeats": {
