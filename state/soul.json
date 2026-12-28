@@ -5,16 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "mend: You mended a patch on the house at the house, because I am keeping to pick beans from the bean row. It stays there when you go.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: garden",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "walk: You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
         "liked": null
       },
@@ -202,16 +192,19 @@
         "at": "",
         "did": "dropped a place nothing reads: jetty",
         "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "shift: You moved the pot, carried to a new place at the garden bed, because I want to plant one seed in the seed pot. It stays there when you go.",
+        "liked": null
       }
     ],
     "likes": [
-      {
-        "at": "2026-12-27T09:04:33.260Z",
-        "act": "look",
-        "words": "the pot at the house",
-        "thing": "the pot at the house",
-        "kind": "place"
-      },
       {
         "at": "2026-12-27T10:21:00.026Z",
         "act": "sit",
@@ -299,6 +292,13 @@
         "act": "plant",
         "words": "the seed pot",
         "thing": "the seed pot",
+        "kind": "place"
+      },
+      {
+        "at": "2026-12-28T15:36:47.880Z",
+        "act": "walk",
+        "words": "8 words or fewer, or null",
+        "thing": "8 words or fewer, or null",
         "kind": "place"
       }
     ],
@@ -685,7 +685,7 @@
         "likeCount": 117,
         "firstLikeAt": "2026-12-16T01:43:17.869Z",
         "lastLikeAt": "2026-12-28T03:33:31.350Z",
-        "lastSeenAt": "2026-12-28T15:33:50.034Z",
+        "lastSeenAt": "2026-12-28T15:36:47.880Z",
         "formedAt": "2026-12-16T03:53:32.070Z",
         "likes": [
           {
@@ -1321,10 +1321,21 @@
             "kind": "place"
           }
         ]
+      },
+      {
+        "key": "words or fewer or null",
+        "thing": "words or fewer, or null",
+        "words": "words or fewer, or null",
+        "likes": [
+          {
+            "at": "2026-12-28T15:36:47.880Z",
+            "words": "words or fewer, or null",
+            "kind": "place"
+          }
+        ]
       }
     ],
     "interestMarks": [
-      "2026-12-22T21:49:12.749Z||looked at the garden bed, saw bare bean row and ripe greens, did not paint · next|return to water seat and sit the full five minutes",
       "2026-12-22T22:00:57.401Z||walked to the garden bed, looked at it, dropped one seed into the bare soil, stood in the sun until the cold left my|walk to the water seat and sit the full five minutes",
       "2026-12-22T22:04:27.680Z|sight|the yard in the late afternoon|the yard in the late afternoon",
       "2026-12-22T22:09:44.631Z||walked to the house, entered through the open door, and stopped inside at the table · next|stay seated the full five minutes at the water seat, then walk to the big tree and plant a bean",
@@ -1523,7 +1534,8 @@
       "2026-12-28T12:18:42.393Z||i walked to the bean row, looked at the plants, and reached to pick beans.|",
       "2026-12-28T12:21:02.353Z||i walked to the bean row, looked at the plants, and reached to pick beans.|",
       "2026-12-28T12:29:49.482Z||i stood still in the sun at the greenhouse until the cold went out of my hands.|",
-      "2026-12-28T13:06:06.547Z|place|the seed pot|the seed pot"
+      "2026-12-28T13:06:06.547Z|place|the seed pot|the seed pot",
+      "2026-12-28T15:36:47.880Z|place|8 words or fewer, or null|8 words or fewer, or null"
     ],
     "innerLife": {
       "insights": [
@@ -13630,10 +13642,10 @@
     ]
   },
   "runs": {
-    "cycles": 61492,
+    "cycles": 61494,
     "failures": 197,
-    "tokensIn": 71248946,
-    "tokensOut": 14105868,
+    "tokensIn": 71257974,
+    "tokensOut": 14106262,
     "lastCycleAt": "2026-12-28T15:33:47.683Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
