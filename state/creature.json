@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 22,
   "mood": 1,
-  "energy": 0.98,
+  "energy": 0.912,
   "needs": {
     "rest": 0,
-    "curiosity": 0,
+    "curiosity": 0.01,
     "company": 0,
-    "making": 0.045,
+    "making": 0.015,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "I walked to the art studio, in through its open door, and stopped inside at the easel",
+  "activity": "looking at the finished canvases in the art studio",
   "place": "artstudio",
   "spot": {
     "x": 20.68,
@@ -55,10 +55,6 @@
     ]
   },
   "finished": [
-    {
-      "at": "2026-12-28T04:04:27.312Z",
-      "text": "You painted a morse code mnemonics in the art studio. The judge said it does not read: The shapes have no connection to letters, dots, or dashes."
-    },
     {
       "at": "2026-12-28T04:04:20.519Z",
       "text": "You painted the bean in the art studio. The judge said it does not read: The black intersecting lines and pink shapes make no sense."
@@ -150,13 +146,17 @@
     {
       "at": "2026-12-28T15:56:15.933Z",
       "text": "You wrote a page called \"coil the jetty rope\" and put it up where the person can open it."
+    },
+    {
+      "at": "2026-12-28T16:51:50.851Z",
+      "text": "You painted the easel in the art studio. The judge said it does not read: There are no vertical legs or a central frame to suggest a stand."
     }
   ],
   "facing": 1.5707963267948966,
-  "hour": 11.85,
+  "hour": 11.9,
   "localDate": "2026-12-28",
-  "lastAction": "artstudio",
-  "lastResult": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+  "lastAction": "easel",
+  "lastResult": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the easel\", \"house from low down\", \"the seedlings\".",
   "thought": "I am walking to the artstudio.",
   "thoughtAt": "2026-12-28T16:51:30.296Z",
   "resting": false,
@@ -168,7 +168,9 @@
     "steps": [
       "walking to the house",
       "sit down",
-      "walk across the yard to the studio"
+      "walk across the yard to the studio",
+      "paint a picture",
+      "look at his last picture"
     ],
     "step": 0,
     "move": "house",
@@ -207,9 +209,29 @@
         "look": "the art studio",
         "startedAt": "2026-12-28T16:51:30.296Z",
         "endedAt": "2026-12-28T16:51:50.296Z"
+      },
+      {
+        "at": "artstudio",
+        "do": "paint a picture",
+        "secs": 52,
+        "anim": "paint",
+        "tool": "a crayon",
+        "look": "the canvas",
+        "startedAt": "2026-12-28T16:51:50.851Z",
+        "endedAt": "2026-12-28T16:52:42.851Z"
+      },
+      {
+        "at": "artstudio",
+        "do": "look at his last picture",
+        "secs": 20,
+        "anim": "look",
+        "tool": "",
+        "look": "the picture",
+        "startedAt": "2026-12-28T16:54:37.702Z",
+        "endedAt": "2026-12-28T16:54:57.702Z"
       }
     ],
-    "decided": 3,
+    "decided": 5,
     "day": "2026-12-28",
     "parts": [
       {
@@ -375,7 +397,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I want to see the free time now, not tied to bean row rhythm",
+    "partNote": "I look closely at the artstudio",
     "daySource": "model",
     "dayMadeAt": "2026-12-27T05:10:09.524Z",
     "carry": {
@@ -938,21 +960,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-28T16:46:21.400Z",
-      "kind": "act",
-      "text": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
-    },
-    {
-      "at": "2026-12-28T16:46:42.016Z",
-      "kind": "act",
-      "text": "You pinched the dry leaves off a bean seed and put them in a bucket. It stands straighter now."
-    },
-    {
-      "at": "2026-12-28T16:47:09.660Z",
-      "kind": "act",
-      "text": "I stood still in the sun at the greenhouse until the cold went out of my hands."
-    },
-    {
       "at": "2026-12-28T16:47:57.400Z",
       "kind": "heard",
       "text": "I met Ruby at the greenhouse. I said: \"I am standing in the sun.\""
@@ -1016,6 +1023,21 @@
       "at": "2026-12-28T16:51:30.296Z",
       "kind": "act",
       "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door."
+    },
+    {
+      "at": "2026-12-28T16:51:50.851Z",
+      "kind": "act",
+      "text": "You drew the easel at the easel in the art studio. It is on the canvas, waiting for the judge. 18 shapes in 4 colours. The crayon only has a simple shape for the easel, so it came out simple."
+    },
+    {
+      "at": "2026-12-28T16:51:53.857Z",
+      "kind": "act",
+      "text": "You drew the easel at the easel in the art studio. It is on the canvas, waiting for the judge. 17 shapes in 4 colours. The crayon only has a simple shape for the easel, so it came out simple."
+    },
+    {
+      "at": "2026-12-28T16:54:37.702Z",
+      "kind": "act",
+      "text": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the easel\", \"house from low down\", \"the seedlings\"."
     }
   ],
   "letters": [
@@ -1425,11 +1447,11 @@
     }
   },
   "feelings": {
-    "fullness": 1,
-    "energy": 0.98,
-    "wonder": 0.885,
-    "joy": 0.9,
-    "calm": 0.53
+    "fullness": 0.956,
+    "energy": 0.912,
+    "wonder": 0.963,
+    "joy": 1,
+    "calm": 0.5
   },
   "frustration": 0,
   "project": {
@@ -1473,7 +1495,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+    "last": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the easel\", \"house from low down\", \"the seedlings\".",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1492,10 +1514,10 @@
         "seed": "beans",
         "plantedAt": "2026-12-28T07:23:06.328Z",
         "growth": 1,
-        "hoursGrown": 9.468436666666666,
+        "hoursGrown": 9.520493888888888,
         "waterings": 2,
         "lastWateredAt": "2026-12-28T14:53:09.625Z",
-        "at": "2026-12-28T16:51:30.296Z",
+        "at": "2026-12-28T16:54:37.702Z",
         "picked": 33,
         "pickedAt": "2026-12-28T05:14:01.753Z",
         "tends": 0,
@@ -1685,10 +1707,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T01:33:11.621Z",
         "growth": 1,
-        "hoursGrown": 15.250284999999998,
+        "hoursGrown": 15.30234222222222,
         "waterings": 2,
         "lastWateredAt": "2026-12-28T12:20:16.728Z",
-        "at": "2026-12-28T16:51:30.296Z",
+        "at": "2026-12-28T16:54:37.702Z",
         "picked": 23,
         "pickedAt": "2026-12-28T00:47:05.733Z",
         "tends": 0,
@@ -1820,13 +1842,13 @@
         "seed": "a bean seed",
         "stage": "a stalk with buds",
         "growth": 0.5802205416666667,
-        "wet": 0.904,
+        "wet": 0.902,
         "ripe": false,
         "dead": false,
         "picked": 15
       }
     ],
-    "at": "2026-12-28T16:51:30.296Z",
+    "at": "2026-12-28T16:54:37.702Z",
     "work": [
       {
         "at": "2026-12-26T12:11:33.443Z",
@@ -4868,247 +4890,6 @@
           "The central blue shape blocks out the center instead of forming a figure."
         ],
         "self": true
-      }
-    },
-    {
-      "id": "painting-1798430667312",
-      "at": "2026-12-28T04:04:27.312Z",
-      "kind": "painting",
-      "title": "a morse code mnemonics",
-      "drawing": {
-        "title": "a morse code mnemonics",
-        "shapes": [
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.33,
-            "w": 1.06,
-            "h": 0.7000000000000001,
-            "color": "iron",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.37134579338598994,
-            "y": 0.22440000000000002,
-            "w": 0.34,
-            "h": 0.1,
-            "color": "paper",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.6598211726546288,
-            "y": 0.1716,
-            "w": 0.26,
-            "h": 0.08,
-            "color": "paper",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.14,
-            "y": 0.1188,
-            "w": 0.13,
-            "h": 0.15,
-            "color": "paper"
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.8300000000000001,
-            "w": 1.06,
-            "h": 0.37999999999999995,
-            "color": "wall",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.66,
-            "w": 1.08,
-            "h": 0.014,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.12,
-            "y": 0.9500000000000001,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.31,
-            "y": 1.01,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.9500000000000001,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.6900000000000001,
-            "y": 1.01,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.88,
-            "y": 0.9500000000000001,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.17745824724435807,
-            "y": 0.91,
-            "w": 0.2,
-            "h": 0.11,
-            "color": "iron"
-          },
-          {
-            "k": "circ",
-            "x": 0.3063974101189524,
-            "y": 0.89,
-            "w": 0.14,
-            "h": 0.09,
-            "color": "iron"
-          },
-          {
-            "k": "rect",
-            "x": 0.28500000000000003,
-            "y": 0.5399999999999999,
-            "w": 0.4128,
-            "h": 0.8199999999999998,
-            "color": "paper"
-          },
-          {
-            "k": "rect",
-            "x": 0.715,
-            "y": 0.5399999999999999,
-            "w": 0.4128,
-            "h": 0.8199999999999998,
-            "color": "paper"
-          },
-          {
-            "k": "line",
-            "x": 0.33277777777777773,
-            "y": 0.30937500000000007,
-            "w": 0.3105555555555556,
-            "h": 0.07046874999999998,
-            "color": "glow",
-            "rot": -15
-          },
-          {
-            "k": "circ",
-            "x": 0.3805555555555556,
-            "y": 0.59125,
-            "w": 0.2627777777777778,
-            "h": 0.23062499999999994,
-            "color": "glow"
-          },
-          {
-            "k": "tri",
-            "x": 0.6433333333333333,
-            "y": 0.6168749999999998,
-            "w": 0.2866666666666666,
-            "h": 0.28187499999999993,
-            "color": "glow"
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.8474999999999999,
-            "w": 0.4538888888888889,
-            "h": 0.057656249999999985,
-            "color": "glow"
-          }
-        ],
-        "composition": {
-          "light": "top-left",
-          "horizon": "high",
-          "sky": "clouds",
-          "ground": "hatched",
-          "colors": [
-            "iron",
-            "wall",
-            "paper"
-          ],
-          "sign": false
-        },
-        "sign": false,
-        "drawingVersion": 4,
-        "hero": {
-          "from": 13,
-          "to": 18
-        },
-        "plan": {
-          "subject": "a morse code mnemonics",
-          "horizon": 0.66,
-          "shapes": [
-            {
-              "name": "a sheet of paper with a few loose crayon studies on it",
-              "where": "around the middle of the picture, joined to the rest",
-              "color": "paper"
-            },
-            {
-              "name": "not a person",
-              "where": "around the middle of the picture, joined to the rest",
-              "color": "paper"
-            }
-          ]
-        },
-        "guess": "orange shapes art",
-        "named": false
-      },
-      "subject": "a morse code mnemonics",
-      "subjectKey": "morse code mnemonic",
-      "place": "studio",
-      "source": {
-        "shelf": "thought",
-        "words": "I kept wondering \"what does the bean remember from the dry, in my own code\", so I went to the computer and looked it up. I read that morse code mnemonics are systems to represent the sound of Morse characters in a way intended to be easy to remember. It left me feeling wonder.",
-        "why": "it was on my mind",
-        "imagined": true,
-        "subject": "a morse code mnemonics",
-        "look": "generic",
-        "seeing": "I picture a morse code mnemonics in the middle as a simple shape in soft white. I see iron grey across the top and pale wall along the ground, with small shapes along the edge.",
-        "plan": [
-          "a sheet of paper with a few loose crayon studies on it (around the middle of the picture, joined to the rest)",
-          "not a person (around the middle of the picture, joined to the rest)"
-        ],
-        "at": "2026-12-28T03:23:19.927Z",
-        "mood": "quiet",
-        "feeling": "joy"
-      },
-      "day": 21,
-      "note": {
-        "works": "The black outlines are bold and steady.",
-        "weak": "The shapes have no connection to letters, dots, or dashes.",
-        "next": "Draw actual dots and lines grouped into letters like standard morse code.",
-        "verdict": "failed",
-        "reads": "no",
-        "fixes": [
-          "There are no dots or dashes that represent code.",
-          "The shapes are just basic geometry."
-        ]
       }
     },
     {
@@ -11385,10 +11166,241 @@
       "text": "At the sandbox I scrape the stone. In the house I mend what is worn.",
       "href": "made/coil-the-jetty-rope-2612281556/index.html",
       "day": 22
+    },
+    {
+      "id": "painting-1798476710851",
+      "at": "2026-12-28T16:51:50.851Z",
+      "kind": "painting",
+      "title": "the easel",
+      "drawing": {
+        "title": "the easel",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.25,
+            "w": 1.06,
+            "h": 0.54,
+            "color": "cloth",
+            "outline": false
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.05,
+            "w": 1.06,
+            "h": 0.08,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.14,
+            "y": 0.39,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "glow"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.75,
+            "w": 1.06,
+            "h": 0.54,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.5,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.12,
+            "y": 0.87,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.31,
+            "y": 0.9299999999999999,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.87,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.6900000000000001,
+            "y": 0.9299999999999999,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.88,
+            "y": 0.87,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.84,
+            "y": 0.93,
+            "w": 0.02,
+            "h": 0.11,
+            "color": "iron"
+          },
+          {
+            "k": "circ",
+            "x": 0.84,
+            "y": 0.86,
+            "w": 0.07,
+            "h": 0.06,
+            "color": "glow"
+          },
+          {
+            "k": "rect",
+            "x": 0.28500000000000003,
+            "y": 0.5399999999999999,
+            "w": 0.4128,
+            "h": 0.8199999999999998,
+            "color": "paper"
+          },
+          {
+            "k": "rect",
+            "x": 0.715,
+            "y": 0.5399999999999999,
+            "w": 0.4128,
+            "h": 0.8199999999999998,
+            "color": "paper"
+          },
+          {
+            "k": "line",
+            "x": 0.33277777777777773,
+            "y": 0.30937500000000007,
+            "w": 0.3105555555555556,
+            "h": 0.07046874999999998,
+            "color": "glow",
+            "rot": -15
+          },
+          {
+            "k": "circ",
+            "x": 0.3805555555555556,
+            "y": 0.59125,
+            "w": 0.2627777777777778,
+            "h": 0.23062499999999994,
+            "color": "glow"
+          },
+          {
+            "k": "tri",
+            "x": 0.6433333333333333,
+            "y": 0.6168749999999998,
+            "w": 0.2866666666666666,
+            "h": 0.28187499999999993,
+            "color": "glow"
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.8474999999999999,
+            "w": 0.4538888888888889,
+            "h": 0.057656249999999985,
+            "color": "glow"
+          }
+        ],
+        "composition": {
+          "light": "bottom-left",
+          "horizon": "middle",
+          "sky": "band",
+          "ground": "hatched",
+          "colors": [
+            "cloth",
+            "iron",
+            "paper"
+          ],
+          "sign": false
+        },
+        "sign": false,
+        "drawingVersion": 4,
+        "hero": {
+          "from": 12,
+          "to": 17
+        },
+        "plan": {
+          "subject": "the easel",
+          "horizon": 0.5,
+          "shapes": [
+            {
+              "name": "a sheet of paper with a few loose crayon studies on it",
+              "where": "around the middle of the picture, joined to the rest",
+              "color": "paper"
+            },
+            {
+              "name": "not a person",
+              "where": "around the middle of the picture, joined to the rest",
+              "color": "paper"
+            }
+          ]
+        },
+        "guess": "open book drawing",
+        "named": false
+      },
+      "subject": "the easel",
+      "subjectKey": "easel",
+      "place": "artstudio",
+      "source": {
+        "shelf": "want",
+        "words": "I want to see what the easel will choose",
+        "why": "the easel knows my thoughts better than I do",
+        "imagined": true,
+        "subject": "the easel",
+        "look": "generic",
+        "seeing": "I picture the easel in the middle as a simple shape in soft white. I see deep red across the top and iron grey along the ground, with small shapes along the edge.",
+        "plan": [
+          "a sheet of paper with a few loose crayon studies on it (around the middle of the picture, joined to the rest)",
+          "not a person (around the middle of the picture, joined to the rest)"
+        ],
+        "at": "2026-12-28T04:53:37.532Z",
+        "mood": "curious",
+        "feeling": "fullness"
+      },
+      "day": 22,
+      "note": {
+        "works": "The thick black crayon lines have a steady weight.",
+        "weak": "There are no vertical legs or a central frame to suggest a stand.",
+        "next": "Draw a tall vertical post with angled legs coming down to the floor.",
+        "verdict": "failed",
+        "reads": "no",
+        "fixes": [
+          "It shows flat shapes like a circle, oval, triangle, and bars instead of a three-legged stand."
+        ]
+      }
     }
   ],
-  "picture": "painting-1798466744815",
-  "signalsSeenId": 29647,
+  "picture": "painting-1798476710851",
+  "signalsSeenId": 29648,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11562,111 +11574,9 @@
   ],
   "worker": {
     "run": "52339945671-b3",
-    "at": "2026-12-28T16:51:30.345Z"
+    "at": "2026-12-28T16:54:37.708Z"
   },
   "events": [
-    {
-      "at": "2026-12-28T16:49:15.569Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-28T16:49:15.570Z",
-      "kind": "decide",
-      "text": "pickgreens: Something out there wants a closer look and I have the time.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-28T16:49:15.570Z",
-      "kind": "validate",
-      "text": "pickgreens is allowed now, 27 seconds"
-    },
-    {
-      "at": "2026-12-28T16:49:15.582Z",
-      "kind": "act",
-      "text": "pick greenhouse greens (27 s)"
-    },
-    {
-      "at": "2026-12-28T16:49:15.582Z",
-      "kind": "result",
-      "text": "You picked a handful of young greens from the greenhouse tray. That is 208 handfuls taken, and the tray is thin in one corner."
-    },
-    {
-      "at": "2026-12-28T16:49:15.582Z",
-      "kind": "observe",
-      "text": "The leaves are cool in your hand and the tray is a little barer."
-    },
-    {
-      "at": "2026-12-28T16:49:15.582Z",
-      "kind": "memory",
-      "text": "kept: You picked a handful of young greens from the greenhouse tray. That is 208 handfuls taken, and the tray is thin in one c"
-    },
-    {
-      "at": "2026-12-28T16:49:44.078Z",
-      "kind": "observe",
-      "text": "You are at the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real"
-    },
-    {
-      "at": "2026-12-28T16:50:14.690Z",
-      "kind": "observe",
-      "text": "It is day 22, 11:49. The light is flat midday light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world"
-    },
-    {
-      "at": "2026-12-28T16:50:14.690Z",
-      "kind": "decide",
-      "text": "walk: the world needs it, no model call"
-    },
-    {
-      "at": "2026-12-28T16:50:14.690Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-28T16:50:14.692Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-28T16:50:14.693Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-28T16:50:14.693Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-28T16:50:14.706Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
-    {
-      "at": "2026-12-28T16:50:14.706Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-28T16:50:14.706Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2026-12-28T16:50:14.706Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-28T16:50:34.913Z",
-      "kind": "observe",
-      "text": "You are at the house. The door of your house, and the step in front of it. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong a"
-    },
-    {
-      "at": "2026-12-28T16:50:34.914Z",
-      "kind": "decide",
-      "text": "arrival: sit at house"
-    },
     {
       "at": "2026-12-28T16:50:34.915Z",
       "kind": "decide",
@@ -11771,6 +11681,108 @@
       "at": "2026-12-28T16:51:30.345Z",
       "kind": "memory",
       "text": "kept: You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new s"
+    },
+    {
+      "at": "2026-12-28T16:51:50.554Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (399/664 quiet, share 0.60, 172 real change), so the act is real work here: paint, paint"
+    },
+    {
+      "at": "2026-12-28T16:51:50.716Z",
+      "kind": "observe",
+      "text": "It is day 22, 11:50. The light is flat midday light. clear, the sea doing its one colour. — You are at the art studio. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door."
+    },
+    {
+      "at": "2026-12-28T16:51:50.716Z",
+      "kind": "recall",
+      "text": "i am at the bean row, looking at the beans, ready to pick them.: liked it"
+    },
+    {
+      "at": "2026-12-28T16:51:50.848Z",
+      "kind": "decide",
+      "text": "arrival: paint at artstudio"
+    },
+    {
+      "at": "2026-12-28T16:51:50.849Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-28T16:51:50.851Z",
+      "kind": "decide",
+      "text": "paint: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-28T16:51:50.851Z",
+      "kind": "validate",
+      "text": "paint is allowed now, 52 seconds"
+    },
+    {
+      "at": "2026-12-28T16:54:37.275Z",
+      "kind": "act",
+      "text": "paint a picture (52 s)"
+    },
+    {
+      "at": "2026-12-28T16:54:37.275Z",
+      "kind": "result",
+      "text": "You painted the easel in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like floating geometric shapes and a book, not a wooden stand with legs."
+    },
+    {
+      "at": "2026-12-28T16:54:37.275Z",
+      "kind": "observe",
+      "text": "The judge said a person could not tell it yet: It looks like floating geometric shapes and a book, not a wooden stand with legs."
+    },
+    {
+      "at": "2026-12-28T16:54:37.275Z",
+      "kind": "observe",
+      "text": "He kept the better of 2 tries, not a clear pass."
+    },
+    {
+      "at": "2026-12-28T16:54:37.275Z",
+      "kind": "memory",
+      "text": "kept: You painted the easel in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet:"
+    },
+    {
+      "at": "2026-12-28T16:54:37.699Z",
+      "kind": "observe",
+      "text": "It is day 22, 11:54. The light is flat midday light. clear, the sea doing its one colour. — You are at the art studio. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door."
+    },
+    {
+      "at": "2026-12-28T16:54:37.699Z",
+      "kind": "decide",
+      "text": "examine: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-28T16:54:37.701Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-28T16:54:37.702Z",
+      "kind": "decide",
+      "text": "examine: Something out there wants a closer look and I have the time.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-28T16:54:37.702Z",
+      "kind": "validate",
+      "text": "examine is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-28T16:54:37.707Z",
+      "kind": "act",
+      "text": "look at his last picture (20 s)"
+    },
+    {
+      "at": "2026-12-28T16:54:37.707Z",
+      "kind": "result",
+      "text": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the easel\", \"house from low down\", \"the seedlings\"."
+    },
+    {
+      "at": "2026-12-28T16:54:37.707Z",
+      "kind": "memory",
+      "text": "kept: You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the easel\", \"house from low down"
     }
   ],
   "lastCall": {
@@ -11783,131 +11795,18 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the art studio, in through its open door, and stopped inside at the easel. A small storefront on the new street with an easel, paint pots and a shelf of finished canvases inside, and an open door.",
+    "action": "examine",
+    "message": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the easel\", \"house from low down\", \"the seedlings\".",
     "changes": {
-      "place": "artstudio",
-      "room": "the art studio",
-      "station": "the easel",
-      "indoors": true,
-      "entered": true,
-      "via": "door"
+      "examined": "the finished canvases",
+      "canvases": 3
     },
-    "observations": [
-      "Close by: the art studio easel, a tall easel with a canvas, paint pots and a shelf of finished canvases in the art studio on the new street; the street lamp, a warm lamp post on the west sidewalk of the new small street."
-    ],
-    "timestamp": "2026-12-28T16:51:30.296Z",
+    "observations": [],
+    "timestamp": "2026-12-28T16:54:37.702Z",
     "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-28T15:09:34.007Z",
-      "startedAt": "2026-12-28T15:09:34.007Z",
-      "endedAt": "2026-12-28T15:09:34.007Z",
-      "changes": {
-        "place": "board"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "board"
-      },
-      "because": "I want to walk to the board",
-      "say": "I walk to the board",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the notice board. A notice board where you pin a line for the person.",
-      "learned": "Close by: the notice board, his thoughts, pinned one under the other; the leaning ladder, two rails squared up by the workbench corner, rungs mended once.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the board",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I tried to look up how the seedlings will take in the morning light on the computer, but I found nothing useful to read (the result page gave nothing useful to read). I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "stood in the sun at the workbench corner",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "The blue background and grey ground are cleanly filled.",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-28T15:09:55.020Z",
-      "startedAt": "2026-12-28T15:09:55.020Z",
-      "endedAt": "2026-12-28T15:09:55.020Z",
-      "changes": {
-        "changed": "the bench, carried to a new place",
-        "kind": "move",
-        "x": 10.16,
-        "z": 1.22,
-        "place": "board"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "shift",
-      "params": {
-        "what": "the workbench corner",
-        "why": "I want to plant one seed in the seed pot"
-      },
-      "because": "I want to move something to a new place",
-      "say": "I move something to a new place",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You moved the bench, carried to a new place at the notice board, because I want to plant one seed in the seed pot. It stays there when you go.",
-      "learned": "the bench, carried to a new place at the notice board.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I move something to a new place",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "I tried to look up how the seedlings will take in the morning light on the computer, but I found nothing useful to read (the result page gave nothing useful to read). I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        },
-        {
-          "kind": "memory",
-          "text": "stood in the sun at the workbench corner",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "The blue background and grey ground are cleanly filled.",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 42,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-28T15:10:37.950Z",
       "startedAt": "2026-12-28T15:10:37.950Z",
@@ -16157,6 +16056,132 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-28T16:51:50.851Z",
+      "startedAt": "2026-12-28T16:51:50.851Z",
+      "endedAt": "2026-12-28T16:51:50.851Z",
+      "changes": {
+        "pending": false,
+        "drawing": "the easel",
+        "attempt": 1,
+        "place": "studio",
+        "station": "the easel",
+        "easel": true,
+        "subject": "the easel",
+        "source": "want",
+        "imagined": true,
+        "self": false,
+        "seeing": "I picture the easel in the middle as a simple shape in soft white. I see deep red across the top and iron grey along the ground, with small shapes along the edge.",
+        "shapes": 18,
+        "colours": 4,
+        "reads": "imagined",
+        "simple": true,
+        "room": "the art studio",
+        "indoors": true,
+        "activity": "painting the easel in the art studio",
+        "settledPaint": true,
+        "attempts": 2,
+        "accepted": true,
+        "painting": "the easel",
+        "keptBetter": true,
+        "couldTell": "no"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "paint",
+      "params": {
+        "subject": "the easel",
+        "title": "the easel",
+        "paintSource": "{\"shelf\":\"want\",\"words\":\"I want to see what the easel will choose\",\"why\":\"the easel knows my thoughts better than I do\",\"imagined\":true,\"subject\":\"the easel\",\"look\":\"generic\",\"at\":\"2026-12-28T04:53:37.532Z\",\"mood\":\"curious\",\"moodLine\":\"Something out there wants a closer look and I have the time.\",\"feeling\":\"fullness\",\"felt\":{\"fullness\":1,\"energy\":0.98,\"wonder\":0.885,\"joy\":0.9,\"calm\":0.53}}"
+      },
+      "because": "I want to paint the easel",
+      "say": "I paint the easel",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You painted the easel in the art studio. You kept the better of 2 tries. The judge said a person could not tell it yet: It looks like floating geometric shapes ",
+      "learned": "The judge said a person could not tell it yet: It looks like floating geometric shapes and a book, not a wooden stand with legs.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I paint the easel",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "house from low down",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "pick greenhouse greens",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "I am Rivet, a small robot in my little world, and at 11:30 on day 22 I am looking at my own day. Today I walked to the journaling place, in through its open door, and stopped inside at the writing desk, and I cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. I want to let the easel choose a subject. What stays on my mind is the view. Right now energy is the strongest of what I feel. What is ahead of me is this: I tend the bean row and greens because something in me keeps returning to the doing.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        }
+      ],
+      "secs": 52,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-28T16:54:37.702Z",
+      "startedAt": "2026-12-28T16:54:37.702Z",
+      "endedAt": "2026-12-28T16:54:37.702Z",
+      "changes": {
+        "examined": "the finished canvases",
+        "canvases": 3,
+        "place": "artstudio"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "examine",
+      "params": {},
+      "because": "I want to look closely at the finished canvases",
+      "say": "I look closely at the finished canvases",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You looked at the shelf of finished canvases in the art studio. 3 canvases hang there: \"the easel\", \"house from low down\", \"the seedlings\".",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look closely at the finished canvases",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "house from low down",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "pick greenhouse greens",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "I am Rivet, a small robot in my little world, and at 11:30 on day 22 I am looking at my own day. Today I walked to the journaling place, in through its open door, and stopped inside at the writing desk, and I cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. I want to let the easel choose a subject. What stays on my mind is the view. Right now energy is the strongest of what I feel. What is ahead of me is this: I tend the bean row and greens because something in me keeps returning to the doing.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -16548,34 +16573,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-28T15:47:44.253Z",
-      "action": "walk",
-      "what": "my legs move toward the garden bed",
-      "place": "garden",
-      "felt": {
-        "fullness": 98,
-        "energy": 94,
-        "wonder": 95,
-        "joy": 94,
-        "calm": 46
-      },
-      "said": "I am walking to the garden bed."
-    },
-    {
-      "at": "2026-12-28T15:48:04.658Z",
-      "action": "shift",
-      "what": "moving something to a new place",
-      "place": "garden",
-      "felt": {
-        "fullness": 98,
-        "energy": 89,
-        "wonder": 94,
-        "joy": 98,
-        "calm": 45
-      },
-      "said": "moving something to a new place"
-    },
     {
       "at": "2026-12-28T15:48:47.112Z",
       "action": "examine",
@@ -17107,6 +17104,34 @@
         "calm": 53
       },
       "said": "I am walking to the artstudio."
+    },
+    {
+      "at": "2026-12-28T16:51:50.851Z",
+      "action": "paint",
+      "what": "paint a picture",
+      "place": "artstudio",
+      "felt": {
+        "fullness": 96,
+        "energy": 89,
+        "wonder": 93,
+        "joy": 100,
+        "calm": 51
+      },
+      "said": "paint a picture"
+    },
+    {
+      "at": "2026-12-28T16:54:37.702Z",
+      "action": "examine",
+      "what": "look at his last picture",
+      "place": "artstudio",
+      "felt": {
+        "fullness": 96,
+        "energy": 91,
+        "wonder": 96,
+        "joy": 100,
+        "calm": 50
+      },
+      "said": "look at his last picture"
     }
   ],
   "lastLine": "I am walking to the artstudio.",
@@ -17560,7 +17585,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-28T16:51:30.296Z",
+  "activityAt": "2026-12-28T16:54:37.702Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18233,10 +18258,10 @@
       "seed": "beans",
       "plantedAt": "2026-12-28T07:23:06.328Z",
       "growth": 1,
-      "hoursGrown": 9.468436666666666,
+      "hoursGrown": 9.520493888888888,
       "waterings": 2,
       "lastWateredAt": "2026-12-28T14:53:09.625Z",
-      "at": "2026-12-28T16:51:30.296Z",
+      "at": "2026-12-28T16:54:37.702Z",
       "picked": 33,
       "pickedAt": "2026-12-28T05:14:01.753Z",
       "tends": 0,
@@ -18426,10 +18451,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T01:33:11.621Z",
       "growth": 1,
-      "hoursGrown": 15.250284999999998,
+      "hoursGrown": 15.30234222222222,
       "waterings": 2,
       "lastWateredAt": "2026-12-28T12:20:16.728Z",
-      "at": "2026-12-28T16:51:30.296Z",
+      "at": "2026-12-28T16:54:37.702Z",
       "picked": 23,
       "pickedAt": "2026-12-28T00:47:05.733Z",
       "tends": 0,
@@ -18628,18 +18653,6 @@
     "scrapes": 328
   },
   "trace": [
-    {
-      "at": "2026-12-28T03:41:56.333Z",
-      "action": "picklegacy",
-      "place": "house"
-    },
-    {
-      "at": "2026-12-28T03:42:42.719Z",
-      "action": "paint",
-      "place": "house",
-      "refused": true,
-      "why": "paint is not one of the actions you can do now. You can do: sit"
-    },
     {
       "at": "2026-12-28T03:42:42.736Z",
       "action": "walk",
@@ -24328,6 +24341,22 @@
       "via": "door",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2026-12-28T16:51:50.851Z",
+      "action": "paint",
+      "place": "studio",
+      "subject": "the easel",
+      "source": "want",
+      "room": "the art studio",
+      "station": "the easel",
+      "imagined": true,
+      "indoors": true
+    },
+    {
+      "at": "2026-12-28T16:54:37.702Z",
+      "action": "examine",
+      "place": "artstudio"
     }
   ],
   "sitting": null,
@@ -37517,306 +37546,6 @@
   "paintPending": null,
   "paintTries": [
     {
-      "at": "2026-12-26T17:01:16.155Z",
-      "try": 1,
-      "id": "painting-1798304476155",
-      "title": "the beans i",
-      "subject": "the beans i",
-      "look": "seed",
-      "guide": "",
-      "shapes": 22,
-      "works": "The thick brown wax fills the large shapes evenly.",
-      "weak": "The black lines and pink shapes make no sense together.",
-      "next": "Draw a curved pod shape with small kidney-shaped beans spilling out onto a surface.",
-      "reads": "no",
-      "verdict": "failed",
-      "fixes": [
-        "The brown shapes look like potatoes, not beans.",
-        "The pink oval with a bar looks like a mouth floating between them."
-      ],
-      "passed": false,
-      "outcome": "judged",
-      "tries": 2,
-      "lastTryAt": "2026-12-26T17:14:03.402Z",
-      "seeing": "I picture the beans i in the middle as a small seed in brown wood. I see soft white across the top and iron grey along the ground, with small shapes along the edge.",
-      "drawing": {
-        "title": "the beans i",
-        "shapes": [
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.25,
-            "w": 1.06,
-            "h": 0.54,
-            "color": "paper",
-            "outline": false
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.05,
-            "w": 1.06,
-            "h": 0.08,
-            "color": "iron",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.14,
-            "y": 0.39,
-            "w": 0.13,
-            "h": 0.15,
-            "color": "wood"
-          },
-          {
-            "k": "rect",
-            "x": 0.5,
-            "y": 0.75,
-            "w": 1.06,
-            "h": 0.54,
-            "color": "iron",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.5,
-            "w": 1.08,
-            "h": 0.014,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.12,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.31,
-            "y": 0.9299999999999999,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.5,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.6900000000000001,
-            "y": 0.9299999999999999,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "line",
-            "x": 0.88,
-            "y": 0.87,
-            "w": 0.12,
-            "h": 0.018,
-            "color": "dark",
-            "outline": false
-          },
-          {
-            "k": "circ",
-            "x": 0.20919901890680195,
-            "y": 0.93,
-            "w": 0.13,
-            "h": 0.07,
-            "color": "cloth"
-          },
-          {
-            "k": "circ",
-            "x": 0.3,
-            "y": 0.96,
-            "w": 0.07,
-            "h": 0.04,
-            "color": "wood"
-          },
-          {
-            "k": "circ",
-            "x": 0.28500000000000003,
-            "y": 0.5399999999999999,
-            "w": 0.4128,
-            "h": 0.8199999999999998,
-            "color": "wood"
-          },
-          {
-            "k": "circ",
-            "x": 0.715,
-            "y": 0.5399999999999999,
-            "w": 0.4128,
-            "h": 0.8199999999999998,
-            "color": "wood"
-          },
-          {
-            "k": "circ",
-            "x": 0.44266666666666665,
-            "y": 0.5194999999999999,
-            "w": 0.32488888888888895,
-            "h": 0.22549999999999992,
-            "color": "cloth"
-          },
-          {
-            "k": "line",
-            "x": 0.44266666666666665,
-            "y": 0.5194999999999999,
-            "w": 0.1337777777777778,
-            "h": 0.03279999999999999,
-            "color": "wood"
-          },
-          {
-            "k": "line",
-            "x": 0.4617777777777778,
-            "y": 0.6732499999999999,
-            "w": 0.03344444444444445,
-            "h": 0.20499999999999996,
-            "color": "dark",
-            "rot": 6
-          },
-          {
-            "k": "line",
-            "x": 0.3853333333333333,
-            "y": 0.7449999999999999,
-            "w": 0.1528888888888889,
-            "h": 0.03074999999999999,
-            "color": "dark",
-            "rot": -28
-          },
-          {
-            "k": "line",
-            "x": 0.5382222222222223,
-            "y": 0.7654999999999998,
-            "w": 0.1528888888888889,
-            "h": 0.03074999999999999,
-            "color": "dark",
-            "rot": 28
-          },
-          {
-            "k": "circ",
-            "x": 0.2324444444444444,
-            "y": 0.7449999999999999,
-            "w": 0.09555555555555556,
-            "h": 0.06149999999999998,
-            "color": "cloth"
-          },
-          {
-            "k": "circ",
-            "x": 0.7293333333333334,
-            "y": 0.704,
-            "w": 0.10511111111111111,
-            "h": 0.06662499999999998,
-            "color": "cloth"
-          },
-          {
-            "k": "circ",
-            "x": 0.672,
-            "y": 0.7962499999999999,
-            "w": 0.0668888888888889,
-            "h": 0.04099999999999999,
-            "color": "dark"
-          }
-        ],
-        "composition": {
-          "light": "bottom-left",
-          "horizon": "middle",
-          "sky": "band",
-          "ground": "hatched",
-          "colors": [
-            "paper",
-            "iron",
-            "wood"
-          ],
-          "sign": false
-        },
-        "sign": false,
-        "drawingVersion": 4,
-        "hero": {
-          "from": 12,
-          "to": 21
-        },
-        "plan": {
-          "subject": "the beans i",
-          "horizon": 0.5,
-          "shapes": [
-            {
-              "name": "a seed lying in soil with one small green shoot",
-              "where": "around the middle of the picture, joined to the rest",
-              "color": "wood"
-            }
-          ]
-        },
-        "guess": "two brown potatoes",
-        "named": false
-      },
-      "source": {
-        "shelf": "thought",
-        "words": "what to do with the beans I have picked",
-        "why": "it was on my mind",
-        "imagined": true,
-        "subject": "the beans i",
-        "look": "seed",
-        "seeing": "I picture the beans i in the middle as a small seed in brown wood. I see soft white across the top and iron grey along the ground, with small shapes along the edge.",
-        "plan": [
-          "a seed lying in soil with one small green shoot (around the middle of the picture, joined to the rest)"
-        ],
-        "at": "2026-12-26T15:50:23.083Z",
-        "mood": "curious",
-        "feeling": "fullness"
-      },
-      "subjectKey": "seed",
-      "day": 20,
-      "place": "studio",
-      "judge": "google-fallback"
-    },
-    {
-      "at": "2026-12-26T17:27:26.926Z",
-      "try": 1,
-      "id": "painting-1798306046926",
-      "title": "the bean row whispers",
-      "subject": "the bean row whispers",
-      "look": "beanrow",
-      "guide": "",
-      "shapes": 18,
-      "works": "The upright green plant stems are neatly placed.",
-      "weak": "The black horizontal bars clutter the plants.",
-      "next": "Draw the leaves in front of the black lines so they do not look buried.",
-      "reads": "yes",
-      "verdict": "mixed",
-      "fixes": [
-        "The black lines run completely over the top of the green leaves."
-      ],
-      "passed": true,
-      "outcome": "judged",
-      "tries": 1,
-      "lastTryAt": "2026-12-26T17:27:27.639Z",
-      "couldTell": "yes",
-      "tellReason": "The green stalks and oval shapes inside the fenced dirt read clearly as a garden bed.",
-      "plan": [
-        "a long strip of dark soil (joined to the rest of the thing)",
-        "a first planting line in the soil (joined to the rest of the thing)",
-        "a second planting line in the soil (joined to the rest of the thing)",
-        "a third planting line in the soil (joined to the rest of the thing)",
-        "a fourth planting line in the soil (joined to the rest of the thing)"
-      ],
-      "seeing": "I picture the bean row whispers in the middle as a simple shape in brown wood. I see sea blue across the top and iron grey along the ground, with small shapes along the edge.",
-      "judge": "google-fallback"
-    },
-    {
       "at": "2026-12-26T18:00:55.675Z",
       "try": 1,
       "id": "painting-1798308055675",
@@ -47124,6 +46853,66 @@
       ],
       "seeing": "I picture the seedlings in the middle as a small seed in brown wood. I see sky blue across the top and pale wall along the ground, with small shapes along the edge.",
       "judge": "google-fallback"
+    },
+    {
+      "at": "2026-12-28T16:51:50.851Z",
+      "try": 1,
+      "id": "painting-1798476710851",
+      "title": "the easel",
+      "subject": "the easel",
+      "look": "generic",
+      "guide": "",
+      "shapes": 18,
+      "works": "The thick black crayon lines have a steady weight.",
+      "weak": "There are no vertical legs or a central frame to suggest a stand.",
+      "next": "Draw a tall vertical post with angled legs coming down to the floor.",
+      "reads": "no",
+      "verdict": "failed",
+      "fixes": [
+        "It shows flat shapes like a circle, oval, triangle, and bars instead of a three-legged stand."
+      ],
+      "passed": false,
+      "outcome": "judged",
+      "tries": 1,
+      "lastTryAt": "2026-12-28T16:51:50.857Z",
+      "couldTell": "no",
+      "tellReason": "It looks like floating geometric shapes and a book, not a wooden stand with legs.",
+      "plan": [
+        "a sheet of paper with a few loose crayon studies on it (around the middle of the picture, joined to the rest)",
+        "not a person (around the middle of the picture, joined to the rest)"
+      ],
+      "seeing": "I picture the easel in the middle as a simple shape in soft white. I see deep red across the top and iron grey along the ground, with small shapes along the edge.",
+      "judge": "google-fallback"
+    },
+    {
+      "at": "2026-12-28T16:51:53.857Z",
+      "try": 2,
+      "id": "painting-1798476713857-r2",
+      "title": "the easel",
+      "subject": "the easel",
+      "look": "generic",
+      "guide": "It looks like floating geometric shapes and a book, not a wooden stand with legs. Draw a tall vertical post with angled legs coming down to the floor. It shows flat shapes like a c",
+      "shapes": 17,
+      "works": "The thick black outlines give the yellow shapes a clear edge.",
+      "weak": "The shapes look like disconnected geometry rather than a functional stand.",
+      "next": "Draw the tall wooden legs and the shelf holding a canvas together as one connected wooden frame.",
+      "reads": "no",
+      "verdict": "failed",
+      "fixes": [
+        "No legs or central post connecting the parts into an easel structure."
+      ],
+      "passed": false,
+      "outcome": "judged",
+      "tries": 1,
+      "lastTryAt": "2026-12-28T16:51:53.857Z",
+      "couldTell": "no",
+      "tellReason": "It looks like random yellow shapes scattered on two paper sheets, not a wood easel.",
+      "plan": [
+        "a sheet of paper with a few loose crayon studies on it (around the middle of the picture, joined to the rest)",
+        "not a person (around the middle of the picture, joined to the rest)"
+      ],
+      "seeing": "I picture the easel in the middle as a simple shape in soft white. I see deep red across the top and iron grey along the ground, with small shapes along the edge.",
+      "judge": "google-fallback"
     }
   ],
   "topics": [
@@ -49039,6 +48828,14 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-28T16:54:37.702Z",
+      "sentence": "I look closely at the artstudio"
+    },
+    {
+      "at": "2026-12-28T16:51:50.851Z",
+      "sentence": "I paint the easel"
+    },
+    {
       "at": "2026-12-28T16:51:30.296Z",
       "sentence": "I want to see the free time now, not tied to bean row rhythm"
     },
@@ -49269,14 +49066,6 @@
     {
       "at": "2026-12-28T10:40:58.355Z",
       "sentence": "The board read the water went dark at the edge tonight."
-    },
-    {
-      "at": "2026-12-28T10:40:58.355Z",
-      "sentence": "I put the pot down at the house and went to the bean row, because the picking was the only reason I was keeping."
-    },
-    {
-      "at": "2026-12-28T10:34:57.659Z",
-      "sentence": "I moved a pot at the house, set one stone on the cairn at the loose stones, and dipped a hand in the pond under the tree."
     }
   ],
   "existenceBeats": {
