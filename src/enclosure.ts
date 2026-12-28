@@ -1787,6 +1787,84 @@ export async function startEnclosure(): Promise<void> {
     }
 
     syncLoop()
+
+    // ---- client-side neighbour life: robots act on the page, not just in ticks --
+    // Every 20 seconds a neighbour walks to a place, paints, writes in the
+    // journal, looks something up at the computer, or meets another robot.
+    // This makes the yard feel alive between GitHub Actions ticks.
+    const neighbourPlaces = ['artstudio', 'journalnook', 'bench', 'netcafe', 'garden', 'pond', 'greenhouse', 'sandbox', 'seat', 'workbench', 'park', 'street'] as const
+    const neighbourActLines: Record<string, { anim: string; tool: string; text: string; title: string }> = {
+      artstudio: { anim: 'paint', tool: 'brush', text: 'painting at the easel', title: 'painted at the easel' },
+      journalnook: { anim: 'write', tool: 'pencil', text: 'writing at the desk', title: 'wrote a diary line' },
+      bench: { anim: 'sit', tool: '', text: 'sitting on the bench', title: 'sat on the bench' },
+      netcafe: { anim: 'look', tool: '', text: 'looking something up at the computer', title: 'looked something up' },
+      garden: { anim: 'stand', tool: '', text: 'tending the garden bed', title: 'tended the garden' },
+      pond: { anim: 'stand', tool: '', text: 'watching the pond', title: 'watched the pond' },
+      greenhouse: { anim: 'stand', tool: '', text: 'checking the greenhouse', title: 'checked the greenhouse' },
+      sandbox: { anim: 'stand', tool: '', text: 'in the sandbox', title: 'was in the sandbox' },
+      seat: { anim: 'sit', tool: '', text: 'sitting on the seat', title: 'sat on the seat' },
+      workbench: { anim: 'stand', tool: '', text: 'at the workbench', title: 'was at the workbench' },
+      park: { anim: 'stand', tool: '', text: 'in the park', title: 'was in the park' },
+      street: { anim: 'walk', tool: '', text: 'on the street', title: 'walked the street' },
+    }
+
+    const pickNeighbourAct = (): void => {
+      if (!state) return
+      const neighbours = Array.isArray(state.neighbours) ? state.neighbours : []
+      const idle = neighbours.filter((n) => n && n.lastAction !== 'meet' && n.lastAction !== 'act')
+      if (!idle.length) return
+      const n = idle[Math.floor(Math.random() * idle.length)]
+      const place = neighbourPlaces[Math.floor(Math.random() * neighbourPlaces.length)]
+      const now = new Date().toISOString()
+      const spot = spotOf(place as Parameters<typeof spotOf>[0])
+      const act = neighbourActLines[place]
+      n.place = place
+      n.spot = spot
+      n.facing = spot.face
+      n.activity = act.text
+      n.activityAt = now
+      n.lastAction = 'act'
+      n.lastResult = `I ${act.text}.`
+      n.lastActAt = now
+      n.thought = `I am ${act.text}.`
+      n.thoughtAt = now
+      // add a diary entry for journal visits
+      if (place === 'journalnook') {
+        state.journal = [...(state.journal ?? []), {
+          at: now,
+          day: state.day,
+          block: 'neighbour',
+          text: `${n.name} sat at the desk and wrote: ${act.text}.`,
+          source: 'own' as const,
+        }].slice(-60)
+      }
+      // add a painting for art studio visits
+      if (place === 'artstudio') {
+        const painting: Made = {
+          id: `painting-${n.id}-${Date.now()}`,
+          at: now,
+          kind: 'painting',
+          title: `${n.name} painted`,
+          subject: spot.label,
+          place: 'artstudio',
+        }
+        state.made = [...(state.made ?? []), painting].slice(-60)
+      }
+      // a lookup discovery for netcafe visits
+      if (place === 'netcafe') {
+        state.discoveries = [...(state.discoveries ?? []), {
+          at: now,
+          text: `${n.name} read something at the computer about the yard.`,
+          place: 'netcafe',
+        }].slice(-20)
+      }
+      // re-render so the 3D scene reflects the neighbour's new act
+      applyWorld(state)
+    }
+
+    // neighbour life tick: one neighbour acts every 20 seconds while the 3D view is open
+    setInterval(pickNeighbourAct, 20_000)
+
     return {
       apply: (next: Live) => applyWorld(next),
       setHour: (hour: number) => yard.setHour(hour),
