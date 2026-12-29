@@ -139,11 +139,30 @@ export type IdeaHolder = {
   creditedTo: string
 }
 
+/** Piece 90: one holder's real answer to a real objection. */
+export type IdeaObjectionAnswer = {
+  name: string
+  at: string
+  day: number
+  kind: 'hold' | 'change' | 'drop'
+  words: string
+  why: string
+  refs?: SocietyRef[]
+}
+
 /** One real objection kept on an idea. */
 export type IdeaObjection = {
   name: string
   at: string
+  day?: number
   words: string
+  /** piece 90: plain reason from the objector's real cause */
+  why?: string
+  cause?: IdeaPositionCause
+  sourceId?: string
+  refs?: SocietyRef[]
+  /** piece 90: the holder's one answer in a real talk */
+  answer?: IdeaObjectionAnswer
 }
 
 /** Piece 78: one idea a robot formed from a real showing, painting or thought. */
@@ -581,7 +600,7 @@ export type CultCause = {
   riteWords?: string
   riteDays: number[]
   keepers: string[]
-  objections: { name: string; at?: string; day?: number; why: string }[]
+  objections: { name: string; at?: string; day?: number; words?: string; why: string }[]
 }
 
 /** Piece 86: one robot's real join of a religion, with its cause and refs. */
@@ -1718,8 +1737,8 @@ export type MindChange = {
 }
 
 export type CreatureState = {
-  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields, 10 adds religions, 11 adds short belief phrases with full source, 12 adds idea positions, shared ideas and today feed, 13 adds real cult hardening and real rule consequences */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
+  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields, 10 adds religions, 11 adds short belief phrases with full source, 12 adds idea positions, shared ideas and today feed, 13 adds real cult hardening and real rule consequences, 14 adds reasoned idea objections, answers and argument feed lines */
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14
   name: string
   born: string
   day: number

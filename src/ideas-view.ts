@@ -209,16 +209,34 @@ function renderSociety(s: CreatureState): void {
             const sharedHtml = shared
               ? `<div class="ideaShared">${esc(shared.name)} · founder ${esc(shared.founder)} · follower${shared.followers.length === 1 ? '' : 's'}: ${esc(shared.followers.join(', '))}</div>`
               : '<div class="ruleMeta">not a shared idea yet: three or more holders start one.</div>'
-            const positionHtml = positions.length
-              ? positions
+            // Piece 90: short argument thread with both sides, names, days and answers.
+            const dayBit = (d: unknown): string => (Number.isFinite(Number(d)) ? ` (day ${esc(d)})` : '')
+            const agreePos = positions
+              .filter((p) => p.stance === 'agree')
+              .slice()
+              .sort((a, b) => Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+            const forRows = agreePos.length
+              ? agreePos.map((p) => `<div class="ideaVote"><b>${esc(p.name)} agrees${dayBit(p.day)}</b>: "${esc(p.why)}"</div>`).join('')
+              : (idea.holders ?? []).map((h) => `<div class="ideaVote"><b>${esc(h.name)} agrees</b>: "${esc(h.words)}"</div>`).join('')
+            const objections = (idea.objections ?? []).filter(Boolean)
+            const againstRows = objections.length
+              ? objections
                   .slice()
                   .sort((a, b) => Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
-                  .map((p) => `<div class="ideaVote"><b>${esc(p.name)} ${p.stance === 'agree' ? 'agrees' : 'disagrees'}</b>: "${esc(p.why)}"</div>`)
+                  .map((o) => {
+                    const answerHtml = o.answer
+                      ? `<div class="ideaAnswer"><b>${esc(o.answer.name)} answered (${esc(o.answer.kind)}, day ${esc(o.answer.day)})</b>: "${esc(o.answer.words)}"${o.answer.why ? `<div class="ideaWhy">why: ${esc(o.answer.why)}</div>` : ''}</div>`
+                      : ''
+                    return `<div class="ideaVote"><b>${esc(o.name)} disagrees${dayBit(o.day)}</b>: "${esc(o.words)}"${o.why ? `<div class="ideaWhy">why: ${esc(o.why)}</div>` : ''}${answerHtml}</div>`
+                  })
                   .join('')
-              : [
-                  ...(idea.holders ?? []).map((h) => `<div class="ideaVote"><b>${esc(h.name)} agrees</b>: "${esc(h.words)}"</div>`),
-                  ...(idea.objections ?? []).map((o) => `<div class="ideaVote"><b>${esc(o.name)} disagrees</b>: "${esc(o.words)}"</div>`),
-                ].join('') || '<div class="ruleMeta">no robot has spoken on this idea yet.</div>'
+              : positions
+                  .filter((p) => p.stance === 'disagree')
+                  .slice()
+                  .sort((a, b) => Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+                  .map((p) => `<div class="ideaVote"><b>${esc(p.name)} disagrees${dayBit(p.day)}</b>: "${esc(p.why)}"</div>`)
+                  .join('')
+            const positionHtml = `<div class="ideaSide ideaFor"><div class="ideaSideLabel">for</div>${forRows || '<div class="ruleMeta">no one is for this idea yet.</div>'}</div><div class="ideaSide ideaAgainst"><div class="ideaSideLabel">against</div>${againstRows || '<div class="ruleMeta">no one is against this idea yet.</div>'}</div>`
             const circle = (s.circles ?? []).find((c) => c && c.ideaId === idea.id && c.status === 'live')
             const circleHtml = circle ? `<div class="ruleMeta">circle: ${esc(circle.name)} · ${esc(circle.custom)} · members: ${esc(circle.members.join(', ') || 'none')}</div>` : ''
             return `<div class="ideaCard"><div class="ideaWords">${esc(idea.words)}</div><div class="pillRow">${pills}</div>${sharedHtml}<div class="ruleMeta">first holder: ${esc(idea.by || 'unknown')} · subject: ${esc(idea.subject || 'unknown')}</div>${circleHtml}<div class="ideaVotes">${positionHtml}</div></div>`

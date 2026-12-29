@@ -9,7 +9,7 @@ export type TodayLine = {
   at: string
   day: number
   text: string
-  kind: 'rite' | 'religion' | 'idea' | 'shared-idea' | 'event'
+  kind: 'rite' | 'religion' | 'idea' | 'argument' | 'shared-idea' | 'event'
 }
 
 const clean = (v: unknown, max = 220): string => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
@@ -93,9 +93,29 @@ export function todayFeed(state: CreatureState): TodayLine[] {
       rows.push({
         at: pos.at,
         day,
-        kind: 'idea',
+        kind: pos.stance === 'disagree' && (idea.objections ?? []).some((o) => o && o.name === pos.name && Number(o.day) === day && clean(o.why)) ? 'argument' : 'idea',
         text: pos.stance === 'agree' ? `${pos.name} agreed with ${about}.` : `${pos.name} disagreed with ${about}.`,
       })
+    }
+    // Piece 90: real objections with words and why, and a holder's answer.
+    for (const o of idea.objections ?? []) {
+      if (!o || !clean(o.why) || !clean(o.words)) continue
+      if (Number(o.day) === day) {
+        rows.push({
+          at: o.at,
+          day,
+          kind: 'argument',
+          text: `${o.name} objected to the idea "${clean(idea.words, 90)}": "${clean(o.words, 120)}" — ${clean(o.why, 180)}.`,
+        })
+      }
+      if (o.answer && Number(o.answer.day) === day) {
+        rows.push({
+          at: o.answer.at,
+          day,
+          kind: 'argument',
+          text: `${o.answer.name} answered ${o.name}'s objection to the idea "${clean(idea.words, 90)}" (${o.answer.kind}): "${clean(o.answer.words, 140)}".`,
+        })
+      }
     }
   }
   for (const shared of state.sharedIdeas ?? []) {

@@ -40,6 +40,7 @@ import {
   idOfName,
   agreeIdea,
   disagreeIdea,
+  dropIdea,
   ideaMatchesText,
   likeThingOf,
   pushEvent,
@@ -819,6 +820,8 @@ export type ChangeMindOpts = {
   kind: MindChangeKind
   targetId: string
   why?: string
+  /** piece 90: plain objection words kept apart from its why */
+  objectionWords?: string
   cause: { kind: MindChangeCauseKind; refId: string }
   at?: Date | string
 }
@@ -873,7 +876,7 @@ export function resolveMindCause(
         ['belief', 'religion', 'meeting', 'idea'].includes(e.kind) &&
         Array.isArray(e.who) &&
         e.who.length >= 2 &&
-        (e.kind !== 'idea' || /\btold\b/i.test(e.title)) &&
+        (e.kind !== 'idea' || /\btold\b|\banswered\b/i.test(e.title)) &&
         e.who.some((n) => canonicalName(state, n) === who),
     )
     if (!ev) return { cause: null, why: 'no real telling heard by this robot' }
@@ -1038,12 +1041,20 @@ export function changeMind(state: CreatureState, opts: ChangeMindOpts): ChangeMi
     if (!idea) return { change: null, why: 'that idea is not real' }
     if ((idea.holders ?? []).some((h) => h && canonicalName(state, h.name) === who)) return { change: null, why: `${who} already holds that idea` }
     const held = (idea.positions ?? []).find((p) => p && canonicalName(state, p.name) === who)
-    if (held && held.stance === 'disagree') return { change: null, why: `${who} already disagrees with that idea` }
-    before = `I did not disagree with the idea "${idea.words}"`
-    after = `I disagree with the idea "${idea.words}"`
+    const oldObj = (idea.objections ?? []).find((o) => o && canonicalName(state, o.name) === who)
+    const upgrading = held && held.stance === 'disagree' && Number(state.version) >= 14 && !clean(oldObj?.why)
+    if (held && held.stance === 'disagree' && !upgrading) return { change: null, why: `${who} already disagrees with that idea` }
+    before = upgrading ? `I disagreed with the idea "${idea.words}" without a clear reason` : `I did not disagree with the idea "${idea.words}"`
+    after = upgrading ? `I gave my reason for disagreeing with the idea "${idea.words}"` : `I disagree with the idea "${idea.words}"`
     targetWords = idea.words
     const causeKind = cause.kind === 'page-read' ? 'read' : cause.kind === 'showing' ? 'saw' : 'heard'
-    const changed = disagreeIdea(state, idea.id, who, why, atDate, { cause: causeKind, sourceId: cause.refId, refs: causeRefs(cause) })
+    const changed = disagreeIdea(state, idea.id, who, why, atDate, {
+      cause: causeKind,
+      sourceId: cause.refId,
+      refs: causeRefs(cause),
+      words: opts.objectionWords,
+      why,
+    })
     if (!changed) return { change: null, why: 'the idea position could not be recorded under the real rules' }
     refs.push({ source: 'idea', id: idea.id, at: iso, day, text: idea.words, names: [who] })
   } else if (opts.kind === 'idea-drop') {
@@ -1051,11 +1062,17 @@ export function changeMind(state: CreatureState, opts: ChangeMindOpts): ChangeMi
     if (!idea) return { change: null, why: 'that idea is not real' }
     const held = idea.holders?.some((h) => h && canonicalName(state, h.name) === who)
     if (!held) return { change: null, why: `${who} does not hold that idea` }
-    idea.holders = idea.holders.filter((h) => h && canonicalName(state, h.name) !== who)
-    idea.dropped = [...(idea.dropped ?? []), { name: who, at: iso, day, why }]
-    if (idea.holders.length === 0 && idea.active) {
-      idea.active = false
-      idea.endedAt = iso
+    if (Number(state.version) >= 14) {
+      // Piece 90: keep holders, positions, shared followers and history in step.
+      const ok = dropIdea(state, idea.id, who, why, atDate)
+      if (!ok) return { change: null, why: 'the idea could not be dropped under the real rules' }
+    } else {
+      idea.holders = idea.holders.filter((h) => h && canonicalName(state, h.name) !== who)
+      idea.dropped = [...(idea.dropped ?? []), { name: who, at: iso, day, why }]
+      if (idea.holders.length === 0 && idea.active) {
+        idea.active = false
+        idea.endedAt = iso
+      }
     }
     before = `I ${idea.by === who ? 'pushed' : 'held'} the idea "${idea.words}"`
     after = `I dropped the idea "${idea.words}"`
@@ -1348,7 +1365,7 @@ function candidatesForRobot(state: CreatureState, who: string): Candidate[] {
     if (i && i.active && i.holders?.some((h) => h && canonicalName(state, h.name) === who)) {
       out.push({ kind: 'idea-drop', targetId: i.id, label: i.words })
     }
-    if (i && i.active && Number(state.version) >= 12) {
+    if (i && i.active && Number(state.version) >= 12 && Number(state.version) < 14) {
       const pos = (i.positions ?? []).find((p) => p && canonicalName(state, p.name) === who)
       if (!pos || pos.stance !== 'agree') out.push({ kind: 'idea-agree', targetId: i.id, label: i.words })
       if (!pos || pos.stance !== 'disagree') out.push({ kind: 'idea-disagree', targetId: i.id, label: i.words })

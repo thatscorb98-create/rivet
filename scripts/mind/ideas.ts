@@ -11,6 +11,8 @@ import type {
   CreatureState,
   Idea,
   IdeaCategory,
+  IdeaObjection,
+  IdeaObjectionAnswer,
   IdeaPosition,
   Neighbour,
   RobotEvent,
@@ -21,7 +23,7 @@ import type {
   SocietyRef,
 } from '../../shared/types'
 import { spotOf } from '../../shared/zoo'
-import { changeMind } from './copies'
+import { changeMind, SAME_TARGET_COOLDOWN_DAYS } from './copies'
 
 export const MAX_LIVE_IDEAS = 3
 export const MAX_SHOWINGS_PER_DAY = 1
@@ -654,7 +656,7 @@ export function ensurePiece88(state: CreatureState, now: Date = new Date()): boo
     state.version = 12
     changed = true
   }
-  if (state.liveBuild !== 'p88' && state.liveBuild !== 'p89') {
+  if (state.liveBuild !== 'p88' && state.liveBuild !== 'p89' && state.liveBuild !== 'p90') {
     state.liveBuild = 'p88'
     state.lastDeployAt = iso
     changed = true
@@ -722,11 +724,44 @@ export function ensurePiece88(state: CreatureState, now: Date = new Date()): boo
   return changed
 }
 
+/** Piece 90 migration: schema 14 adds reasoned idea objections, answers and argument feed lines. */
+export function ensurePiece90(state: CreatureState, now: Date = new Date()): boolean {
+  const iso = isoOf(now)
+  let changed = ensurePiece88(state, now)
+  if (Number(state.version) < 14) {
+    state.version = 14
+    changed = true
+  }
+  if (state.liveBuild !== 'p90') {
+    state.liveBuild = 'p90'
+    state.lastDeployAt = iso
+    changed = true
+  }
+  for (const idea of state.ideas ?? []) {
+    if (!idea || typeof idea !== 'object') continue
+    if (!Array.isArray(idea.objections)) {
+      idea.objections = []
+      changed = true
+    }
+    if (!Array.isArray(idea.positions)) {
+      idea.positions = []
+      changed = true
+    }
+    const before = JSON.stringify([idea.support, idea.disagree, idea.memberCount])
+    syncIdeaCounts(idea)
+    if (JSON.stringify([idea.support, idea.disagree, idea.memberCount]) !== before) changed = true
+  }
+  return changed
+}
+
 export type AgreeIdeaOpts = {
   cause?: IdeaPosition['cause']
   sourceId?: string
   refs?: SocietyRef[]
   ownWords?: string
+  /** piece 90: plain objection words kept apart from its why */
+  words?: string
+  why?: string
 }
 
 /** Piece 88: one robot agrees with an idea and keeps its real reason on the idea. */
@@ -802,36 +837,166 @@ export function disagreeIdea(
   const by = canonicalName(state, byName)
   if (!by) return null
   if ((idea.holders ?? []).some((h) => h && h.name === by)) return null
+  if (Number(state.version) >= 14 && ideaDroppedOnDay(state, idea, by)) return null
   const pos = ideaPositionOf(idea, by)
-  if (pos && pos.stance === 'disagree') return null
-  if ((idea.objections ?? []).some((o) => o && o.name === by)) return null
+  const existing = (idea.objections ?? []).find((o) => o && o.name === by)
+  if (Number(state.version) < 14) {
+    if (pos && pos.stance === 'disagree') return null
+    if (existing) return null
+  } else if (existing && clean(existing.why)) {
+    // Piece 90: a reasoned objection already stands; do not loop or dupe it.
+    return null
+  } else if (pos && pos.stance === 'disagree' && !existing) {
+    if (clean(pos.why)) return null
+  }
   const iso = isoOf(at)
   const day = dayOf(state) || dayAtIso(state, iso)
-  const reason = clean(whyRaw, 180) || objectionFor(state, by, idea)
-  idea.objections = idea.objections ?? []
-  idea.objections.push({ name: by, at: iso, words: reason })
-  idea.ignored = (idea.ignored ?? []).filter((x) => x && x.name !== by)
-  idea.positions = (idea.positions ?? []).filter((p) => p && p.name !== by)
+  const reason = clean(whyRaw, 220) || objectionFor(state, by, idea)
+  const words = clean(opts.words, 140) || reason
+  const why = Number(state.version) >= 14 ? clean(opts.why, 220) || reason : clean(opts.why, 220) || undefined
+  const cause = opts.cause ?? 'argued'
   const refs: SocietyRef[] = [
     { source: 'idea', id: idea.id, at: iso, day, text: idea.words, names: [by] },
     ...(opts.refs ?? []),
   ]
-  idea.positions.push({ name: by, at: iso, day, stance: 'disagree', why: reason, cause: opts.cause ?? 'argued', ...(opts.sourceId ? { sourceId: opts.sourceId } : {}), refs })
+  const objection: IdeaObjection = {
+    name: by,
+    at: iso,
+    ...(Number(state.version) >= 14 ? { day } : {}),
+    words,
+    ...(why ? { why } : {}),
+    ...(Number(state.version) >= 14 ? { cause } : {}),
+    ...(opts.sourceId ? { sourceId: opts.sourceId } : {}),
+    ...(Number(state.version) >= 14 ? { refs } : {}),
+    ...(existing?.answer ? { answer: existing.answer } : {}),
+  }
+  idea.objections = (idea.objections ?? []).filter((o) => !(o && o.name === by))
+  idea.objections.push(objection)
+  idea.ignored = (idea.ignored ?? []).filter((x) => x && x.name !== by)
+  idea.positions = (idea.positions ?? []).filter((p) => !(p && p.name === by))
+  idea.positions.push({
+    name: by,
+    at: iso,
+    day,
+    stance: 'disagree',
+    why: reason,
+    cause,
+    ...(opts.sourceId ? { sourceId: opts.sourceId } : {}),
+    refs,
+  })
   syncIdeaCounts(idea)
   const p = ideaPlace(state)
-  remember(state, by, iso, `I disagreed with the idea "${idea.words}": ${reason}`)
-  remember(state, idea.by, iso, `${by} disagreed with my idea "${idea.words}": ${reason}`)
-  pushEvent(state, 'idea', `${by} disagreed with the idea "${idea.words}": "${reason}"`, [by, idea.by], iso, p.place, p.label, [{ who: by, text: reason }])
+  const strongWhy = why || reason
+  remember(state, by, iso, `I objected to the idea "${idea.words}": "${words}" because ${strongWhy}`)
+  remember(state, idea.by, iso, `${by} objected to my idea "${idea.words}": "${words}" because ${strongWhy}`)
+  const eventTitle =
+    Number(state.version) >= 14
+      ? `${by} objected to the idea "${idea.words}": "${words}" because ${strongWhy}`
+      : `${by} disagreed with the idea "${idea.words}": "${reason}"`
+  pushEvent(state, 'idea', eventTitle, [by, idea.by], iso, p.place, p.label, [{ who: by, text: words }])
   pushIdeaHistory(state, {
     at: iso,
     day,
     kind: 'idea',
     who: by,
-    reason,
-    text: `${by} disagreed with the idea "${idea.words}" on day ${day}: ${reason}`,
+    reason: strongWhy,
+    text: `${by} disagreed with the idea "${idea.words}" on day ${day}: "${words}" because ${strongWhy}`,
     refs,
   })
   return idea
+}
+
+/** Piece 90: true only for an objection with its own words and a plain why. */
+export function ideaHasReasonedObjection(idea: Idea, name: string): boolean {
+  return (idea.objections ?? []).some((o) => o && o.name === name && clean(o.words) && clean(o.why))
+}
+
+/** Piece 90: true when the robot just held and dropped this idea on the current day. */
+function ideaDroppedOnDay(state: CreatureState, idea: Idea, name: string): boolean {
+  const day = dayOf(state)
+  if ((idea.dropped ?? []).some((d) => d && d.name === name && Number(d.day) === day)) return true
+  return (state.mindChanges ?? []).some(
+    (c) =>
+      c &&
+      canonicalName(state, c.who) === name &&
+      c.kind === 'idea-drop' &&
+      String(c.targetId) === idea.id &&
+      Number(c.day) === day,
+  )
+}
+
+/** Piece 90: a robot can hear this idea when it does not hold it and did not just drop it. */
+function ideaCanHearForObjection(state: CreatureState, idea: Idea, name: string): boolean {
+  if (!idea.active) return false
+  if (ideaAgreeNames(idea).includes(name)) return false
+  if ((idea.holders ?? []).some((h) => h && h.name === name)) return false
+  if (ideaDroppedOnDay(state, idea, name)) return false
+  if (Number(state.version) >= 14 && ideaHasReasonedObjection(idea, name)) return false
+  return true
+}
+
+/** Piece 90: a robot's own real difference, used as a plain objection reason. */
+function ownDifferenceFor(state: CreatureState, name: string, idea: Idea): { words: string; why: string } | null {
+  const ownIdea = liveIdeas(state).find(
+    (i) =>
+      i &&
+      i.id !== idea.id &&
+      (i.holders ?? []).some((h) => h && h.name === name) &&
+      clean(i.words),
+  )
+  if (ownIdea) {
+    const row = (ownIdea.holders ?? []).find((h) => h && h.name === name)
+    const whyBase = clean(row?.words, 160) || clean(ownIdea.why, 180)
+    return {
+      words: `I would rather stick with my own idea: "${clean(ownIdea.words, 90)}".`,
+      why: `I hold the idea "${clean(ownIdea.words, 90)}"${whyBase ? `: ${whyBase}` : ' because of what I saw'}.`,
+    }
+  }
+  const ownBelief = (state.beliefs ?? []).find(
+    (b) =>
+      b &&
+      b.status === 'live' &&
+      (b.positions ?? []).some((p) => p && p.name === name && p.stance === 'agree' && clean(p.why)) &&
+      clean(b.words),
+  )
+  if (ownBelief) {
+    const pos = (ownBelief.positions ?? []).find((p) => p && p.name === name && p.stance === 'agree')
+    return {
+      words: `I would rather keep to my belief: "${clean(ownBelief.words, 90)}".`,
+      why: `I hold the belief "${clean(ownBelief.words, 90)}": ${clean(pos?.why, 180)}.`,
+    }
+  }
+  return null
+}
+
+/** Piece 90: plain objection words and why from one real cause. */
+function objectionFromCause(
+  state: CreatureState,
+  by: string,
+  idea: Idea,
+  cause: { kind: 'telling' | 'page-read' | 'showing'; refId: string; why?: string },
+): { words: string; why: string } {
+  let causeLine = clean(cause.why, 200)
+  if (!causeLine) {
+    if (cause.kind === 'page-read') {
+      const l = (state.computer?.learnings ?? []).find((x) => x && x.id === cause.refId)
+      if (l) causeLine = `I read on the shared computer: "${clean(l.title, 80)}": "${clean(l.words || l.excerpt || l.title, 160)}".`
+    } else if (cause.kind === 'showing') {
+      const s = (state.showings ?? []).find((x) => x && x.id === cause.refId)
+      if (s) causeLine = `I saw ${s.from} show "${clean(s.title, 80)}".`
+    } else if (cause.kind === 'telling') {
+      const ev = (state.robotEvents ?? []).find((e) => e && e.id === cause.refId)
+      if (ev) {
+        const names = (ev.who ?? []).map((n) => canonicalName(state, n)).filter(Boolean)
+        const speaker = names.find((n) => n !== by) || names[0] || 'another robot'
+        causeLine = `I heard ${speaker} tell me about the idea "${clean(idea.words, 90)}".`
+      }
+    }
+  }
+  if (!causeLine) causeLine = `I heard about the idea "${clean(idea.words, 90)}".`
+  const own = ownDifferenceFor(state, by, idea)
+  if (own) return { words: own.words, why: `${own.why} ${causeLine}` }
+  return { words: `I do not agree with the idea "${clean(idea.words, 90)}".`, why: causeLine }
 }
 
 /** Piece 88: a holder passes an idea on to another robot in a real meeting or cafe turn. */
@@ -850,8 +1015,14 @@ export function tellIdea(
   const to = canonicalName(state, toRaw)
   if (!from || !to || from === to) return null
   if (!ideaAgreeNames(idea).includes(from)) return null
-  if (ideaAgreeNames(idea).includes(to) || ideaDisagreeNames(idea).includes(to)) return null
-  if ((idea.ignored ?? []).some((x) => x && x.name === to)) return null
+  if (Number(state.version) >= 14) {
+    // Piece 90: old ignored lists no longer block a later real talk; a robot
+    // that disagrees without a plain why can hear the idea again and object.
+    if (!ideaCanHearForObjection(state, idea, to)) return null
+  } else {
+    if (ideaAgreeNames(idea).includes(to) || ideaDisagreeNames(idea).includes(to)) return null
+    if ((idea.ignored ?? []).some((x) => x && x.name === to)) return null
+  }
   const iso = isoOf(at)
   const day = dayOf(state) || dayAtIso(state, iso)
   const title = `${from} told ${to} about the idea "${idea.words}"`
@@ -915,6 +1086,38 @@ export function reactToIdeaWithCause(
     ignoreIdea(state, ideaId, by, iso)
     return 'ignore'
   }
+  if (Number(state.version) >= 14) {
+    // Piece 90: a real cause produces a plain objection with words and why,
+    // or a real agreement. No quota and no objection after holding/dropping.
+    if (!ideaCanHearForObjection(state, idea, by)) return 'none'
+    const existing = (idea.objections ?? []).find((o) => o && o.name === by)
+    const own = ownDifferenceFor(state, by, idea)
+    const roll = hash(`${idOfName(state, by)}:${idea.subjectKey}:${cause.kind}:${cause.refId}`) % 2
+    const choice: 'adopt' | 'argue' = existing && !clean(existing.why) ? 'argue' : own ? 'argue' : roll === 0 ? 'argue' : 'adopt'
+    if (choice === 'adopt') {
+      const why = clean(cause.why, 220) || `I heard about the idea "${idea.words}" from a real cause and chose to agree.`
+      const res = changeMind(state, {
+        who: by,
+        kind: 'idea-agree',
+        targetId: idea.id,
+        why,
+        cause: { kind: cause.kind, refId: cause.refId },
+        at: iso,
+      })
+      return res.change ? 'adopt' : 'none'
+    }
+    const objection = objectionFromCause(state, by, idea, cause)
+    const res = changeMind(state, {
+      who: by,
+      kind: 'idea-disagree',
+      targetId: idea.id,
+      why: objection.why,
+      objectionWords: objection.words,
+      cause: { kind: cause.kind, refId: cause.refId },
+      at: iso,
+    })
+    return res.change ? 'argue' : 'none'
+  }
   const choice = autoStance(state, by, idea)
   if (choice === 'ignore') {
     ignoreIdea(state, ideaId, by, iso)
@@ -956,9 +1159,9 @@ export function exchangeIdeasAtCafe(
       const idea = liveIdeas(state).find(
         (i) =>
           ideaAgreeNames(i).includes(from) &&
-          !ideaAgreeNames(i).includes(to) &&
-          !ideaDisagreeNames(i).includes(to) &&
-          !(i.ignored ?? []).some((x) => x && x.name === to),
+          (Number(state.version) >= 14
+            ? ideaCanHearForObjection(state, i, to)
+            : !ideaAgreeNames(i).includes(to) && !ideaDisagreeNames(i).includes(to) && !(i.ignored ?? []).some((x) => x && x.name === to)),
       )
       if (!idea) continue
       const told = tellIdea(state, idea.id, from, to, at, 'netcafe')
@@ -967,6 +1170,7 @@ export function exchangeIdeasAtCafe(
       exchanges += 1
     }
   }
+  if (Number(state.version) >= 14) answerIdeaObjectionsInTalk(state, people, at, 'netcafe')
   return (state.robotEvents ?? []).slice(before)
 }
 
@@ -983,6 +1187,20 @@ export function pickUpIdeaFromPage(
   const learning = (state.computer?.learnings ?? []).find((l) => l && l.id === learningId)
   if (!learning || canonicalName(state, learning.robot) !== by) return null
   const text = `${learning.title || ''} ${learning.excerpt || ''} ${learning.words || ''} ${learning.question || ''}`
+  if (Number(state.version) >= 14) {
+    const idea = liveIdeas(state).find(
+      (i) => ideaMatchesText(i, text) && ideaCanHearForObjection(state, i, by),
+    )
+    if (!idea) return null
+    const before = (state.robotEvents ?? []).length
+    const got = reactToIdeaWithCause(state, idea.id, by, at, {
+      kind: 'page-read',
+      refId: learning.id,
+      why: `I read on the shared computer: "${clean(learning.title, 80)}": "${clean(learning.words || learning.title, 140)}".`,
+    })
+    if (got === 'none' || got === 'ignore') return null
+    return (state.robotEvents ?? []).slice(before)[0] ?? null
+  }
   const idea = liveIdeas(state).find(
     (i) =>
       ideaMatchesText(i, text) &&
@@ -1424,9 +1642,9 @@ export function exchangeIdeasAtMeeting(
         const idea = liveIdeas(state).find(
           (i) =>
             ideaAgreeNames(i).includes(speaker) &&
-            !ideaAgreeNames(i).includes(listener) &&
-            !ideaDisagreeNames(i).includes(listener) &&
-            !(i.ignored ?? []).some((x) => x.name === listener),
+            (Number(state.version) >= 14
+              ? ideaCanHearForObjection(state, i, listener)
+              : !ideaAgreeNames(i).includes(listener) && !ideaDisagreeNames(i).includes(listener) && !(i.ignored ?? []).some((x) => x.name === listener)),
         )
         if (!idea) continue
         const told = tellIdea(state, idea.id, speaker, listener, at)
@@ -1435,6 +1653,7 @@ export function exchangeIdeasAtMeeting(
         exchanges += 1
       }
     }
+    if (Number(state.version) >= 14) answerIdeaObjectionsInTalk(state, people, at)
     return (state.robotEvents ?? []).slice(before)
   }
   for (const speaker of people) {
@@ -1451,6 +1670,135 @@ export function exchangeIdeasAtMeeting(
       reactToIdea(state, idea.id, listener, at)
       exchanges += 1
     }
+  }
+  return (state.robotEvents ?? []).slice(before)
+}
+
+/** Piece 90: a holder can drop this idea today under the one-change-a-day rule. */
+function holderCanDropToday(state: CreatureState, who: string, ideaId: string): boolean {
+  const day = dayOf(state)
+  const hist = (state.mindChanges ?? []).filter((c) => c && canonicalName(state, c.who) === who)
+  if (hist.some((c) => Number(c.day) === day)) return false
+  const recentSame = hist
+    .filter((c) => String(c.targetId) === ideaId)
+    .sort((a, b) => Number(b.day) - Number(a.day))[0]
+  if (recentSame && day - Number(recentSame.day) < SAME_TARGET_COOLDOWN_DAYS) return false
+  return true
+}
+
+/**
+ * Piece 90: in a real talk, a holder answers one reasoned objection.
+ * The answer is kept next to the objection: hold firm with a reason, change
+ * its mind, or drop the idea. One answer per objection, so it never loops.
+ */
+export function answerIdeaObjectionsInTalk(
+  state: CreatureState,
+  namesRaw: string[],
+  at: Date | string = new Date(),
+  placeOverride?: string,
+  opts: { choice?: IdeaObjectionAnswer['kind'] } = {},
+): RobotEvent[] {
+  if (Number(state.version) < 14) return []
+  ensurePiece78(state)
+  const people = Array.from(new Set((namesRaw ?? []).map((n) => canonicalName(state, n)).filter(Boolean)))
+  if (people.length < 2) return []
+  const iso = isoOf(at)
+  const day = dayOf(state)
+  const before = (state.robotEvents ?? []).length
+  for (const idea of liveIdeas(state)) {
+    const holders = ideaAgreeNames(idea)
+    const obj = (idea.objections ?? []).find(
+      (o) => o && people.includes(o.name) && clean(o.words) && clean(o.why) && !o.answer,
+    )
+    if (!obj) continue
+    const holder = holders.find((h) => h !== obj.name && people.includes(h))
+    if (!holder) continue
+    const holderRow = (idea.holders ?? []).find((h) => h && h.name === holder)
+    const holderPos = (idea.positions ?? []).find((p) => p && p.name === holder && p.stance === 'agree')
+    const holderReason =
+      clean(idea.why, 180) || clean(holderPos?.why, 180) || clean(holderRow?.words, 150) || `I still think "${clean(idea.words, 90)}" is right`
+    const roll = hash(`${holder}:${obj.name}:${idea.id}:answer`) % 4
+    const canDrop = holderCanDropToday(state, holder, idea.id)
+    const picked: IdeaObjectionAnswer['kind'] = opts.choice ?? (roll === 0 ? 'change' : roll === 1 ? 'drop' : 'hold')
+    const kind: IdeaObjectionAnswer['kind'] = !canDrop ? 'hold' : picked
+    const placeKey = placeOverride || String(state.place ?? 'middle')
+    const placeLabel = spotOf(placeKey as Parameters<typeof spotOf>[0]).label
+    let words = `I still hold the idea "${clean(idea.words, 90)}" because ${holderReason}.`
+    let why = holderReason
+    if (kind === 'change') {
+      words = `I changed my mind and no longer hold the idea "${clean(idea.words, 90)}" after ${obj.name} objected: "${clean(obj.words, 110)}".`
+      why = `I changed my mind after ${obj.name} objected: "${clean(obj.words, 110)}" because ${clean(obj.why, 170)}`
+    } else if (kind === 'drop') {
+      words = `I dropped the idea "${clean(idea.words, 90)}" after ${obj.name} objected: "${clean(obj.words, 110)}".`
+      why = `I dropped the idea after ${obj.name} objected: "${clean(obj.words, 110)}" because ${clean(obj.why, 170)}`
+    }
+    let event: RobotEvent | null = null
+    let finalKind = kind
+    if (kind === 'change' || kind === 'drop') {
+      event = pushEvent(
+        state,
+        'idea',
+        `${holder} answered ${obj.name}'s objection to the idea "${idea.words}": "${words}"`,
+        [holder, obj.name],
+        iso,
+        placeKey,
+        placeLabel,
+        [{ who: holder, text: words }],
+      )
+      const res = changeMind(state, {
+        who: holder,
+        kind: 'idea-drop',
+        targetId: idea.id,
+        why,
+        cause: { kind: 'telling', refId: event.id },
+        at: iso,
+      })
+      if (!res.change) {
+        // Could not make a real change today: answer honestly by holding firm.
+        finalKind = 'hold'
+        words = `I still hold the idea "${clean(idea.words, 90)}" because ${holderReason}.`
+        why = holderReason
+        event.title = `${holder} answered ${obj.name}'s objection to the idea "${idea.words}": "${words}"`
+        event.lines = [{ who: holder, text: words }]
+      }
+    }
+    if (!event) {
+      event = pushEvent(
+        state,
+        'idea',
+        `${holder} answered ${obj.name}'s objection to the idea "${idea.words}": "${words}"`,
+        [holder, obj.name],
+        iso,
+        placeKey,
+        placeLabel,
+        [{ who: holder, text: words }],
+      )
+    }
+    const answer: IdeaObjectionAnswer = {
+      name: holder,
+      at: iso,
+      day,
+      kind: finalKind,
+      words: clean(words, 220),
+      why: clean(why, 220),
+      refs: [
+        { source: 'idea', id: idea.id, at: iso, day, text: idea.words, names: [holder, obj.name] },
+        { source: 'mindChange', id: event.id, at: iso, day, text: words, names: [holder, obj.name] },
+      ],
+    }
+    obj.answer = answer
+    remember(state, holder, iso, `I answered ${obj.name}'s objection: ${words}`)
+    remember(state, obj.name, iso, `${holder} answered my objection: ${words}`)
+    pushIdeaHistory(state, {
+      at: iso,
+      day,
+      kind: 'idea',
+      who: holder,
+      reason: why,
+      text: `${holder} answered ${obj.name}'s objection to the idea "${idea.words}" on day ${day} (${finalKind}): "${words}"`,
+      refs: answer.refs ?? [],
+    })
+    break
   }
   return (state.robotEvents ?? []).slice(before)
 }

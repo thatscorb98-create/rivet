@@ -16,7 +16,9 @@ export const TZ = 'America/New_York'
 /** Piece 85: real hours per world day in the live yard. Tests keep the old 24h clock. */
 export const LIVE_DAY_HOURS = 2
 export const LIVE_CLOCK_ANCHOR = '2026-12-29T11:25:48.000Z'
-export const LIVE_BUILD = 'p89'
+export const LIVE_BUILD = 'p90'
+/** Piece 89 build marker kept for older migration checks. */
+export const P89_BUILD = 'p89'
 /** Piece 85 build marker kept for older migration checks. */
 export const P85_BUILD = 'p85'
 /** Piece 86 build marker kept for older migration checks. */

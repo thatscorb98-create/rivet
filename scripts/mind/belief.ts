@@ -1748,7 +1748,7 @@ export function ensurePiece86(state: CreatureState, now: Date = new Date()): boo
     state.religions = raw.filter((x) => x && typeof x === 'object') as Religion[]
     changed = true
   }
-  if (state.liveBuild !== 'p86' && state.liveBuild !== 'p87' && state.liveBuild !== 'p88' && state.liveBuild !== 'p89') {
+  if (state.liveBuild !== 'p86' && state.liveBuild !== 'p87' && state.liveBuild !== 'p88' && state.liveBuild !== 'p89' && state.liveBuild !== 'p90') {
     state.liveBuild = 'p86'
     state.lastDeployAt = iso
     changed = true
@@ -1800,7 +1800,7 @@ export function ensurePiece89(state: CreatureState, now: Date = new Date()): boo
     state.version = 13
     changed = true
   }
-  if (state.liveBuild !== 'p89') {
+  if (state.liveBuild !== 'p89' && state.liveBuild !== 'p90') {
     state.liveBuild = 'p89'
     state.lastDeployAt = iso
     changed = true
@@ -1885,7 +1885,7 @@ export function ensurePiece87(state: CreatureState, now: Date = new Date()): boo
     state.version = 11
     changed = true
   }
-  if (state.liveBuild !== 'p87' && state.liveBuild !== 'p88' && state.liveBuild !== 'p89') {
+  if (state.liveBuild !== 'p87' && state.liveBuild !== 'p88' && state.liveBuild !== 'p89' && state.liveBuild !== 'p90') {
     state.liveBuild = 'p87'
     state.lastDeployAt = iso
     changed = true
@@ -2154,9 +2154,27 @@ export function maybeFormCultsFromReligions(state: CreatureState, now: Date = ne
     if (!rite || rite.status !== 'live' || !clean(rite.words) || !clean(rite.place)) continue
     const kept = religionRiteKeptByFollowers(state, religion, rite)
     if (kept.days.length < RITE_MIN_KEPT_DAYS || kept.keepers.length < CULT_MIN_KEEPERS) continue
-    const objections = religionRealObjections(belief)
-    if (!objections.length) continue
+    const objections = [...religionRealObjections(belief)]
     const circle = (state.circles ?? []).find((c) => c && (c.id === religion.circleId || c.id === belief.circleId))
+    // Piece 90: real reasoned objections on the circle's live idea also count.
+    // They must carry their own words and plain why; old bare objections do not.
+    const linkedIdea = circle?.ideaId ? (state.ideas ?? []).find((i) => i && i.id === circle.ideaId) : null
+    for (const o of linkedIdea?.objections ?? []) {
+      if (!o || !clean(o.words) || !clean(o.why) || !clean(o.name)) continue
+      const name = canonicalName(state, o.name)
+      if (!name) continue
+      const why = clean(o.why, 220)
+      if (objections.some((p) => canonicalName(state, p.name) === name && clean(p.why) === why)) continue
+      objections.push({
+        name,
+        at: o.at || iso,
+        day: Number.isFinite(Number(o.day)) ? Number(o.day) : day,
+        stance: 'disagree',
+        why,
+        refs: o.refs ?? [],
+      })
+    }
+    if (!objections.length) continue
     const name = cultNameForReligion(religion, belief, circle)
     if (!name) continue
     const founder = clean(religion.founder, 40) || followers[0] || kept.keepers[0]
@@ -2185,6 +2203,7 @@ export function maybeFormCultsFromReligions(state: CreatureState, now: Date = ne
       name: canonicalName(state, p.name),
       ...(p.at ? { at: p.at } : {}),
       ...(Number.isFinite(Number(p.day)) ? { day: Number(p.day) } : {}),
+      ...((p as { words?: string }).words ? { words: clean((p as { words?: string }).words, 140) } : {}),
       why: clean(p.why, 180),
     }))
     const causeText = `rite kept on day${kept.days.length === 1 ? '' : 's'} ${kept.days.join(', ')} by ${kept.keepers.join(', ')}; ignored objections: ${objectionRecords.map((o) => `${o.name}: "${o.why}"`).join('; ')}`
