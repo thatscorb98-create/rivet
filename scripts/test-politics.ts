@@ -131,7 +131,7 @@ export function run(): void {
   assert.equal(ensurePiece79(s, T0), false, 'a migrated state is left alone')
   const oldCopy = fresh()
   const oldBlock = runYardRobotsBlock(oldCopy, T0)
-  assert.equal(oldCopy.version, 3, 'a live yard block migrates an old file safely')
+  assert.equal(oldCopy.version, 4, 'a live yard block migrates an old file safely through schema 4')
   assert.ok(Array.isArray(oldBlock.acts))
   assert.ok(Array.isArray(oldCopy.rules))
 

@@ -36,6 +36,7 @@ import { run as s } from './test-s'
 import './test-t'
 import { run as ideas } from './test-ideas'
 import { run as politics } from './test-politics'
+import { run as belief } from './test-belief'
 
 await a()
 await b()
@@ -58,4 +59,5 @@ r()
 s()
 ideas()
 politics()
+belief()
 summary()

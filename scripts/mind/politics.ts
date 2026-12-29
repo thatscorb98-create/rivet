@@ -14,6 +14,7 @@
 
 import type {
   CreatureState,
+  Custom,
   Idea,
   IdeaCategory,
   RobotEvent,
@@ -94,7 +95,7 @@ export function allRobotNames(state: CreatureState): string[] {
 /** Add the piece 79 fields with a safe default for a version 2 file. */
 export function ensurePiece79(state: CreatureState, _now: Date = new Date()): boolean {
   let changed = false
-  if (state.version !== 3) {
+  if (state.version !== 3 && state.version !== 4) {
     state.version = 3
     changed = true
   }
@@ -288,6 +289,7 @@ export type ProposeRuleArgs = {
   subject?: string
   subjectKey?: string
   ideaId?: string
+  customId?: string
   at?: Date | string
 }
 
@@ -319,6 +321,7 @@ export function proposeRule(state: CreatureState, args: ProposeRuleArgs): Rule |
     subject,
     category,
     ...(args.ideaId ? { ideaId: args.ideaId } : {}),
+    ...(args.customId ? { customId: args.customId } : {}),
     status: 'open',
     votes: [],
     followed: [],
@@ -725,12 +728,12 @@ export function applyRuleActs(
       })
       const placeLabel = labelOf(placeKey)
       if (vote.vote === 'yes') {
-        const act = { at: iso, day, name, text: plan.text }
+        const act = { at: iso, day, name, text: plan.text, place: placeKey }
         rule.followed.push(act)
         if (rule.followed.length > 60) rule.followed.splice(0, rule.followed.length - 60)
         rule.lastFollowedDay = Math.max(Number(rule.lastFollowedDay ?? 0), day)
       } else {
-        const act = { at: iso, day, name, text: plan.text }
+        const act = { at: iso, day, name, text: plan.text, place: placeKey }
         rule.broken.push(act)
         if (rule.broken.length > 60) rule.broken.splice(0, rule.broken.length - 60)
       }
@@ -752,7 +755,8 @@ const ROBOT_PROPOSER_ORDER = ['pip', 'moss', 'ruby', 'cog', 'rivet'] as const
 
 export type ProposalPick = {
   by: string
-  idea: Idea
+  idea?: Idea
+  custom?: Custom
   category: IdeaCategory
   subject: string
   subjectKey: string
@@ -765,7 +769,25 @@ export function pickRuleProposal(state: CreatureState, isBusy?: (name: string) =
   if (openPolitics(state)) return null
   const used = new Set((state.rules ?? []).map((r) => r && r.subjectKey))
   const topics = isNight(state) ? NIGHT_TOPICS : DAY_TOPICS
+  // Piece 80: a live custom a circle really does can feed a new rule proposal.
+  const liveCustoms = (state.customs ?? []).filter((c) => c && c.status === 'live')
   for (const category of topics) {
+    const topic = firstFreeWords(category)
+    if (used.has(topic.subjectKey)) continue
+    for (const custom of liveCustoms) {
+      if (!custom || custom.category !== category) continue
+      const circle = (state.circles ?? []).find((c) => c && c.id === custom.circleId && c.status === 'live')
+      if (!circle) continue
+      const by =
+        ROBOT_PROPOSER_ORDER.map((id) => canonicalName(state, id)).find(
+          (n) => n && circle.members.includes(n) && custom.members.includes(n) && !isBusy?.(n),
+        ) ??
+        ROBOT_PROPOSER_ORDER.map((id) => canonicalName(state, id)).find(
+          (n) => n && circle.members.includes(n) && !isBusy?.(n),
+        )
+      if (!by) continue
+      return { by, custom, category, subject: topic.subject, subjectKey: topic.subjectKey, words: topic.words }
+    }
     for (const id of ROBOT_PROPOSER_ORDER) {
       const by = canonicalName(state, id)
       if (!by || isBusy?.(by)) continue
@@ -834,7 +856,20 @@ export function maybeAutoPolitics(
   const pick = pickRuleProposal(state, isBusy)
   if (!pick) return null
   const before = (state.robotEvents ?? []).length
-  const rule = proposeRuleFromIdea(state, pick.by, pick.idea.id, now)
+  const rule = pick.custom
+    ? proposeRule(state, {
+        by: pick.by,
+        words: pick.words,
+        why: `we do "${pick.custom.words}" together`,
+        category: pick.category,
+        subject: pick.subject,
+        subjectKey: pick.subjectKey,
+        customId: pick.custom.id,
+        at: now,
+      })
+    : pick.idea
+      ? proposeRuleFromIdea(state, pick.by, pick.idea.id, now)
+      : null
   if (!rule) return null
   const event = (state.robotEvents ?? []).slice(before)[0] ?? null
   onAct?.(pick.by)

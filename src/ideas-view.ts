@@ -5,7 +5,7 @@
  * and their real customs. No words are invented on the page.
  */
 
-import type { Circle, CreatureState, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
+import type { Belief, Circle, CreatureState, Cult, Custom, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
 import { spotOf } from '../shared/zoo'
 import { onLive } from './mind-view'
 
@@ -214,6 +214,88 @@ function renderSociety(s: CreatureState): void {
         .join('')
     }
   }
+
+  // Piece 80: live customs, beliefs with support and reasons, cults with rites,
+  // and society history with join, leave and dissolve reasons.
+  const customHost = document.getElementById('societyCustoms')
+  if (customHost) {
+    const live = (s.customs ?? []).filter((c): c is Custom => Boolean(c) && c.status === 'live')
+    customHost.innerHTML = live.length
+      ? live
+          .map(
+            (c) =>
+              `<div class="ruleCard"><div class="ruleWords">${esc(c.words)}</div><div class="pillRow"><span class="pill on">${esc(c.circleName)}</span><span class="pill">${c.memberCount} members</span><span class="pill">done ${c.count} times</span><span class="pill">days ${esc(c.firstDay)} to ${esc(c.lastDay)}</span></div><div class="ruleMeta">members: ${esc(c.members.join(', '))} · days: ${esc(c.days.join(', '))} · at ${esc(c.placeLabel)}</div><div class="ruleMeta">from real events: ${esc(c.occurrences.slice(-3).map((o) => `${o.source} ${o.sourceId} day ${o.day}`).join('; '))}</div></div>`,
+          )
+          .join('')
+      : '<p class="none">no live customs yet.</p>'
+  }
+
+  const beliefHost = document.getElementById('societyBeliefs')
+  if (beliefHost) {
+    const beliefs = (s.beliefs ?? []).filter((b): b is Belief => Boolean(b))
+    beliefHost.innerHTML = beliefs.length
+      ? beliefs
+          .map((b) => {
+            const circle = (s.circles ?? []).find((c) => c && c.id === b.circleId)
+            const circleName = circle?.name ?? 'the circle'
+            const posHtml = (b.positions ?? [])
+              .map(
+                (p) =>
+                  `<div class="beliefVote"><b>${esc(p.name)} ${p.stance === 'agree' ? 'agrees' : 'disagrees'}</b>: "${esc(p.why)}"</div>`,
+              )
+              .join('')
+            return `<div class="ruleCard"><div class="ruleWords">${esc(circleName)}</div><div class="pillRow"><span class="pill ${b.status === 'live' ? 'on' : 'quiet'}">${esc(b.status)}</span><span class="pill">support ${b.support} of ${b.memberCount}</span><span class="pill">${b.disagree} disagree</span></div><div class="beliefWords">${esc(b.words)}</div><div class="ruleMeta">rests on: ${esc((b.customs ?? []).map((x) => `"${x}"`).join(' and '))}</div>${posHtml ? `<div class="ruleVotes">${posHtml}</div>` : '<div class="ruleMeta">no member has spoken yet.</div>'}</div>`
+          })
+          .join('')
+      : '<p class="none">no beliefs yet.</p>'
+  }
+
+  const cultHost = document.getElementById('societyCults')
+  if (cultHost) {
+    const cults = (s.cults ?? []).filter((c): c is Cult => Boolean(c) && c.status === 'live')
+    const today = Number(s.day)
+    cultHost.innerHTML = cults.length
+      ? cults
+          .map((c) => {
+            const belief = (s.beliefs ?? []).find((b) => b && b.id === c.beliefId)
+            const ritesHtml = (c.rites ?? [])
+              .map((r) => {
+                const keptToday = (r.kept ?? []).find((k) => Number(k.day) === today)
+                const missedToday = (r.missed ?? []).find((m) => Number(m.day) === today)
+                const statusHtml = keptToday
+                  ? `<div class="ruleAct follow">kept today by ${esc(keptToday.names.join(', '))}</div>`
+                  : missedToday
+                    ? `<div class="ruleAct break">missed today: ${esc(missedToday.why)}</div>`
+                    : '<div class="ruleMeta">not kept yet today.</div>'
+                const conflictHtml = (r.conflicts ?? [])
+                  .filter((x) => Number(x.day) === today)
+                  .map((x) => `<div class="ruleAct break">${esc(x.why)}</div>`)
+                  .join('')
+                return `<div class="riteRow"><div class="ruleWords">${esc(r.words)}</div><div class="ruleMeta">at ${esc(r.placeLabel)} · kept ${r.kept.length} times · missed ${r.missed.length} times</div>${statusHtml}${conflictHtml}</div>`
+              })
+              .join('')
+            const leftHtml = (c.left ?? []).length
+              ? `<div class="ruleMeta">left: ${esc(c.left.map((l) => `${l.name} on day ${l.day}: "${l.why}"`).join('; '))}</div>`
+              : ''
+            return `<div class="ruleCard"><div class="ruleWords">${esc(c.name)}</div><div class="pillRow"><span class="pill on">cult</span><span class="pill">formed day ${esc(c.formedDay)}</span><span class="pill">${c.members.length} members</span></div><div class="ruleMeta">members: ${esc(c.members.join(', '))}</div>${belief ? `<div class="ruleMeta">belief: "${esc(belief.words)}"</div>` : ''}${ritesHtml}${leftHtml}</div>`
+          })
+          .join('')
+      : '<p class="none">no live cults yet.</p>'
+  }
+
+  const societyHistoryHost = document.getElementById('societySocietyHistory')
+  if (societyHistoryHost) {
+    const hist = [...(s.societyHistory ?? [])].filter(Boolean).reverse()
+    societyHistoryHost.innerHTML = hist.length
+      ? hist
+          .slice(0, 30)
+          .map(
+            (h) =>
+              `<div class="historyLine"><b>day ${esc(h.day)} · ${esc(h.kind)}</b>${h.who ? ` · ${esc(h.who)}` : ''} — ${esc(h.text)}${h.reason ? `<div class="ruleMeta">why: ${esc(h.reason)}</div>` : ''}</div>`,
+          )
+          .join('')
+      : '<p class="none">no society history yet.</p>'
+  }
 }
 
 function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
@@ -289,6 +371,52 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
           ruleRows.push({
             at: rep.at ?? proposalAt,
             text: `The repeal vote on "${r.words}" ${rep.result} with ${tallyLine(rep.tally)}.`,
+          })
+        }
+      }
+    }
+    // Piece 80: the robot's own beliefs and rites in its own voice.
+    for (const b of (s.beliefs ?? []).filter((x): x is Belief => Boolean(x))) {
+      const circle = (s.circles ?? []).find((c) => c && c.id === b.circleId)
+      const pos = (b.positions ?? []).find((p) => p && p.name === name)
+      const leftCircle = circle?.left?.some((l) => l.name === name)
+      if (pos) {
+        ruleRows.push({
+          at: pos.at ?? b.at,
+          text: pos.stance === 'agree' ? `I agree with our belief "${b.words}": "${pos.why}"` : `I disagree with our belief "${b.words}": "${pos.why}"`,
+        })
+      } else if ((circle && circle.members.includes(name)) || leftCircle) {
+        ruleRows.push({ at: b.at, text: `Our circle holds the belief "${b.words}".` })
+      }
+    }
+    for (const c of (s.cults ?? []).filter((x): x is Cult => Boolean(x))) {
+      const isMember = c.members.includes(name)
+      const left = (c.left ?? []).find((l) => l.name === name)
+      if (!isMember && !left) continue
+      if (isMember) {
+        ruleRows.push({ at: c.at, text: `I joined ${c.name} on day ${c.formedDay} because I hold the belief "${(s.beliefs ?? []).find((b) => b && b.id === c.beliefId)?.words ?? ''}".` })
+      }
+      if (left) {
+        ruleRows.push({ at: left.at, text: `I left ${c.name} on day ${left.day}: "${left.why}".` })
+      }
+      for (const r of c.rites ?? []) {
+        if (!r) continue
+        for (const k of r.kept ?? []) {
+          if (k && k.names.includes(name)) ruleRows.push({ at: k.at, text: `I kept the rite "${r.words}" with ${c.name} at ${r.placeLabel} on day ${k.day}.` })
+        }
+        for (const m of r.missed ?? []) {
+          if (m && (m.names.includes(name) || (isMember && (!m.names || m.names.length === 0)))) {
+            ruleRows.push({ at: m.at, text: `I missed the rite "${r.words}" on day ${m.day}: ${m.why}.` })
+          }
+        }
+        for (const k of r.conflicts ?? []) {
+          if (!k || k.member !== name) continue
+          ruleRows.push({
+            at: k.at,
+            text:
+              k.choice === 'broke-rule'
+                ? `I broke the rule "${k.ruleWords}" to keep the rite "${r.words}" on day ${k.day}.`
+                : `I missed the rite "${r.words}" on day ${k.day} because the rule "${k.ruleWords}" forbade it.`,
           })
         }
       }

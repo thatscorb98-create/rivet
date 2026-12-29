@@ -131,6 +131,11 @@ const pulse = (s: Live): string => {
     (s.circles ?? []).map((c) => `${c.id}:${c.status}:${c.members.join('+')}:${c.custom}:${c.left.map((l) => `${l.name}=${l.why}`).join(';')}:${c.customs.length}`).join(','),
     // piece 79: rules, votes, repeal votes and today's follows and breaks
     (s.rules ?? []).map((r) => `${r.id}:${r.status}:${r.votes.map((v) => `${v.name}=${v.vote}:${v.why}`).join(';')}:${r.tally?.yes ?? 0}/${r.tally?.no ?? 0}/${r.tally?.none ?? 0}:${r.followed.length}/${r.broken.length}:${r.repeal ? `${r.repeal.result ?? 'open'}:${r.repeal.votes.map((v) => `${v.name}=${v.vote}:${v.why}`).join(';')}` : ''}`).join(','),
+    // piece 80: customs, beliefs, cults, rites and society history
+    (s.customs ?? []).map((c) => `${c.id}:${c.status}:${c.count}:${c.lastDay}`).join(','),
+    (s.beliefs ?? []).map((b) => `${b.id}:${b.status}:${b.support}/${b.memberCount}:${b.positions.map((p) => `${p.name}=${p.stance}`).join(';')}`).join(','),
+    (s.cults ?? []).map((c) => `${c.id}:${c.status}:${c.rites.map((r) => `${r.id}:${r.kept.length}/${r.missed.length}/${r.conflicts.length}`).join(';')}`).join(','),
+    (s.societyHistory ?? []).length,
   ].join('|')
 }
 

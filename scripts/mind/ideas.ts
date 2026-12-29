@@ -275,7 +275,7 @@ export function remember(state: CreatureState, name: string, at: string, text: s
 
 export function pushEvent(
   state: CreatureState,
-  kind: 'showing' | 'idea' | 'circle' | 'rule',
+  kind: 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult',
   title: string,
   who: string[],
   at: Date | string,
@@ -348,7 +348,7 @@ export function setActor(
 export function ensurePiece78(state: CreatureState, _now: Date = new Date()): boolean {
   let changed = false
   // Older files move to version 2. A newer version 3 stays at 3.
-  if (state.version !== 2 && state.version !== 3) {
+  if (state.version !== 2 && state.version !== 3 && state.version !== 4) {
     state.version = 2
     changed = true
   }
@@ -1139,6 +1139,6 @@ export function doCircleCustom(
     remember(state, name, iso, `I ${verb} with ${other} at ${spot.label} for ${circle.name}.`)
   }
   const event = pushEvent(state, 'circle', title, people, iso, placeKey, spot.label)
-  circle.customs.push({ at: iso, day, names: people, text: event.title })
+  circle.customs.push({ id: `custom-${circle.id}-${Date.parse(iso)}`, at: iso, day, names: people, text: event.title, place: placeKey, category: circle.category })
   return event
 }

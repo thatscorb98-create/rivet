@@ -24,6 +24,7 @@ import {
   type Stance,
 } from './ideas'
 import { applyRuleActs, checkRuleLapses, ensurePiece79, exchangePoliticsAtMeeting, maybeAutoPolitics } from './politics'
+import { ensurePiece80, runSocietyBlock } from './belief'
 
 export const COG_NAME = 'Cog'
 export const COG_COLOUR = 'brass'
@@ -832,6 +833,7 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
   const shared = {
     id: `job-${at.getTime()}-${a.id}-${b.id}`,
     at: iso,
+    day: Number(state.day) || 0,
     place: placeKey,
     placeLabel: spot.label,
     task: job.task,
@@ -1010,7 +1012,7 @@ const partnerFor = (
   return null
 }
 
-export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule'; event: RobotEvent }[] }
+export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society'; event: RobotEvent }[] }
 
 /**
  * One block for all four neighbours, run inside Rivet's tick after his block.
@@ -1022,11 +1024,12 @@ export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' |
 export function runYardRobotsBlock(state: CreatureState, now: Date = new Date()): YardBlockResult {
   ensurePiece78(state, now)
   ensurePiece79(state, now)
+  ensurePiece80(state, now)
   checkRuleLapses(state, now)
   const robots = ensureNeighbours(state, now)
   const baseMs = now.getTime()
   const acted = new Set<string>()
-  const acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule'; event: RobotEvent }[] = []
+  const acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society'; event: RobotEvent }[] = []
   let rivetMet = false
   let tickOffset = 0
   const stamp = (): Date => new Date(baseMs + tickOffset++)
@@ -1095,6 +1098,17 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
       (name) => acted.add(name),
     )
     if (politicsEvent) acts.push({ act: 'rule', event: politicsEvent })
+  }
+
+  // Piece 80: real customs from shared acts, beliefs that quote them, a cult
+  // after two more days of majority support, and its real daily rites.
+  if (!state.sleeping) {
+    const societyAt = stamp()
+    const societyEvents = runSocietyBlock(state, societyAt, {
+      isBusy: (name) => acted.has(name),
+      onAct: (name) => acted.add(name),
+    })
+    for (const event of societyEvents) acts.push({ act: 'society', event })
   }
 
   // Piece 78: show and tell. Each robot may take part in one showing a day. Pick

@@ -189,7 +189,7 @@ export type Circle = {
   status: 'live' | 'ended'
   endedAt?: string
   left: { name: string; at: string; why: string }[]
-  customs: { at: string; day: number; names: string[]; text: string }[]
+  customs: { id?: string; at: string; day: number; names: string[]; text: string; place?: string; category?: IdeaCategory }[]
 }
 
 /** Piece 78: one painting shown from one robot to another, with the real answer. */
@@ -243,6 +243,8 @@ export type RuleAct = {
   day: number
   name: string
   text: string
+  /** real place where the act happened, when the act was made by a rule */
+  place?: string
 }
 
 /** Piece 79: a second vote to repeal a passed rule. */
@@ -283,13 +285,147 @@ export type Rule = {
   repealedDay?: number
   lapsedDay?: number
   lapsedAt?: string
+  /** the live custom that fed this proposal, when a custom started it */
+  customId?: string
+}
+
+/** Piece 80: one real source behind a custom, belief, rite or history line. */
+export type SocietyRef = {
+  source: 'sharedJob' | 'rule' | 'circle' | 'custom' | 'belief' | 'rite' | 'cult' | 'day'
+  id: string
+  at: string
+  day: number
+  text?: string
+  names?: string[]
+}
+
+/** One real time a circle did a custom together, with the events behind it. */
+export type CustomOccurrence = {
+  at: string
+  day: number
+  names: string[]
+  source: 'sharedJob' | 'rule' | 'circle'
+  sourceId: string
+  text: string
+}
+
+/** Piece 80: a repeated shared act at one place, by members, on separate days. */
+export type Custom = {
+  id: string
+  circleId: string
+  circleName: string
+  words: string
+  place: string
+  placeLabel: string
+  category: IdeaCategory
+  kindKey: string
+  members: string[]
+  memberCount: number
+  firstDay: number
+  lastDay: number
+  count: number
+  days: number[]
+  status: 'live' | 'dead'
+  createdDay: number
+  fadedDay?: number
+  fadedAt?: string
+  occurrences: CustomOccurrence[]
+  refs: SocietyRef[]
+}
+
+export type BeliefPosition = {
+  name: string
+  at: string
+  day: number
+  stance: 'agree' | 'disagree'
+  why: string
+  refs: SocietyRef[]
+}
+
+/** Piece 80: what a circle holds true, resting on its live customs. */
+export type Belief = {
+  id: string
+  circleId: string
+  at: string
+  day: number
+  words: string
+  customIds: string[]
+  customs: string[]
+  status: 'live' | 'quiet'
+  support: number
+  disagree: number
+  memberCount: number
+  positions: BeliefPosition[]
+  formedDay: number
+  majoritySinceDay?: number
+  quietDay?: number
+  refs: SocietyRef[]
+}
+
+export type RiteKeep = { at: string; day: number; names: string[]; refs: SocietyRef[] }
+export type RiteMiss = { at: string; day: number; names: string[]; why: string; ruleId?: string; refs: SocietyRef[] }
+export type RiteConflict = {
+  at: string
+  day: number
+  ruleId: string
+  ruleWords: string
+  riteId: string
+  member: string
+  choice: 'broke-rule' | 'missed-rite'
+  why: string
+  refs: SocietyRef[]
+}
+
+export type Rite = {
+  id: string
+  customId: string
+  words: string
+  place: string
+  placeLabel: string
+  category: IdeaCategory
+  status: 'live' | 'ended'
+  kept: RiteKeep[]
+  missed: RiteMiss[]
+  conflicts: RiteConflict[]
+  refs: SocietyRef[]
+}
+
+/** Piece 80: a circle whose belief held majority for two more days. */
+export type Cult = {
+  id: string
+  circleId: string
+  beliefId: string
+  name: string
+  at: string
+  day: number
+  formedDay: number
+  status: 'live' | 'dissolved'
+  members: string[]
+  left: { name: string; at: string; day: number; why: string; refs: SocietyRef[] }[]
+  rites: Rite[]
+  lastKeptDay?: number
+  checkedDay: number
+  dissolvedDay?: number
+  dissolvedAt?: string
+  dissolveReason?: string
+  refs: SocietyRef[]
+}
+
+export type SocietyHistoryLine = {
+  at: string
+  day: number
+  kind: 'join' | 'leave' | 'dissolve' | 'fade' | 'belief' | 'cult' | 'conflict' | 'rite'
+  text: string
+  who?: string
+  reason?: string
+  refs: SocietyRef[]
 }
 
 /** One shared yard event on the page: a meeting with its lines, or a real act. */
 export type RobotEvent = {
   id: string
   at: string
-  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle' | 'rule'
+  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult'
   who: string[]
   place: string
   placeLabel: string
@@ -301,6 +437,7 @@ export type RobotEvent = {
 export type SharedJob = {
   id: string
   at: string
+  day?: number
   place: string
   placeLabel: string
   task: string
@@ -1001,8 +1138,8 @@ export type PendingChat = {
 export type AskLine = { at: string; text: string; answer?: string; answeredAt?: string }
 
 export type CreatureState = {
-  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes */
-  version: 1 | 2 | 3
+  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults */
+  version: 1 | 2 | 3 | 4
   name: string
   born: string
   day: number
@@ -1225,6 +1362,11 @@ export type CreatureState = {
   circles?: Circle[]
   /** piece 79: the yard's proposed, passed, failed, repealed and lapsed rules */
   rules?: Rule[]
+  /** piece 80: repeated customs, beliefs, cults and their history */
+  customs?: Custom[]
+  beliefs?: Belief[]
+  cults?: Cult[]
+  societyHistory?: SocietyHistoryLine[]
 }
 
 export type Decision = {

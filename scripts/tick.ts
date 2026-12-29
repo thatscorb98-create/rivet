@@ -66,6 +66,7 @@ import { runExistenceBeat } from './mind/existence'
 import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
 import { ensurePiece78, formIdeaFromRobot } from './mind/ideas'
 import { ensurePiece79 } from './mind/politics'
+import { ensurePiece80 } from './mind/belief'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
@@ -410,6 +411,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (ensurePiece79(state, now)) {
     write(state)
     console.log('politics: rules and votes are ready in the state (schema version 3)')
+  }
+  // Piece 80: version 4 adds customs, beliefs and cults. Old version 3 files
+  // get safe empty lists and keep all their rules, circles, ideas and fields.
+  if (ensurePiece80(state, now)) {
+    write(state)
+    console.log('society: customs, beliefs and cults are ready in the state (schema version 4)')
   }
   // Saved state source of truth: state/soul.json owns soul.memory, including
   // soul.memory.ongoing. state/creature.json owns dayCloses/dayReflections and
