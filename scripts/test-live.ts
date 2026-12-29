@@ -8,7 +8,9 @@ import { strict as assert } from 'node:assert'
 import type { CreatureState, Cult } from '../shared/types'
 import { healthLine } from '../shared/health'
 import { ensurePiece82, questionForRobot, runComputerBlock, askableSearchPhrase } from './mind/computer'
-import { ensurePiece84, generateCultName } from './mind/belief'
+import { ensurePiece80, ensurePiece84, generateCultName } from './mind/belief'
+import { ensurePiece78 } from './mind/ideas'
+import { ensurePiece79 } from './mind/politics'
 import { ensurePiece85, localHour, recordTickTime } from './mind/apply'
 
 const DAY = 23
@@ -226,6 +228,10 @@ export function run(): void {
     recordTickTime(s, new Date(T0.getTime() + 60_000))
     assert.equal(s.tickTimes?.length, 1, 'a real tick timestamp is stored')
     assert.equal(ensurePiece85(s, T0), false, 'a second pass leaves the migrated state alone')
+    ensurePiece78(s, T0)
+    ensurePiece79(s, T0)
+    ensurePiece80(s, T0)
+    assert.equal(s.version, 9, 'older migrators never downgrade schema version 9')
 
     const oldHours = process.env.RIVET_DAY_HOURS
     const oldAnchor = process.env.RIVET_CLOCK_ANCHOR
