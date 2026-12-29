@@ -65,7 +65,7 @@ import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
 import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
 import { ensurePiece78, ensurePiece88, ensurePiece90, formIdeaFromRobot } from './mind/ideas'
-import { ensurePiece91, noteTurn, recordModelUse } from './mind/usage'
+import { ensurePiece91, recordModelUse } from './mind/usage'
 import { ensurePiece79 } from './mind/politics'
 import { ensurePiece80, ensurePiece84, ensurePiece86, ensurePiece87, ensurePiece89 } from './mind/belief'
 import { ensurePiece81, ensurePiece82 } from './mind/computer'
@@ -1016,7 +1016,6 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // and walks all come from real state; no model call is made.
   const yardNow = new Date()
   const yardOut = runYardRobotsBlock(state, yardNow)
-  noteTurn(state, state.name || 'Rivet')
   const rivetIdea = formIdeaFromRobot(state, state.name || 'Rivet', yardNow)
   if (yardOut.changed) {
     write(state)
