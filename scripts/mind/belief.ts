@@ -31,6 +31,7 @@ import type {
 import { isFillerNameText, isValidBeliefName, isValidReligionName, needsShortBelief, shortBeliefPhrase } from '../../shared/religion'
 import { spotOf } from '../../shared/zoo'
 import { canonicalName, pushEvent, remember, setActor } from './ideas'
+import { ruleActiveNow } from './politics'
 
 export const MAX_CUSTOMS = 20
 export const MAX_BELIEFS = 10
@@ -2478,7 +2479,9 @@ export function keepReligionRites(
     if (opts.waitForHour !== false && Number(state.hour) < Number(rite.hour ?? 0)) continue
     const followers = religion.followers.map((n) => canonicalName(state, n)).filter(Boolean)
     if (!followers.length) continue
-    const conflictRule = (state.rules ?? []).find((r) => r && r.status === 'passed' && ruleForbidsRite(r, rite))
+    // A rule applies to a religion rite only while the rule is active (for
+    // example, no painting after dark only at night, never at a 15:00 rite).
+    const conflictRule = (state.rules ?? []).find((r) => r && r.status === 'passed' && ruleActiveNow(state, r) && ruleForbidsRite(r, rite))
     const members: ReligionRiteMember[] = followers.map((name) => {
       if (conflictRule) return { name, status: 'skipped', reason: `obeyed the rule "${conflictRule.words}"` }
       if (opts.isBusy?.(name)) return { name, status: 'skipped', reason: `${name} was busy with another act.` }
