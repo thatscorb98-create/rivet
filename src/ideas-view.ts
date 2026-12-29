@@ -205,7 +205,11 @@ function renderSociety(s: CreatureState): void {
         .slice(0, 16)
         .map(
           (r) =>
-            `<div class="ruleCard"><div class="ruleWords">${esc(r.words)}</div><div class="ruleMeta">${esc(ruleSentence(r))}</div><div class="ruleMeta">${esc(r.status)}</div></div>`,
+            `<div class="ruleCard"><div class="ruleWords">${esc(r.words)}</div><div class="ruleMeta">${esc(ruleSentence(r))}</div><div class="ruleMeta">${esc(r.status)}</div>${voteLines(r.votes)}${
+              r.repeal
+                ? `<div class="ruleMeta">repeal by ${esc(r.repeal.by)} on day ${esc(r.repeal.day)}: "${esc(r.repeal.why)}"</div>${voteLines(r.repeal.votes)}`
+                : ''
+            }</div>`,
         )
         .join('')
     }
