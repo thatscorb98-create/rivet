@@ -16,7 +16,31 @@ export const TZ = 'America/New_York'
 /** Piece 85: real hours per world day in the live yard. Tests keep the old 24h clock. */
 export const LIVE_DAY_HOURS = 2
 export const LIVE_CLOCK_ANCHOR = '2026-12-29T11:25:48.000Z'
-export const LIVE_BUILD = 'p85'
+export const LIVE_BUILD = 'p86'
+/** Piece 85 build marker kept for older migration checks. */
+export const P85_BUILD = 'p85'
+/** Measured live tick length on new code: run 525201 took 526 s (8.8 min). */
+export const OBSERVED_LIVE_TICK_MS = 526_000
+export const ROBOT_COUNT = 5
+
+/** Piece 86: real tick and day numbers, from the measured live cadence and day length. */
+export function tickCadence(dayHours: number = LIVE_DAY_HOURS, tickMs: number = OBSERVED_LIVE_TICK_MS, robots: number = ROBOT_COUNT) {
+  const safeHours = Number.isFinite(dayHours) && dayHours > 0 ? dayHours : LIVE_DAY_HOURS
+  const safeTick = Number.isFinite(tickMs) && tickMs > 0 ? tickMs : OBSERVED_LIVE_TICK_MS
+  const safeRobots = Number.isFinite(robots) && robots > 0 ? Math.floor(robots) : ROBOT_COUNT
+  const ticksPerHour = 3_600_000 / safeTick
+  const ticksPerDay = safeHours * ticksPerHour
+  return {
+    dayHours: safeHours,
+    tickMinutes: Math.round((safeTick / 60_000) * 100) / 100,
+    ticksPerHour: Math.round(ticksPerHour * 100) / 100,
+    ticksPerDay: Math.round(ticksPerDay * 100) / 100,
+    robots: safeRobots,
+    ticksPerRobotPerDay: Math.round((ticksPerDay / safeRobots) * 100) / 100,
+    minutesForOneTurnEach: Math.round(((safeRobots * safeTick) / 60_000) * 100) / 100,
+    enoughForEveryRobot: ticksPerDay >= safeRobots,
+  }
+}
 
 export function worldDayHours(): number {
   const raw = Number(process.env.RIVET_DAY_HOURS)
@@ -48,8 +72,10 @@ export function ensurePiece85(state: CreatureState, now: Date = new Date()): boo
     state.dayHours = worldDayHours()
     changed = true
   }
-  if (state.liveBuild !== LIVE_BUILD) {
-    state.liveBuild = LIVE_BUILD
+  // Piece 85 sets its own marker once. Piece 86 migrates to the newer build
+  // and set lastDeployAt there; never reset it on every tick.
+  if (!state.liveBuild || (state.liveBuild !== P85_BUILD && state.liveBuild !== LIVE_BUILD)) {
+    state.liveBuild = P85_BUILD
     state.lastDeployAt = now.toISOString()
     changed = true
   }

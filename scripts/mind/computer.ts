@@ -2011,28 +2011,24 @@ export function runComputerBlock(
   const names = robotNames(state)
   const isoNow = isoOf(now)
   const dayNow = dayOf(state, now)
-  // A robot with a real question goes to the internet cafe. It can only use the
-  // computer by being there, so move it there first and keep the walk real.
-  let cafeNow = names.filter((n) => robotPlace(state, n) === 'netcafe')
-  if (cafeNow.length < 2) {
-    for (const name of names) {
-      if (cafeNow.includes(name) || busy(name)) continue
-      // Piece 85: a legacy zero-attempt session is not a real turn; let the robot retry it.
-      if (
-        c.sessions.some(
-          (s) => s && s.robot === name && Number(s.day) === dayNow && Array.isArray(s.attempts) && s.attempts.length > 0,
-        )
-      )
-        continue
-      const q = questionForRobot(state, name, now)
-      if (!q) continue
-      moveRobotTo(state, name, 'netcafe', isoNow)
-      pushComputerEvent(state, `${name} walked to the internet cafe with a question: "${q.words}"`, [name], isoNow, {
-        lines: [{ who: name, text: `I went to the internet cafe to ask: "${q.words}"` }],
-      })
-      cafeNow.push(name)
-      break
-    }
+  // Piece 86: every robot with a real question and no turn today gets its
+  // turn in order. Move one free robot per block; once a robot has a stored
+  // attempt today it is skipped, so the next block moves the next robot. The
+  // old cap of two at the cafe could leave the other robots without a turn.
+  const servedToday = (name: string): boolean =>
+    c.sessions.some(
+      (s) => s && s.robot === name && Number(s.day) === dayNow && Array.isArray(s.attempts) && s.attempts.length > 0,
+    )
+  for (const name of names) {
+    if (busy(name) || servedToday(name)) continue
+    if (robotPlace(state, name) === 'netcafe') continue
+    const q = questionForRobot(state, name, now)
+    if (!q) continue
+    moveRobotTo(state, name, 'netcafe', isoNow)
+    pushComputerEvent(state, `${name} walked to the internet cafe with a question: "${q.words}"`, [name], isoNow, {
+      lines: [{ who: name, text: `I went to the internet cafe to ask: "${q.words}"` }],
+    })
+    break
   }
   const atCafe = names.filter((n) => robotPlace(state, n) === 'netcafe')
 

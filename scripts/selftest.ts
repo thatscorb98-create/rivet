@@ -42,6 +42,7 @@ import { run as question82 } from './test-question'
 import { run as copies83 } from './test-copies'
 import { run as rite84 } from './test-rite'
 import { run as live85 } from './test-live'
+import { run as religion86 } from './test-religion'
 
 await a()
 await b()
@@ -70,4 +71,5 @@ question82()
 copies83()
 rite84()
 live85()
+religion86()
 summary()

@@ -25,6 +25,7 @@ import {
 } from './ideas'
 import { applyRuleActs, checkRuleLapses, ensurePiece79, exchangePoliticsAtMeeting, maybeAutoPolitics } from './politics'
 import { ensurePiece80, ensurePiece84, runSocietyBlock } from './belief'
+import { exchangeReligionAtMeeting, runReligionBlock } from './religion'
 import { ensurePiece81, ensurePiece82, exchangeComputerAtMeeting, runComputerBlock, type ComputerFetch } from './computer'
 import { ensurePiece83, runCopyBlock, runMindChangesBlock } from './copies'
 
@@ -1114,6 +1115,12 @@ export function runYardRobotsBlock(
       onAct: (name) => acted.add(name),
     })
     for (const event of societyEvents) acts.push({ act: 'society', event })
+    // Piece 86: religions form at 3 holders, keep or skip each rite, and process real leaves.
+    const religionEvents = runReligionBlock(state, stamp(), {
+      isBusy: (name) => acted.has(name),
+      onAct: (name) => acted.add(name),
+    })
+    for (const event of religionEvents) acts.push({ act: 'society', event })
   }
 
   // Piece 81: the shared computer at the internet cafe. One robot at a time,
@@ -1213,6 +1220,7 @@ export function runYardRobotsBlock(
         exchangeIdeasAtMeeting(state, event.who, at)
         exchangePoliticsAtMeeting(state, event.who, at)
         exchangeComputerAtMeeting(state, event.who, at)
+        exchangeReligionAtMeeting(state, event.who, at)
         acted.add(robot.name)
         rivetMet = true
         acts.push({ act: 'meet', event })
@@ -1223,6 +1231,7 @@ export function runYardRobotsBlock(
         exchangeIdeasAtMeeting(state, event.who, at)
         exchangePoliticsAtMeeting(state, event.who, at)
         exchangeComputerAtMeeting(state, event.who, at)
+        exchangeReligionAtMeeting(state, event.who, at)
         acted.add(robot.name)
         acted.add(partner.name)
         acts.push({ act: 'meet', event })

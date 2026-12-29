@@ -314,6 +314,7 @@ export type SocietyRef = {
     | 'gallery'
     | 'copy'
     | 'mindChange'
+    | 'religion'
   id: string
   at: string
   day: number
@@ -506,10 +507,43 @@ export type Cult = {
   refs: SocietyRef[]
 }
 
+/** Piece 86: one robot's real join of a religion, with its cause and refs. */
+export type ReligionJoin = {
+  name: string
+  at: string
+  day: number
+  why: string
+  refs: SocietyRef[]
+  cause?: string
+}
+
+/** Piece 86: a real religion, started when three or more robots hold one belief. */
+export type Religion = {
+  id: string
+  beliefId: string
+  circleId?: string
+  name: string
+  at: string
+  startedDay: number
+  founder: string
+  founderAt: string
+  founderDay: number
+  status: 'live' | 'ended'
+  followers: string[]
+  joined: ReligionJoin[]
+  left: { name: string; at: string; day: number; why: string; cause?: string; refs: SocietyRef[] }[]
+  rites: Rite[]
+  lastKeptDay?: number
+  endedDay?: number
+  endedAt?: string
+  endReason?: string
+  refs: SocietyRef[]
+}
+
 export type SocietyHistoryLine = {
   at: string
   day: number
-  kind: 'join' | 'leave' | 'dissolve' | 'fade' | 'belief' | 'cult' | 'conflict' | 'rite'
+  kind: 'join' | 'leave' | 'dissolve' | 'fade' | 'belief' | 'cult' | 'religion' | 'conflict' | 'rite'
   text: string
   who?: string
   reason?: string
@@ -739,7 +773,7 @@ export type ComputerState = {
 export type RobotEvent = {
   id: string
   at: string
-  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult' | 'computer' | 'copy' | 'mind-change'
+  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult' | 'religion' | 'computer' | 'copy' | 'mind-change'
   who: string[]
   place: string
   placeLabel: string
@@ -1557,17 +1591,21 @@ export type CopyTell = {
 
 export type MindChangeKind =
   | 'belief-flip'
+  | 'belief-join'
   | 'idea-drop'
   | 'custom-left'
   | 'disagreement-switch'
   | 'cult-rite-break'
   | 'cult-leave'
+  | 'religion-leave'
 
 export type MindChangeCauseKind =
   | 'disagreement'
   | 'telling'
   | 'rule-passed'
   | 'rule-broken'
+  | 'rule-vote'
+  | 'showing'
   | 'copy'
   | 'page-read'
 
@@ -1598,8 +1636,8 @@ export type MindChange = {
 }
 
 export type CreatureState = {
-  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields, 10 adds religions */
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
   name: string
   born: string
   day: number
@@ -1833,6 +1871,8 @@ export type CreatureState = {
   customs?: Custom[]
   beliefs?: Belief[]
   cults?: Cult[]
+  /** piece 86: religions founded by three or more holders of one belief */
+  religions?: Religion[]
   societyHistory?: SocietyHistoryLine[]
   /** piece 84: one line per real rite day, newest first, with every member's part */
   riteLog?: RiteDayLog[]

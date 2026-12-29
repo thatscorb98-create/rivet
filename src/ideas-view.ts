@@ -5,9 +5,10 @@
  * and their real customs. No words are invented on the page.
  */
 
-import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, GalleryEntry, MindChange, PaintingCopy, RiteDayLog, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
+import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, GalleryEntry, MindChange, PaintingCopy, Religion, RiteDayLog, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
 import { spotOf } from '../shared/zoo'
 import { healthLine } from '../shared/health'
+import { religionProgress } from '../shared/religion'
 import { onLive } from './mind-view'
 import { drawPicture } from './picture'
 
@@ -248,7 +249,8 @@ function renderSociety(s: CreatureState): void {
                   `<div class="beliefVote"><b>${esc(p.name)} ${p.stance === 'agree' ? 'agrees' : 'disagrees'}</b>: "${esc(p.why)}"</div>`,
               )
               .join('')
-            return `<div class="ruleCard"><div class="ruleWords">${esc(circleName)}</div><div class="pillRow"><span class="pill ${b.status === 'live' ? 'on' : 'quiet'}">${esc(b.status)}</span><span class="pill">support ${b.support} of ${b.memberCount}</span><span class="pill">${b.disagree} disagree</span></div><div class="beliefWords">${esc(b.words)}</div><div class="ruleMeta">rests on: ${esc((b.customs ?? []).map((x) => `"${x}"`).join(' and '))}</div>${posHtml ? `<div class="ruleVotes">${posHtml}</div>` : '<div class="ruleMeta">no member has spoken yet.</div>'}</div>`
+            const prog = religionProgress(b)
+            return `<div class="ruleCard"><div class="ruleWords">${esc(circleName)}</div><div class="pillRow"><span class="pill ${b.status === 'live' ? 'on' : 'quiet'}">${esc(b.status)}</span><span class="pill ${prog.started ? 'on' : ''}">${esc(prog.text)}</span><span class="pill">support ${b.support} of ${b.memberCount}</span><span class="pill">${b.disagree} disagree</span></div><div class="beliefWords">${esc(b.words)}</div><div class="ruleMeta">rests on: ${esc((b.customs ?? []).map((x) => `"${x}"`).join(' and '))}</div>${posHtml ? `<div class="ruleVotes">${posHtml}</div>` : '<div class="ruleMeta">no member has spoken yet.</div>'}</div>`
           })
           .join('')
       : '<p class="none">no beliefs yet.</p>'
@@ -285,6 +287,46 @@ function renderSociety(s: CreatureState): void {
           })
           .join('')
       : '<p class="none">no live cults yet.</p>'
+  }
+
+  // Piece 86: religions, followers, founder, start day and own rite, plus one
+  // plain history line per religion newest first with joins, leaves and its end.
+  const religionHost = document.getElementById('societyReligions')
+  if (religionHost) {
+    const religions = (s.religions ?? []).filter((r): r is Religion => Boolean(r))
+    const live = religions.filter((r) => r.status === 'live')
+    religionHost.innerHTML = live.length
+      ? live
+          .map((r) => {
+            const rite = (r.rites ?? [])[0]
+            const followers = r.followers ?? []
+            const followerText = followers.length ? followers.join(', ') : 'unknown'
+            const riteHtml = rite
+              ? `<div class="riteRow"><div class="ruleWords">${esc(rite.words)}</div><div class="ruleMeta">rite: ${esc(rite.action || rite.words)} at ${esc(rite.placeLabel || 'unknown')} at ${Number.isFinite(Number(rite.hour)) ? `${esc(Number(rite.hour))}:00` : 'unknown'}</div></div>`
+              : '<div class="ruleMeta">rite: unknown</div>'
+            return `<div class="riteCard"><div class="ruleWords">${esc(r.name)}</div><div class="pillRow"><span class="pill on">religion</span><span class="pill">started day ${r.startedDay === undefined ? 'unknown' : esc(r.startedDay)}</span><span class="pill">${followers.length === 1 ? '1 follower' : `${followers.length} followers`}</span></div><div class="ruleMeta">founder: ${esc(r.founder || 'unknown')} · followers: ${esc(followerText)}</div><div class="ruleMeta">belief: ${esc((s.beliefs ?? []).find((b) => b && b.id === r.beliefId)?.words || 'unknown')}</div>${riteHtml}</div>`
+          })
+          .join('')
+      : '<p class="none">no live religions yet. Three holders of one belief start a religion.</p>'
+  }
+  const religionHistoryHost = document.getElementById('societyReligionHistory')
+  if (religionHistoryHost) {
+    const all = [...(s.religions ?? [])].filter((r): r is Religion => Boolean(r))
+    const stampOf = (r: Religion): number => {
+      const times = [r.at, ...(r.joined ?? []).map((j) => j.at), ...(r.left ?? []).map((l) => l.at), r.endedAt].filter(Boolean)
+      return Math.max(0, ...times.map((t) => Date.parse(String(t))).filter((n) => Number.isFinite(n)))
+    }
+    const sorted = all.sort((a, b) => stampOf(b) - stampOf(a) || Number(b.startedDay ?? 0) - Number(a.startedDay ?? 0))
+    religionHistoryHost.innerHTML = sorted.length
+      ? sorted
+          .map((r) => {
+            const joins = (r.joined ?? []).map((j) => `${j.name} day ${j.day}: ${j.why}`)
+            const leaves = (r.left ?? []).map((l) => `${l.name} day ${l.day}: ${l.why}`)
+            const ended = r.status === 'ended' || r.endedDay !== undefined
+            return `<div class="religionHistoryLine"><b>${esc(r.name)}</b> · founder ${esc(r.founder || 'unknown')} · started day ${r.startedDay === undefined ? 'unknown' : esc(r.startedDay)} · ${r.followers?.length ?? 0} follower${(r.followers?.length ?? 0) === 1 ? '' : 's'}${joins.length ? `<div class="ruleMeta">joins: ${esc(joins.join('; '))}</div>` : '<div class="ruleMeta">joins: none yet</div>'}${leaves.length ? `<div class="ruleMeta">leaves: ${esc(leaves.join('; '))}</div>` : ''}${ended ? `<div class="ruleMeta">ended day ${r.endedDay === undefined ? 'unknown' : esc(r.endedDay)}: ${esc(r.endReason || 'no followers left')}</div>` : ''}</div>`
+          })
+          .join('')
+      : '<p class="none">no religions yet.</p>'
   }
 
   // Piece 84: one real rite per cult, the day count and each day's result in plain words.
@@ -732,6 +774,33 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
   }
   if (tab === 'beliefs') {
     const rows: { at: string; text: string }[] = []
+    for (const b of (s.beliefs ?? []).filter((x): x is Belief => Boolean(x))) {
+      const pos = (b.positions ?? []).find((p) => p && p.name === name)
+      if (pos) {
+        rows.push({
+          at: pos.at ?? b.at,
+          text: pos.stance === 'agree'
+            ? `I hold the belief "${b.words}". ${pos.why}`
+            : `I do not hold the belief "${b.words}". ${pos.why}`,
+        })
+      }
+    }
+    for (const r of (s.religions ?? []).filter((x): x is Religion => Boolean(x))) {
+      const joined = (r.joined ?? []).find((j) => j.name === name)
+      const left = (r.left ?? []).find((l) => l.name === name)
+      const isFollower = (r.followers ?? []).includes(name)
+      const rite = (r.rites ?? [])[0]
+      if (r.founder === name) {
+        rows.push({ at: r.at, text: `I started ${r.name} on day ${r.startedDay}. ${rite ? `Our rite is "${rite.words}" at ${rite.placeLabel} at ${Number(rite.hour)}:00.` : ''}` })
+      } else if (joined || isFollower) {
+        rows.push({ at: joined?.at ?? r.at, text: `I am a follower of ${r.name}. ${joined?.why ? joined.why : ''}${rite ? ` Our rite is "${rite.words}" at ${rite.placeLabel}.` : ''}` })
+      } else if (left) {
+        rows.push({ at: left.at, text: `I left ${r.name} on day ${left.day}: "${left.why}".` })
+      }
+      if (isFollower && left) {
+        rows.push({ at: left.at, text: `I left ${r.name} on day ${left.day}: "${left.why}".` })
+      }
+    }
     for (const c of (s.cults ?? []).filter((x): x is Cult => Boolean(x))) {
       const member = c.members.includes(name)
       const left = (c.left ?? []).find((l) => l.name === name)

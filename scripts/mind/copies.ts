@@ -43,7 +43,7 @@ import {
   remember,
   setActor,
 } from './ideas'
-import { agreeBelief, disagreeBelief, ensurePiece80, leaveCult } from './belief'
+import { agreeBelief, disagreeBelief, ensurePiece80, joinReligionFollower, leaveCult, leaveReligion, liveReligionForBelief, maybeFormReligions } from './belief'
 import { ensurePiece82, holdDisagreement, MAX_TELL_HOPS } from './computer'
 
 export const MAX_COPIES = 60
@@ -854,11 +854,55 @@ export function resolveMindCause(
   }
   if (causeRaw.kind === 'telling') {
     const t = (state.computer?.tells ?? []).find((x) => x && x.id === refId)
-    if (!t || canonicalName(state, t.to) !== who) {
-      return { cause: null, why: 'no real telling heard by this robot at the netcafe' }
+    if (t) {
+      if (canonicalName(state, t.to) !== who) return { cause: null, why: 'no real telling heard by this robot at the netcafe' }
+      return {
+        cause: { kind: 'telling', refId: t.id, at: t.at, day: t.day, text: t.words, names: [t.from, t.to] },
+        why: '',
+      }
     }
+    // Piece 86: a real meeting/religion telling event also counts. Both robots
+    // are named on the stored event, and the listener must be one of them.
+    const ev = (state.robotEvents ?? []).find(
+      (e) =>
+        e &&
+        e.id === refId &&
+        ['belief', 'religion', 'meeting'].includes(e.kind) &&
+        Array.isArray(e.who) &&
+        e.who.length >= 2 &&
+        e.who.some((n) => canonicalName(state, n) === who),
+    )
+    if (!ev) return { cause: null, why: 'no real telling heard by this robot' }
+    const names = ev.who.map((n) => canonicalName(state, n)).filter(Boolean)
+    const speaker = names.find((n) => n !== who) || names[0]
     return {
-      cause: { kind: 'telling', refId: t.id, at: t.at, day: t.day, text: t.words, names: [t.from, t.to] },
+      cause: { kind: 'telling', refId: ev.id, at: ev.at, day: dayOf(state), text: `${speaker} told me: ${ev.title}`, names: [speaker, who] },
+      why: '',
+    }
+  }
+  if (causeRaw.kind === 'showing') {
+    const s = (state.showings ?? []).find(
+      (x) => x && x.id === refId && x.outcome === 'shown' && canonicalName(state, x.to) === who,
+    )
+    if (!s) return { cause: null, why: 'no real showing seen by this robot' }
+    return {
+      cause: { kind: 'showing', refId: s.id, at: s.at, day: s.day, text: `${s.from} showed me "${s.title}"`, names: [s.from, s.to] },
+      why: '',
+    }
+  }
+  if (causeRaw.kind === 'rule-vote') {
+    const r = (state.rules ?? []).find((x) => x && x.id === refId)
+    const vote = r?.votes?.find((v) => v && canonicalName(state, v.name) === who)
+    if (!r || !vote) return { cause: null, why: 'no real rule vote by this robot' }
+    return {
+      cause: {
+        kind: 'rule-vote',
+        refId: r.id,
+        at: vote.at || r.at || new Date().toISOString(),
+        day: Number.isFinite(Number(r.day)) ? Number(r.day) : dayOf(state),
+        text: `I voted ${vote.vote === 'yes' ? 'yes' : vote.vote === 'no' ? 'no' : 'no opinion'} on the rule "${r.words}": "${vote.why}"`,
+        names: [who],
+      },
       why: '',
     }
   }
@@ -1059,6 +1103,44 @@ export function changeMind(state: CreatureState, opts: ChangeMindOpts): ChangeMi
     const left = leaveCult(state, cult.id, who, why, atDate)
     if (!left) return { change: null, why: 'leaving the cult was refused under the piece 80 rules' }
     refs.push({ source: 'cult', id: cult.id, at: iso, day, text: cult.name, names: [who] })
+  } else if (opts.kind === 'belief-join') {
+    if (Number(state.version) < 10) return { change: null, why: 'joining a belief needs the piece 86 religion rules' }
+    const belief = (state.beliefs ?? []).find((b) => b && b.id === targetKey)
+    if (!belief) return { change: null, why: 'that belief is not real' }
+    const pos = (belief.positions ?? []).find((p) => p && canonicalName(state, p.name) === who)
+    if (pos && pos.stance === 'agree') return { change: null, why: `${who} already holds that belief` }
+    before = pos ? `I disagreed with the belief "${belief.words}"` : `I did not hold the belief "${belief.words}"`
+    after = `I hold the belief "${belief.words}"`
+    targetWords = belief.words
+    const changed = agreeBelief(state, belief.id, who, why, atDate)
+    if (!changed) return { change: null, why: 'the belief position could not be recorded under the real rules' }
+    refs.push({ source: 'belief', id: belief.id, at: iso, day, text: belief.words, names: [who] })
+    // A live religion receives the new follower with a join history line.
+    // If this is the third holder, the religion starts with this who included.
+    const beforeReligion = liveReligionForBelief(state, belief.id)
+    if (beforeReligion) {
+      const joined = joinReligionFollower(state, beforeReligion.id, who, why, atDate, {
+        cause: `${cause.kind}: ${cause.text}`,
+        refs: causeRefs(cause),
+      })
+      if (joined) refs.push({ source: 'religion', id: joined.id, at: iso, day, text: joined.name, names: [who] })
+    } else {
+      const formed = maybeFormReligions(state, atDate).find((r) => r && r.beliefId === belief.id && r.status === 'live')
+      if (formed) refs.push({ source: 'religion', id: formed.id, at: iso, day, text: formed.name, names: [who] })
+    }
+  } else if (opts.kind === 'religion-leave') {
+    const religion = (state.religions ?? []).find((r) => r && r.id === targetKey && r.status === 'live')
+    if (!religion) return { change: null, why: 'that religion is not live' }
+    if (!religion.followers.includes(who)) return { change: null, why: `${who} is not a follower of that religion` }
+    before = `I was a follower of ${religion.name}`
+    after = `I left ${religion.name}`
+    targetWords = religion.name
+    const left = leaveReligion(state, religion.id, who, why, atDate, {
+      cause: `${cause.kind}: ${cause.text}`,
+      refs: causeRefs(cause),
+    })
+    if (!left) return { change: null, why: 'leaving the religion was refused under the real rules' }
+    refs.push({ source: 'religion', id: religion.id, at: iso, day, text: religion.name, names: [who] })
   } else {
     return { change: null, why: 'that kind of mind change is not known' }
   }
@@ -1176,6 +1258,27 @@ function causesForRobot(state: CreatureState, who: string): { kind: MindChangeCa
     .filter((r) => r && r.status === 'passed')
     .sort((a, b) => Date.parse(String(b.decidedAt ?? b.at ?? '')) - Date.parse(String(a.decidedAt ?? a.at ?? '')))
   for (const r of passed.slice(0, 2)) out.push({ kind: 'rule-passed', refId: r.id })
+  if (Number(state.version) >= 10) {
+    const showings = (state.showings ?? [])
+      .filter((x) => x && x.outcome === 'shown' && canonicalName(state, x.to) === who)
+      .sort((a, b) => Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+    for (const x of showings.slice(0, 2)) out.push({ kind: 'showing', refId: x.id })
+    const voted = (state.rules ?? [])
+      .filter((r) => r && r.votes?.some((v) => v && canonicalName(state, v.name) === who))
+      .sort((a, b) => Date.parse(String(b.decidedAt ?? b.at ?? '')) - Date.parse(String(a.decidedAt ?? a.at ?? '')))
+    for (const r of voted.slice(0, 2)) out.push({ kind: 'rule-vote', refId: r.id })
+    const toldReligion = (state.robotEvents ?? [])
+      .filter(
+        (e) =>
+          e &&
+          e.kind === 'religion' &&
+          /\btold\b/i.test(e.title) &&
+          Array.isArray(e.who) &&
+          e.who.some((n) => canonicalName(state, n) === who),
+      )
+      .sort((a, b) => Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+    for (const e of toldReligion.slice(0, 2)) out.push({ kind: 'telling', refId: e.id })
+  }
   return out
 }
 
@@ -1186,6 +1289,9 @@ function candidatesForRobot(state: CreatureState, who: string): Candidate[] {
   for (const b of state.beliefs ?? []) {
     const pos = b?.positions?.find((p) => p && canonicalName(state, p.name) === who)
     if (pos) out.push({ kind: 'belief-flip', targetId: b.id, label: b.words })
+    if (Number(state.version) >= 10 && (!pos || pos.stance !== 'agree')) {
+      out.push({ kind: 'belief-join', targetId: b.id, label: b.words })
+    }
   }
   for (const d of state.computer?.disagreements ?? []) {
     const hold = d?.holds?.find((h) => h && canonicalName(state, h.name) === who)
@@ -1231,6 +1337,8 @@ function autoWhy(state: CreatureState, cause: MindChangeCause, targetWords: stri
   if (cause.kind === 'page-read') {
     return clean(`I read on the shared computer: "${cause.text.slice(0, 100)}", and it changed my mind about "${targetWords}".`, 240)
   }
+  if (cause.kind === 'showing') return clean(`I saw a real showing: "${cause.text.slice(0, 100)}", and it changed my mind about "${targetWords}".`, 240)
+  if (cause.kind === 'rule-vote') return clean(`I had my say in a rule vote: "${cause.text.slice(0, 100)}", and it changed my mind about "${targetWords}".`, 240)
   if (cause.kind === 'disagreement') return clean(`I heard ${cause.text}, and it changed my mind about "${targetWords}".`, 240)
   if (cause.kind === 'rule-passed') return clean(`${cause.text}, and it changed my mind about "${targetWords}".`, 240)
   if (cause.kind === 'rule-broken') return clean(`${cause.text}, and it changed my mind about "${targetWords}".`, 240)
@@ -1257,10 +1365,41 @@ export function runMindChangesBlock(
     if (!candidates.length) continue
     const causes = causesForRobot(state, who)
     let done = false
-    for (const causeRef of causes) {
+    // Piece 86: when a robot has a real cause named for a belief join
+    // (telling, page read, showing, rule vote) and does not hold that belief,
+    // the join is its one mind change that day before other mind changes.
+    if (Number(state.version) >= 10) {
+      const joinCands = candidates.filter((c) => c.kind === 'belief-join')
+      for (const causeRef of causes) {
+        if (!['telling', 'page-read', 'showing', 'rule-vote'].includes(causeRef.kind)) continue
+        const resolved = resolveMindCause(state, who, causeRef)
+        if (!resolved.cause) continue
+        for (const cand of joinCands) {
+          const res = changeMind(state, {
+            who,
+            kind: 'belief-join',
+            targetId: cand.targetId,
+            why: autoWhy(state, resolved.cause, cand.label),
+            cause: causeRef,
+            at: now,
+          })
+          if (res.change && res.event) {
+            done = true
+            opts.onAct?.(who)
+            out.push(res.event)
+            break
+          }
+        }
+        if (done) break
+      }
+    }
+    for (const causeRef of done ? [] : causes) {
       const resolved = resolveMindCause(state, who, causeRef)
       if (!resolved.cause) continue
       for (const cand of candidates) {
+        // Piece 86: a belief join needs one of the real causes named for it
+        // (telling, page read, showing, rule vote), not a copy alone.
+        if (cand.kind === 'belief-join' && !['telling', 'page-read', 'showing', 'rule-vote'].includes(resolved.cause.kind)) continue
         const res = changeMind(state, {
           who,
           kind: cand.kind,

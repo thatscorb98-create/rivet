@@ -140,6 +140,7 @@ const pulse = (s: Live): string => {
     (s.customs ?? []).map((c) => `${c.id}:${c.status}:${c.count}:${c.lastDay}`).join(','),
     (s.beliefs ?? []).map((b) => `${b.id}:${b.status}:${b.support}/${b.memberCount}:${b.positions.map((p) => `${p.name}=${p.stance}`).join(';')}`).join(','),
     (s.cults ?? []).map((c) => `${c.id}:${c.status}:${c.rites.map((r) => `${r.id}:${r.kept.length}/${r.missed.length}/${r.conflicts.length}`).join(';')}`).join(','),
+    (s.religions ?? []).map((r) => `${r.id}:${r.status}:${r.founder}:${r.followers.join('+')}:${r.joined.length}/${r.left.length}:${r.rites.map((x) => `${x.id}:${x.kept.length}/${x.missed.length}`).join(';')}`).join(','),
     (s.societyHistory ?? []).length,
     // piece 81: the shared computer, its current sitter, questions, learnings, tells and disagreements
     s.computer

@@ -275,7 +275,7 @@ export function remember(state: CreatureState, name: string, at: string, text: s
 
 export function pushEvent(
   state: CreatureState,
-  kind: 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult' | 'copy' | 'mind-change',
+  kind: 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult' | 'religion' | 'copy' | 'mind-change',
   title: string,
   who: string[],
   at: Date | string,
