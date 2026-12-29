@@ -15,6 +15,9 @@ import { spawnSync } from 'node:child_process'
 
 export type LookupFetchResult = { text: string | null; status: number | null; bytes: number }
 
+/** The User-Agent sent with every safe read-only fetch. */
+export const LOOKUP_USER_AGENT = 'RivetLookup/1.0 (read only; shared cafe computer; piece 82)'
+
 /** One read-only page fetch for the internet cafe computer. Six seconds at most. */
 export function lookupFetchPage(url: string): LookupFetchResult {
   const safe = safeLookupUrl(url)
@@ -23,7 +26,7 @@ export function lookupFetchPage(url: string): LookupFetchResult {
     const marker = '\n__RIVET_HTTP__'
     const out = spawnSync(
       'curl',
-      ['-sS', '-L', '--max-time', '6', '--max-filesize', '240000', '--proto', '=https', '--max-redirs', '2', '-A', 'RivetLookup/1.0 (read only)', '-w', `${marker}%{http_code}`, safe],
+      ['-sS', '-L', '--max-time', '6', '--max-filesize', '240000', '--proto', '=https', '--max-redirs', '2', '-A', LOOKUP_USER_AGENT, '-w', `${marker}%{http_code}`, safe],
       { encoding: 'utf8', timeout: 8000, maxBuffer: 300000 },
     )
     const raw = typeof out.stdout === 'string' ? out.stdout : ''

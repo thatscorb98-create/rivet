@@ -184,7 +184,7 @@ function rulePlace(rule: { category: IdeaCategory }, kind: 'follow' | 'break'): 
 
 export function ensurePiece80(state: CreatureState, _now: Date = new Date()): boolean {
   let changed = false
-  if (state.version !== 4 && state.version !== 5) {
+  if (state.version !== 4 && state.version !== 5 && state.version !== 6) {
     state.version = 4
     changed = true
   }

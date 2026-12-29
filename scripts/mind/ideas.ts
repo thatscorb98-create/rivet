@@ -348,7 +348,7 @@ export function setActor(
 export function ensurePiece78(state: CreatureState, _now: Date = new Date()): boolean {
   let changed = false
   // Older files move to version 2. A newer version 3 stays at 3.
-  if (state.version !== 2 && state.version !== 3 && state.version !== 4 && state.version !== 5) {
+  if (state.version !== 2 && state.version !== 3 && state.version !== 4 && state.version !== 5 && state.version !== 6) {
     state.version = 2
     changed = true
   }

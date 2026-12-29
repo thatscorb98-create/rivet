@@ -439,7 +439,7 @@ export type SocietyHistoryLine = {
 }
 
 /** Piece 81: the real cause of a robot's question on the shared computer. */
-export type ComputerCauseKind = 'journal' | 'custom' | 'belief-disagreement' | 'rule-doubt' | 'wonder'
+export type ComputerCauseKind = 'journal' | 'custom' | 'belief-disagreement' | 'rule-doubt' | 'rite' | 'wonder'
 export type ComputerCause = {
   kind: ComputerCauseKind
   /** real id or time of the thing that caused the question */
@@ -451,6 +451,20 @@ export type ComputerCause = {
 }
 
 /** Piece 81: one robot's own question, with the real cause behind it. */
+export type ComputerAttemptSource = 'wikipedia-summary' | 'wikipedia-search' | 'general-search'
+
+/** Piece 82: one real fetch attempt, kept on the session even when it failed. */
+export type ComputerAttempt = {
+  at: string
+  source: ComputerAttemptSource
+  url: string
+  status: number | null
+  bytes: number
+  ok: boolean
+  reason?: string
+  title?: string
+}
+
 export type ComputerQuestion = {
   id: string
   who: string
@@ -458,7 +472,9 @@ export type ComputerQuestion = {
   day: number
   /** the question in the robot's own plain words */
   words: string
-  /** the words handed to the safe lookup path */
+  /** the short search phrase sent to the computer, 2 to 6 words */
+  asked: string
+  /** the words handed to the safe lookup path (the short phrase for new questions) */
   query: string
   cause: ComputerCause
   refs: SocietyRef[]
@@ -474,6 +490,8 @@ export type ComputerPage = {
   lines?: string[]
   /** plain reason when the fetch or page gave nothing usable */
   missReason?: string
+  /** which source gave the page that was used */
+  source?: ComputerAttemptSource
 }
 
 export type ComputerSession = {
@@ -485,7 +503,11 @@ export type ComputerSession = {
   status: 'active' | 'done' | 'miss'
   questionId?: string
   question?: string
+  /** exact short words sent to the computer */
+  asked?: string
   cause?: ComputerCause
+  /** piece 82: every fetch attempt with source, HTTP status and bytes */
+  attempts?: ComputerAttempt[]
   /** the time this robot first waited for the machine, when it had to wait */
   waitedSince?: string
   page?: ComputerPage
@@ -523,6 +545,10 @@ export type ComputerLearning = {
   sessionId: string
   questionId: string
   question: string
+  /** exact short words sent to the computer */
+  asked?: string
+  /** source that gave the real excerpt */
+  source?: ComputerAttemptSource
   /** one plain sentence in the robot's voice, quoting the real excerpt */
   words: string
   excerpt: string
@@ -1349,7 +1375,7 @@ export type AskLine = { at: string; text: string; answer?: string; answeredAt?: 
 
 export type CreatureState = {
   /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults */
-  version: 1 | 2 | 3 | 4 | 5
+  version: 1 | 2 | 3 | 4 | 5 | 6
   name: string
   born: string
   day: number

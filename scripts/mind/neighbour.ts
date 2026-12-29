@@ -25,7 +25,7 @@ import {
 } from './ideas'
 import { applyRuleActs, checkRuleLapses, ensurePiece79, exchangePoliticsAtMeeting, maybeAutoPolitics } from './politics'
 import { ensurePiece80, runSocietyBlock } from './belief'
-import { ensurePiece81, exchangeComputerAtMeeting, runComputerBlock, type ComputerFetch } from './computer'
+import { ensurePiece81, ensurePiece82, exchangeComputerAtMeeting, runComputerBlock, type ComputerFetch } from './computer'
 
 export const COG_NAME = 'Cog'
 export const COG_COLOUR = 'brass'
@@ -1026,6 +1026,7 @@ export function runYardRobotsBlock(
   ensurePiece79(state, now)
   ensurePiece80(state, now)
   ensurePiece81(state, now)
+  ensurePiece82(state, now)
   checkRuleLapses(state, now)
   const robots = ensureNeighbours(state, now)
   const baseMs = now.getTime()

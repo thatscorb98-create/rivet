@@ -95,7 +95,7 @@ export function allRobotNames(state: CreatureState): string[] {
 /** Add the piece 79 fields with a safe default for a version 2 file. */
 export function ensurePiece79(state: CreatureState, _now: Date = new Date()): boolean {
   let changed = false
-  if (state.version !== 3 && state.version !== 4 && state.version !== 5) {
+  if (state.version !== 3 && state.version !== 4 && state.version !== 5 && state.version !== 6) {
     state.version = 3
     changed = true
   }

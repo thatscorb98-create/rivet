@@ -5,7 +5,7 @@
  * and their real customs. No words are invented on the page.
  */
 
-import type { Belief, Circle, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
+import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
 import { spotOf } from '../shared/zoo'
 import { onLive } from './mind-view'
 
@@ -297,9 +297,22 @@ function renderSociety(s: CreatureState): void {
       : '<p class="none">no society history yet.</p>'
   }
 
-  // Piece 81: the shared computer at the internet cafe.
+  // Piece 81/82: the shared computer at the internet cafe.
   const computer = s.computer
   const nowAt = computer?.at ?? null
+  const sourceWord = (src?: string): string =>
+    src === 'wikipedia-search' ? 'wikipedia search' : src === 'general-search' ? 'general search' : 'wikipedia'
+  const attemptLine = (a: ComputerAttempt & { asked?: string }): string => {
+    const status = a.status === null || a.status === undefined ? 'no reply' : String(a.status)
+    const bits = a.ok ? '' : ` (failed${a.reason ? `: ${a.reason}` : ''})`
+    return `<div class="ruleMeta attemptLine">asked about ${esc(a.asked || '')}: ${esc(sourceWord(a.source))} said ${esc(status)} at ${esc(timeOf(a.at) || a.at)} · ${esc(a.bytes)} bytes${esc(bits)}</div>`
+  }
+  const attemptsHtml = (attempts: ComputerAttempt[] | undefined, asked: string, outcome: string): string => {
+    if (!attempts || !attempts.length) return ''
+    const wrote = outcome === 'miss' ? 'got a miss and wrote no answer' : outcome === 'unanswered' ? 'wrote one line that did not answer' : 'wrote one line'
+    const rows = attempts.map((a) => attemptLine({ ...a, asked })).join('')
+    return `${rows}<div class="ruleMeta attemptLine">asked about ${esc(asked)}: ${esc(sourceWord(attempts[attempts.length - 1].source))} said ${esc(attempts[attempts.length - 1].status ?? 'no reply')} · ${esc(wrote)}</div>`
+  }
   const compNowHost = document.getElementById('societyComputerNow')
   if (compNowHost) {
     const screen = computer?.screen ?? null
@@ -307,12 +320,20 @@ function renderSociety(s: CreatureState): void {
     const currentSession = (computer?.sessions ?? []).slice().reverse().find((x) => x && (x.id === nowAt?.sessionId || x.questionId === screen?.questionId)) ?? null
     const cause = currentQ?.cause ?? currentSession?.cause ?? null
     const qWords = currentQ?.words ?? currentSession?.question ?? screen?.text ?? ''
+    const asked = currentQ?.asked ?? currentSession?.asked ?? ''
     const waitingHtml = (computer?.waiting ?? []).filter(Boolean).map((w) => `<span class="pill">waiting: ${esc(w.name)} since ${esc(timeOf(w.since) || w.since)}</span>`).join('')
     const nowHtml = nowAt
       ? `<div class="ruleCard"><div class="pillRow"><span class="pill on">at the computer now: ${esc(nowAt.name)}</span><span class="pill">since ${esc(timeOf(nowAt.since) || nowAt.since)}</span></div><div class="ruleMeta">on screen: ${esc(screen?.text || nowAt.screen || '')}</div>${screen?.url ? `<div class="ruleMeta">page: ${esc(screen.title || '')} · ${esc(screen.url)}</div>` : ''}${waitingHtml ? `<div class="pillRow">${waitingHtml}</div>` : ''}</div>`
       : `<div class="ruleCard"><div class="ruleMeta">nobody is sitting at the computer right now.</div>${waitingHtml ? `<div class="pillRow">${waitingHtml}</div>` : ''}</div>`
+    const askedPill = asked && asked !== qWords ? `<span class="pill">asked: "${esc(asked)}"</span>` : ''
+    const causeHtml = cause
+      ? `<div class="ruleMeta">because of ${esc(cause.kind)} ${esc(cause.ref)} on day ${esc(cause.day)}: "${esc(cause.text)}"</div>`
+      : '<div class="ruleMeta">no real cause recorded.</div>'
+    const diffCause = cause && asked && asked.toLowerCase() !== String(cause.text || '').toLowerCase()
+      ? `<div class="ruleMeta">full cause: "${esc(cause.text)}"</div>`
+      : ''
     const questionHtml = qWords
-      ? `<div class="ruleCard"><div class="pillRow"><span class="pill on">current question</span>${currentSession?.use ? `<span class="pill">${esc(currentSession.use.kind)}: ${esc(currentSession.use.words)}</span>` : ''}${cause ? `<span class="pill">cause: ${esc(cause.kind)}</span>` : ''}</div><div class="beliefWords">${esc(qWords)}</div>${cause ? `<div class="ruleMeta">because of ${esc(cause.kind)} ${esc(cause.ref)} on day ${esc(cause.day)}: "${esc(cause.text)}"</div>` : '<div class="ruleMeta">no real cause recorded.</div>'}</div>`
+      ? `<div class="ruleCard"><div class="pillRow"><span class="pill on">current question</span>${currentSession?.use ? `<span class="pill">${esc(currentSession.use.kind)}: ${esc(currentSession.use.words)}</span>` : ''}${cause ? `<span class="pill">cause: ${esc(cause.kind)}</span>` : ''}${askedPill}</div><div class="beliefWords">${esc(qWords)}</div>${causeHtml}${diffCause}${currentSession ? attemptsHtml(currentSession.attempts, asked || currentQ?.query || '', currentSession.outcome || 'miss') : ''}</div>`
       : '<p class="none">no question on the computer yet.</p>'
     compNowHost.innerHTML = nowHtml + questionHtml
   }
@@ -324,7 +345,10 @@ function renderSociety(s: CreatureState): void {
       ? learnings
           .map((l) => {
             const verdict = l.outcome === 'answered' ? 'answered' : l.outcome === 'partly' ? 'partly answered' : 'unanswered'
-            return `<div class="ruleCard"><div class="ruleWords">${esc(l.title)}</div><div class="pillRow"><span class="pill ${l.outcome === 'answered' ? 'on' : 'quiet'}">${esc(verdict)}</span><span class="pill">${esc(l.robot)}</span><span class="pill">day ${esc(l.day)}</span></div><div class="beliefWords">${esc(l.words)}</div><div class="ruleMeta">page: ${esc(l.url)} · fetched ${esc(timeOf(l.fetchedAt) || l.fetchedAt)}${l.httpStatus ? ` · HTTP ${esc(l.httpStatus)}` : ''}</div><div class="ruleMeta">question: "${esc(l.question)}"</div></div>`
+            const ses = (computer?.sessions ?? []).find((x) => x && x.id === l.sessionId)
+            const askedL = l.asked || l.question
+            const askedDiff = l.asked && l.question && l.asked !== l.question ? `<div class="ruleMeta">asked: "${esc(l.asked)}" · full question: "${esc(l.question)}"</div>` : `<div class="ruleMeta">question: "${esc(l.question)}"</div>`
+            return `<div class="ruleCard"><div class="ruleWords">${esc(l.title)}</div><div class="pillRow"><span class="pill ${l.outcome === 'answered' ? 'on' : 'quiet'}">${esc(verdict)}</span><span class="pill">${esc(l.robot)}</span><span class="pill">day ${esc(l.day)}</span>${l.source ? `<span class="pill">${esc(sourceWord(l.source))}</span>` : ''}</div><div class="beliefWords">${esc(l.words)}</div>${askedDiff}<div class="ruleMeta">page: ${esc(l.url)} · fetched ${esc(timeOf(l.fetchedAt) || l.fetchedAt)}${l.httpStatus ? ` · HTTP ${esc(l.httpStatus)}` : ''}</div>${ses ? attemptsHtml(ses.attempts, askedL, l.outcome) : ''}</div>`
           })
           .join('')
       : '<p class="none">no real learnings yet.</p>'
@@ -484,13 +508,16 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
         }
       }
     }
-    // Piece 81: this robot's own question, learning and tellings at the shared computer.
+    // Piece 81/82: this robot's own question, learning and tellings at the shared computer.
     const comp = s.computer
+    const sourceWord = (src?: string): string =>
+      src === 'wikipedia-search' ? 'wikipedia search' : src === 'general-search' ? 'general search' : 'wikipedia'
     if (comp) {
       for (const q of (comp.questions ?? []).filter((x) => x && x.who === name)) {
+        const typed = q.asked && q.asked !== q.words ? ` (I typed "${q.asked}")` : ''
         ruleRows.push({
           at: q.at,
-          text: `I asked at the shared computer: "${q.words}" because of ${q.cause.kind} ${q.cause.ref}: "${q.cause.text}".`,
+          text: `I asked at the shared computer: "${q.words}"${typed} because of ${q.cause.kind} ${q.cause.ref}: "${q.cause.text}".`,
         })
       }
       for (const l of (comp.learnings ?? []).filter((x) => x && x.robot === name)) {
@@ -498,7 +525,8 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
       }
       for (const x of (comp.sessions ?? []).filter((z) => z && z.robot === name && z.status === 'miss')) {
         const why = x.page?.missReason || 'the page gave nothing useful to read'
-        ruleRows.push({ at: x.endedAt || x.startedAt, text: `I tried to look up "${x.question || ''}" on the computer, but I found nothing useful to read (${why}). I did not make up an answer.` })
+        const asks = x.attempts?.length ? ` My tries were: ${x.attempts.map((a) => `${sourceWord(a.source)} said ${a.status ?? 'no reply'} at ${timeOf(a.at) || a.at}`).join('; ')}.` : ''
+        ruleRows.push({ at: x.endedAt || x.startedAt, text: `I tried to look up "${x.asked || x.question || ''}" on the computer, but I found nothing useful to read (${why}).${asks} I did not make up an answer.` })
       }
       for (const t of (comp.tells ?? []).filter((z) => z && z.from === name)) {
         ruleRows.push({ at: t.at, text: t.words })

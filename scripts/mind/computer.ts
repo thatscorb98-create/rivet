@@ -9,6 +9,8 @@
  * Other robots learn by real tellings, at most two hops. No model call is made.
  */
 import type {
+  ComputerAttempt,
+  ComputerAttemptSource,
   ComputerCause,
   ComputerChainLink,
   ComputerDisagreement,
@@ -44,6 +46,8 @@ export const MAX_DISAGREEMENTS = 20
 export const MAX_SCREEN_HISTORY = 200
 export const MAX_QUESTIONS = 40
 export const MAX_TELL_HOPS = 2
+export const MAX_ATTEMPTS_PER_SESSION = 6
+
 
 const clean = (v: unknown, max = 220): string =>
   String(v ?? '')
@@ -80,10 +84,10 @@ const emptyComputer = (): ComputerState => ({
   lastQuestionDay: {},
 })
 
-/** Piece 81 migration: schema version 5 with safe defaults. Never drops old fields. */
+/** Piece 81 migration: schema version 5 with safe defaults. Never drops old fields or downgrades version 6. */
 export function ensurePiece81(state: CreatureState, _now: Date = new Date()): boolean {
   let changed = false
-  if (state.version !== 5) {
+  if (state.version < 5) {
     state.version = 5
     changed = true
   }
@@ -129,6 +133,48 @@ export function ensurePiece81(state: CreatureState, _now: Date = new Date()): bo
   return changed
 }
 
+/**
+ * Piece 82 migration: schema version 6. Adds the short asked phrase and the
+ * attempt log with safe defaults. It keeps every existing v5 question, session,
+ * screen line, learning, tell and disagreement intact.
+ */
+export function ensurePiece82(state: CreatureState, now: Date = new Date()): boolean {
+  const before = state.version
+  let changed = ensurePiece81(state, now)
+  if (state.version < 6) {
+    state.version = 6
+    changed = true
+  }
+  const c = comp(state)
+  for (const q of c.questions) {
+    if (!q || typeof q !== 'object') continue
+    const oldQ = q as unknown as { asked?: string; query?: string; words?: string; cause?: ComputerCause }
+    if (typeof oldQ.asked !== 'string' || !oldQ.asked.trim()) {
+      const phrase = shortSearchPhrase(oldQ.cause?.text || oldQ.query || oldQ.words || '')
+      oldQ.asked = phrase || clean(oldQ.query || oldQ.words || '', 120)
+      changed = true
+    }
+  }
+  for (const session of c.sessions) {
+    if (!session || typeof session !== 'object') continue
+    const oldS = session as unknown as { asked?: string; attempts?: ComputerAttempt[]; question?: string; questionId?: string }
+    if (!Array.isArray(oldS.attempts)) {
+      oldS.attempts = []
+      changed = true
+    } else if (oldS.attempts.length > MAX_ATTEMPTS_PER_SESSION) {
+      oldS.attempts = oldS.attempts.slice(-MAX_ATTEMPTS_PER_SESSION)
+      changed = true
+    }
+    if (typeof oldS.asked !== 'string' || !oldS.asked.trim()) {
+      const q = c.questions.find((x) => x && (x.id === oldS.questionId || x.words === oldS.question))
+      oldS.asked = q?.asked || q?.query || clean(oldS.question || '', 120)
+      changed = true
+    }
+  }
+  enforceComputerCaps(state)
+  return changed || before !== state.version
+}
+
 export function enforceComputerCaps(state: CreatureState): void {
   ensureCapsOnly(state)
 }
@@ -142,6 +188,11 @@ function ensureCapsOnly(state: CreatureState): void {
   if (c.tells.length > MAX_TELLS) c.tells = c.tells.slice(-MAX_TELLS)
   if (c.disagreements.length > MAX_DISAGREEMENTS) c.disagreements = c.disagreements.slice(-MAX_DISAGREEMENTS)
   if (c.screenHistory.length > MAX_SCREEN_HISTORY) c.screenHistory = c.screenHistory.slice(-MAX_SCREEN_HISTORY)
+  for (const session of c.sessions) {
+    if (session && Array.isArray(session.attempts) && session.attempts.length > MAX_ATTEMPTS_PER_SESSION) {
+      session.attempts = session.attempts.slice(-MAX_ATTEMPTS_PER_SESSION)
+    }
+  }
 }
 
 function comp(state: CreatureState): ComputerState {
@@ -255,6 +306,67 @@ export function contentWords(text: string): string[] {
   )
 }
 
+const PHRASE_STOP = new Set(
+  (
+    'a an the and or but if then than so as of in on at to from by with without into onto about for over under near up down out off through across after before during while ' +
+    'i me my mine myself we us our ours you your yours he she it its they them their theirs this that these those am is are was were be been being have has had do does did doing done ' +
+    'will would shall should can could may might must not no yes just only also very more most some any all each every other another such own same new old one two three four five six seven eight nine ten ' +
+    'what which who whom whose why how when where know knows knew known think thinks thought feel feels felt seem seems seemed look looks looked looking really actually simply maybe perhaps still even ever never always ' +
+    'today tonight yesterday tomorrow now day days hour hours minute minutes second seconds morning evening time ' +
+    'wrote written write writes journal says said say mean means meaning wonder wonders wondering understand understands ' +
+    'little small tiny big own world robot robots'
+  ).split(/\s+/),
+)
+
+/**
+ * Piece 82: build a short search phrase from a real robot cause without a model
+ * call. It strips self-description, filler, quotes and dates, then keeps at most
+ * 6 whole lowercase words. It never cuts a word in the middle.
+ */
+export function shortSearchPhrase(text: string): string {
+  let s = String(text ?? '')
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, ' ')
+    .replace(/\[truncated\]/g, ' ')
+  // Dates, clock times and day counters are not part of a search phrase.
+  s = s
+    .replace(/\bat\s+\d{1,2}:\d{2}(?:\s*(?:am|pm))?\b/g, ' ')
+    .replace(/\b\d{1,2}:\d{2}(?:\s*(?:am|pm))?\b/g, ' ')
+    .replace(/\b(?:on\s+)?day\s+\d+\b/g, ' ')
+    .replace(/\b(?:today|tonight|yesterday|tomorrow|right now|this morning|this evening)\b/g, ' ')
+  // Self-description and first-person filler.
+  s = s
+    .replace(/\b(?:i\s+am|i'm)\s+rivet\b/g, ' ')
+    .replace(/\b(?:(?:a|an)\s+)?(?:[a-z]+\s+){0,2}robot\s+in\s+(?:my|this|a|the)\s+(?:[a-z]+\s+){0,2}world\b/g, ' ')
+    .replace(/\b(?:a|an)\s+(?:small|little|tiny)\s+robot\b/g, ' ')
+    .replace(/\bin\s+my\s+(?:little\s+|small\s+)?world\b/g, ' ')
+    .replace(/\bmy\s+(?:little\s+|small\s+)?world\b/g, ' ')
+    .replace(/\bmy\s+own\s+day\b/g, ' ')
+    .replace(/\bmy\s+own\b/g, ' ')
+    .replace(/\b(?:i\s+am|i'm)\s+(?:looking|thinking|wondering|asking|writing|reading|sitting|standing|walking|working|playing)\s*(?:at|about|on|in|of|for)?\b/g, ' ')
+    .replace(/\b(?:i\s+am|i'm|i\s+was|i've|i'd|i'll)\b/g, ' ')
+    .replace(/\bi\s+write\s+in\s+my\s+journal\s*:?/g, ' ')
+    .replace(/\bwhat\s+does\s+that\s+mean\b/g, ' ')
+    .replace(/\bdoes\s+not\s+understand\b/g, ' ')
+  const rawTokens = s.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+  const out: string[] = []
+  for (const raw of rawTokens) {
+    if (!raw || PHRASE_STOP.has(raw)) continue
+    // Drop an incomplete one-letter fragment (like the old cut-off "o"), not a real word.
+    if (raw.length < 2) continue
+    if (/^\d+$/.test(raw)) continue
+    if (!out.includes(raw)) out.push(raw)
+  }
+  let picked = out
+  if (picked.length > 6) {
+    const nouns = picked.filter((w) => !/^(?:pressed|painted|walked|checked|swept|tended|reads?|writes?|goes?|went|made|make|took|take|gets?|got|keeps?|kept|put|puts|picked|found|finds|used|uses)$/.test(w))
+    picked = (nouns.length >= 2 ? nouns : picked).slice(-6)
+  }
+  // Final safety: whole words only, lowercase, no quotes, at most 6.
+  return picked.slice(0, 6).join(' ').replace(/["'`]/g, '').trim()
+}
+
 const ownJournalLines = (state: CreatureState, name: string): { at: string; text: string }[] => {
   const out: { at: string; text: string }[] = []
   const main = clean(state.name || 'Rivet', 40)
@@ -283,7 +395,7 @@ function candidateFor(state: CreatureState, name: string, at: string): CauseCand
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   for (const j of jlines) {
     const words = j.text.endsWith('?') ? j.text : `I wrote in my journal: "${j.text}" What does that mean?`
-    const query = cleanLookupQuery(j.text) || j.text.slice(0, 100)
+    const query = shortSearchPhrase(j.text) || cleanLookupQuery(j.text)
     return {
       words: clean(words, 220),
       query,
@@ -298,7 +410,7 @@ function candidateFor(state: CreatureState, name: string, at: string): CauseCand
       const dis = (belief.positions ?? []).find((p) => p && p.stance === 'disagree')
       if (!dis) continue
       const words = clean(`Why did ${dis.name} disagree with the belief "${belief.words}"?`, 220)
-      const query = cleanLookupQuery(belief.customs?.[0] || belief.words) || belief.words.slice(0, 100)
+      const query = shortSearchPhrase(belief.customs?.[0] || belief.words) || cleanLookupQuery(belief.customs?.[0] || belief.words)
       return {
         words,
         query,
@@ -318,7 +430,7 @@ function candidateFor(state: CreatureState, name: string, at: string): CauseCand
       const words = broke
         ? clean(`Why did I break the rule "${rule.words}"?`, 220)
         : clean(`Is the rule "${rule.words}" right when I voted no: "${vote?.why || 'I was not sure'}"?`, 220)
-      const query = cleanLookupQuery(rule.words) || rule.words.slice(0, 100)
+      const query = shortSearchPhrase(rule.words) || cleanLookupQuery(rule.words)
       return {
         words,
         query,
@@ -336,9 +448,10 @@ function candidateFor(state: CreatureState, name: string, at: string): CauseCand
   })
   for (const custom of order) {
     const mine = circles.some((c) => c.id === custom.circleId)
-    const lead = /^we\s+/i.test(custom.words) ? 'Why do ' : 'Why do we '
-    const words = mine ? clean(`${lead}${custom.words}?`, 220) : clean(`Why does ${custom.circleName} do this: ${custom.words}?`, 220)
-    const query = cleanLookupQuery(custom.words) || custom.words.slice(0, 100)
+    const words = mine
+      ? clean(`What does our custom "${custom.words}" mean?`, 240)
+      : clean(`What does the custom "${custom.words}" of ${custom.circleName} mean?`, 240)
+    const query = shortSearchPhrase(custom.words) || cleanLookupQuery(custom.words)
     return {
       words,
       query,
@@ -347,6 +460,28 @@ function candidateFor(state: CreatureState, name: string, at: string): CauseCand
         { source: 'custom', id: custom.id, at: custom.occurrences?.[custom.occurrences.length - 1]?.at || at, day: custom.lastDay ?? day, text: custom.words, names: custom.members },
         ...(custom.refs ?? []).slice(-1),
       ],
+    }
+  }
+  // 4b. What a live cult rite means, from the real rite in the robot's own live cult.
+  for (const cult of (state.cults ?? []).filter((c) => c && c.status === 'live' && c.members.includes(name))) {
+    for (const rite of (cult.rites ?? []).filter((r) => r && r.status === 'live')) {
+      const text = clean(rite.words, 300)
+      if (!text) continue
+      const lastKept = rite.kept?.[rite.kept.length - 1]
+      const lastMissed = rite.missed?.[rite.missed.length - 1]
+      const atRite = lastKept?.at || lastMissed?.at || cult.at || at
+      const dayRite = lastKept?.day ?? lastMissed?.day ?? cult.day ?? day
+      const words = clean(`What does the rite "${text}" of ${cult.name} mean?`, 240)
+      const query = shortSearchPhrase(text)
+      return {
+        words,
+        query,
+        cause: { kind: 'rite', ref: `${cult.id}:${rite.id}`, at: atRite, day: dayRite, text },
+        refs: [
+          { source: 'rite', id: `${cult.id}:${rite.id}`, at: atRite, day: dayRite, text, names: [...cult.members] },
+          { source: 'cult', id: cult.id, at: cult.at || at, day: cult.day ?? day, text: cult.name, names: [...cult.members] },
+        ],
+      }
     }
   }
   // 5. A wonder it already wrote.
@@ -358,7 +493,7 @@ function candidateFor(state: CreatureState, name: string, at: string): CauseCand
       const text = clean(w.question || w.what, 220)
       if (!text) continue
       const words = /\?$/.test(text) ? text : clean(`${text}?`, 220)
-      const query = cleanLookupQuery(w.question || w.what) || clean(w.what, 100)
+      const query = shortSearchPhrase(w.question || w.what) || cleanLookupQuery(w.question || w.what)
       return {
         words,
         query,
@@ -377,6 +512,7 @@ function candidateFor(state: CreatureState, name: string, at: string): CauseCand
  */
 export function questionForRobot(state: CreatureState, nameRaw: string, now: Date = new Date()): ComputerQuestion | null {
   ensurePiece81(state, now)
+  ensurePiece82(state, now)
   ensurePiece80(state, now)
   const c = comp(state)
   const name = canonicalName(state, nameRaw)
@@ -390,14 +526,16 @@ export function questionForRobot(state: CreatureState, nameRaw: string, now: Dat
   let id = `question-${Date.parse(iso) || Date.now()}-${slug(name)}`
   let n = 1
   while (c.questions.some((q) => q && q.id === id)) id = `question-${Date.parse(iso) || Date.now()}-${slug(name)}-${++n}`
+  const asked = shortSearchPhrase(cand.cause.text) || shortSearchPhrase(cand.query || cand.words) || clean(cand.query, 140)
   const q: ComputerQuestion = {
     id,
     who: name,
     at: iso,
     day,
     words: clean(cand.words, 240),
-    query: clean(cand.query, 140),
-    cause: cand.cause,
+    asked,
+    query: asked,
+    cause: { ...cand.cause, text: String(cand.cause.text ?? '') },
     refs: cand.refs,
   }
   c.questions.push(q)
@@ -456,6 +594,307 @@ function fetchFor(opts: ComputerOpts): ComputerFetch {
   return defaultFetch
 }
 
+/* ----------------------------------------------------- piece 82 sources ---- */
+
+export const SOURCE_LABELS: Record<ComputerAttemptSource, string> = {
+  'wikipedia-summary': 'wikipedia summary',
+  'wikipedia-search': 'wikipedia search',
+  'general-search': 'general search',
+}
+
+export function wikipediaSummaryUrl(phrase: string): string {
+  const title = clean(phrase, 120).replace(/\s+/g, '_')
+  return `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`
+}
+
+export function wikipediaSearchUrl(phrase: string): string {
+  return `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(clean(phrase, 120))}&format=json&srlimit=1`
+}
+
+const clipWords = (v: unknown, max = 220): string => {
+  const text = String(v ?? '').replace(/\s+/g, ' ').trim()
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const at = cut.lastIndexOf(' ')
+  return (at > 0 ? cut.slice(0, at) : cut).trim()
+}
+
+const stripTags = (html: unknown): string =>
+  String(html ?? '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+type FoundPage = {
+  url: string
+  title: string
+  excerpt: string
+  lines: string[]
+  source: ComputerAttemptSource
+  status: number | null
+  bytes: number
+}
+
+function recordAttempt(
+  session: ComputerSession,
+  at: string,
+  source: ComputerAttemptSource,
+  url: string,
+  got: LookupFetchResult,
+  ok: boolean,
+  reason?: string,
+  title?: string,
+): ComputerAttempt {
+  const attempt: ComputerAttempt = {
+    at,
+    source,
+    url,
+    status: got.status ?? null,
+    bytes: got.bytes ?? 0,
+    ok,
+    ...(reason ? { reason: clean(reason, 180) } : {}),
+    ...(title ? { title: clean(title, 140) } : {}),
+  }
+  session.attempts = [...(session.attempts ?? []), attempt].slice(-MAX_ATTEMPTS_PER_SESSION)
+  return attempt
+}
+
+function attemptWhy(got: LookupFetchResult, extra?: string): string {
+  const status = got.status ?? null
+  if (status !== null && status >= 400) return `HTTP ${status}`
+  if (status === null || status === 0) return 'the fetch failed or timed out'
+  if (!got.text || !String(got.text).trim()) return 'the page returned nothing'
+  return extra || 'the page had nothing readable'
+}
+
+function pickExcerpt(lines: string[], title: string): string {
+  const titleKey = clean(title, 140).toLowerCase().replace(/\s*-\s*wikipedia.*$/i, '').trim()
+  const line =
+    lines.find((x) => {
+      const low = x.toLowerCase()
+      return x.length >= 28 && low !== title.toLowerCase() && !(titleKey && low.startsWith(`${titleKey} - wikipedia`))
+    }) ||
+    lines.find((x) => x.length >= 20) ||
+    lines[0] ||
+    ''
+  return clipWords(line, 170)
+}
+
+function parseSummaryResponse(text: string, fallbackTitle: string): { title: string; lines: string[]; url: string } | null {
+  if (!text || !text.trim()) return null
+  if (text.trim().startsWith('{')) {
+    try {
+      const j = JSON.parse(text) as { title?: unknown; extract?: unknown; content_urls?: { desktop?: { page?: unknown } } }
+      const extract = typeof j?.extract === 'string' ? j.extract.trim() : ''
+      if (!extract) return null
+      const page = webpageText(text)
+      const lines = page.lines.length ? page.lines : [clipWords(extract, 170)]
+      const title = clean(String(j.title ?? fallbackTitle), 140) || clean(fallbackTitle, 140)
+      const rawUrl = typeof j?.content_urls?.desktop?.page === 'string' ? j.content_urls.desktop.page : ''
+      const safePage = rawUrl ? safeLookupUrl(rawUrl) : null
+      const url = safePage || `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`
+      return { title, lines, url }
+    } catch {
+      return null
+    }
+  }
+  const page = webpageText(text)
+  if (!page.lines.length) return null
+  const title = clean(page.title || fallbackTitle, 140)
+  const url = `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`
+  return { title, lines: page.lines, url }
+}
+
+function parseSearchResponse(text: string): { title: string; snippet: string } | null {
+  if (!text || !text.trim().startsWith('{')) return null
+  try {
+    const j = JSON.parse(text) as { query?: { search?: { title?: unknown; snippet?: unknown }[] } }
+    const first = j?.query?.search?.[0]
+    if (!first || typeof first.title !== 'string' || !first.title.trim()) return null
+    return { title: clean(first.title, 140), snippet: clipWords(stripTags(first.snippet), 170) }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Piece 82 fetch order with a hard two-source limit:
+ *   1. Wikipedia REST summary (the proven path).
+ *   2. Wikipedia search API to find the right title, then its REST summary.
+ *   3. The existing general search page as the last resort.
+ * Wikipedia (summary + search API) is one source family; general search is the
+ * second. Every attempt, including every failure, is stored on the session.
+ */
+function runComputerSources(
+  asked: string,
+  session: ComputerSession,
+  opts: ComputerOpts,
+  iso: string,
+): { page?: FoundPage; missReason?: string } {
+  const phrase = shortSearchPhrase(asked) || clean(asked, 120)
+  const fetch = fetchFor(opts)
+  const get = (url: string): LookupFetchResult => (opts.forceMiss ? { text: null, status: null, bytes: 0 } : fetch(url))
+  const reasons: string[] = []
+
+  // Source family 1, attempt 1: Wikipedia REST summary for the phrase itself.
+  const summarySafe = safeLookupUrl(wikipediaSummaryUrl(phrase))
+  if (summarySafe) {
+    const got = get(summarySafe)
+    const parsed = got.status === 200 && got.text ? parseSummaryResponse(got.text, phrase) : null
+    if (parsed) {
+      recordAttempt(session, iso, 'wikipedia-summary', summarySafe, got, true, undefined, parsed.title)
+      const excerpt = pickExcerpt(parsed.lines, parsed.title)
+      if (excerpt) {
+        return {
+          page: { url: parsed.url, title: parsed.title, excerpt, lines: parsed.lines, source: 'wikipedia-summary', status: got.status, bytes: got.bytes },
+        }
+      }
+      recordAttempt(session, iso, 'wikipedia-summary', summarySafe, got, false, 'no readable excerpt')
+      reasons.push('wikipedia summary: no readable excerpt')
+    } else {
+      const why = attemptWhy(got, 'no summary for that exact title')
+      const after = session.attempts?.[session.attempts.length - 1]
+      if (after && after.source === 'wikipedia-summary' && after.url === summarySafe) {
+        after.ok = false
+        after.reason = clean(why, 180)
+      } else {
+        recordAttempt(session, iso, 'wikipedia-summary', summarySafe, got, false, why)
+      }
+      reasons.push(`wikipedia summary ${got.status ?? 'no reply'}`)
+    }
+  }
+
+  // Source family 1, attempt 2: Wikipedia search API to find the right title.
+  const searchSafe = safeLookupUrl(wikipediaSearchUrl(phrase))
+  if (searchSafe) {
+    const got = get(searchSafe)
+    const parsed = got.status === 200 && got.text ? parseSearchResponse(got.text) : null
+    const searchWhy = parsed ? undefined : attemptWhy(got, 'no search result title')
+    recordAttempt(session, iso, 'wikipedia-search', searchSafe, got, Boolean(parsed), searchWhy, parsed?.title)
+    if (parsed) {
+      const foundTitle = parsed.title
+      // Fetch the REST summary of the title the search API found, if attempts remain.
+      if ((session.attempts?.length ?? 0) < MAX_ATTEMPTS_PER_SESSION) {
+        const titleUrl = safeLookupUrl(wikipediaSummaryUrl(foundTitle))
+        if (titleUrl) {
+          const gotTitle = get(titleUrl)
+          const parsedTitle = gotTitle.status === 200 && gotTitle.text ? parseSummaryResponse(gotTitle.text, foundTitle) : null
+          recordAttempt(
+            session,
+            iso,
+            'wikipedia-summary',
+            titleUrl,
+            gotTitle,
+            Boolean(parsedTitle),
+            parsedTitle ? undefined : attemptWhy(gotTitle, 'summary of the found title was not readable'),
+            parsedTitle?.title || foundTitle,
+          )
+          if (parsedTitle) {
+            const excerpt = pickExcerpt(parsedTitle.lines, parsedTitle.title || foundTitle)
+            if (excerpt && outcomeFor(phrase, excerpt, parsedTitle.title || foundTitle) !== 'unanswered') {
+              return {
+                page: {
+                  url: parsedTitle.url,
+                  title: parsedTitle.title || foundTitle,
+                  excerpt,
+                  lines: parsedTitle.lines,
+                  source: 'wikipedia-search',
+                  status: gotTitle.status,
+                  bytes: gotTitle.bytes,
+                },
+              }
+            }
+          }
+        }
+      }
+      // If the title summary gave nothing readable, the real search snippet itself
+      // can carry the answer, as long as it shares a real content word with the phrase.
+      if (parsed.snippet.length >= 20 && outcomeFor(phrase, parsed.snippet, parsed.title) !== 'unanswered') {
+        return {
+          page: {
+            url: `https://en.wikipedia.org/wiki/${encodeURIComponent(parsed.title.replace(/\s+/g, '_'))}`,
+            title: parsed.title,
+            excerpt: clipWords(parsed.snippet, 170),
+            lines: [parsed.title, parsed.snippet],
+            source: 'wikipedia-search',
+            status: got.status,
+            bytes: got.bytes,
+          },
+        }
+      }
+      reasons.push(`wikipedia search found "${parsed.title}" but no readable match`)
+    } else {
+      reasons.push(`wikipedia search ${got.status ?? 'no reply'}`)
+    }
+  }
+
+  // Source family 2: the existing general search page as the last resort.
+  if ((session.attempts?.length ?? 0) < MAX_ATTEMPTS_PER_SESSION) {
+    const plan = lookupPlan(phrase)
+    const generalSafe = plan ? safeLookupUrl(plan.url) : null
+    if (generalSafe) {
+      const got = get(generalSafe)
+      if (got.status === 200 && got.text && String(got.text).trim()) {
+        const rec = lookupFromHtml({
+          at: iso,
+          text: phrase,
+          html: got.text,
+          finalUrl: generalSafe,
+          question: phrase,
+        })
+        let lines = rec.lines ?? []
+        let title = rec.title || phrase
+        let url = rec.url || generalSafe
+        if (rec.fallback || !lines.length) {
+          const pageText = webpageText(got.text)
+          if (pageText.lines.length) {
+            lines = pageText.lines
+            title = pageText.title || phrase
+            url = generalSafe
+          }
+        }
+        if (lines.length) {
+          recordAttempt(session, iso, 'general-search', generalSafe, got, true, undefined, title)
+          const excerpt = pickExcerpt(lines, title)
+          if (excerpt) {
+            return {
+              page: { url, title: clean(title, 140), excerpt, lines, source: 'general-search', status: got.status, bytes: got.bytes },
+            }
+          }
+          recordAttempt(session, iso, 'general-search', generalSafe, got, false, 'no readable excerpt')
+          reasons.push('general search: no readable excerpt')
+        } else {
+          const why = attemptWhy(got, 'the page had no readable lines')
+          // replace the last recorded attempt if nothing was recorded yet for this URL
+          const last = session.attempts?.[session.attempts.length - 1]
+          if (last && last.source === 'general-search' && last.url === generalSafe) {
+            last.ok = false
+            last.reason = clean(why, 180)
+          } else {
+            recordAttempt(session, iso, 'general-search', generalSafe, got, false, why)
+          }
+          reasons.push(`general search ${got.status ?? 'no reply'}`)
+        }
+      } else {
+        const why = attemptWhy(got)
+        recordAttempt(session, iso, 'general-search', generalSafe, got, false, why)
+        reasons.push(`general search ${got.status ?? 'no reply'}`)
+      }
+    }
+  }
+
+  const statusReason = (session.attempts ?? [])
+    .map((a) => `${SOURCE_LABELS[a.source] || a.source} ${a.status ?? 'no reply'}${a.reason ? ` (${a.reason})` : ''}`)
+    .join('; ')
+  return { missReason: clean(statusReason || reasons.join('; ') || 'the fetch failed or timed out', 220) }
+}
+
 /** Clear the finished occupant so one robot at a time can take the next turn. */
 export function releaseComputer(state: CreatureState): void {
   const c = comp(state)
@@ -478,6 +917,7 @@ export function takeComputerTurn(
   opts: ComputerOpts & { question?: ComputerQuestion; place?: string } = {},
 ): { status: 'done' | 'miss' | 'waiting' | 'no-question' | 'not-here' | 'busy'; session?: ComputerSession; question?: ComputerQuestion; waiting?: boolean } {
   ensurePiece81(state, now)
+  ensurePiece82(state, now)
   ensurePiece80(state, now)
   const c = comp(state)
   const name = canonicalName(state, nameRaw)
@@ -523,6 +963,8 @@ export function takeComputerTurn(
     status: 'active',
     questionId: q.id,
     question: q.words,
+    asked: q.asked || q.query,
+    attempts: [],
     cause: q.cause,
     ...(waitedSince ? { waitedSince } : {}),
     ...(opts.use ? { use: opts.use } : {}),
@@ -538,70 +980,39 @@ export function takeComputerTurn(
   pushScreen(state, iso, `${name} sat down and asked: "${q.words}"`, { who: name, sessionId: sid })
   if (waitedSince) pushScreen(state, iso, `${name} stopped waiting after ${Math.max(0, Date.parse(iso) - Date.parse(waitedSince))} ms and took the turn.`, { who: name, sessionId: sid })
 
-  // A real lookup through the same safe allowlist path as the yard lookups.
-  const plan = lookupPlan(q.query || q.words)
-  const safe = plan ? safeLookupUrl(plan.url) : null
-  if (!plan || !safe) {
-    finishMiss(state, session, q, iso, { url: plan?.url || '', title: plan?.topic || q.words, fetchedAt: iso }, 'I did not have a clear thing to look up on the computer.')
-    return { status: 'miss', session, question: q }
-  }
-  c.screen = { questionId: q.id, who: name, at: iso, url: safe, title: plan.topic, text: `opening ${safe}`, tone: 'fetch' }
-  c.at.screen = `opening ${safe}`
-  const got = opts.forceMiss ? { text: null, status: null, bytes: 0 } : fetchFor(opts)(safe)
-  const status = got.status ?? null
-  const bytes = got.bytes ?? 0
-  if (opts.forceMiss || got.text == null || !String(got.text).trim() || (status !== null && status >= 400)) {
-    const reason =
-      opts.forceMiss ||
-      (status !== null && status >= 400
-        ? `the page answered with HTTP ${status}`
-        : status === null || status === 0
-          ? 'the fetch failed or timed out'
-          : 'the page returned nothing')
-    finishMiss(state, session, q, iso, { url: safe, title: plan.topic, fetchedAt: iso, httpStatus: status, bytes }, reason)
+  // Piece 82: real lookup through the safe path, with short asked words,
+  // Wikipedia first, search API fallback, general search last, and every
+  // attempt recorded on the session.
+  const asked = shortSearchPhrase(q.asked || q.cause.text || q.query || q.words) || clean(q.asked || q.query || '', 120)
+  session.asked = asked
+  session.attempts = []
+  c.screen = { questionId: q.id, who: name, at: iso, text: `looking up "${asked}"`, tone: 'fetch' }
+  c.at.screen = `looking up "${asked}"`
+  const found = runComputerSources(asked, session, opts, iso)
+  if (!found.page) {
+    const lastAttempt = session.attempts?.[session.attempts.length - 1]
+    finishMiss(
+      state,
+      session,
+      q,
+      iso,
+      {
+        url: lastAttempt?.url || '',
+        title: lastAttempt?.title || clean(asked, 140),
+        fetchedAt: iso,
+        httpStatus: lastAttempt?.status ?? null,
+        bytes: lastAttempt?.bytes ?? 0,
+      },
+      found.missReason || 'the fetch failed or timed out',
+    )
     return { status: 'miss', session, question: q }
   }
 
-  // Parse only real page text through the existing lookup parser.
-  const rec = lookupFromHtml({
-    at: iso,
-    text: q.query || q.words,
-    html: got.text,
-    finalUrl: safe,
-    question: q.words,
-  })
-  let usedLines = rec.lines ?? []
-  let usedTitle = rec.title || plan.topic
-  let usedUrl = rec.url || safe
-  if (rec.fallback || !usedLines.length) {
-    // The existing lookup parser only keeps pages that fit. A real readable
-    // page that does not fit is still a real page: keep its real title and
-    // excerpt and mark it unanswered. A junk page with no lines is a miss.
-    const pageText = webpageText(got.text)
-    if (pageText.lines.length) {
-      usedLines = pageText.lines
-      usedTitle = pageText.title || plan.topic
-      usedUrl = safe
-    } else {
-      const why = clean(rec.learned || '', 200)
-        .replace(/^I tried to look up .*? on the computer, but /i, '')
-        .replace(/\. I did not make up an answer\.?$/i, '')
-      const reason = why || 'the page had no readable lines'
-      finishMiss(state, session, q, iso, { url: rec.url || safe, title: rec.title || plan.topic, fetchedAt: iso, httpStatus: status, bytes }, reason)
-      return { status: 'miss', session, question: q }
-    }
-  }
-
-  const title = clean(usedTitle || plan.topic, 140)
-  const titleKey = title.toLowerCase().replace(/\s*-\s*wikipedia.*$/i, '').trim()
-  const excerptLine =
-    usedLines.find((line) => {
-      const low = line.toLowerCase()
-      return line.length >= 28 && low !== title.toLowerCase() && !(titleKey && low.startsWith(`${titleKey} - wikipedia`))
-    }) || usedLines[0]
-  const excerpt = clean(excerptLine, 240)
-  const url = usedUrl
-  const outcome = outcomeFor(q.words, excerpt, title)
+  const page = found.page
+  const title = clean(page.title || asked, 140)
+  const excerpt = page.excerpt
+  const url = page.url
+  const outcome = outcomeFor(asked, excerpt, title)
   const words = learningWords(title, excerpt, outcome)
   let lid = `learning-${sid}`
   let ln = 1
@@ -614,12 +1025,14 @@ export function takeComputerTurn(
     sessionId: sid,
     questionId: q.id,
     question: q.words,
+    asked,
+    source: page.source,
     words,
     excerpt,
     url,
     title,
     fetchedAt: iso,
-    httpStatus: status,
+    httpStatus: page.status,
     outcome,
     refs: [
       { source: 'learning', id: lid, at: iso, day, text: words, names: [name] },
@@ -634,11 +1047,16 @@ export function takeComputerTurn(
   session.endedAt = iso
   session.outcome = outcome
   session.learningId = lid
-  session.page = { url, title, fetchedAt: iso, httpStatus: status, bytes, excerpt, lines: usedLines }
+  session.page = { url, title, fetchedAt: iso, httpStatus: page.status, bytes: page.bytes, excerpt, lines: page.lines, source: page.source }
   c.screen = { questionId: q.id, who: name, at: iso, url, title, text: words, tone: 'learning' }
   if (c.at && c.at.sessionId === sid) c.at = { ...c.at, screen: words }
-  pushScreen(state, iso, `${name} read "${title}" (${url}): ${words}`, { who: name, sessionId: sid, url, title })
-  pushComputerEvent(state, `${name} asked "${q.words}" at the shared computer and read "${title}"`, [name], iso, {
+  pushScreen(state, iso, `${name} asked "${q.words}" (looked up "${asked}") and read "${title}" (${url}): ${words}`, {
+    who: name,
+    sessionId: sid,
+    url,
+    title,
+  })
+  pushComputerEvent(state, `${name} asked "${q.words}" (looked up "${asked}") at the shared computer and read "${title}"`, [name], iso, {
     lines: [{ who: name, text: words }],
   })
   remember(state, name, iso, words)
@@ -655,12 +1073,14 @@ function finishMiss(
   reason: string,
 ): void {
   const c = comp(state)
-  const cleanReason = clean(reason, 200) || 'the page gave nothing useful to read'
+  const cleanReason = clean(reason, 220) || 'the page gave nothing useful to read'
   session.status = 'miss'
   session.endedAt = iso
   session.outcome = 'miss'
   session.page = { ...page, missReason: cleanReason }
-  const text = `I tried to look up "${q.query || q.words}" on the computer, but I found nothing useful to read (${cleanReason}). I did not make up an answer.`
+  const lastAttempt = session.attempts?.[session.attempts.length - 1]
+  if (lastAttempt) session.page.source = lastAttempt.source
+  const text = `I tried to look up "${session.asked || q.asked || q.query || q.words}" on the computer, but I found nothing useful to read (${cleanReason}). I did not make up an answer.`
   c.screen = { questionId: q.id, who: session.robot, at: iso, ...(page.url ? { url: page.url } : {}), ...(page.title ? { title: page.title } : {}), text, tone: 'miss' }
   if (c.at && c.at.sessionId === session.id) c.at = { ...c.at, screen: text }
   pushScreen(state, iso, `${session.robot} got a miss: ${text}`, { who: session.robot, sessionId: session.id, ...(page.url ? { url: page.url } : {}), ...(page.title ? { title: page.title } : {}) })
@@ -694,6 +1114,7 @@ export function knownRoots(state: CreatureState): Map<string, Set<string>> {
 /** A telling chain from the origin robot to this one, at most 2 hops. */
 export function tellChainTo(state: CreatureState, learningId: string, name: string): { root: string; hop: number; chain: ComputerChainLink[]; lastFrom?: string } | null {
   ensurePiece81(state)
+  ensurePiece82(state)
   const c = comp(state)
   const learning = c.learnings.find((l) => l && l.id === learningId)
   if (!learning) return null
@@ -753,6 +1174,7 @@ export function tellLearning(
   opts: { atMeeting?: boolean; place?: string; why?: string } = {},
 ): ComputerTell | null {
   ensurePiece81(state, now)
+  ensurePiece82(state, now)
   const c = comp(state)
   const from = canonicalName(state, fromRaw)
   const to = canonicalName(state, toRaw)
@@ -836,6 +1258,7 @@ export function tellLearning(
 /** Pass one fact between robots who meet in the yard. */
 export function exchangeComputerAtMeeting(state: CreatureState, names: string[], now: Date = new Date()): ComputerTell[] {
   ensurePiece81(state, now)
+  ensurePiece82(state, now)
   const c = comp(state)
   const out: ComputerTell[] = []
   if (!names || names.length < 2) return out
@@ -908,6 +1331,7 @@ export function pagesDisagree(
 
 export function findDisagreements(state: CreatureState, now: Date = new Date()): ComputerDisagreement[] {
   ensurePiece81(state, now)
+  ensurePiece82(state, now)
   ensureBeliefs(state, now)
   const c = comp(state)
   const out: ComputerDisagreement[] = []
@@ -930,6 +1354,7 @@ export function findDisagreements(state: CreatureState, now: Date = new Date()):
 /** Record two different pages that disagree. No winner is picked. */
 export function recordDisagreement(state: CreatureState, learningAId: string, learningBId: string, now: Date = new Date()): ComputerDisagreement | null {
   ensurePiece81(state, now)
+  ensurePiece82(state, now)
   const c = comp(state)
   const a = c.learnings.find((l) => l && l.id === learningAId)
   const b = c.learnings.find((l) => l && l.id === learningBId)
@@ -982,6 +1407,7 @@ export function holdDisagreement(
   now: Date = new Date(),
 ): ComputerDisagreement | null {
   ensurePiece81(state, now)
+  ensurePiece82(state, now)
   const c = comp(state)
   const d = c.disagreements.find((x) => x && x.id === disagreementId)
   if (!d) return null
@@ -1023,6 +1449,7 @@ function rootKnowers(state: CreatureState, rootId: string): { names: string[]; t
  */
 export function feedSocietyFromComputer(state: CreatureState, now: Date = new Date()): Custom[] {
   ensurePiece81(state, now)
+  ensurePiece82(state, now)
   ensurePiece80(state, now)
   const c = comp(state)
   const out: Custom[] = []
@@ -1147,22 +1574,30 @@ export function useMachineForGroup(
   opts: ComputerOpts = {},
 ): { session?: ComputerSession; question?: ComputerQuestion; status?: string; skipped?: string } {
   ensurePiece81(state, now)
+  ensurePiece82(state, now)
   ensurePiece80(state, now)
   if (usedGroupToday(state, kind, id)) return { skipped: 'already used the machine today' }
   const iso = isoOf(now)
   let words = ''
   let members: string[] = []
   let circleId = ''
+  let ruleWords = ''
+  let liveRite: { id: string; words: string } | null = null
+  let cultObjId = ''
   if (kind === 'rule') {
     const rule = (state.rules ?? []).find((r) => r && r.id === id)
     if (!rule || rule.status !== 'passed') return { skipped: 'no passed rule' }
     words = clean(rule.words, 180)
+    ruleWords = words
     members = [rule.by, ...(rule.votes ?? []).filter((v) => v && v.vote === 'yes').map((v) => v.name)].filter(Boolean)
   } else if (kind === 'cult') {
     const cult = (state.cults ?? []).find((c) => c && c.id === id && c.status === 'live')
     if (!cult) return { skipped: 'no live cult' }
     circleId = cult.circleId
+    cultObjId = cult.id
     words = clean(cult.name, 120)
+    const rite = (cult.rites ?? []).find((r) => r && r.status === 'live' && r.words)
+    if (rite) liveRite = { id: rite.id, words: clean(rite.words, 300) }
     members = [...cult.members]
   } else {
     const circle = (state.circles ?? []).find((c) => c && c.id === id && c.status === 'live')
@@ -1176,17 +1611,17 @@ export function useMachineForGroup(
   // Choose the first member who is not busy if the caller says so.
   const free = members.find((n) => !(opts as { isBusy?: (n: string) => boolean }).isBusy?.(n)) ?? members[0]
   moveRobotTo(state, free, 'netcafe', iso)
-  // A group question comes from its own live custom, belief, or rule words.
+  // A group question comes from its own live custom, live rite, belief or rule words.
+  const groupCustom = circleId ? liveCustoms(state).find((x) => x && x.circleId === circleId) : undefined
+  const causeText = kind === 'rule' ? ruleWords : liveRite ? liveRite.words : groupCustom ? groupCustom.words : words
   const cause: ComputerCause = {
-    kind: kind === 'rule' ? 'rule-doubt' : 'custom',
-    ref: id,
+    kind: kind === 'rule' ? 'rule-doubt' : liveRite ? 'rite' : 'custom',
+    ref: kind === 'rule' ? id : liveRite ? `${cultObjId}:${liveRite.id}` : id,
     at: iso,
     day: dayOf(state, now),
-    text: words,
+    text: causeText,
   }
-  let query = words
-  const groupCustom = circleId ? liveCustoms(state).find((x) => x && x.circleId === circleId) : undefined
-  if (groupCustom) query = groupCustom.words
+  const asked = shortSearchPhrase(causeText) || shortSearchPhrase(words) || clean(words, 120)
   const question: ComputerQuestion = {
     id: `question-${Date.parse(iso) || Date.now()}-${slug(kind)}-${slug(id)}`,
     who: free,
@@ -1198,10 +1633,12 @@ export function useMachineForGroup(
         : kind === 'cult'
           ? clean(`Our cult ${words} reads the computer together. What do we hold true?`, 240)
           : clean(`Our circle ${words} reads the computer together. What do we hold true?`, 240),
-    query: cleanLookupQuery(query) || clean(words, 140),
+    asked,
+    query: asked,
     cause,
     refs: [
       { source: 'computer', id, at: iso, day: dayOf(state, now), text: words, names: members },
+      ...(liveRite ? [{ source: 'rite' as const, id: `${cultObjId}:${liveRite.id}`, at: iso, day: dayOf(state, now), text: liveRite.words, names: members }] : []),
       ...(groupCustom ? [{ source: 'custom' as const, id: groupCustom.id, at: iso, day: groupCustom.lastDay, text: groupCustom.words }] : []),
     ],
   }
@@ -1239,6 +1676,7 @@ export function runComputerBlock(
   } = {},
 ): ComputerBlockResult {
   ensurePiece81(state, now)
+  ensurePiece82(state, now)
   ensurePiece80(state, now)
   const c = comp(state)
   releaseComputer(state)

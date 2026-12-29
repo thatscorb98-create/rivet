@@ -38,6 +38,7 @@ import { run as ideas } from './test-ideas'
 import { run as politics } from './test-politics'
 import { run as belief } from './test-belief'
 import { run as computer } from './test-computer'
+import { run as question82 } from './test-question'
 
 await a()
 await b()
@@ -62,4 +63,5 @@ ideas()
 politics()
 belief()
 computer()
+question82()
 summary()

@@ -230,7 +230,7 @@ export function run(): void {
     assert.equal(l.outcome, 'answered', 'page with enough shared words answered the question')
     assert.ok(l.excerpt.includes('People check the sidewalk together'), 'excerpt is the real page line')
     assert.ok(l.words.includes(`"${l.excerpt}"`), 'own sentence quotes the exact excerpt')
-    assert.ok(l.url.startsWith('https://html.duckduckgo.com/'), 'real safe URL kept')
+    assert.ok(l.url.startsWith('https://en.wikipedia.org/'), 'real safe Wikipedia URL kept')
     assert.ok(l.title.includes('Sidewalk'), 'real page title kept')
     assert.equal(l.fetchedAt, ISO, 'fetch time kept')
     assert.equal(l.httpStatus, 200, 'real HTTP status kept')
@@ -342,7 +342,10 @@ export function run(): void {
       ],
     })
     const fetchPage = (url: string) => {
-      const text = url.includes('paint') ? wetNo : wetYes
+      const text = (url.includes('paint') ? wetNo : wetYes).replace(
+        /Sidewalk after rain/g,
+        url.includes('paint') ? 'Sidewalk after dry weather' : 'Sidewalk after rain',
+      )
       return { text, status: 200, bytes: Buffer.byteLength(text, 'utf8') }
     }
     const one = takeComputerTurn(state, 'Rivet', T0, { fetchPage })

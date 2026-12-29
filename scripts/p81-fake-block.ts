@@ -9,7 +9,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { ensurePiece81, MAX_MACHINE_SESSIONS, MAX_LEARNINGS, MAX_TELLS, MAX_DISAGREEMENTS, MAX_SCREEN_HISTORY } from './mind/computer'
+import { ensurePiece82, MAX_MACHINE_SESSIONS, MAX_LEARNINGS, MAX_TELLS, MAX_DISAGREEMENTS, MAX_SCREEN_HISTORY, MAX_ATTEMPTS_PER_SESSION } from './mind/computer'
 import { runYardRobotsBlock } from './mind/neighbour'
 import type { CreatureState } from '../shared/types'
 import type { LookupFetchResult } from '../shared/lookup'
@@ -26,7 +26,7 @@ export type P81Sim = {
   blocksRun: number
 }
 
-/** Recorded local pages by the real lookup URL words. No live network here. */
+/** Recorded local pages for the real piece 82 source URLs. No live network here. */
 export function recordedFetch(): (url: string) => LookupFetchResult {
   const sidewalk = readFixture('p81-sidewalk.html')
   const partly = readFixture('p81-sidewalk-partly.html')
@@ -37,15 +37,68 @@ export function recordedFetch(): (url: string) => LookupFetchResult {
     status,
     bytes: text === null ? 0 : Buffer.byteLength(text, 'utf8'),
   })
+  const json = (body: unknown, status = 200): LookupFetchResult => make(JSON.stringify(body), status)
+  const page = (title: string, extract: string) =>
+    json({ title, extract, content_urls: { desktop: { page: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}` } } })
+  const html = (text: string): LookupFetchResult => make(text, 200)
+  const summaryFor = (titleRaw: string) => {
+    const t = titleRaw.toLowerCase()
+    if (t === 'sidewalk') return page('Sidewalk', 'A sidewalk is a path beside a road. People check the sidewalk together and keep it clear for walkers.')
+    if (t === 'sidewalk after rain') return page('Sidewalk after rain', 'A sidewalk is wet after rain because water stays on the concrete path.')
+    if (t === 'sidewalk after dry weather') return page('Sidewalk after dry weather', 'A sidewalk is dry after rain because water drains away from the concrete path.')
+    if (t === 'volcano') return page('Volcano', 'A volcano is an opening in the crust of a planet that lets hot lava, ash and gas come out.')
+    if (t === 'painting') return page('Painting', 'Painting is the practice of applying paint to a surface such as a canvas or a wall.')
+    if (t === 'garden') return page('Garden', 'A garden is a planned space, usually outdoors, set aside for the cultivation of plants.')
+    if (t === 'bean') return page('Bean', 'A bean is a seed of one of several genera of the flowering plant family Fabaceae.')
+    if (t === 'sidewalk rain') return page('Sidewalk after rain', 'A sidewalk is wet after rain because water stays on the concrete path.')
+    return null
+  }
+  const pickForPhrase = (phraseRaw: string): { title: string; snippet: string; fixture: string } => {
+    const low = phraseRaw.toLowerCase()
+    if (/paint|easel|subject/.test(low)) {
+      return { title: 'Sidewalk after dry weather', snippet: 'A sidewalk is dry after rain because water drains away from the concrete path.', fixture: wetNo }
+    }
+    if (/pond|night|sit/.test(low)) {
+      return { title: 'Volcano', snippet: 'A volcano is an opening in the crust of a planet that lets hot lava, ash and gas come out.', fixture: volcano }
+    }
+    if (/bean|row|garden/.test(low)) {
+      return { title: 'Sidewalk after rain', snippet: 'A sidewalk is wet after rain because water stays on the concrete path.', fixture: partly }
+    }
+    if (/sidewalk|check|rain/.test(low)) {
+      return { title: 'Sidewalk', snippet: 'A sidewalk is a path beside a road. People check the sidewalk together and keep it clear for walkers.', fixture: sidewalk }
+    }
+    return { title: 'Sidewalk after rain', snippet: 'A sidewalk is wet after rain because water stays on the concrete path.', fixture: partly }
+  }
   return (url: string): LookupFetchResult => {
     const low = decodeURIComponent(url).toLowerCase()
     // A failed fetch is recorded plainly as a miss, with no invented answer.
     if (/tend|first light|no painting|after dark/.test(low)) return make(null, null)
-    if (/paint|easel|subject/.test(low)) return make(wetNo)
-    if (/pond|night|sit at/.test(low)) return make(volcano)
-    if (/bean|row|garden|sidewalk/.test(low) && /bean|row|garden/.test(low)) return make(partly)
-    if (/sidewalk|check/.test(low)) return make(sidewalk)
-    return make(partly)
+    if (url.includes('/api/rest_v1/page/summary/')) {
+      const titleRaw = decodeURIComponent(url.split('/page/summary/')[1] || '').replace(/[?#].*/g, '').replace(/_/g, ' ').trim()
+      const direct = summaryFor(titleRaw)
+      if (direct) return direct
+      return json({ type: 'not_found', title: 'Not found' }, 404)
+    }
+    if (url.includes('list=search')) {
+      let phrase = ''
+      try {
+        phrase = new URL(url).searchParams.get('srsearch') || ''
+      } catch {
+        phrase = ''
+      }
+      const pick = pickForPhrase(phrase)
+      return json({ query: { search: [{ title: pick.title, snippet: pick.snippet }] } })
+    }
+    if (url.includes('duckduckgo')) {
+      let phrase = ''
+      try {
+        phrase = new URL(url).searchParams.get('q') || ''
+      } catch {
+        phrase = ''
+      }
+      return html(pickForPhrase(phrase).fixture)
+    }
+    return make(null, null)
   }
 }
 
@@ -60,7 +113,7 @@ export function simulate(src: CreatureState, startHour: number, at: Date): P81Si
     beliefs: (copy.beliefs ?? []).length,
     rules: (copy.rules ?? []).length,
   }
-  const migrated = ensurePiece81(copy, at)
+  const migrated = ensurePiece82(copy, at)
   const baseDay = Number(copy.day) || 23
   const fetchPage = recordedFetch()
   let blocksRun = 0
@@ -110,10 +163,18 @@ export function simulate(src: CreatureState, startHour: number, at: Date): P81Si
     c.screenHistory.length <= MAX_SCREEN_HISTORY &&
     (copy.customs ?? []).length <= 20 &&
     (copy.beliefs ?? []).length <= 10 &&
-    (copy.cults ?? []).length <= 4
+    (copy.cults ?? []).length <= 4 &&
+    sessions.every((x) => !x.attempts || x.attempts.length <= MAX_ATTEMPTS_PER_SESSION)
 
   const passes: Record<string, boolean> = {
-    migratedVersion4To5: before.version === 4 && copy.version === 5,
+    migratedVersion4To6: before.version < 6 && copy.version === 6,
+    shortAskedPhrases: questions.length > 0 && questions.every((q) => {
+      const words = String(q.asked || '').split(' ').filter(Boolean)
+      return words.length >= 1 && words.length <= 6 && words.every((w) => /^[a-z0-9]+$/.test(w)) && !/[0-9]/.test(q.asked || '')
+    }),
+    attemptsLoggedWithSourceStatus: sessions.some((x) => x && x.attempts && x.attempts.length > 0 && x.attempts.every((a) => a && a.source && a.url && 'status' in a && 'bytes' in a && a.at)),
+    attemptsCappedAt6: sessions.every((x) => !x || !x.attempts || x.attempts.length <= MAX_ATTEMPTS_PER_SESSION),
+    answerSourceOrderWikipediaFirst: learnings.some((l) => l && (l.source === 'wikipedia-summary' || l.source === 'wikipedia-search')),
     atLeastOneMachineSession: sessions.length >= 1,
     oneRobotAtATimeNoOverlap: sortedSessions.length >= 1 && noOverlap,
     aWaiterRecordedWithTime: sessions.some((s) => Boolean(s.waitedSince)) || c.waiting.length > 0,
@@ -124,6 +185,9 @@ export function simulate(src: CreatureState, startHour: number, at: Date): P81Si
     tellingChainAtMostTwoHops: tells.length >= 1 && chainOk && tells.some((t) => t.hop >= 1) && c.tells.every((t) => t.hop <= 2),
     aRealTellingExists: tells.length >= 1,
     computerFactFeedsCustomOrBelief: feed,
+    computerFactFeedsCustomAndBelief:
+      (copy.customs ?? []).some((x) => x && x.id.includes('-computer-') && x.refs.some((r) => r.source === 'tell') && x.refs.some((r) => r.source === 'learning')) &&
+      (copy.beliefs ?? []).some((b) => b && b.refs.some((r) => r.source === 'tell' || r.source === 'learning') && b.customs.some((w) => w.includes('cafe computer'))),
     groupUseRecorded: groupUse,
     everyRecordGrounded: quotes && groundedQuestions && groundMisses && chainOk,
     capsHold: caps,
@@ -164,12 +228,15 @@ export function simulate(src: CreatureState, startHour: number, at: Date): P81Si
       beliefs: (copy.beliefs ?? []).length,
       cults: (copy.cults ?? []).filter((x) => x && x.status === 'live').length,
     },
-    questions: questions.slice(-12).map((q) => ({ who: q.who, day: q.day, words: q.words, query: q.query, cause: q.cause })),
+    questions: questions.slice(-12).map((q) => ({ who: q.who, day: q.day, words: q.words, asked: q.asked, query: q.query, cause: q.cause })),
     sessions: sessions.slice(-12).map((s) => ({
       robot: s.robot,
       day: s.day,
       status: s.status,
       waitedSince: s.waitedSince ?? null,
+      asked: s.asked ?? null,
+      source: s.page?.source ?? null,
+      attempts: (s.attempts ?? []).map((a) => ({ source: a.source, status: a.status, bytes: a.bytes, ok: a.ok, url: a.url })),
       pageUrl: s.page?.url ?? null,
       pageTitle: s.page?.title ?? null,
       fetchedAt: s.page?.fetchedAt ?? null,
@@ -178,7 +245,7 @@ export function simulate(src: CreatureState, startHour: number, at: Date): P81Si
       outcome: s.outcome ?? null,
       use: s.use ?? null,
     })),
-    learnings: learnings.slice(-12).map((l) => ({ robot: l.robot, day: l.day, title: l.title, url: l.url, excerpt: l.excerpt, outcome: l.outcome, words: l.words })),
+    learnings: learnings.slice(-12).map((l) => ({ robot: l.robot, day: l.day, asked: l.asked, source: l.source, title: l.title, url: l.url, excerpt: l.excerpt, outcome: l.outcome, words: l.words })),
     tells: tells.slice(-12).map((t) => ({ from: t.from, to: t.to, hop: t.hop, day: t.day, url: t.url, chain: t.chain, words: t.words })),
     disagreements: disagreements.slice(-6).map((d) => ({ topic: d.topic, a: d.a, b: d.b, holds: d.holds })),
     waitingNow: c.waiting,
