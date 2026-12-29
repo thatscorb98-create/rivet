@@ -23,6 +23,7 @@ import {
   showingUsedToday,
   type Stance,
 } from './ideas'
+import { applyRuleActs, checkRuleLapses, ensurePiece79, exchangePoliticsAtMeeting, maybeAutoPolitics } from './politics'
 
 export const COG_NAME = 'Cog'
 export const COG_COLOUR = 'brass'
@@ -1009,7 +1010,7 @@ const partnerFor = (
   return null
 }
 
-export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle'; event: RobotEvent }[] }
+export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule'; event: RobotEvent }[] }
 
 /**
  * One block for all four neighbours, run inside Rivet's tick after his block.
@@ -1020,10 +1021,12 @@ export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' |
  */
 export function runYardRobotsBlock(state: CreatureState, now: Date = new Date()): YardBlockResult {
   ensurePiece78(state, now)
+  ensurePiece79(state, now)
+  checkRuleLapses(state, now)
   const robots = ensureNeighbours(state, now)
   const baseMs = now.getTime()
   const acted = new Set<string>()
-  const acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle'; event: RobotEvent }[] = []
+  const acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule'; event: RobotEvent }[] = []
   let rivetMet = false
   let tickOffset = 0
   const stamp = (): Date => new Date(baseMs + tickOffset++)
@@ -1068,6 +1071,30 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
         acts.push({ act: 'circle', event })
       }
     }
+  }
+
+  // Piece 79: a passed rule is real. Yes voters follow it, no voters may break
+  // it, and the record is written only after the real act happened.
+  if (!state.sleeping) {
+    const ruleAt = stamp()
+    const ruleEvents = applyRuleActs(state, ruleAt, {
+      isBusy: (name) => acted.has(name),
+      onAct: (name) => acted.add(name),
+    })
+    for (const event of ruleEvents) acts.push({ act: 'rule', event })
+  }
+
+  // Piece 79: one new rule proposal or repeal a day, in a free robot's block,
+  // only from a real idea or a real vote. No model call is made.
+  if (!state.sleeping) {
+    const politicsAt = stamp()
+    const politicsEvent = maybeAutoPolitics(
+      state,
+      politicsAt,
+      (name) => acted.has(name),
+      (name) => acted.add(name),
+    )
+    if (politicsEvent) acts.push({ act: 'rule', event: politicsEvent })
   }
 
   // Piece 78: show and tell. Each robot may take part in one showing a day. Pick
@@ -1136,6 +1163,7 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
         const spec = specOf(robot.id)
         const event = meetRivetRobot(state, robot, at, spec)
         exchangeIdeasAtMeeting(state, event.who, at)
+        exchangePoliticsAtMeeting(state, event.who, at)
         acted.add(robot.name)
         rivetMet = true
         acts.push({ act: 'meet', event })
@@ -1144,6 +1172,7 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
       if (partner) {
         const event = meetRobotPair(state, robot, partner, at)
         exchangeIdeasAtMeeting(state, event.who, at)
+        exchangePoliticsAtMeeting(state, event.who, at)
         acted.add(robot.name)
         acted.add(partner.name)
         acts.push({ act: 'meet', event })

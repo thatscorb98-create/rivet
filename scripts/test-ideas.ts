@@ -83,7 +83,7 @@ export function run(): void {
   // live tick on a current old-style state does not crash
   const liveCopy = fresh()
   const block = runYardRobotsBlock(liveCopy, T0)
-  assert.equal(liveCopy.version, 2, 'tick migrates old state')
+  assert.equal(liveCopy.version, 3, 'tick migrates old state through version 3')
   assert.ok(Array.isArray(block.acts), 'tick still returns real acts')
 
   // --- show and tell: real showing, real answer, memory, one a day ----------

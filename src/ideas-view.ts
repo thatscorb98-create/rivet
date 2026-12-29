@@ -5,7 +5,7 @@
  * and their real customs. No words are invented on the page.
  */
 
-import type { Circle, CreatureState, Showing } from '../shared/types'
+import type { Circle, CreatureState, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
 import { spotOf } from '../shared/zoo'
 import { onLive } from './mind-view'
 
@@ -110,6 +110,108 @@ function renderIdeas(s: CreatureState): void {
   }
 }
 
+const VOTE_WORD: Record<string, string> = { yes: 'yes', no: 'no', none: 'no opinion' }
+
+function votesTally(votes: RuleVote[] | undefined): RuleTally {
+  const t: RuleTally = { yes: 0, no: 0, none: 0, voted: 0 }
+  for (const v of votes ?? []) {
+    if (!v) continue
+    if (v.vote === 'yes') t.yes += 1
+    else if (v.vote === 'no') t.no += 1
+    else t.none += 1
+    t.voted += 1
+  }
+  return t
+}
+
+function tallyWords(t: RuleTally | undefined): string {
+  if (!t) return 'no tally yet'
+  return `${t.yes} yes, ${t.no} no and ${t.none} no opinion`
+}
+
+function voteLines(votes: RuleVote[] | undefined): string {
+  const list = votes ?? []
+  if (!list.length) return '<div class="ruleMeta">no votes yet.</div>'
+  return `<div class="ruleVotes">${list
+    .map((v) => `<div class="voteLine"><b>${esc(v.name)} voted ${esc(VOTE_WORD[v.vote] ?? v.vote)}</b>: "${esc(v.why)}"</div>`)
+    .join('')}</div>`
+}
+
+function ruleSentence(r: Rule): string {
+  const t = r.tally ? tallyWords(r.tally) : ''
+  if (r.status === 'passed') {
+    return `passed on day ${esc(r.passedDay ?? r.decidedDay ?? r.day)} with ${esc(t)}; proposed by ${esc(r.by)} on day ${esc(r.day)}; followed ${r.followed.length} times and broken ${r.broken.length} times`
+  }
+  if (r.status === 'failed') {
+    return `failed on day ${esc(r.decidedDay ?? r.day)} with ${esc(t)}; proposed by ${esc(r.by)} on day ${esc(r.day)}`
+  }
+  if (r.status === 'repealed') {
+    const rt = r.repeal?.tally ? tallyWords(r.repeal.tally) : ''
+    return `repealed on day ${esc(r.repealedDay ?? r.day)} with ${esc(rt)}; passed on day ${esc(r.passedDay ?? r.day)}; followed ${r.followed.length} times and broken ${r.broken.length} times`
+  }
+  if (r.status === 'lapsed') {
+    return `lapsed on day ${esc(r.lapsedDay ?? r.day)} after three days with no one following it; passed on day ${esc(r.passedDay ?? r.day)}; proposed by ${esc(r.by)}`
+  }
+  return ''
+}
+
+function renderSociety(s: CreatureState): void {
+  const rules = (s.rules ?? []).filter((r): r is Rule => Boolean(r))
+  const openHost = document.getElementById('societyOpen')
+  if (openHost) {
+    const openP = rules.find((r) => r.status === 'open')
+    const openR = rules.find((r) => r.status === 'passed' && r.repeal && !r.repeal.result)
+    if (openP) {
+      const t = votesTally(openP.votes)
+      openHost.innerHTML = `<div class="ruleCard"><div class="ruleWords">${esc(openP.words)}</div><div class="ruleMeta">proposed by ${esc(openP.by)} on day ${esc(openP.day)}</div><div class="ruleMeta">why: ${esc(openP.why)}</div>${voteLines(openP.votes)}<div class="ruleMeta">tally: ${esc(tallyWords(t))} · ${t.voted} of 3 votes needed</div></div>`
+    } else if (openR && openR.repeal) {
+      const t = votesTally(openR.repeal.votes)
+      openHost.innerHTML = `<div class="ruleCard"><div class="ruleWords">repeal the rule: "${esc(openR.words)}"</div><div class="ruleMeta">proposed by ${esc(openR.repeal.by)} on day ${esc(openR.repeal.day)}</div><div class="ruleMeta">why: ${esc(openR.repeal.why)}</div>${voteLines(openR.repeal.votes)}<div class="ruleMeta">tally: ${esc(tallyWords(t))} · ${t.voted} of 3 votes needed</div></div>`
+    } else {
+      openHost.innerHTML = '<p class="none">no open proposal or repeal vote right now.</p>'
+    }
+  }
+  const liveHost = document.getElementById('societyLive')
+  if (liveHost) {
+    const live = rules.filter((r) => r.status === 'passed')
+    if (!live.length) {
+      liveHost.innerHTML = '<p class="none">no live rules yet.</p>'
+    } else {
+      liveHost.innerHTML = live
+        .map((r) => {
+          const todayActs = [...r.followed.map((x) => ({ ...x, kind: 'follow' as const })), ...r.broken.map((x) => ({ ...x, kind: 'break' as const }))]
+            .filter((x) => Number(x.day) === Number(s.day))
+            .sort((a, b) => Date.parse(String(a.at ?? '')) - Date.parse(String(b.at ?? '')))
+          const actsHtml = todayActs.length
+            ? todayActs
+                .map((x) => `<div class="ruleAct ${x.kind === 'break' ? 'break' : 'follow'}">${esc(x.text)}</div>`)
+                .join('')
+            : '<div class="ruleMeta">no one has followed or broken it today.</div>'
+          const t = r.tally ? votesTally(r.votes) : undefined
+          return `<div class="ruleCard"><div class="ruleWords">${esc(r.words)}</div><div class="ruleMeta">proposed by ${esc(r.by)} on day ${esc(r.day)}; why: ${esc(r.why)}</div><div class="ruleMeta">passed with ${esc(tallyWords(t))}</div>${voteLines(r.votes)}${actsHtml}</div>`
+        })
+        .join('')
+    }
+  }
+  const historyHost = document.getElementById('societyHistory')
+  if (historyHost) {
+    const decided = rules
+      .filter((r) => r.status !== 'open')
+      .sort((a, b) => Date.parse(String(b.decidedAt ?? b.at ?? '')) - Date.parse(String(a.decidedAt ?? a.at ?? '')))
+    if (!decided.length) {
+      historyHost.innerHTML = '<p class="none">no decided rules yet.</p>'
+    } else {
+      historyHost.innerHTML = decided
+        .slice(0, 16)
+        .map(
+          (r) =>
+            `<div class="ruleCard"><div class="ruleWords">${esc(r.words)}</div><div class="ruleMeta">${esc(ruleSentence(r))}</div><div class="ruleMeta">${esc(r.status)}</div></div>`,
+        )
+        .join('')
+    }
+  }
+}
+
 function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
   const name = nameOf(s, key)
   const robot = key === 'rivet' ? null : (s.neighbours ?? []).find((r) => r && r.id === key) ?? null
@@ -138,6 +240,56 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
           e.who.includes(name),
       ),
     ).slice(0, 20)
+    // Piece 79: rules in this robot's own story. Built from the rules themselves
+    // so these lines stay even when the short event feed has moved on.
+    const ruleRows: { at: string; text: string }[] = []
+    const voteWord = (v: string): string => (v === 'yes' ? 'yes' : v === 'no' ? 'no' : 'no opinion')
+    const tallyLine = (t?: RuleTally): string => (t ? `${t.yes} yes, ${t.no} no and ${t.none} no opinion` : 'no votes')
+    for (const r of (s.rules ?? []).filter((x): x is Rule => Boolean(x))) {
+      const proposalAt = r.at ?? ''
+      const voted = (r.votes ?? []).some((v) => v && v.name === name)
+      if (r.by === name) {
+        ruleRows.push({ at: proposalAt, text: `proposed the rule "${r.words}" on day ${r.day}: "${r.why}".` })
+      }
+      for (const v of r.votes ?? []) {
+        if (v && v.name === name) {
+          ruleRows.push({ at: v.at ?? proposalAt, text: `voted ${voteWord(v.vote)} on the rule "${r.words}": "${v.why}".` })
+        }
+      }
+      if (r.by === name || voted) {
+        if (r.status === 'passed' && r.passedDay !== undefined) {
+          ruleRows.push({ at: r.decidedAt ?? proposalAt, text: `The rule "${r.words}" passed on day ${r.passedDay} with ${tallyLine(r.tally)}.` })
+        } else if (r.status === 'failed') {
+          ruleRows.push({ at: r.decidedAt ?? proposalAt, text: `The rule "${r.words}" failed on day ${r.decidedDay ?? r.day} with ${tallyLine(r.tally)}.` })
+        } else if (r.status === 'lapsed') {
+          ruleRows.push({ at: r.decidedAt ?? proposalAt, text: `The rule "${r.words}" lapsed after three days with no one following it.` })
+        }
+      }
+      for (const x of r.followed ?? []) {
+        if (x && x.name === name) ruleRows.push({ at: x.at, text: x.text })
+      }
+      for (const x of r.broken ?? []) {
+        if (x && x.name === name) ruleRows.push({ at: x.at, text: x.text })
+      }
+      if (r.repeal) {
+        const rep = r.repeal
+        if (rep.by === name) {
+          ruleRows.push({ at: rep.at ?? proposalAt, text: `proposed to repeal the rule "${r.words}" on day ${rep.day}: "${rep.why}".` })
+        }
+        for (const v of rep.votes ?? []) {
+          if (v && v.name === name) {
+            ruleRows.push({ at: v.at ?? rep.at ?? proposalAt, text: `voted ${voteWord(v.vote)} on the repeal of "${r.words}": "${v.why}".` })
+          }
+        }
+        if (rep.result) {
+          ruleRows.push({
+            at: rep.at ?? proposalAt,
+            text: `The repeal vote on "${r.words}" ${rep.result} with ${tallyLine(rep.tally)}.`,
+          })
+        }
+      }
+    }
+    const ruleFeed = newestFirst(ruleRows).slice(0, 12)
     const section = (title: string, body: string): string =>
       `<div class="rpSection"><div class="rpHead">${esc(title)}</div>${body}</div>`
     const showingHtml = showings.length
@@ -171,9 +323,14 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
           })
           .join('')}</ul>`
       : '<p class="none">no circles yet.</p>'
-    const feedHtml = events.length
-      ? `<ul class="rpList">${events
-          .map((e) => `<li><span class="rpWhen">${esc(timeOf(e.at))}</span>${esc(e.title)}</li>`)
+    const feedItems = [
+      ...events.map((e) => ({ at: e.at, text: e.title })),
+      ...ruleFeed.map((r) => ({ at: r.at, text: r.text })),
+    ].sort((a, b) => Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+    const feedHtml = feedItems.length
+      ? `<ul class="rpList">${feedItems
+          .slice(0, 24)
+          .map((x) => `<li><span class="rpWhen">${esc(timeOf(x.at))}</span>${esc(x.text)}</li>`)
           .join('')}</ul>`
       : '<p class="none">no showings or ideas yet.</p>'
     return [
@@ -243,19 +400,18 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
 
 function init(): void {
   const sheet = document.getElementById('bottomSheet')
-  const paneIdeas = document.getElementById('paneIdeas')
   const panes = Array.from(document.querySelectorAll('#bottomSheet .pane'))
   let latest: CreatureState | null = null
   let currentRobot: RobotKey | null = null
   let robotTab = 'ideas'
 
-  const openSheet = (): void => {
+  const openSheet = (paneId: string = 'paneIdeas'): void => {
     if (!sheet) return
     sheet.hidden = false
     sheet.setAttribute('aria-hidden', 'false')
-    for (const p of panes) p.classList.toggle('active', p.id === 'paneIdeas')
-    if (paneIdeas) paneIdeas.classList.add('active')
-    document.getElementById('paneRobots')?.classList.remove('active')
+    for (const p of panes) p.classList.toggle('active', p.id === paneId)
+    document.getElementById('ideasSwitch')?.classList.toggle('on', paneId === 'paneIdeas')
+    document.getElementById('societyBtn')?.classList.toggle('on', paneId === 'paneSociety')
   }
   const closeSheet = (): void => {
     if (!sheet) return
@@ -304,7 +460,9 @@ function init(): void {
     }
   }
 
-  document.getElementById('ideasBtn')?.addEventListener('click', openSheet)
+  document.getElementById('ideasBtn')?.addEventListener('click', () => openSheet('paneIdeas'))
+  document.getElementById('ideasSwitch')?.addEventListener('click', () => openSheet('paneIdeas'))
+  document.getElementById('societyBtn')?.addEventListener('click', () => openSheet('paneSociety'))
   document.getElementById('panelClose')?.addEventListener('click', closeSheet)
   document.getElementById('robotClose')?.addEventListener('click', closeRobot)
   for (const b of document.querySelectorAll('.dock .chip[data-robot]')) {
@@ -323,6 +481,7 @@ function init(): void {
   const draw = (s: CreatureState): void => {
     latest = s
     renderIdeas(s)
+    renderSociety(s)
     if (currentRobot) paintRobot()
   }
   onLive(draw)

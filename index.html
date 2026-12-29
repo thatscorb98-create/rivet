@@ -51,7 +51,11 @@
       <div class="bottom-sheet" id="bottomSheet" aria-hidden="true" hidden>
         <div class="head">
           <h2 class="title">now</h2>
-          <button class="close" id="panelClose" type="button" aria-label="close panel">×</button>
+          <div class="headTools">
+            <button class="sheetSwitch on" id="ideasSwitch" type="button">ideas</button>
+            <button class="sheetSwitch" id="societyBtn" type="button">society</button>
+            <button class="close" id="panelClose" type="button" aria-label="close panel">×</button>
+          </div>
         </div>
 
         <div class="pane active" id="paneNow">
@@ -94,6 +98,15 @@
           <div id="ideasList" class="ideasList"></div>
           <div class="section"><span>robot-to-robot feed</span></div>
           <div id="robotFeed" class="robotFeed"></div>
+        </div>
+
+        <div class="pane" id="paneSociety">
+          <div class="section"><span>open proposal</span></div>
+          <div id="societyOpen" class="societyList"></div>
+          <div class="section"><span>live rules and today</span></div>
+          <div id="societyLive" class="societyList"></div>
+          <div class="section"><span>rule history</span></div>
+          <div id="societyHistory" class="societyList"></div>
         </div>
       </div>
 

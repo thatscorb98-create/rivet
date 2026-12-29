@@ -73,7 +73,7 @@ const slug = (s: string): string =>
 const isoOf = (at: Date | string): string => (at instanceof Date ? at.toISOString() : new Date(at).toISOString())
 const dayOf = (state: CreatureState): number => Number(state.day) || 0
 
-function idOfName(state: CreatureState, name: string): string {
+export function idOfName(state: CreatureState, name: string): string {
   const low = clean(name, 40).toLowerCase()
   if (low === 'rivet' || low === clean(state.name || 'Rivet', 40).toLowerCase()) return 'rivet'
   const found = (state.neighbours ?? []).find((r) => r && (r.id === low || r.name.toLowerCase() === low))
@@ -82,14 +82,14 @@ function idOfName(state: CreatureState, name: string): string {
   return low
 }
 
-function canonicalName(state: CreatureState, name: string): string {
+export function canonicalName(state: CreatureState, name: string): string {
   const id = idOfName(state, name)
   if (id === 'rivet') return clean(state.name || 'Rivet', 40) || 'Rivet'
   const found = (state.neighbours ?? []).find((r) => r && r.id === id)
   return found?.name || ROBOT_NAMES[id] || clean(name, 40)
 }
 
-function neighbourOf(state: CreatureState, name: string): Neighbour | null {
+export function neighbourOf(state: CreatureState, name: string): Neighbour | null {
   const id = idOfName(state, name)
   if (id === 'rivet') return null
   const found = (state.neighbours ?? []).find((r) => r && r.id === id)
@@ -97,7 +97,7 @@ function neighbourOf(state: CreatureState, name: string): Neighbour | null {
   return id === 'cog' ? state.neighbour ?? null : null
 }
 
-function likeThingOf(state: CreatureState, name: string): string {
+export function likeThingOf(state: CreatureState, name: string): string {
   const id = idOfName(state, name)
   const robot = neighbourOf(state, name)
   if (id === 'rivet') return LIKE_DEFAULT.rivet
@@ -258,7 +258,7 @@ function pushRobotThought(robot: Neighbour, at: string, text: string): void {
 }
 
 /** Keep one real exchange in a robot's own memory: DID and thoughts, or Rivet's memory. */
-function remember(state: CreatureState, name: string, at: string, text: string): void {
+export function remember(state: CreatureState, name: string, at: string, text: string): void {
   const line = clean(text, 300)
   if (!line) return
   const id = idOfName(state, name)
@@ -273,9 +273,9 @@ function remember(state: CreatureState, name: string, at: string, text: string):
   pushRobotThought(robot, at, line)
 }
 
-function pushEvent(
+export function pushEvent(
   state: CreatureState,
-  kind: 'showing' | 'idea' | 'circle',
+  kind: 'showing' | 'idea' | 'circle' | 'rule',
   title: string,
   who: string[],
   at: Date | string,
@@ -303,7 +303,7 @@ function pushEvent(
 }
 
 /** Set a robot's place and current activity, whether it is Rivet or a neighbour. */
-function setActor(
+export function setActor(
   state: CreatureState,
   name: string,
   at: string,
@@ -347,7 +347,8 @@ function setActor(
 /** Add the piece 78 fields with a safe default for an old file. Returns true when it changed. */
 export function ensurePiece78(state: CreatureState, _now: Date = new Date()): boolean {
   let changed = false
-  if (state.version !== 2) {
+  // Older files move to version 2. A newer version 3 stays at 3.
+  if (state.version !== 2 && state.version !== 3) {
     state.version = 2
     changed = true
   }

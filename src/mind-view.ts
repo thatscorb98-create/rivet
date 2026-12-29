@@ -129,6 +129,8 @@ const pulse = (s: Live): string => {
     (s.showings ?? []).map((x) => `${x.id}:${x.outcome}:${x.reaction ?? ''}:${x.response ?? ''}`).join(','),
     (s.ideas ?? []).map((i) => `${i.id}:${i.active ? 1 : 0}:${i.words}:${i.holders.map((h) => `${h.name}=${h.words}`).join(';')}:${i.objections.map((o) => `${o.name}=${o.words}`).join(';')}:${i.circleId ?? ''}`).join(','),
     (s.circles ?? []).map((c) => `${c.id}:${c.status}:${c.members.join('+')}:${c.custom}:${c.left.map((l) => `${l.name}=${l.why}`).join(';')}:${c.customs.length}`).join(','),
+    // piece 79: rules, votes, repeal votes and today's follows and breaks
+    (s.rules ?? []).map((r) => `${r.id}:${r.status}:${r.votes.map((v) => `${v.name}=${v.vote}:${v.why}`).join(';')}:${r.tally?.yes ?? 0}/${r.tally?.no ?? 0}/${r.tally?.none ?? 0}:${r.followed.length}/${r.broken.length}:${r.repeal ? `${r.repeal.result ?? 'open'}:${r.repeal.votes.map((v) => `${v.name}=${v.vote}:${v.why}`).join(';')}` : ''}`).join(','),
   ].join('|')
 }
 

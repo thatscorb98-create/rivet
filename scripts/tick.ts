@@ -65,6 +65,7 @@ import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
 import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
 import { ensurePiece78, formIdeaFromRobot } from './mind/ideas'
+import { ensurePiece79 } from './mind/politics'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
@@ -403,6 +404,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (ensurePiece78(state, now)) {
     write(state)
     console.log('ideas: showings, ideas and circles are ready in the state (schema version 2)')
+  }
+  // Piece 79: version 3 adds the yard's rules and votes. Old version 2 files
+  // get a safe empty rules list and keep all their showings, ideas and circles.
+  if (ensurePiece79(state, now)) {
+    write(state)
+    console.log('politics: rules and votes are ready in the state (schema version 3)')
   }
   // Saved state source of truth: state/soul.json owns soul.memory, including
   // soul.memory.ongoing. state/creature.json owns dayCloses/dayReflections and

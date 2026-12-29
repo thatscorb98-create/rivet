@@ -218,11 +218,78 @@ export type Showing = {
   objection?: string
 }
 
+/** Piece 79: one robot's answer on a rule or repeal vote. */
+export type RuleVoteValue = 'yes' | 'no' | 'none'
+
+/** Piece 79: one vote with one short reason in the robot's own words. */
+export type RuleVote = {
+  name: string
+  vote: RuleVoteValue
+  why: string
+  at: string
+}
+
+/** Piece 79: the recorded tally of a vote. */
+export type RuleTally = {
+  yes: number
+  no: number
+  none: number
+  voted: number
+}
+
+/** Piece 79: one real follow or break of a live rule, only after the act happened. */
+export type RuleAct = {
+  at: string
+  day: number
+  name: string
+  text: string
+}
+
+/** Piece 79: a second vote to repeal a passed rule. */
+export type RuleRepeal = {
+  at: string
+  day: number
+  by: string
+  why: string
+  votes: RuleVote[]
+  tally?: RuleTally
+  result?: 'passed' | 'failed'
+  decidedAt?: string
+  decidedDay?: number
+}
+
+/** Piece 79: a proposed yard rule, with its votes, outcome and real acts. */
+export type Rule = {
+  id: string
+  at: string
+  day: number
+  by: string
+  words: string
+  why: string
+  subjectKey: string
+  subject: string
+  category: IdeaCategory
+  ideaId?: string
+  status: 'open' | 'passed' | 'failed' | 'repealed' | 'lapsed'
+  votes: RuleVote[]
+  tally?: RuleTally
+  decidedAt?: string
+  decidedDay?: number
+  passedDay?: number
+  lastFollowedDay?: number
+  followed: RuleAct[]
+  broken: RuleAct[]
+  repeal?: RuleRepeal
+  repealedDay?: number
+  lapsedDay?: number
+  lapsedAt?: string
+}
+
 /** One shared yard event on the page: a meeting with its lines, or a real act. */
 export type RobotEvent = {
   id: string
   at: string
-  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle'
+  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle' | 'rule'
   who: string[]
   place: string
   placeLabel: string
@@ -934,8 +1001,8 @@ export type PendingChat = {
 export type AskLine = { at: string; text: string; answer?: string; answeredAt?: string }
 
 export type CreatureState = {
-  /** save schema version: 1 is the old file, 2 adds showings, ideas and circles */
-  version: 1 | 2
+  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes */
+  version: 1 | 2 | 3
   name: string
   born: string
   day: number
@@ -1156,6 +1223,8 @@ export type CreatureState = {
   ideas?: Idea[]
   /** piece 78: named circles around shared ideas, with their real custom */
   circles?: Circle[]
+  /** piece 79: the yard's proposed, passed, failed, repealed and lapsed rules */
+  rules?: Rule[]
 }
 
 export type Decision = {
