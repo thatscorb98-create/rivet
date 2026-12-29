@@ -9,7 +9,7 @@ export type TodayLine = {
   at: string
   day: number
   text: string
-  kind: 'rite' | 'religion' | 'idea' | 'shared-idea'
+  kind: 'rite' | 'religion' | 'idea' | 'shared-idea' | 'event'
 }
 
 const clean = (v: unknown, max = 220): string => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
@@ -109,12 +109,16 @@ export function todayFeed(state: CreatureState): TodayLine[] {
     }
   }
 
-  // Real idea tellings stored in the yard feed (meeting or cafe turns).
+  // Real stored events from the yard feed: idea tellings, circle customs,
+  // rules, showings, meetings and religion/belief events on this world day.
+  const extraKinds = new Set(['circle', 'rule', 'showing', 'meeting', 'religion', 'belief', 'rite', 'cult'])
   for (const event of state.robotEvents ?? []) {
-    if (!event || event.kind !== 'idea' || !/\btold\b/i.test(event.title)) continue
+    if (!event) continue
+    const isIdeaTell = event.kind === 'idea' && /\btold\b/i.test(event.title)
+    if (!isIdeaTell && !extraKinds.has(event.kind)) continue
     const eventDay = Number.isFinite(Number(event.day)) ? Number(event.day) : dayAt(state, event.at)
     if (eventDay !== day) continue
-    rows.push({ at: event.at, day, kind: 'idea', text: sentence(event.title, 200) })
+    rows.push({ at: event.at, day, kind: isIdeaTell ? 'idea' : 'event', text: sentence(event.title, 200) })
   }
 
   const seen = new Set<string>()

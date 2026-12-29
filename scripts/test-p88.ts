@@ -264,6 +264,7 @@ export function run(): void {
   assert.match(texts, /Ruby agreed with an idea about the pond\./)
   assert.match(texts, /Rivet disagreed with an idea about the pond\./)
   assert.match(texts, /Pip started the shared idea the pond idea\./)
+  assert.match(texts, /The Pond Circle formed around the idea/, 'real circle event from the yard feed is in the today feed')
   assert.ok(feed.every((line) => line.day === DAY), 'today feed only includes the current world day')
   assert.ok(feed.every((line) => line.at && line.text), 'every feed line has a real time and words')
 
