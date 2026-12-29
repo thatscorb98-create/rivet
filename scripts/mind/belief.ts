@@ -27,6 +27,7 @@ import type {
   SocietyHistoryLine,
   SocietyRef,
 } from '../../shared/types'
+import { needsShortBelief, shortBeliefPhrase } from '../../shared/religion'
 import { spotOf } from '../../shared/zoo'
 import { canonicalName, pushEvent, remember, setActor } from './ideas'
 
@@ -838,14 +839,17 @@ export function ensureBeliefs(state: CreatureState, now: Date = new Date()): Bel
     if (customs.length < 2) continue
     let belief = (state.beliefs ?? []).find((b) => b && b.circleId === circle.id)
     const isNew = !belief
+    const shortRule = Number(state.version) >= 11
     if (!belief) {
-      const words = `We hold it true that ${quotedCustoms(customs)}.`
+      const source = `We hold it true that ${quotedCustoms(customs)}.`
+      const words = shortRule ? shortBeliefPhrase(customs.map((c) => c.words), source) : source
       belief = {
         id: `belief-${circle.id}`,
         circleId: circle.id,
         at: iso,
         day,
         words,
+        ...(shortRule ? { source } : {}),
         customIds: customs.map((c) => c.id),
         customs: customs.map((c) => c.words),
         status: 'quiet',
@@ -861,7 +865,13 @@ export function ensureBeliefs(state: CreatureState, now: Date = new Date()): Bel
       }
       state.beliefs = [...(state.beliefs ?? []), belief]
     }
-    belief.words = `We hold it true that ${quotedCustoms(customs)}.`
+    const fullSource = `We hold it true that ${quotedCustoms(customs)}.`
+    if (shortRule) {
+      belief.source = fullSource
+      belief.words = shortBeliefPhrase(customs.map((c) => c.words), fullSource)
+    } else {
+      belief.words = fullSource
+    }
     belief.customs = customs.map((c) => c.words)
     belief.customIds = customs.map((c) => c.id)
     belief.memberCount = circle.members.length
@@ -1616,6 +1626,8 @@ const RELIGION_STOP = new Set([
 /** The plain phrase for a religion name, taken only from the belief words. */
 function religionPhrase(belief: Belief): string {
   const sources: string[] = []
+  const shortWords = clean(belief.words, 160)
+  if (shortWords && !/^we\s+hold\s+it\s+true/i.test(shortWords) && shortWords.split(/\s+/).length <= 7) sources.push(shortWords)
   for (const custom of (belief.customs ?? []).filter(Boolean)) sources.push(String(custom))
   if (belief.words) sources.push(String(belief.words))
   for (const raw of sources) {
@@ -1711,7 +1723,7 @@ export function ensurePiece86(state: CreatureState, now: Date = new Date()): boo
     state.religions = raw.filter((x) => x && typeof x === 'object') as Religion[]
     changed = true
   }
-  if (state.liveBuild !== 'p86') {
+  if (state.liveBuild !== 'p86' && state.liveBuild !== 'p87') {
     state.liveBuild = 'p86'
     state.lastDeployAt = iso
     changed = true
@@ -1749,6 +1761,58 @@ export function ensurePiece86(state: CreatureState, now: Date = new Date()): boo
       normalizeRite(state, { ...religion, members: religion.followers } as unknown as Cult, rite, iso, dayOf(state))
       const after = JSON.stringify([rite.hour, rite.action, rite.beliefWords, rite.daysKept, rite.counts, rite.note])
       if (before !== after) changed = true
+    }
+  }
+  enforceCaps(state)
+  return changed
+}
+
+/** Piece 87 migration: short belief phrase at most about 6 words, full source kept. */
+export function ensurePiece87(state: CreatureState, now: Date = new Date()): boolean {
+  const iso = isoOf(now)
+  let changed = ensurePiece86(state, now)
+  if (Number(state.version) < 11) {
+    state.version = 11
+    changed = true
+  }
+  if (state.liveBuild !== 'p87') {
+    state.liveBuild = 'p87'
+    state.lastDeployAt = iso
+    changed = true
+  }
+  for (const belief of state.beliefs ?? []) {
+    if (!belief || typeof belief !== 'object') continue
+    const oldWords = clean(belief.words, 1200)
+    const hadSource = typeof belief.source === 'string' && belief.source.trim().length > 0
+    const source = hadSource ? String(belief.source) : oldWords
+    if (!hadSource && source) {
+      belief.source = source
+      changed = true
+    }
+    if (needsShortBelief(oldWords)) {
+      const short = shortBeliefPhrase(belief.customs, source)
+      if (short && short !== belief.words) {
+        belief.words = short
+        changed = true
+      }
+    }
+  }
+  // Keep the same religions, founders, followers and rites; only their plain
+  // name and quoted belief text follow the new short belief phrase.
+  for (const religion of state.religions ?? []) {
+    if (!religion || typeof religion !== 'object') continue
+    const belief = (state.beliefs ?? []).find((b) => b && b.id === religion.beliefId)
+    if (!belief) continue
+    const name = generateReligionName(belief)
+    if (name && name !== religion.name) {
+      religion.name = name
+      changed = true
+    }
+    for (const rite of religion.rites ?? []) {
+      if (rite && rite.beliefWords !== belief.words) {
+        rite.beliefWords = belief.words
+        changed = true
+      }
     }
   }
   enforceCaps(state)

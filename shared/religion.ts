@@ -17,3 +17,95 @@ export function religionProgress(belief: Belief | null | undefined): {
     : `${holders} holder${holders === 1 ? '' : 's'} · needs ${need} more`
   return { holders, need, started, text }
 }
+
+/**
+ * Piece 87: one short plain belief phrase, at most about 6 words, taken from
+ * the ordinary words of the customs/source a robot read or heard. Full source
+ * text lives in Belief.source, so nothing is lost.
+ */
+export const BELIEF_MAX_WORDS = 6
+
+const BELIEF_TAIL_STOP = new Set([
+  'the', 'a', 'an', 'and', 'or', 'at', 'in', 'on', 'by', 'of', 'to', 'that',
+  'with', 'for', 'from', 'as', 'is', 'are', 'was', 'were', 'be', 'together',
+  'tell', 'each', 'other', 'it',
+])
+
+function plainBeliefCandidate(raw: unknown): string {
+  let text = String(raw ?? '')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .toLowerCase()
+  // Remove nested quoted source text from a custom, such as a Wikipedia quote.
+  text = text.replace(/"[^"]*"/g, ' ')
+  text = text.replace(/^we\s+hold\s+it\s+true\s+that\s+/, ' ')
+  text = text.replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!text) return ''
+  // Keep the plain core of a longer custom: drop the tail that only says
+  // "together at the ..." or "and tell each other what ...".
+  text = text.replace(/\band\s+tell\s+each\s+other\b.*$/, ' ').replace(/\btell\s+each\s+other\b.*$/, ' ').replace(/\btogether\b.*$/, ' ').trim()
+  let tokens = text.split(/\s+/).filter(Boolean)
+  tokens = tokens.filter((tok, i) => i === 0 || tok !== tokens[i - 1])
+  if (tokens.length > BELIEF_MAX_WORDS) {
+    // If a place phrase pushes it over the limit, keep the action before the
+    // last "at/in/on the ..." tail. Example: "we sit at the pond at night" -> "we sit at the pond".
+    const places = ['at', 'in', 'on']
+    for (let i = tokens.length - 2; i >= 3; i--) {
+      if (places.includes(tokens[i])) {
+        const cut = tokens.slice(0, i).join(' ')
+        if (cut.split(/\s+/).length >= 3) {
+          tokens = tokens.slice(0, i)
+          break
+        }
+      }
+    }
+  }
+  if (tokens.length > BELIEF_MAX_WORDS && ['we', 'i'].includes(tokens[0])) tokens = tokens.slice(1)
+  if (tokens.length > BELIEF_MAX_WORDS) tokens = tokens.slice(0, BELIEF_MAX_WORDS)
+  while (tokens.length > 1 && BELIEF_TAIL_STOP.has(tokens[tokens.length - 1])) tokens.pop()
+  while (tokens.length > 1 && BELIEF_TAIL_STOP.has(tokens[0]) && tokens[0] !== 'the') tokens.shift()
+  return tokens.join(' ').trim()
+}
+
+function beliefCandidates(customsRaw: unknown, sourceRaw: unknown): string[] {
+  const out: string[] = []
+  const add = (s: string) => {
+    const v = s.trim()
+    if (v && !out.includes(v)) out.push(v)
+  }
+  const customs = Array.isArray(customsRaw) ? customsRaw : []
+  for (const c of customs) {
+    if (typeof c === 'string' && c.trim()) add(c)
+  }
+  const source = typeof sourceRaw === 'string' ? sourceRaw.trim() : ''
+  if (source) {
+    if (/^we\s+hold\s+it\s+true\s+that/i.test(source)) {
+      // Old belief text keeps each custom inside straight quotes.
+      const quoted = [...source.matchAll(/"([^"]+)"/g)].map((m) => m[1])
+      if (quoted.length) for (const q of quoted) add(q)
+      else add(source.replace(/^we\s+hold\s+it\s+true\s+that\s*/i, ''))
+    } else {
+      add(source)
+    }
+  }
+  return out
+}
+
+/** Short plain phrase from real custom/source wording, at most about 6 words. */
+export function shortBeliefPhrase(customsRaw: unknown, sourceRaw?: unknown): string {
+  const raw = beliefCandidates(customsRaw, sourceRaw)
+  const candidates = raw.map(plainBeliefCandidate).filter(Boolean)
+  const plain = candidates.find((c) => /\bthe\b/.test(c)) || candidates[0] || ''
+  if (plain) return plain
+  // A safe plain fallback only when there are no ordinary words at all.
+  const fallback = plainBeliefCandidate(sourceRaw) || plainBeliefCandidate(Array.isArray(customsRaw) ? customsRaw[0] : '')
+  return fallback || 'keep the belief'
+}
+
+/** True when stored belief words still carry the old long sentence form. */
+export function needsShortBelief(wordsRaw: unknown): boolean {
+  const words = String(wordsRaw ?? '').trim()
+  if (!words) return true
+  if (/^we\s+hold\s+it\s+true\s+that/i.test(words)) return true
+  return words.split(/\s+/).filter(Boolean).length > BELIEF_MAX_WORDS
+}

@@ -388,7 +388,10 @@ export type Belief = {
   circleId: string
   at: string
   day: number
+  /** Piece 87: short plain phrase, at most about 6 words. */
   words: string
+  /** Piece 87: full source wording kept so nothing from the long text is lost. */
+  source?: string
   customIds: string[]
   customs: string[]
   status: 'live' | 'quiet'
@@ -1636,8 +1639,8 @@ export type MindChange = {
 }
 
 export type CreatureState = {
-  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields, 10 adds religions */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields, 10 adds religions, 11 adds short belief phrases with full source */
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11
   name: string
   born: string
   day: number

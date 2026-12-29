@@ -39,6 +39,7 @@ import {
 } from '../../shared/lookup'
 import { canonicalName, liveCircles, remember } from './ideas'
 import { cultHasRealRite, ensurePiece80, ensurePiece84, ensureBeliefs, liveCustoms } from './belief'
+import { shortBeliefPhrase } from '../../shared/religion'
 
 export const MAX_MACHINE_SESSIONS = 40
 export const MAX_LEARNINGS = 40
@@ -1862,7 +1863,13 @@ export function feedSocietyFromComputer(state: CreatureState, now: Date = new Da
         if (!belief.customIds.includes(custom.id) && belief.customIds.length < 4) {
           belief.customIds.push(custom.id)
           belief.customs.push(custom.words)
-          belief.words = `We hold it true that ${belief.customs.map((w) => `"${w}"`).join(', ')}.`.replace(/, "([^"]*)"\.$/, ' and "$1".')
+          const fullSource = `We hold it true that ${belief.customs.map((w) => `"${w}"`).join(', ')}.`.replace(/, "([^"]*)"\.$/, ' and "$1".')
+          if (Number(state.version) >= 11) {
+            belief.source = fullSource
+            belief.words = shortBeliefPhrase(belief.customs, fullSource)
+          } else {
+            belief.words = fullSource
+          }
           belief.refs = [...belief.refs, ...rootRefs.slice(-4)]
         } else {
           belief.refs = [...belief.refs, ...rootRefs.slice(-4)]

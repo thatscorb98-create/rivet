@@ -16,9 +16,11 @@ export const TZ = 'America/New_York'
 /** Piece 85: real hours per world day in the live yard. Tests keep the old 24h clock. */
 export const LIVE_DAY_HOURS = 2
 export const LIVE_CLOCK_ANCHOR = '2026-12-29T11:25:48.000Z'
-export const LIVE_BUILD = 'p86'
+export const LIVE_BUILD = 'p87'
 /** Piece 85 build marker kept for older migration checks. */
 export const P85_BUILD = 'p85'
+/** Piece 86 build marker kept for older migration checks. */
+export const P86_BUILD = 'p86'
 /** Measured live tick length on new code: run 525201 took 526 s (8.8 min). */
 export const OBSERVED_LIVE_TICK_MS = 526_000
 export const ROBOT_COUNT = 5
@@ -74,7 +76,7 @@ export function ensurePiece85(state: CreatureState, now: Date = new Date()): boo
   }
   // Piece 85 sets its own marker once. Piece 86 migrates to the newer build
   // and set lastDeployAt there; never reset it on every tick.
-  if (!state.liveBuild || (state.liveBuild !== P85_BUILD && state.liveBuild !== LIVE_BUILD)) {
+  if (!state.liveBuild || (state.liveBuild !== P85_BUILD && state.liveBuild !== P86_BUILD && state.liveBuild !== LIVE_BUILD)) {
     state.liveBuild = P85_BUILD
     state.lastDeployAt = now.toISOString()
     changed = true
