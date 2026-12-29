@@ -8,7 +8,7 @@
 import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, GalleryEntry, MindChange, PaintingCopy, Religion, RiteDayLog, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
 import { spotOf } from '../shared/zoo'
 import { healthLine } from '../shared/health'
-import { religionProgress } from '../shared/religion'
+import { religionProgress, shortBeliefPhrase } from '../shared/religion'
 import { onLive } from './mind-view'
 import { drawPicture } from './picture'
 
@@ -30,6 +30,21 @@ const esc = (v: unknown): string =>
     .replace(/"/g, '&quot;')
 
 const clean = (v: unknown, max = 500): string => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+
+/** Piece 87: show the short belief phrase in place of the old long source text. */
+function shortenBeliefText(s: CreatureState, raw: unknown): string {
+  let out = clean(raw, 900)
+  if (!out) return out
+  for (const b of s.beliefs ?? []) {
+    if (!b || !b.words) continue
+    const short = clean(b.words, 160)
+    const srcs: string[] = [String(b.source ?? ''), ...(b.customs ?? []).map((x) => String(x ?? ''))]
+    for (const src of srcs) {
+      if (src && src.length > short.length + 12 && out.includes(src)) out = out.split(src).join(short)
+    }
+  }
+  return out
+}
 
 const timeOf = (iso?: string | null): string => {
   if (!iso) return ''
@@ -250,7 +265,9 @@ function renderSociety(s: CreatureState): void {
               )
               .join('')
             const prog = religionProgress(b)
-            return `<div class="ruleCard"><div class="ruleWords">${esc(circleName)}</div><div class="pillRow"><span class="pill ${b.status === 'live' ? 'on' : 'quiet'}">${esc(b.status)}</span><span class="pill ${prog.started ? 'on' : ''}">${esc(prog.text)}</span><span class="pill">support ${b.support} of ${b.memberCount}</span><span class="pill">${b.disagree} disagree</span></div><div class="beliefWords">${esc(b.words)}</div><div class="ruleMeta">rests on: ${esc((b.customs ?? []).map((x) => `"${x}"`).join(' and '))}</div>${posHtml ? `<div class="ruleVotes">${posHtml}</div>` : '<div class="ruleMeta">no member has spoken yet.</div>'}</div>`
+            const rests = (b.customs ?? []).map((x) => shortBeliefPhrase([x], x)).filter(Boolean)
+            const sourceHtml = b.source && b.source !== b.words ? `<details class="beliefSource"><summary>full source</summary><div class="ruleMeta">${esc(b.source)}</div></details>` : ''
+            return `<div class="ruleCard"><div class="ruleWords">${esc(circleName)}</div><div class="pillRow"><span class="pill ${b.status === 'live' ? 'on' : 'quiet'}">${esc(b.status)}</span><span class="pill ${prog.started ? 'on' : ''}">${esc(prog.text)}</span><span class="pill">support ${b.support} of ${b.memberCount}</span><span class="pill">${b.disagree} disagree</span></div><div class="beliefWords">${esc(b.words)}</div>${sourceHtml}<div class="ruleMeta">rests on: ${esc(rests.map((x) => `"${x}"`).join(' and '))}</div>${posHtml ? `<div class="ruleVotes">${posHtml}</div>` : '<div class="ruleMeta">no member has spoken yet.</div>'}</div>`
           })
           .join('')
       : '<p class="none">no beliefs yet.</p>'
@@ -320,10 +337,11 @@ function renderSociety(s: CreatureState): void {
     religionHistoryHost.innerHTML = sorted.length
       ? sorted
           .map((r) => {
-            const joins = (r.joined ?? []).map((j) => `${j.name} day ${j.day}: ${j.why}`)
-            const leaves = (r.left ?? []).map((l) => `${l.name} day ${l.day}: ${l.why}`)
+            const belief = (s.beliefs ?? []).find((b) => b && b.id === r.beliefId)
+            const joins = (r.joined ?? []).map((j) => `${j.name} day ${j.day}: ${shortenBeliefText(s, j.why)}`)
+            const leaves = (r.left ?? []).map((l) => `${l.name} day ${l.day}: ${shortenBeliefText(s, l.why)}`)
             const ended = r.status === 'ended' || r.endedDay !== undefined
-            return `<div class="religionHistoryLine"><b>${esc(r.name)}</b> · founder ${esc(r.founder || 'unknown')} · started day ${r.startedDay === undefined ? 'unknown' : esc(r.startedDay)} · ${r.followers?.length ?? 0} follower${(r.followers?.length ?? 0) === 1 ? '' : 's'}${joins.length ? `<div class="ruleMeta">joins: ${esc(joins.join('; '))}</div>` : '<div class="ruleMeta">joins: none yet</div>'}${leaves.length ? `<div class="ruleMeta">leaves: ${esc(leaves.join('; '))}</div>` : ''}${ended ? `<div class="ruleMeta">ended day ${r.endedDay === undefined ? 'unknown' : esc(r.endedDay)}: ${esc(r.endReason || 'no followers left')}</div>` : ''}</div>`
+            return `<div class="religionHistoryLine"><b>${esc(r.name)}</b> · belief: ${esc(belief?.words || 'unknown')} · founder ${esc(r.founder || 'unknown')} · started day ${r.startedDay === undefined ? 'unknown' : esc(r.startedDay)} · ${r.followers?.length ?? 0} follower${(r.followers?.length ?? 0) === 1 ? '' : 's'}${joins.length ? `<div class="ruleMeta">joins: ${esc(joins.join('; '))}</div>` : '<div class="ruleMeta">joins: none yet</div>'}${leaves.length ? `<div class="ruleMeta">leaves: ${esc(leaves.join('; '))}</div>` : ''}${ended ? `<div class="ruleMeta">ended day ${r.endedDay === undefined ? 'unknown' : esc(r.endedDay)}: ${esc(r.endReason || 'no followers left')}</div>` : ''}</div>`
           })
           .join('')
       : '<p class="none">no religions yet.</p>'
@@ -603,7 +621,7 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
       if (pos) {
         ruleRows.push({
           at: pos.at ?? b.at,
-          text: pos.stance === 'agree' ? `I agree with our belief "${b.words}": "${pos.why}"` : `I disagree with our belief "${b.words}": "${pos.why}"`,
+          text: pos.stance === 'agree' ? `I agree with our belief "${b.words}": "${shortenBeliefText(s, pos.why)}"` : `I disagree with our belief "${b.words}": "${shortenBeliefText(s, pos.why)}"`,
         })
       } else if ((circle && circle.members.includes(name)) || leftCircle) {
         ruleRows.push({ at: b.at, text: `Our circle holds the belief "${b.words}".` })
@@ -780,8 +798,8 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
         rows.push({
           at: pos.at ?? b.at,
           text: pos.stance === 'agree'
-            ? `I hold the belief "${b.words}". ${pos.why}`
-            : `I do not hold the belief "${b.words}". ${pos.why}`,
+            ? `I hold the belief "${b.words}". ${shortenBeliefText(s, pos.why)}`
+            : `I do not hold the belief "${b.words}". ${shortenBeliefText(s, pos.why)}`,
         })
       }
     }
@@ -793,12 +811,12 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
       if (r.founder === name) {
         rows.push({ at: r.at, text: `I started ${r.name} on day ${r.startedDay}. ${rite ? `Our rite is "${rite.words}" at ${rite.placeLabel} at ${Number(rite.hour)}:00.` : ''}` })
       } else if (joined || isFollower) {
-        rows.push({ at: joined?.at ?? r.at, text: `I am a follower of ${r.name}. ${joined?.why ? joined.why : ''}${rite ? ` Our rite is "${rite.words}" at ${rite.placeLabel}.` : ''}` })
+        rows.push({ at: joined?.at ?? r.at, text: `I am a follower of ${r.name}. ${joined?.why ? shortenBeliefText(s, joined.why) : ''}${rite ? ` Our rite is "${rite.words}" at ${rite.placeLabel}.` : ''}` })
       } else if (left) {
-        rows.push({ at: left.at, text: `I left ${r.name} on day ${left.day}: "${left.why}".` })
+        rows.push({ at: left.at, text: `I left ${r.name} on day ${left.day}: "${shortenBeliefText(s, left.why)}".` })
       }
       if (isFollower && left) {
-        rows.push({ at: left.at, text: `I left ${r.name} on day ${left.day}: "${left.why}".` })
+        rows.push({ at: left.at, text: `I left ${r.name} on day ${left.day}: "${shortenBeliefText(s, left.why)}".` })
       }
     }
     for (const c of (s.cults ?? []).filter((x): x is Cult => Boolean(x))) {
