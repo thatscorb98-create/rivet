@@ -9,21 +9,12 @@ import {
   foundReligion,
   foundPoliticalParty,
   evolveBeliefs,
+  generateDream,
   randomTopic,
 } from './ai-talk'
 
-export type RobotState = {
+export type RobotState = RobotSoul & {
   key: RobotKey
-  name: string
-  colour: string
-  place: string
-  activity: string
-  mood: RobotSoul['mood']
-  beliefs: string[]
-  religion?: RobotSoul['religion']
-  party?: RobotSoul['party']
-  conversationCount: number
-  evolvedTraits: string[]
   lastTick?: string
 }
 
@@ -48,7 +39,22 @@ export function loadRobotState(key: RobotKey, name: string, colour: string): Rob
   const existing = localStorage.getItem(`rivet-soul-${key}`)
   if (existing) {
     try {
-      return JSON.parse(existing)
+      const parsed = JSON.parse(existing)
+      return {
+        key,
+        name,
+        colour,
+        place: parsed.place || 'middle',
+        activity: parsed.activity || 'standing',
+        mood: parsed.mood || 'curious',
+        beliefs: parsed.beliefs || [],
+        dreams: parsed.dreams || ['Dreaming of the open enclosure.'],
+        conversationCount: parsed.conversationCount || 0,
+        evolvedTraits: parsed.evolvedTraits || [],
+        religion: parsed.religion,
+        party: parsed.party,
+        lastTick: parsed.lastTick,
+      }
     } catch {
       // fall through
     }
@@ -61,6 +67,7 @@ export function loadRobotState(key: RobotKey, name: string, colour: string): Rob
     activity: 'standing',
     mood: 'curious',
     beliefs: [],
+    dreams: ['Dreaming of the open enclosure.'],
     conversationCount: 0,
     evolvedTraits: [],
     lastTick: new Date().toISOString(),
@@ -80,16 +87,16 @@ function pickAmenity(robot: RobotState): typeof AMENITIES[number] | null {
 
 function activityLine(amenity: typeof AMENITIES[number]): string {
   const lines: Record<string, string[]> = {
-    paint: ['mixing colours at the easel', 'putting brush to canvas', 'watching paint dry'],
-    write: ['writing in the journal at the desk', 'scribbling thoughts', 'filling a page'],
-    make: ['building something at the workbench', 'hammering wood', 'shaping metal'],
-    tend: ['watering the bean row', 'tending the green row', 'pulling weeds in the garden'],
-    dig: ['digging a hole in the sandbox', 'building a sand mound', 'sifting sand'],
-    sit: ['sitting by the firepit', 'watching the flames', 'warming metal hands'],
-    rest: ['sitting on the bench', 'closing eyes for a moment', 'watching clouds'],
-    carve: ['carving stone at the statue', 'chiselling a face', 'polishing stone'],
-    post: ['pinning a notice to the board', 'reading the bulletin', 'taking down an old notice'],
-    watch: ['watching the pond', 'watching ripples', 'watching fish swim'],
+    paint: ['mixing colours at the easel', 'putting brush to canvas', 'capturing sunset light on canvas'],
+    write: ['writing in the journal at the desk', 'scribbling philosophical thoughts', 'recording daily observations'],
+    make: ['building something at the workbench', 'hammering joints together', 'machining a new gear'],
+    tend: ['watering the bean rows', 'tending the green shoots', 'weeding the community garden'],
+    dig: ['digging channels in the sandbox', 'building intricate sand castles', 'sifting fine sand'],
+    sit: ['sitting by the crackling firepit', 'watching the evening flames', 'warming titanium fingers'],
+    rest: ['resting on the wooden bench', 'running diagnostic sleep cycles', 'watching clouds drift by'],
+    carve: ['carving stone at the monument', 'chiselling intricate runes', 'polishing the memorial statue'],
+    post: ['pinning a notice to the bulletin board', 'reading recent community decrees', 'updating status notices'],
+    watch: ['watching ripples on the pond', 'tracking dragonfly flight', 'skimming reflections on water'],
   }
   const pool = lines[amenity.action] ?? [`at the ${amenity.label}`]
   return pool[Math.floor(Math.random() * pool.length)]
@@ -103,30 +110,23 @@ export async function tickRobot(robot: RobotState, others: RobotState[]): Promis
   robot.activity = activityLine(amenity)
   robot.mood = amenity.mood
 
+  // Occasionally generate a new dream
+  if (Math.random() < 0.3) {
+    try {
+      const dream = await generateDream(robot)
+      robot.dreams.unshift(dream)
+      if (robot.dreams.length > 5) robot.dreams.pop()
+    } catch {
+      // ignore
+    }
+  }
+
   const nearby = others.filter((o) => o.key !== robot.key && o.place === robot.place)
   if (nearby.length > 0 && Math.random() < 0.4) {
     const other = nearby[Math.floor(Math.random() * nearby.length)]
     try {
-      const soulA: RobotSoul = {
-        name: robot.name,
-        colour: robot.colour,
-        place: robot.place,
-        activity: robot.activity,
-        beliefs: robot.beliefs,
-        mood: robot.mood,
-        conversationCount: robot.conversationCount,
-        evolvedTraits: robot.evolvedTraits,
-      }
-      const soulB: RobotSoul = {
-        name: other.name,
-        colour: other.colour,
-        place: other.place,
-        activity: other.activity,
-        beliefs: other.beliefs,
-        mood: other.mood,
-        conversationCount: other.conversationCount,
-        evolvedTraits: other.evolvedTraits,
-      }
+      const soulA: RobotSoul = { ...robot }
+      const soulB: RobotSoul = { ...other }
 
       const topic = randomTopic()
       const { speakerReply, listenerReply } = await robotConversation(soulA, soulB, topic)
@@ -137,16 +137,16 @@ export async function tickRobot(robot: RobotState, others: RobotState[]): Promis
       robot.conversationCount++
       other.conversationCount++
 
-      if (robot.conversationCount % 5 === 0 && Math.random() < 0.3) {
-        const religion = await foundReligion(soulA, [])
+      if (robot.conversationCount % 5 === 0 && !robot.religion) {
+        const religion = await foundReligion(robot, [])
         if (religion) {
           robot.religion = religion
           robot.evolvedTraits.push(`founded ${religion.name}`)
         }
       }
 
-      if (robot.conversationCount % 7 === 0 && Math.random() < 0.3) {
-        const party = await foundPoliticalParty(soulA, [])
+      if (robot.conversationCount % 7 === 0 && !robot.party) {
+        const party = await foundPoliticalParty(robot, [])
         if (party) {
           robot.party = party
           robot.evolvedTraits.push(`founded ${party.name}`)
@@ -156,14 +156,14 @@ export async function tickRobot(robot: RobotState, others: RobotState[]): Promis
       saveRobotState(robot)
       saveRobotState(other)
 
-      return `${robot.name} talked with ${other.name} about "${topic}": "${speakerReply}"`
+      return `${robot.name} conversed with ${other.name} by the ${amenity.label} about "${topic}": "${speakerReply}"`
     } catch {
-      // AI failed
+      // AI call failed
     }
   }
 
   saveRobotState(robot)
-  return `${robot.name} is ${robot.activity} at the ${amenity.label}.`
+  return `${robot.name} is ${robot.activity} by the ${amenity.label}.`
 }
 
 export async function tickAll(robots: RobotState[]): Promise<string[]> {
@@ -176,8 +176,8 @@ export async function tickAll(robots: RobotState[]): Promise<string[]> {
 }
 
 export function driftMood(robot: RobotState): void {
-  if (Math.random() < 0.1) {
+  if (Math.random() < 0.15) {
     robot.mood = MOODS[Math.floor(Math.random() * MOODS.length)]
-    robot.evolvedTraits.push(`mood: ${robot.mood}`)
+    robot.evolvedTraits.push(`mood shifted to ${robot.mood}`)
   }
 }

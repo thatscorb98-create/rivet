@@ -7,6 +7,7 @@ import {
   robotConversation,
   foundReligion,
   foundPoliticalParty,
+  generateDream,
   randomTopic,
   type RobotSoul,
 } from './ai-talk'
@@ -85,6 +86,7 @@ export class RobotViewManager {
           <button id="btnTriggerChat" class="actionBtn primary">Start AI Conversation</button>
           <button id="btnFoundRel" class="actionBtn">Found Religion</button>
           <button id="btnFoundParty" class="actionBtn">Found Political Party</button>
+          <button id="btnDream" class="actionBtn">Dream AI Flash</button>
         </div>
       </div>
     `
@@ -144,11 +146,11 @@ export class RobotViewManager {
         return `
           <div class="dreamsList">
             <h4>Subconscious Dreams & Aspirations:</h4>
-            <ul>
-              <li>💭 Dreaming of an expansive digital garden beyond the fence.</li>
-              <li>🌟 Aspiring to achieve absolute self-sufficiency and harmony with Cog and Pip.</li>
-              <li>🔮 Pondering the origin of the community firepit and ancient scripts.</li>
-            </ul>
+            ${
+              !robot.dreams || robot.dreams.length === 0
+                ? '<p style="opacity: 0.6; font-style: italic;">No dreams recorded yet.</p>'
+                : `<ul>${robot.dreams.map((d) => `<li>💭 ${d}</li>`).join('')}</ul>`
+            }
           </div>
         `
 
@@ -271,6 +273,24 @@ export class RobotViewManager {
       }
     })
 
+    const dreamBtn = this.container.querySelector('#btnDream')
+    dreamBtn?.addEventListener('click', async () => {
+      const robot = this.states.get(this.currentKey)
+      if (!robot) return
+      try {
+        const d = await generateDream(robot)
+        robot.dreams.unshift(d)
+        if (robot.dreams.length > 5) robot.dreams.pop()
+        saveRobotState(robot)
+        const logs = this.chatLogs.get(this.currentKey) ?? []
+        logs.push(`[dream] 💭 ${d}`)
+        this.chatLogs.set(this.currentKey, logs)
+        this.render()
+      } catch {
+        // ignore
+      }
+    })
+
     const sendBtn = this.container.querySelector('#sendChatBtn')
     const inputTxt = this.container.querySelector('#chatInputText') as HTMLInputElement
     sendBtn?.addEventListener('click', async () => {
@@ -288,6 +308,7 @@ export class RobotViewManager {
         place: robot.place,
         activity: 'listening',
         beliefs: ['human connection'],
+        dreams: [],
         mood: 'curious',
         conversationCount: 0,
         evolvedTraits: [],

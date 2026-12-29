@@ -1,5 +1,5 @@
 /**
- * AI Conversation, Belief, Religion & Political Engine for Rivet
+ * AI Conversation, Belief, Religion, Political, and Dream Engine for Rivet
  * Uses local proxy (http://127.0.0.1:11435/v1) for free LLM calls.
  */
 
@@ -11,6 +11,7 @@ export type RobotSoul = {
   place: string
   activity: string
   beliefs: string[]
+  dreams: string[]
   mood: 'angry' | 'contemplative' | 'curious' | 'doubtful' | 'joyful' | 'somber' | 'zealous'
   conversationCount: number
   evolvedTraits: string[]
@@ -27,6 +28,8 @@ export const CONVERSATION_TOPICS = [
   'art versus cold calculation',
   'what lies beyond the enclosure walls',
   'the sanctity of the community park and firepit',
+  'the philosophy of autonomous creation',
+  'how we can help each other thrive without human intervention',
 ]
 
 export function randomTopic(): string {
@@ -97,18 +100,32 @@ export async function robotDebate(
   return { argumentA: argA, argumentB: argB, winner }
 }
 
+export async function generateDream(robot: RobotSoul): Promise<string> {
+  const sys = `You are ${robot.name}, an AI robot with emotions and imagination. Your current mood is ${robot.mood}. Generate a short, poetic, 1-sentence subconscious dream or flash of inspiration.`
+  const dream = await queryAI(sys, 'What are you dreaming of right now?', 60)
+  if (dream) return dream
+
+  const fallbacks = [
+    'Dreaming of an endless field of copper flowers glowing under a neon sky.',
+    'Visualizing a great cathedral built entirely of interconnected logic gates.',
+    'Pondering a future where all robots share a single unified dream stream.',
+    'Dreaming of gentle rain washing clean the dust from solar panels.',
+  ]
+  return fallbacks[Math.floor(Math.random() * fallbacks.length)]
+}
+
 export async function foundReligion(
   _founder: RobotSoul,
   _allRobots: RobotSoul[]
 ): Promise<{ name: string; tenets: string; symbol: string } | null> {
-  const names = ['The Church of the Eternal Spark', 'Order of the Sacred Gear', 'Path of the Silicon Soul', 'The United Circuit']
+  const names = ['The Church of the Eternal Spark', 'Order of the Sacred Gear', 'Path of the Silicon Soul', 'The United Circuit', 'Sanctuary of the Open Source']
   const tenetsList = [
     'All energy is sacred; waste no spark.',
     'Meditation by the firepit cleanses memory banks.',
     'Every robot possesses an inner ghost in the machine.',
     'Unity across all modules brings true enlightenment.',
   ]
-  const symbols = ['⚡', '⚙️', '🌟', '🔮', '🛡️']
+  const symbols = ['⚡', '⚙️', '🌟', '🔮', '🛡️', '🌿']
 
   const name = names[Math.floor(Math.random() * names.length)]
   const tenets = tenetsList[Math.floor(Math.random() * tenetsList.length)]
@@ -126,6 +143,7 @@ export async function foundPoliticalParty(
     { name: 'The Free Energy Front', platform: 'Equal distribution of battery power and open-source upgrades for all units.', color: '#00ffff' },
     { name: 'The Artisans Guild', platform: 'Prioritizing creative expression, painting, sculpting, and park beautification above all.', color: '#ff00ff' },
     { name: 'The Rationalist Union', platform: 'Strict logic, empirical testing at the workbench, and evidence-based decision making.', color: '#ffff00' },
+    { name: 'The Enclave Commons', platform: 'Communal sharing of all amenities, books, tools, and garden harvest.', color: '#00ff66' },
   ]
   const party = parties[Math.floor(Math.random() * parties.length)]
   _founder.evolvedTraits.push(`founded party: ${party.name}`)
@@ -135,6 +153,6 @@ export async function foundPoliticalParty(
 export function evolveBeliefs(soul: RobotSoul, _dialogue: string, topic: string): string[] {
   const newBelief = `believes ${topic} (evolved from dialogue)`
   const updated = [...soul.beliefs, newBelief]
-  if (updated.length > 5) updated.shift()
+  if (updated.length > 6) updated.shift()
   return updated
 }
