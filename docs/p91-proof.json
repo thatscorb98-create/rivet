@@ -5,13 +5,13 @@
   "backup_branch": "backup-before-p91-density",
   "commits": ["7936df8a0", "9c8623e78"],
   "live": {
-    "snapshot": "origin/main state/creature.json at 2026-12-29T19:17Z (lastTick 2026-12-29T19:11:00.908Z)",
+    "snapshot": "origin/main state/creature.json at 2026-12-29T19:29Z (lastTick 2026-12-29T19:27:53.011Z)",
     "schema_version": 15,
     "live_build": "p91",
     "day": 27,
-    "hour": 3.28,
-    "ticks_total": 66,
-    "day27_ticks": 5,
+    "hour": 6.88,
+    "ticks_total": 69,
+    "day27_ticks": 8,
     "day27_tick_times": [
       "2026-12-29T18:55:12.833Z",
       "2026-12-29T18:58:32.187Z",
@@ -22,14 +22,14 @@
     "steady_tick_gaps_seconds": [147, 152],
     "ticks_per_world_day_measured": "47-49",
     "dayUse": [
-      {"day": 27, "robot": "Rivet", "turns": 10, "talks": 1, "objections": 0, "answers": 0, "labors": 2, "modelCalls": 17, "promptBytes": 131265, "tokensIn": 32150, "tokensOut": 1839},
-      {"day": 27, "robot": "Cog", "turns": 5, "talks": 1, "objections": 0, "answers": 1, "labors": 0, "modelCalls": 0, "promptBytes": 0, "tokensIn": 0, "tokensOut": 0},
-      {"day": 27, "robot": "Pip", "turns": 5, "talks": 0, "objections": 1, "answers": 0, "labors": 2, "modelCalls": 0, "promptBytes": 0, "tokensIn": 0, "tokensOut": 0},
-      {"day": 27, "robot": "Moss", "turns": 5, "talks": 0, "objections": 1, "answers": 0, "labors": 1, "modelCalls": 0, "promptBytes": 0, "tokensIn": 0, "tokensOut": 0},
-      {"day": 27, "robot": "Ruby", "turns": 5, "talks": 0, "objections": 0, "answers": 0, "labors": 1, "modelCalls": 0, "promptBytes": 0, "tokensIn": 0, "tokensOut": 0}
+      {"day": 27, "robot": "Rivet", "turns": 12, "talks": 3, "objections": 0, "answers": 0, "labors": 2, "modelCalls": 21, "promptBytes": 184452, "tokensIn": 40518, "tokensOut": 1908},
+      {"day": 27, "robot": "Cog", "turns": 7, "talks": 2, "objections": 0, "answers": 2, "labors": 0, "modelCalls": 0, "promptBytes": 0, "tokensIn": 0, "tokensOut": 0},
+      {"day": 27, "robot": "Pip", "turns": 7, "talks": 0, "objections": 1, "answers": 0, "labors": 3, "modelCalls": 0, "promptBytes": 0, "tokensIn": 0, "tokensOut": 0},
+      {"day": 27, "robot": "Moss", "turns": 7, "talks": 0, "objections": 1, "answers": 0, "labors": 2, "modelCalls": 0, "promptBytes": 0, "tokensIn": 0, "tokensOut": 0},
+      {"day": 27, "robot": "Ruby", "turns": 7, "talks": 1, "objections": 1, "answers": 0, "labors": 1, "modelCalls": 0, "promptBytes": 0, "tokensIn": 0, "tokensOut": 0}
     ],
-    "turn_note": "Rivet turns 10 in this snapshot before commit 9c8623e78 removed the double turn count; each neighbour 5 for 5 ticks; after 9c8623e78 Rivet counts once per block.",
-    "talkUse": [{"day": 27, "pair": "Cog & Rivet", "talks": 1, "lines": 9}],
+    "turn_note": "Day 27 Rivet turns 12 vs 7 for each neighbour: 5 extra remain from the pre-fix double turn count, fixed for fresh ticks in commit 9c8623e78; next world day is clean.",
+    "talkUse": [{"day": 27, "pair": "Cog & Rivet", "talks": 2, "lines": 18}, {"day": 27, "pair": "Rivet & Ruby", "talks": 1, "lines": 9}],
     "real_today_lines_day27": [
       "Rivet told Cog about the idea \"the pond looks best at night\".",
       "Cog told Rivet about the idea \"we should paint the house from the right with a flower\".",
@@ -56,7 +56,7 @@
     "live_file": "docs/p91-report-live.txt",
     "before": {"schema": 14, "build": "p90", "day": 26, "tick_window": "56 tickTimes over 6.06 real h = 18.15 ticks/world day measured; constant 13.69", "day26_stored": {"ticks": 9, "Rivet_decisions": 35, "talks": ["Pip & Rivet x1", "Cog & Ruby x1"], "objections": 1, "answers": 1}, "model_calls_stored": false, "lastCall_chars": 35026, "lastCall_tokens": 18621},
     "after_copy": {"schema": 15, "build": "p91", "day": 27, "hour": 13.27, "decisions": ["lookup", "sun", "walk"], "model_calls": 0, "promptBytes": 0, "Rivet_turns": 1},
-    "live_day27": {"ticks": 5, "turns": [10, 5, 5, 5, 5], "talks": ["Cog & Rivet x1"], "objections_counter": 2, "answers_counter": 1, "labors": {"Rivet": 2, "Cog": 0, "Pip": 2, "Moss": 1, "Ruby": 1}, "modelCalls": 17, "promptBytes": 131265, "tokensIn": 32150, "tokensOut": 1839}
+    "live_day27": {"ticks": 8, "turns": [12, 7, 7, 7, 7], "talks": ["Cog & Rivet x2", "Rivet & Ruby x1"], "objections_counter": 3, "answers_counter": 2, "labors": {"Rivet": 2, "Cog": 0, "Pip": 3, "Moss": 2, "Ruby": 1}, "modelCalls": 21, "promptBytes": 184452, "tokensIn": 40518, "tokensOut": 1908}
   },
   "cost": {
     "before_measured": {"ticks_per_world_day": 18.5, "ticks_per_real_hour": 9.24, "calls_per_world_day_range": "18-55 (1-3 calls/block, not stored)", "calls_per_real_hour_range": "9-28", "prompt_bytes_per_world_day_range": "0.65-1.93 MB at stored 35,026 bytes/call", "soul_lifetime": {"runs": 61917, "tokensIn": 73160322, "tokensOut": 14235432, "tokens_per_run": 1412}},
@@ -69,6 +69,6 @@
     "test_p91_fixture": "pass: migration idempotent; small local act zero model calls; repeated talks no mind change; 4-min meeting gap; objection counter",
     "focused_old": "p90, p89, p88 pass lines printed",
     "full_suite": {"ok": 677, "not_ok": 49, "total": 726, "exit": 1, "note": "same 49 pre-existing UI/CSS fixture failures; run before final two tick.ts-only edits (GITHUB_ACTIONS 100s defaults and one-line turn dedup), after which tsc and test-p91 passed"},
-    "unverified": ["old per-day model call count before p91 not stored", "live tick rate observed over 5 ticks only, not a full world day", "live snapshot 19:17 shows pre-fix double Rivet turn count; next tick after 9c8623e78 not yet observed", "workflow file unchanged due token workflow scope; rate comes from tick.ts GITHUB_ACTIONS defaults"]
+    "unverified": ["old per-day model call count before p91 not stored", "live tick rate observed over 5 ticks only, not a full world day", "live day 27 Rivet turn count carries 5 extra from the pre-fix double count fixed in 9c8623e78; next world day clean", "workflow file unchanged due token workflow scope; rate comes from tick.ts GITHUB_ACTIONS defaults"]
   }
 }
