@@ -79,6 +79,7 @@ const PLACE_CATEGORY: Record<string, IdeaCategory> = {
   sandbox: 'sandbox',
   bench: 'bench',
   artstudio: 'paint',
+  netcafe: 'netcafe',
 }
 
 const PLACE_NAME: Record<string, string> = {
@@ -183,7 +184,7 @@ function rulePlace(rule: { category: IdeaCategory }, kind: 'follow' | 'break'): 
 
 export function ensurePiece80(state: CreatureState, _now: Date = new Date()): boolean {
   let changed = false
-  if (state.version !== 4) {
+  if (state.version !== 4 && state.version !== 5) {
     state.version = 4
     changed = true
   }

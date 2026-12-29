@@ -136,6 +136,10 @@ const pulse = (s: Live): string => {
     (s.beliefs ?? []).map((b) => `${b.id}:${b.status}:${b.support}/${b.memberCount}:${b.positions.map((p) => `${p.name}=${p.stance}`).join(';')}`).join(','),
     (s.cults ?? []).map((c) => `${c.id}:${c.status}:${c.rites.map((r) => `${r.id}:${r.kept.length}/${r.missed.length}/${r.conflicts.length}`).join(';')}`).join(','),
     (s.societyHistory ?? []).length,
+    // piece 81: the shared computer, its current sitter, questions, learnings, tells and disagreements
+    s.computer
+      ? `${s.computer.at?.name ?? ''}:${s.computer.at?.sessionId ?? ''}:${s.computer.waiting?.length ?? 0}:${s.computer.questions?.length ?? 0}:${s.computer.sessions?.length ?? 0}:${s.computer.learnings?.length ?? 0}:${s.computer.tells?.length ?? 0}:${s.computer.disagreements?.length ?? 0}:${s.computer.screen?.text ?? ''}:${s.computer.screenHistory?.length ?? 0}`
+      : '',
   ].join('|')
 }
 

@@ -11,6 +11,34 @@
 import type { CreatureState, Feeling } from './types'
 import { plainTopicName, topicFromNote, READ_TOPIC, isLookupFailureNote } from './thought-topics'
 
+import { spawnSync } from 'node:child_process'
+
+export type LookupFetchResult = { text: string | null; status: number | null; bytes: number }
+
+/** One read-only page fetch for the internet cafe computer. Six seconds at most. */
+export function lookupFetchPage(url: string): LookupFetchResult {
+  const safe = safeLookupUrl(url)
+  if (!safe) return { text: null, status: null, bytes: 0 }
+  try {
+    const marker = '\n__RIVET_HTTP__'
+    const out = spawnSync(
+      'curl',
+      ['-sS', '-L', '--max-time', '6', '--max-filesize', '240000', '--proto', '=https', '--max-redirs', '2', '-A', 'RivetLookup/1.0 (read only)', '-w', `${marker}%{http_code}`, safe],
+      { encoding: 'utf8', timeout: 8000, maxBuffer: 300000 },
+    )
+    const raw = typeof out.stdout === 'string' ? out.stdout : ''
+    const at = raw.lastIndexOf(marker)
+    const body = at >= 0 ? raw.slice(0, at) : raw
+    const code = at >= 0 ? Number(raw.slice(at + marker.length).trim()) : NaN
+    const status = Number.isFinite(code) && code > 0 ? code : null
+    const bytes = Buffer.byteLength(body, 'utf8')
+    if (out.status !== 0 || !body.trim()) return { text: null, status, bytes }
+    return { text: body, status, bytes }
+  } catch {
+    return { text: null, status: null, bytes: 0 }
+  }
+}
+
 export type LookupRecord = {
   at: string
   /** the real address that was fetched */
@@ -550,6 +578,31 @@ function wikiTitle(html: string): string {
   const m = String(html ?? '').match(/<title[^>]*>([\s\S]*?)<\/title>/i)
   if (!m) return ''
   return tidyLine(m[1]).replace(/\s+-\s+Wikipedia.*$/i, '').trim()
+}
+
+/** Read the real title and a few plain lines from one fetched page of html. */
+export function webpageText(html: string | null): { title: string; lines: string[] } {
+  const raw = String(html ?? '')
+  if (!raw.trim()) return { title: '', lines: [] }
+  // A plain JSON summary from the public Wikipedia API is a real page too.
+  if (raw.trim().startsWith('{')) {
+    try {
+      const j = JSON.parse(raw) as { title?: unknown; extract?: unknown }
+      if (typeof j?.extract === 'string' && j.extract.trim()) {
+        const lines = String(j.extract)
+          .split(/\n+/)
+          .map((x) => tidyLine(x))
+          .filter((x) => x.length >= 28)
+          .slice(0, MAX_LINES)
+        if (lines.length) return { title: tidyLine(String(j.title ?? '')), lines }
+      }
+    } catch {
+      // not JSON: fall through to plain page text
+    }
+  }
+  const title = wikiTitle(raw)
+  const lines = plainLines(raw.slice(0, MAX_HTML_CHARS)).slice(0, MAX_LINES)
+  return { title, lines }
 }
 
 /** A lookup that gave no useful line: an honest failure in the reading log only, no feeling, no topic, no invented text. */

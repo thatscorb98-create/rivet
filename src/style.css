@@ -225,3 +225,17 @@ canvas#map2d { display: block; width: 100%; height: 100%; }
 .riteRow:first-of-type { border-top: 0; padding-top: 0; }
 .historyLine { background: var(--card); border: 1px solid var(--hair); border-radius: 8px; padding: 7px 9px; font-size: 10px; line-height: 1.4; color: var(--ink-soft); overflow-wrap: anywhere; }
 .historyLine b { color: var(--ink); font-weight: 600; }
+
+
+/* ----- piece 81: shared computer cards fit inside the sheet at 390 wide ----- */
+#societyComputerNow .ruleCard,
+#societyComputerLearnings .ruleCard,
+#societyComputerTells .ruleCard,
+#societyComputerDisagreements .ruleCard { max-width: 100%; overflow-wrap: anywhere; }
+#societyComputerNow .beliefWords,
+#societyComputerLearnings .beliefWords,
+#societyComputerTells .beliefWords { font-family: var(--serif); font-size: 12px; line-height: 1.38; color: var(--ink); overflow-wrap: anywhere; }
+#societyComputerNow .ruleMeta,
+#societyComputerLearnings .ruleMeta,
+#societyComputerTells .ruleMeta,
+#societyComputerDisagreements .ruleMeta { overflow-wrap: anywhere; word-break: break-word; }

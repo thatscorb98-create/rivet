@@ -129,7 +129,7 @@ export type Neighbour = {
 export type RobotEventLine = { who: string; text: string }
 
 /** Piece 78: what kind of real thing an idea is about. */
-export type IdeaCategory = 'paint' | 'garden' | 'pond' | 'greenhouse' | 'sandbox' | 'bench'
+export type IdeaCategory = 'paint' | 'garden' | 'pond' | 'greenhouse' | 'sandbox' | 'bench' | 'netcafe'
 
 /** One robot holding an idea, in its own words, credited to who said it first. */
 export type IdeaHolder = {
@@ -291,7 +291,24 @@ export type Rule = {
 
 /** Piece 80: one real source behind a custom, belief, rite or history line. */
 export type SocietyRef = {
-  source: 'sharedJob' | 'rule' | 'circle' | 'custom' | 'belief' | 'rite' | 'cult' | 'day'
+  source:
+    | 'sharedJob'
+    | 'rule'
+    | 'circle'
+    | 'custom'
+    | 'belief'
+    | 'rite'
+    | 'cult'
+    | 'day'
+    | 'journal'
+    | 'wonder'
+    | 'computer'
+    | 'session'
+    | 'learning'
+    | 'tell'
+    | 'page'
+    | 'question'
+    | 'disagreement'
   id: string
   at: string
   day: number
@@ -304,7 +321,7 @@ export type CustomOccurrence = {
   at: string
   day: number
   names: string[]
-  source: 'sharedJob' | 'rule' | 'circle'
+  source: 'sharedJob' | 'rule' | 'circle' | 'computer' | 'tell'
   sourceId: string
   text: string
 }
@@ -421,11 +438,204 @@ export type SocietyHistoryLine = {
   refs: SocietyRef[]
 }
 
+/** Piece 81: the real cause of a robot's question on the shared computer. */
+export type ComputerCauseKind = 'journal' | 'custom' | 'belief-disagreement' | 'rule-doubt' | 'wonder'
+export type ComputerCause = {
+  kind: ComputerCauseKind
+  /** real id or time of the thing that caused the question */
+  ref: string
+  at: string
+  day: number
+  /** the real words of the cause, kept in the record */
+  text: string
+}
+
+/** Piece 81: one robot's own question, with the real cause behind it. */
+export type ComputerQuestion = {
+  id: string
+  who: string
+  at: string
+  day: number
+  /** the question in the robot's own plain words */
+  words: string
+  /** the words handed to the safe lookup path */
+  query: string
+  cause: ComputerCause
+  refs: SocietyRef[]
+}
+
+export type ComputerPage = {
+  url: string
+  title: string
+  fetchedAt: string
+  httpStatus?: number | null
+  bytes?: number
+  excerpt?: string
+  lines?: string[]
+  /** plain reason when the fetch or page gave nothing usable */
+  missReason?: string
+}
+
+export type ComputerSession = {
+  id: string
+  robot: string
+  startedAt: string
+  endedAt?: string
+  day: number
+  status: 'active' | 'done' | 'miss'
+  questionId?: string
+  question?: string
+  cause?: ComputerCause
+  /** the time this robot first waited for the machine, when it had to wait */
+  waitedSince?: string
+  page?: ComputerPage
+  learningId?: string
+  outcome?: ComputerLearningOutcome | 'miss'
+  /** a circle, cult or passed rule using the machine together */
+  use?: ComputerUse
+  refs: SocietyRef[]
+}
+
+export type ComputerWaiting = {
+  name: string
+  since: string
+  questionId?: string
+}
+
+export type ComputerScreen = {
+  questionId: string
+  who: string
+  at: string
+  url?: string
+  title?: string
+  text: string
+  tone: 'question' | 'fetch' | 'learning' | 'miss' | 'tell' | 'rule' | 'circle' | 'cult'
+}
+
+export type ComputerLearningOutcome = 'answered' | 'partly' | 'unanswered'
+
+/** Piece 81: one real thing a robot took from one real page, in its own words. */
+export type ComputerLearning = {
+  id: string
+  robot: string
+  at: string
+  day: number
+  sessionId: string
+  questionId: string
+  question: string
+  /** one plain sentence in the robot's voice, quoting the real excerpt */
+  words: string
+  excerpt: string
+  url: string
+  title: string
+  fetchedAt: string
+  httpStatus?: number | null
+  outcome: ComputerLearningOutcome
+  refs: SocietyRef[]
+}
+
+/** One link in a telling chain: who told whom, when, from which page. */
+export type ComputerChainLink = {
+  hop: number
+  from: string
+  to: string
+  at: string
+  day: number
+  pageUrl: string
+  pageTitle: string
+  tellId: string
+}
+
+export type ComputerTell = {
+  id: string
+  at: string
+  day: number
+  from: string
+  to: string
+  /** 1 is the robot who read the page; 2 is the listener passing it on once */
+  hop: number
+  learningId: string
+  rootLearningId: string
+  originRobot: string
+  sessionId: string
+  questionId?: string
+  /** what the teller said, in its own words */
+  words: string
+  excerpt: string
+  url: string
+  title: string
+  chain: ComputerChainLink[]
+  refs: SocietyRef[]
+}
+
+export type ComputerDisagreementSide = {
+  robot: string
+  learningId: string
+  words: string
+  excerpt: string
+  url: string
+  title: string
+  at: string
+}
+
+export type ComputerDisagreementHold = {
+  name: string
+  holds: 'a' | 'b' | 'neither' | 'both'
+  why: string
+  at: string
+}
+
+export type ComputerDisagreement = {
+  id: string
+  at: string
+  day: number
+  topic: string
+  a: ComputerDisagreementSide
+  b: ComputerDisagreementSide
+  /** robots who have said which page they hold, with a reason */
+  holds: ComputerDisagreementHold[]
+  refs: SocietyRef[]
+}
+
+export type ComputerUse = {
+  kind: 'circle' | 'cult' | 'rule'
+  id: string
+  words: string
+  members: string[]
+}
+
+export type ComputerScreenLine = {
+  at: string
+  who?: string
+  sessionId?: string
+  url?: string
+  title?: string
+  text: string
+}
+
+/** Piece 81: the shared computer at the internet cafe. */
+export type ComputerState = {
+  /** who is sitting at it now, one robot at a time; null when nobody is */
+  at: { name: string; since: string; sessionId: string; screen: string } | null
+  /** robots waiting for a turn, with the time they started waiting */
+  waiting: ComputerWaiting[]
+  /** what is on the screen now */
+  screen: ComputerScreen | null
+  questions: ComputerQuestion[]
+  sessions: ComputerSession[]
+  learnings: ComputerLearning[]
+  tells: ComputerTell[]
+  disagreements: ComputerDisagreement[]
+  screenHistory: ComputerScreenLine[]
+  /** day each robot last had a question chosen, so it updates at most once a day */
+  lastQuestionDay?: Record<string, number>
+}
+
 /** One shared yard event on the page: a meeting with its lines, or a real act. */
 export type RobotEvent = {
   id: string
   at: string
-  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult'
+  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult' | 'computer'
   who: string[]
   place: string
   placeLabel: string
@@ -1139,7 +1349,7 @@ export type AskLine = { at: string; text: string; answer?: string; answeredAt?: 
 
 export type CreatureState = {
   /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults */
-  version: 1 | 2 | 3 | 4
+  version: 1 | 2 | 3 | 4 | 5
   name: string
   born: string
   day: number
@@ -1367,6 +1577,8 @@ export type CreatureState = {
   beliefs?: Belief[]
   cults?: Cult[]
   societyHistory?: SocietyHistoryLine[]
+  /** piece 81: the shared computer at the internet cafe, its questions, learnings, tellings and disagreements */
+  computer?: ComputerState
 }
 
 export type Decision = {

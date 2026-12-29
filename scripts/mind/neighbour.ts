@@ -25,6 +25,7 @@ import {
 } from './ideas'
 import { applyRuleActs, checkRuleLapses, ensurePiece79, exchangePoliticsAtMeeting, maybeAutoPolitics } from './politics'
 import { ensurePiece80, runSocietyBlock } from './belief'
+import { ensurePiece81, exchangeComputerAtMeeting, runComputerBlock, type ComputerFetch } from './computer'
 
 export const COG_NAME = 'Cog'
 export const COG_COLOUR = 'brass'
@@ -867,7 +868,7 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
     artstudio: 'I painted at the easel',
     journalnook: 'I wrote a diary line',
     bench: 'I sat on the bench and watched',
-    netcafe: 'I looked something up at the computer',
+    netcafe: 'I went to the computer at the internet cafe',
   }
   const offsets: Record<string, number> = { cog: 0, pip: 1, moss: 2, ruby: 0 }
   const start = offsets[n.id] ?? 0
@@ -941,16 +942,11 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
     activity = 'sitting on the bench, watching the new street'
     title = `${n.name} sat on the bench and watched the street`
   } else if (next === 'netcafe') {
-    actLine = `I looked something up at the internet cafe computer.`
-    activity = 'looking something up at the internet cafe computer'
-    title = `${n.name} looked something up at the internet cafe`
-    // a real lookup discovery
-    const lookupText = `${n.name} read something at the computer: ${f.weatherLine} ${f.gardenLine || f.potLine || f.sandboxLine}`.replace(/\s+/g, ' ').trim()
-    state.discoveries = [...(state.discoveries ?? []), {
-      at,
-      text: lookupText,
-      place: 'netcafe',
-    }].slice(-20)
+    // Piece 81: the old shallow discovery line is gone. A real page is only
+    // recorded when the shared computer is used at the netcafe.
+    actLine = `I went to the computer at the internet cafe.`
+    activity = 'at the shared computer in the internet cafe'
+    title = `${n.name} went to the computer at the internet cafe`
   }
   n.place = next
   n.spot = spot
@@ -1012,7 +1008,7 @@ const partnerFor = (
   return null
 }
 
-export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society'; event: RobotEvent }[] }
+export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society' | 'computer'; event: RobotEvent }[] }
 
 /**
  * One block for all four neighbours, run inside Rivet's tick after his block.
@@ -1021,15 +1017,20 @@ export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' |
  * place, or a plain walk. No model call is made, so the cost stays under one
  * call per robot per block and a plain walk is free.
  */
-export function runYardRobotsBlock(state: CreatureState, now: Date = new Date()): YardBlockResult {
+export function runYardRobotsBlock(
+  state: CreatureState,
+  now: Date = new Date(),
+  opts: { lookupText?: (url: string) => string | null; fetchPage?: ComputerFetch; autoGroupUse?: boolean } = {},
+): YardBlockResult {
   ensurePiece78(state, now)
   ensurePiece79(state, now)
   ensurePiece80(state, now)
+  ensurePiece81(state, now)
   checkRuleLapses(state, now)
   const robots = ensureNeighbours(state, now)
   const baseMs = now.getTime()
   const acted = new Set<string>()
-  const acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society'; event: RobotEvent }[] = []
+  const acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society' | 'computer'; event: RobotEvent }[] = []
   let rivetMet = false
   let tickOffset = 0
   const stamp = (): Date => new Date(baseMs + tickOffset++)
@@ -1111,6 +1112,18 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
     for (const event of societyEvents) acts.push({ act: 'society', event })
   }
 
+  // Piece 81: the shared computer at the internet cafe. One robot at a time,
+  // real page fetches, real waiting, real tellings and the machine's questions.
+  if (!state.sleeping) {
+    const computerAt = stamp()
+    const computer = runComputerBlock(state, computerAt, {
+      isBusy: (name) => acted.has(name),
+      onAct: (name) => acted.add(name),
+      ...opts,
+    })
+    for (const a of computer.acts) acts.push(a)
+  }
+
   // Piece 78: show and tell. Each robot may take part in one showing a day. Pick
   // one pair that will take the idea up and one pair that will argue, when real
   // state allows it, so both honest answers happen.
@@ -1178,6 +1191,7 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
         const event = meetRivetRobot(state, robot, at, spec)
         exchangeIdeasAtMeeting(state, event.who, at)
         exchangePoliticsAtMeeting(state, event.who, at)
+        exchangeComputerAtMeeting(state, event.who, at)
         acted.add(robot.name)
         rivetMet = true
         acts.push({ act: 'meet', event })
@@ -1187,6 +1201,7 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
         const event = meetRobotPair(state, robot, partner, at)
         exchangeIdeasAtMeeting(state, event.who, at)
         exchangePoliticsAtMeeting(state, event.who, at)
+        exchangeComputerAtMeeting(state, event.who, at)
         acted.add(robot.name)
         acted.add(partner.name)
         acts.push({ act: 'meet', event })
