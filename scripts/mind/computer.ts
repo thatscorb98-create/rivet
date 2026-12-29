@@ -157,7 +157,13 @@ export function ensurePiece82(state: CreatureState, now: Date = new Date()): boo
   }
   for (const session of c.sessions) {
     if (!session || typeof session !== 'object') continue
-    const oldS = session as unknown as { asked?: string; attempts?: ComputerAttempt[]; question?: string; questionId?: string }
+    const oldS = session as unknown as {
+      asked?: string
+      attempts?: ComputerAttempt[]
+      question?: string
+      questionId?: string
+      cause?: ComputerCause
+    }
     if (!Array.isArray(oldS.attempts)) {
       oldS.attempts = []
       changed = true
@@ -165,9 +171,11 @@ export function ensurePiece82(state: CreatureState, now: Date = new Date()): boo
       oldS.attempts = oldS.attempts.slice(-MAX_ATTEMPTS_PER_SESSION)
       changed = true
     }
-    if (typeof oldS.asked !== 'string' || !oldS.asked.trim()) {
+    const oldUntried = !Array.isArray(oldS.attempts) || oldS.attempts.length === 0
+    const oldAskedLongOrWhole = typeof oldS.asked === 'string' && (oldS.asked === oldS.question || oldS.asked.split(/\s+/).filter(Boolean).length > 6)
+    if (typeof oldS.asked !== 'string' || !oldS.asked.trim() || (oldUntried && oldAskedLongOrWhole)) {
       const q = c.questions.find((x) => x && (x.id === oldS.questionId || x.words === oldS.question))
-      oldS.asked = q?.asked || q?.query || clean(oldS.question || '', 120)
+      oldS.asked = q?.asked || shortSearchPhrase(oldS.cause?.text || oldS.question || '') || clean(oldS.question || '', 120)
       changed = true
     }
   }

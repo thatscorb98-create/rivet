@@ -387,6 +387,24 @@ export function run(): void {
     assert.equal(ses.page!.missReason, 'none of the results fit the question', 'existing miss reason is kept')
     assert.equal(ses.asked, 'pressed row', 'existing session gets the safe short asked phrase from its question')
     assert.deepEqual(ses.attempts, [], 'session gets a safe empty attempt log')
+    // Old v5 group session that lives only on the session gets a short asked phrase from its cause.
+    old.computer!.sessions.push({
+      id: 'session-group-old',
+      robot: 'Ruby',
+      startedAt: ISO,
+      endedAt: ISO,
+      day: DAY,
+      status: 'done',
+      question: 'Our circle The Pond Circle reads the computer together. What do we hold true?',
+      cause: { kind: 'custom', ref: 'circle-pond', at: ISO, day: DAY, text: 'The Pond Circle' },
+      page: { url: 'https://html.duckduckgo.com/html/?q=The%20Pond%20Circle', title: 'The Pond Circle', fetchedAt: ISO, httpStatus: 200 },
+      outcome: 'answered',
+      refs: [],
+    } as never)
+    const oldBeforeAgain = ensurePiece82(old, T0)
+    assert.equal(oldBeforeAgain, true, 'old untried long session is normalized in migration')
+    assert.equal(old.computer!.sessions[1].asked, 'pond circle', 'old group session gets short asked phrase from its full cause')
+    assert.equal(old.computer!.sessions.length, 2, 'old group session is preserved')
     assert.equal(old.computer!.screenHistory.length, 1, 'screen history is preserved')
     assert.equal(old.computer!.screenHistory[0].text, 'Rivet sat down and asked a long journal line', 'screen history text kept')
     assert.equal(old.computer!.screen!.questionId, 'question-live-1', 'current screen is kept')
