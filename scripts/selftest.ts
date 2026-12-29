@@ -45,6 +45,7 @@ import { run as live85 } from './test-live'
 import { run as religion86 } from './test-religion'
 import { run as beliefNames87 } from './test-p87'
 import { run as ideas88 } from './test-p88'
+import { run as real89 } from './test-p89'
 
 await a()
 await b()
@@ -76,4 +77,5 @@ live85()
 religion86()
 beliefNames87()
 ideas88()
+real89()
 summary()

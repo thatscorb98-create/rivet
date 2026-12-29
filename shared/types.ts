@@ -298,6 +298,10 @@ export type RuleAct = {
   text: string
   /** real place where the act happened, when the act was made by a rule */
   place?: string
+  /** piece 89: plain reason from the real act */
+  reason?: string
+  /** piece 89: real action name, e.g. paint */
+  action?: string
 }
 
 /** Piece 79: a second vote to repeal a passed rule. */
@@ -560,7 +564,24 @@ export type Cult = {
   dissolvedDay?: number
   dissolvedAt?: string
   dissolveReason?: string
+  /** piece 89: the religion this cult hardened from */
+  religionId?: string
+  founder?: string
+  founderAt?: string
+  startedDay?: number
+  causes?: CultCause
   refs: SocietyRef[]
+}
+
+/** Piece 89: the real causes that hardened a religion into a cult. */
+export type CultCause = {
+  religionId?: string
+  religionName?: string
+  riteId?: string
+  riteWords?: string
+  riteDays: number[]
+  keepers: string[]
+  objections: { name: string; at?: string; day?: number; why: string }[]
 }
 
 /** Piece 86: one robot's real join of a religion, with its cause and refs. */
@@ -593,6 +614,8 @@ export type Religion = {
   endedDay?: number
   endedAt?: string
   endReason?: string
+  /** piece 89: the live cult this religion hardened into, when one formed */
+  cultId?: string
   refs: SocietyRef[]
 }
 
@@ -1695,8 +1718,8 @@ export type MindChange = {
 }
 
 export type CreatureState = {
-  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields, 10 adds religions, 11 adds short belief phrases with full source, 12 adds idea positions, shared ideas and today feed */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
+  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields, 10 adds religions, 11 adds short belief phrases with full source, 12 adds idea positions, shared ideas and today feed, 13 adds real cult hardening and real rule consequences */
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
   name: string
   born: string
   day: number

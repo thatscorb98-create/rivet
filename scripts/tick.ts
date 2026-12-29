@@ -66,7 +66,7 @@ import { runExistenceBeat } from './mind/existence'
 import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
 import { ensurePiece78, ensurePiece88, formIdeaFromRobot } from './mind/ideas'
 import { ensurePiece79 } from './mind/politics'
-import { ensurePiece80, ensurePiece84, ensurePiece86, ensurePiece87 } from './mind/belief'
+import { ensurePiece80, ensurePiece84, ensurePiece86, ensurePiece87, ensurePiece89 } from './mind/belief'
 import { ensurePiece81, ensurePiece82 } from './mind/computer'
 import { ensurePiece83 } from './mind/copies'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
@@ -451,6 +451,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (ensurePiece88(state, now)) {
     write(state)
     console.log(`society: idea positions, shared ideas and today feed are ready, schema version ${state.version}, live build ${state.liveBuild}`)
+  }
+  if (ensurePiece89(state, now)) {
+    write(state)
+    console.log(`society: real cult hardening, real names and real rule acts are ready, schema version ${state.version}, live build ${state.liveBuild}`)
   }
   recordTickTime(state, now)
   write(state)

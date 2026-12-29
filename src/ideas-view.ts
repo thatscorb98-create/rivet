@@ -5,10 +5,10 @@
  * and their real customs. No words are invented on the page.
  */
 
-import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, GalleryEntry, Idea, MindChange, PaintingCopy, Religion, RiteDayLog, Rule, RuleTally, RuleVote, Showing, SharedIdea } from '../shared/types'
+import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, GalleryEntry, Idea, MindChange, PaintingCopy, Religion, RiteDayLog, Rule, RuleAct, RuleTally, RuleVote, Showing, SharedIdea } from '../shared/types'
 import { spotOf } from '../shared/zoo'
 import { healthLine } from '../shared/health'
-import { religionProgress, shortBeliefPhrase } from '../shared/religion'
+import { isValidBeliefName, isValidReligionName, religionProgress, shortBeliefPhrase } from '../shared/religion'
 import { todayFeed } from '../shared/today'
 import { onLive } from './mind-view'
 import { drawPicture } from './picture'
@@ -249,16 +249,21 @@ function renderSociety(s: CreatureState): void {
     } else {
       liveHost.innerHTML = live
         .map((r) => {
-          const todayActs = [...r.followed.map((x) => ({ ...x, kind: 'follow' as const })), ...r.broken.map((x) => ({ ...x, kind: 'break' as const }))]
-            .filter((x) => Number(x.day) === Number(s.day))
-            .sort((a, b) => Date.parse(String(a.at ?? '')) - Date.parse(String(b.at ?? '')))
-          const actsHtml = todayActs.length
-            ? todayActs
-                .map((x) => `<div class="ruleAct ${x.kind === 'break' ? 'break' : 'follow'}">${esc(x.text)}</div>`)
-                .join('')
-            : '<div class="ruleMeta">no one has followed or broken it today.</div>'
-          const t = r.tally ? votesTally(r.votes) : undefined
-          return `<div class="ruleCard"><div class="ruleWords">${esc(r.words)}</div><div class="ruleMeta">proposed by ${esc(r.by)} on day ${esc(r.day)}; why: ${esc(r.why)}</div><div class="ruleMeta">passed with ${esc(tallyWords(t))}</div>${voteLines(r.votes)}${actsHtml}</div>`
+          const followed = (r.followed ?? []).filter(Boolean)
+          const broken = (r.broken ?? []).filter(Boolean)
+          const namesOf = (list: RuleAct[]): string[] => Array.from(new Set(list.map((x) => String(x.name ?? '')).filter(Boolean)))
+          const followedNames = namesOf(followed)
+          const brokenNames = namesOf(broken)
+          const allActs = [
+            ...followed.map((x) => ({ ...x, kind: 'follow' as const })),
+            ...broken.map((x) => ({ ...x, kind: 'break' as const })),
+          ].sort((a, b) => Date.parse(String(a.at ?? '')) - Date.parse(String(b.at ?? '')))
+          const actsHtml = allActs.length
+            ? allActs.slice(-8).map((x) => `<div class="ruleAct ${x.kind === 'break' ? 'break' : 'follow'}">day ${esc(x.day)} · ${esc(x.text)}${x.reason && !String(x.text).includes(x.reason) ? ` — ${esc(x.reason)}` : ''}</div>`).join('')
+            : '<div class="ruleMeta">no real act has followed or broken it yet.</div>'
+          const t = votesTally(r.votes)
+          const countsHtml = `<div class="ruleMeta ruleCounts">followed: <b>${followed.length}</b>${followedNames.length ? ` (${esc(followedNames.join(', '))})` : ''} · broken: <b>${broken.length}</b>${brokenNames.length ? ` (${esc(brokenNames.join(', '))})` : ''}</div>`
+          return `<div class="ruleCard"><div class="ruleWords">${esc(r.words)}</div><div class="ruleMeta">proposed by ${esc(r.by)} on day ${esc(r.day)}; why: ${esc(r.why)}</div><div class="ruleMeta">passed with ${esc(tallyWords(t))} · tally: ${t.yes} yes, ${t.no} no, ${t.none} none</div>${countsHtml}${actsHtml}${voteLines(r.votes)}</div>`
         })
         .join('')
     }
@@ -302,7 +307,7 @@ function renderSociety(s: CreatureState): void {
 
   const beliefHost = document.getElementById('societyBeliefs')
   if (beliefHost) {
-    const beliefs = (s.beliefs ?? []).filter((b): b is Belief => Boolean(b))
+    const beliefs = (s.beliefs ?? []).filter((b): b is Belief => Boolean(b) && isValidBeliefName(b.words))
     beliefHost.innerHTML = beliefs.length
       ? beliefs
           .map((b) => {
@@ -350,7 +355,12 @@ function renderSociety(s: CreatureState): void {
             const leftHtml = (c.left ?? []).length
               ? `<div class="ruleMeta">left: ${esc(c.left.map((l) => `${l.name} on day ${l.day}: "${l.why}"`).join('; '))}</div>`
               : ''
-            return `<div class="ruleCard"><div class="ruleWords">${esc(c.name)}</div><div class="pillRow"><span class="pill on">cult</span><span class="pill">formed day ${esc(c.formedDay)}</span><span class="pill">${c.members.length} members</span></div><div class="ruleMeta">members: ${esc(c.members.join(', '))}</div>${belief ? `<div class="ruleMeta">belief: "${esc(belief.words)}"</div>` : ''}${ritesHtml}${leftHtml}</div>`
+            const started = c.startedDay ?? c.formedDay
+            const founderText = c.founder || (c.religionId ? (s.religions ?? []).find((x) => x && x.id === c.religionId)?.founder : '') || 'unknown'
+            const causeHtml = c.causes
+              ? `<div class="ruleMeta">causes: rite ${c.causes.riteWords ? `"${esc(c.causes.riteWords)}" ` : ''}kept on day${c.causes.riteDays.length === 1 ? '' : 's'} ${esc(c.causes.riteDays.join(', '))} by ${esc(c.causes.keepers.join(', '))}</div><div class="ruleMeta">objections ignored: ${esc(c.causes.objections.map((o) => `${o.name}: "${o.why}"`).join('; ') || 'none')}</div>`
+              : ''
+            return `<div class="ruleCard"><div class="ruleWords">${esc(c.name)}</div><div class="pillRow"><span class="pill on">cult</span><span class="pill">started day ${esc(started)}</span><span class="pill">${c.members.length} members</span></div><div class="ruleMeta">founder: ${esc(founderText)} · members: ${esc(c.members.join(', '))}</div>${belief ? `<div class="ruleMeta">belief: "${esc(belief.words)}"</div>` : ''}${causeHtml}${ritesHtml}${leftHtml}</div>`
           })
           .join('')
       : '<p class="none">no live cults yet.</p>'
@@ -361,7 +371,7 @@ function renderSociety(s: CreatureState): void {
   const religionHost = document.getElementById('societyReligions')
   if (religionHost) {
     const religions = (s.religions ?? []).filter((r): r is Religion => Boolean(r))
-    const live = religions.filter((r) => r.status === 'live')
+    const live = religions.filter((r) => r.status === 'live' && isValidReligionName(r.name))
     religionHost.innerHTML = live.length
       ? live
           .map((r) => {

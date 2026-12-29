@@ -23,7 +23,7 @@ import {
   showingUsedToday,
   type Stance,
 } from './ideas'
-import { applyRuleActs, checkRuleLapses, ensurePiece79, exchangePoliticsAtMeeting, maybeAutoPolitics } from './politics'
+import { checkRuleLapses, ensurePiece79, exchangePoliticsAtMeeting, maybeAutoPolitics, recordRuleConsequenceForRealAct } from './politics'
 import { ensurePiece80, ensurePiece84, runSocietyBlock } from './belief'
 import { exchangeReligionAtMeeting, runReligionBlock } from './religion'
 import { ensurePiece81, ensurePiece82, exchangeComputerAtMeeting, runComputerBlock, type ComputerFetch } from './computer'
@@ -855,6 +855,16 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
     title: `${a.name} and ${b.name} ${job.task} at ${spot.label}`,
   }
   state.robotEvents = [...(state.robotEvents ?? []), event].slice(-40)
+  // Piece 89: this shared job was a real act, so passed rules see it now.
+  const jobAction =
+    placeKey === 'artstudio' ? 'paint'
+      : placeKey === 'bench' ? 'sit'
+        : placeKey === 'journalnook' ? 'write'
+          : placeKey === 'garden' || placeKey === 'greenhouse' ? 'check'
+            : 'look'
+  for (const robot of [a, b]) {
+    recordRuleConsequenceForRealAct(state, { name: robot.name, action: jobAction, place: placeKey, at: iso, text: result })
+  }
   return event
 }
 
@@ -906,13 +916,14 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
   let actLine = ''
   let activity = `walking to ${spot.label}`
   let title = `${n.name} walked to ${spot.label}`
+  let paintSubject = ''
   if (next === 'artstudio') {
     actLine = 'I painted at the easel and looked at the shelf of finished canvases.'
     activity = 'painting at the easel in the art studio'
     title = `${n.name} painted at the easel at the art studio`
     // add a real painting to what he made, so it shows on the page
     const paintingId = `painting-${n.id}-${Date.parse(at)}`
-    const paintSubject = spec.likeThing || 'the weather'
+    paintSubject = spec.likeThing || 'the weather'
     ;(state as { made?: { id: string; at: string; kind: string; title: string; subject?: string; place?: string }[] }).made = [
       ...(((state as { made?: { id: string; at: string; kind: string; title: string; subject?: string; place?: string }[] }).made ?? [])),
       {
@@ -981,6 +992,22 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
     title,
   }
   state.robotEvents = [...(state.robotEvents ?? []), event].slice(-40)
+  // Piece 89: the real walk or act is done, so passed rules see it now.
+  const moveAction =
+    next === 'artstudio' ? 'paint'
+      : next === 'bench' ? 'sit'
+        : next === 'journalnook' ? 'write'
+          : next === 'garden' || next === 'greenhouse' ? 'check'
+            : next === 'pond' ? 'look'
+              : 'walk'
+  recordRuleConsequenceForRealAct(state, {
+    name: n.name,
+    action: moveAction,
+    place: next,
+    at,
+    text: actLine || didLine,
+    ...(paintSubject ? { subject: paintSubject } : {}),
+  })
   return event
 }
 
@@ -1078,20 +1105,27 @@ export function runYardRobotsBlock(
         acted.add(free[0].name)
         acted.add(free[1].name)
         acts.push({ act: 'circle', event })
+        // Piece 89: the circle custom was a real act, so passed rules see it.
+        const circleAction =
+          circle.category === 'pond' || circle.category === 'bench' ? 'sit'
+            : circle.category === 'garden' || circle.category === 'greenhouse' ? 'tend'
+              : circle.category === 'sandbox' ? 'dig'
+                : 'paint'
+        for (const who of event.who ?? []) {
+          recordRuleConsequenceForRealAct(state, {
+            name: who,
+            action: circleAction,
+            place: event.place || 'middle',
+            at: event.at,
+            text: event.title,
+          })
+        }
       }
     }
   }
 
-  // Piece 79: a passed rule is real. Yes voters follow it, no voters may break
-  // it, and the record is written only after the real act happened.
-  if (!state.sleeping) {
-    const ruleAt = stamp()
-    const ruleEvents = applyRuleActs(state, ruleAt, {
-      isBusy: (name) => acted.has(name),
-      onAct: (name) => acted.add(name),
-    })
-    for (const event of ruleEvents) acts.push({ act: 'rule', event })
-  }
+  // Piece 89: passed rules are not run on a timer here. Real acts in perform,
+  // shared jobs, circle customs and walks call recordRuleConsequenceForRealAct.
 
   // Piece 79: one new rule proposal or repeal a day, in a free robot's block,
   // only from a real idea or a real vote. No model call is made.

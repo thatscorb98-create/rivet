@@ -247,6 +247,28 @@ canvas#map2d { display: block; width: 100%; height: 100%; }
 #societyReligions .ruleMeta, #societyReligionHistory .ruleMeta { color: #3c4b63; }
 
 
+/* ----- piece 89: real rule consequence counts and cream cult cards ----- */
+#societyLive .ruleCounts { font-size: 11px; color: var(--ink); }
+#societyLive .ruleCounts b { color: var(--ink); font-weight: 700; }
+#societyCults { max-width: 100%; overflow-x: hidden; display: grid; gap: 8px; }
+#societyCults .ruleCard {
+  background: #f4eedc;
+  color: #1d2738;
+  border: 2px solid #24324a;
+  border-radius: 10px;
+  padding: 9px 10px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+#societyCults .ruleWords { color: #1d2738; font-weight: 600; overflow-wrap: anywhere; }
+#societyCults .ruleMeta { color: #3c4b63; overflow-wrap: anywhere; word-break: break-word; }
+#societyCults .pill { background: #fbf7e9; border-color: #24324a; color: #1d2738; }
+#societyCults .pill.on { border-color: #24324a; color: #1d2738; font-weight: 600; }
+#societyCults .ruleAct { color: #1d2738; border-left-color: #24324a; }
+
 /* ----- piece 81: shared computer cards fit inside the sheet at 390 wide ----- */
 #societyComputerNow .ruleCard,
 #societyComputerLearnings .ruleCard,

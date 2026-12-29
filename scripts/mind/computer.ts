@@ -1866,7 +1866,13 @@ export function feedSocietyFromComputer(state: CreatureState, now: Date = new Da
           const fullSource = `We hold it true that ${belief.customs.map((w) => `"${w}"`).join(', ')}.`.replace(/, "([^"]*)"\.$/, ' and "$1".')
           if (Number(state.version) >= 11) {
             belief.source = fullSource
-            belief.words = shortBeliefPhrase(belief.customs, fullSource)
+            const nameCircle = (state.circles ?? []).find((c) => c && c.id === belief.circleId)
+            const short = shortBeliefPhrase(belief.customs, fullSource, {
+              subject: nameCircle?.subject,
+              ideaWords: nameCircle?.ideaWords,
+              category: nameCircle?.category,
+            })
+            if (short) belief.words = short
           } else {
             belief.words = fullSource
           }

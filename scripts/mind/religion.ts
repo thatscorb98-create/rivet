@@ -14,6 +14,7 @@ import {
   keepReligionRites,
   leaveReligion,
   liveReligionForBelief,
+  maybeFormCultsFromReligions,
   maybeFormReligions,
 } from './belief'
 import { changeMind } from './copies'
@@ -163,6 +164,9 @@ export function runReligionBlock(
       }
     }
   }
+  // Piece 89: a live religion with 3+ followers, its rite kept on 2+ real days
+  // by 2+ followers and a real objection hardens into a cult. Nothing is faked.
+  maybeFormCultsFromReligions(state, now)
   return (state.robotEvents ?? []).slice(before)
 }
 

@@ -76,6 +76,7 @@ import { seenFrom, thingNamed as thingInYard } from '../../shared/yard'
 import { localDateKey, localHour } from './apply'
 import { carryMoodForNewDay } from '../../shared/day-carry'
 import { currentPlanPartWhat } from './dayplan'
+import { recordRuleConsequenceForRealAct } from './politics'
 import { paintingTitleGood, plainJournalBlock, plainJournalText, plainPaintingName } from '../../shared/say'
 import { journalEntryAllowed, journalSentenceGood, retainJournal } from './journal'
 import { pageHtml, slugOf } from './brief'
@@ -656,6 +657,22 @@ export function perform(args: ActArgs): ActionResult {
     syncWorld(state, now, message)
     recordChoreToday(state, name, now)
     const result: ActionResult = { success: true, action: name, message, changes, observations: cleanObservations, timestamp: at, secs }
+    // Piece 89: a passed rule sees this real act after it happened. The rule
+    // check is hooked here, never on a timer and never with fake movement.
+    const subject =
+      typeof changes.subject === 'string' ? changes.subject
+        : typeof changes.painting === 'string' ? changes.painting
+          : typeof changes.drawing === 'string' ? changes.drawing
+            : undefined
+    const ruleEvents = recordRuleConsequenceForRealAct(state, {
+      name: String(state.name || 'Rivet'),
+      action: name,
+      place,
+      at,
+      text: message,
+      ...(subject ? { subject } : {}),
+    })
+    if (ruleEvents.length) result.observations = [...cleanObservations, ...ruleEvents.map((e) => e.title)]
     state.last = result
     state.lastResult = message
     remember(state, message, now)

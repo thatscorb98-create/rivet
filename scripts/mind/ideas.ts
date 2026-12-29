@@ -654,7 +654,7 @@ export function ensurePiece88(state: CreatureState, now: Date = new Date()): boo
     state.version = 12
     changed = true
   }
-  if (state.liveBuild !== 'p88') {
+  if (state.liveBuild !== 'p88' && state.liveBuild !== 'p89') {
     state.liveBuild = 'p88'
     state.lastDeployAt = iso
     changed = true

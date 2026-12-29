@@ -685,6 +685,131 @@ function breakPlan(state: CreatureState, rule: Rule, name: string): RuleActPlan 
   }
 }
 
+/* ----------------------------------------------- piece 89: real rule acts ---- */
+
+const RULE_ACTION_STEM: Record<string, string> = {
+  painting: 'paint', paint: 'paint', painted: 'paint', paints: 'paint',
+  sitting: 'sit', sit: 'sit', sat: 'sit', sits: 'sit',
+  digging: 'dig', dig: 'dig', dug: 'dig', digs: 'dig',
+  tending: 'tend', tend: 'tend', tended: 'tend', tends: 'tend',
+  walking: 'walk', walk: 'walk', walked: 'walk', walks: 'walk',
+  talking: 'talk', talk: 'talk', talked: 'talk', talks: 'talk',
+  checking: 'check', check: 'check', checked: 'check', checks: 'check',
+  looking: 'look', look: 'look', looked: 'look', looks: 'look',
+  examine: 'look', examining: 'look', write: 'write', writing: 'write', wrote: 'write',
+  read: 'read', reading: 'read', tidy: 'tidy', tidying: 'tidy',
+}
+
+const RULE_PAST: Record<string, string> = {
+  paint: 'painted', sit: 'sat', dig: 'dug', tend: 'tended', walk: 'walked',
+  talk: 'talked', check: 'checked', look: 'looked', write: 'wrote', read: 'read', tidy: 'tidied',
+}
+
+const normalizeRuleAction = (raw: string): string => {
+  const key = String(raw ?? '').trim().toLowerCase()
+  return RULE_ACTION_STEM[key] ?? key
+}
+
+/** The real action a passed rule forbids, e.g. "no painting after dark" -> paint. */
+export function ruleForbiddenAction(rule: Rule | null | undefined): string | null {
+  if (!rule || rule.status !== 'passed') return null
+  const words = clean(rule.words, 200).toLowerCase()
+  const forbids = /\bno\b|\bmust not\b|\bforbid|\bnever\b|\bnot allowed\b/.test(words)
+  if (!forbids) return null
+  const match = words.match(/\b(?:no|never|must not|forbid(?:s|den)?|not allowed)\s+(?:more\s+)?(painting|paint|sitting|sit|digging|dig|tending|tend|walking|walk|talking|talk|checking|check|looking|look|writing|write|reading|read)\b/)
+  if (match) return normalizeRuleAction(match[1])
+  const byCategory: Record<string, string> = { paint: 'paint', pond: 'sit', garden: 'tend', greenhouse: 'tend', sandbox: 'dig', bench: 'sit' }
+  return byCategory[String(rule.category ?? '')] ?? null
+}
+
+function ruleSubjectPlace(rule: Rule): string {
+  const byCategory: Record<string, string> = { paint: 'artstudio', pond: 'pond', garden: 'garden', greenhouse: 'greenhouse', sandbox: 'sandbox', bench: 'bench' }
+  return byCategory[String(rule.category ?? '')] ?? ''
+}
+
+function sameRulePlace(rule: Rule, place: string): boolean {
+  const want = ruleSubjectPlace(rule)
+  if (!want) return false
+  if (want === 'artstudio') return place === 'artstudio' || place === 'studio'
+  return place === want
+}
+
+function plainRealActReason(textRaw: string, action: string, place: string): string {
+  const text = clean(textRaw, 220).replace(/^You\s+/i, '')
+  const first = text.split(/(?<=[.!?])\s+/)[0] || text
+  const reason = first.replace(/[.!?]+$/, '').trim()
+  if (reason && reason.length >= 4 && !/^(did|done|nothing)$/i.test(reason)) return reason
+  const label = labelOf(place)
+  return `${RULE_PAST[action] ?? action} at ${label}`
+}
+
+export type RealRuleAct = {
+  /** real robot name */
+  name: string
+  /** real action name, e.g. paint, look, walk, check */
+  action: string
+  place: string
+  at: Date | string
+  /** the real act's plain message or title */
+  text: string
+  /** real subject of a painting, when there is one */
+  subject?: string
+}
+
+/**
+ * Piece 89: hook a real act into every passed rule that is active now.
+ * A forbidden act is recorded as broken with its real reason. A real different
+ * act is recorded as followed, once per robot a day, when that robot voted yes
+ * or is at the place where the forbidden thing would happen. No timer, no
+ * synthetic movement: the caller has already done the real act.
+ */
+export function recordRuleConsequenceForRealAct(state: CreatureState, input: RealRuleAct): RobotEvent[] {
+  ensurePiece79(state)
+  const iso = isoOf(input.at)
+  const day = dayOf(state)
+  const name = canonicalName(state, input.name)
+  if (!name) return []
+  const action = normalizeRuleAction(input.action)
+  const place = String(input.place ?? 'middle')
+  const events: RobotEvent[] = []
+  for (const rule of state.rules ?? []) {
+    if (!rule || rule.status !== 'passed' || !ruleActiveNow(state, rule)) continue
+    const forbidden = ruleForbiddenAction(rule)
+    if (!forbidden) continue
+    const timing = ruleTiming(rule) === 'night' ? ' after dark' : ruleTiming(rule) === 'first-light' ? ' at first light' : ''
+    const label = labelOf(place)
+    if (action === forbidden) {
+      const subject = clean(input.subject, 80)
+      const realReason =
+        action === 'paint'
+          ? subject
+            ? `painted "${subject}" at ${label}${timing}`
+            : `painted at ${label}${timing}`
+          : `${RULE_PAST[action] ?? action} at ${label}${timing}: ${plainRealActReason(input.text, action, place)}`
+      const text = `${name} broke the rule "${rule.words}": ${realReason}.`
+      const act = { at: iso, day, name, text, place, reason: realReason, action }
+      rule.broken.push(act)
+      if (rule.broken.length > 60) rule.broken.splice(0, rule.broken.length - 60)
+      remember(state, name, iso, text)
+      events.push(pushEvent(state, 'rule', text, [name], iso, place, label))
+      continue
+    }
+    const votedYes = (rule.votes ?? []).some((v) => v && v.vote === 'yes' && canonicalName(state, v.name) === name)
+    if (!votedYes && !sameRulePlace(rule, place)) continue
+    if (rule.followed.some((x) => x && x.day === day && x.name === name)) continue
+    const real = plainRealActReason(input.text, action, place)
+    const realReason = `did not ${forbidden}${timing}; instead ${real}`
+    const text = `${name} followed the rule "${rule.words}": ${realReason}.`
+    const act = { at: iso, day, name, text, place, reason: realReason, action }
+    rule.followed.push(act)
+    if (rule.followed.length > 60) rule.followed.splice(0, rule.followed.length - 60)
+    rule.lastFollowedDay = Math.max(Number(rule.lastFollowedDay ?? 0), day)
+    remember(state, name, iso, text)
+    events.push(pushEvent(state, 'rule', text, [name], iso, place, label))
+  }
+  return events
+}
+
 export type ApplyRuleActsOptions = {
   isBusy?: (name: string) => boolean
   onAct?: (name: string) => void

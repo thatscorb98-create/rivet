@@ -24,10 +24,11 @@ import type {
   RiteMemberDay,
   RiteMemberStatus,
   RobotEvent,
+  RuleAct,
   SocietyHistoryLine,
   SocietyRef,
 } from '../../shared/types'
-import { needsShortBelief, shortBeliefPhrase } from '../../shared/religion'
+import { isFillerNameText, isValidBeliefName, isValidReligionName, needsShortBelief, shortBeliefPhrase } from '../../shared/religion'
 import { spotOf } from '../../shared/zoo'
 import { canonicalName, pushEvent, remember, setActor } from './ideas'
 
@@ -842,7 +843,8 @@ export function ensureBeliefs(state: CreatureState, now: Date = new Date()): Bel
     const shortRule = Number(state.version) >= 11
     if (!belief) {
       const source = `We hold it true that ${quotedCustoms(customs)}.`
-      const words = shortRule ? shortBeliefPhrase(customs.map((c) => c.words), source) : source
+      const nameContext = { subject: circle.subject, ideaWords: circle.ideaWords, category: circle.category }
+      const words = shortRule ? (shortBeliefPhrase(customs.map((c) => c.words), source, nameContext) || source) : source
       belief = {
         id: `belief-${circle.id}`,
         circleId: circle.id,
@@ -868,7 +870,9 @@ export function ensureBeliefs(state: CreatureState, now: Date = new Date()): Bel
     const fullSource = `We hold it true that ${quotedCustoms(customs)}.`
     if (shortRule) {
       belief.source = fullSource
-      belief.words = shortBeliefPhrase(customs.map((c) => c.words), fullSource)
+      const nameContext = { subject: circle.subject, ideaWords: circle.ideaWords, category: circle.category }
+      const short = shortBeliefPhrase(customs.map((c) => c.words), fullSource, nameContext)
+      if (short) belief.words = short
     } else {
       belief.words = fullSource
     }
@@ -1433,6 +1437,8 @@ export function keepRites(
 
   for (const cult of liveCults(state)) {
     if (state.sleeping) continue
+    // A hardened cult starts its own rite the day after it forms.
+    if (cult.religionId && Number(cult.formedDay) >= day) continue
     const rite = (cult.rites ?? [])[0]
     if (!rite || rite.status !== 'live' || resolved(rite)) continue
     if (opts.waitForHour !== false && Number(state.hour) < Number(rite.hour ?? 0)) continue
@@ -1621,52 +1627,68 @@ const RELIGION_STOP = new Set([
   'looks', 'look', 'grow', 'grows', 'sit', 'sits', 'check', 'checks', 'paint',
   'paints', 'tend', 'tends', 'dig', 'digs', 'read', 'reads', 'make', 'makes',
   'keep', 'keeps', 'best', 'night', 'day', 'every', 'some', 'all', 'more',
+  'same', 'subject', 'thing', 'things', 'something', 'unknown', 'whatever', 'stuff',
 ])
 
-/** The plain phrase for a religion name, taken only from the belief words. */
-function religionPhrase(belief: Belief): string {
-  const sources: string[] = []
-  const shortWords = clean(belief.words, 160)
-  if (shortWords && !/^we\s+hold\s+it\s+true/i.test(shortWords) && shortWords.split(/\s+/).length <= 7) sources.push(shortWords)
-  for (const custom of (belief.customs ?? []).filter(Boolean)) sources.push(String(custom))
-  if (belief.words) sources.push(String(belief.words))
-  for (const raw of sources) {
-    let text = clean(raw, 260)
-      .toLowerCase()
-      .replace(/["\u201c\u201d'.!?,;:()]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-    if (!text) continue
-    // Never keep a doubled word in the source, including "the the".
-    text = text.replace(/\b([a-z]+)(?:\s+\1\b)+/g, '$1')
-    const match = /\bthe\s+([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,8})/.exec(text)
-    if (match) {
-      const picked: string[] = []
-      for (const rawTok of match[1].split(/\s+/)) {
-        const tok = rawTok.replace(/[^a-z-]/g, '')
-        if (!tok || RELIGION_STOP.has(tok)) break
-        if (picked.length >= 3) break
-        if (picked.length && picked[picked.length - 1] === tok) continue
-        picked.push(tok)
-      }
-      if (picked.length) return picked.join(' ')
-    }
+function phraseFromReligionText(raw: string): string {
+  let text = clean(raw, 260)
+    .toLowerCase()
+    .replace(/["\u201c\u201d'.!?,;:()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!text) return ''
+  // Never keep a doubled word in the source, including "the the".
+  text = text.replace(/\b([a-z]+)(?:\s+\1\b)+/g, '$1')
+  const match = /\bthe\s+([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,8})/.exec(text)
+  if (match) {
     const picked: string[] = []
-    for (const rawTok of text.split(/\s+/)) {
+    for (const rawTok of match[1].split(/\s+/)) {
       const tok = rawTok.replace(/[^a-z-]/g, '')
-      if (!tok || RELIGION_STOP.has(tok)) continue
-      if (picked.length >= 2) break
+      if (!tok || RELIGION_STOP.has(tok)) break
+      if (picked.length >= 3) break
       if (picked.length && picked[picked.length - 1] === tok) continue
       picked.push(tok)
     }
-    if (picked.length) return picked.join(' ')
+    const phrase = picked.join(' ')
+    if (phrase && !isFillerNameText(phrase)) return phrase
   }
-  return 'yard'
+  const picked: string[] = []
+  for (const rawTok of text.split(/\s+/)) {
+    const tok = rawTok.replace(/[^a-z-]/g, '')
+    if (!tok || RELIGION_STOP.has(tok)) continue
+    if (picked.length >= 2) break
+    if (picked.length && picked[picked.length - 1] === tok) continue
+    picked.push(tok)
+  }
+  const phrase = picked.join(' ')
+  return phrase && !isFillerNameText(phrase) ? phrase : ''
 }
 
-/** Piece 86: plain lower-case name from the belief, never a doubled word. */
-export function generateReligionName(belief: Belief): string {
-  const phrase = religionPhrase(belief) || 'yard'
+/** The plain phrase for a religion name, taken from real belief words or subject. */
+function religionPhrase(belief: Belief, context?: { subject?: string; ideaWords?: string; category?: string }): string {
+  const contextSubject = clean(context?.subject, 80).toLowerCase().replace(/^the\s+/, '')
+  const shortWords = clean(belief.words, 160)
+  if (shortWords && !/^we\s+hold\s+it\s+true/i.test(shortWords) && shortWords.split(/\s+/).length <= 6 && !isFillerNameText(shortWords)) {
+    const phrase = phraseFromReligionText(shortWords)
+    if (phrase) return phrase
+  }
+  // A filler belief like "we paint the same subject" falls back to the real
+  // subject of its circle before it tries unrelated source customs.
+  if (contextSubject && !isFillerNameText(contextSubject)) return contextSubject
+  const sources: string[] = []
+  for (const custom of (belief.customs ?? []).filter(Boolean)) sources.push(String(custom))
+  if (belief.words) sources.push(String(belief.words))
+  for (const raw of sources) {
+    const phrase = phraseFromReligionText(raw)
+    if (phrase) return phrase
+  }
+  return ''
+}
+
+/** Piece 86/89: plain lower-case name from the belief, or '' when held back. */
+export function generateReligionName(belief: Belief, context?: { subject?: string; ideaWords?: string; category?: string }): string {
+  const phrase = religionPhrase(belief, context)
+  if (!phrase) return ''
   const tokens: string[] = []
   for (const tok of `the ${phrase} religion`.split(/\s+/).filter(Boolean)) {
     if (tokens.length && tokens[tokens.length - 1].toLowerCase() === tok.toLowerCase()) continue
@@ -1678,10 +1700,12 @@ export function generateReligionName(belief: Belief): string {
     out.push(tok)
   }
   const joined = out.join(' ')
-  if (joined.length <= 64) return joined
-  const cut = joined.slice(0, 64)
-  const space = cut.lastIndexOf(' ')
-  return space > 8 ? cut.slice(0, space) : cut
+  const name = joined.length <= 64 ? joined : (() => {
+    const cut = joined.slice(0, 64)
+    const space = cut.lastIndexOf(' ')
+    return space > 8 ? cut.slice(0, space) : cut
+  })()
+  return isValidReligionName(name) ? name : ''
 }
 
 export function beliefHolders(belief: Belief | null | undefined): BeliefPosition[] {
@@ -1723,7 +1747,7 @@ export function ensurePiece86(state: CreatureState, now: Date = new Date()): boo
     state.religions = raw.filter((x) => x && typeof x === 'object') as Religion[]
     changed = true
   }
-  if (state.liveBuild !== 'p86' && state.liveBuild !== 'p87' && state.liveBuild !== 'p88') {
+  if (state.liveBuild !== 'p86' && state.liveBuild !== 'p87' && state.liveBuild !== 'p88' && state.liveBuild !== 'p89') {
     state.liveBuild = 'p86'
     state.lastDeployAt = iso
     changed = true
@@ -1767,6 +1791,91 @@ export function ensurePiece86(state: CreatureState, now: Date = new Date()): boo
   return changed
 }
 
+/** Piece 89 migration: schema 13, real names for every belief/religion, real cult hardening. */
+export function ensurePiece89(state: CreatureState, now: Date = new Date()): boolean {
+  const iso = isoOf(now)
+  let changed = ensurePiece87(state, now)
+  if (Number(state.version) < 13) {
+    state.version = 13
+    changed = true
+  }
+  if (state.liveBuild !== 'p89') {
+    state.liveBuild = 'p89'
+    state.lastDeployAt = iso
+    changed = true
+  }
+  for (const belief of state.beliefs ?? []) {
+    if (!belief || typeof belief !== 'object') continue
+    const oldWords = clean(belief.words, 1200)
+    if (!belief.source && oldWords) {
+      belief.source = oldWords
+      changed = true
+    }
+    if (needsShortBelief(oldWords) || !isValidBeliefName(belief.words)) {
+      const circle = (state.circles ?? []).find((c) => c && c.id === belief.circleId)
+      const short = shortBeliefPhrase(belief.customs, belief.source || oldWords, {
+        subject: circle?.subject,
+        ideaWords: circle?.ideaWords,
+        category: circle?.category,
+      })
+      if (short && isValidBeliefName(short) && short !== belief.words) {
+        belief.words = short
+        changed = true
+      }
+    }
+  }
+  // Keep the same religion id, founder, followers, joined history and rite.
+  // Only a filler or templated name is replaced by real words.
+  for (const religion of state.religions ?? []) {
+    if (!religion || typeof religion !== 'object') continue
+    const belief = (state.beliefs ?? []).find((b) => b && b.id === religion.beliefId)
+    const circle = (state.circles ?? []).find((c) => c && (c.id === religion.circleId || c.id === belief?.circleId))
+    if (!isValidReligionName(religion.name) && belief) {
+      const name = generateReligionName(belief, { subject: circle?.subject, ideaWords: circle?.ideaWords, category: circle?.category })
+      if (name && isValidReligionName(name) && name !== religion.name) {
+        religion.name = name
+        changed = true
+      }
+    }
+    if (belief) {
+      for (const rite of religion.rites ?? []) {
+        if (rite && rite.beliefWords !== belief.words) {
+          rite.beliefWords = belief.words
+          changed = true
+        }
+      }
+    }
+  }
+  // Piece 89: old p79-p88 timer-made rule acts ("... because of the rule." /
+  // "... and broke the rule \"...\".") were not real acts. Keep real conflict
+  // records and real p89 acts, which carry reason/action; drop only the timer text.
+  for (const rule of state.rules ?? []) {
+    if (!rule || typeof rule !== 'object') continue
+    if (!Array.isArray(rule.followed)) rule.followed = []
+    if (!Array.isArray(rule.broken)) rule.broken = []
+    const keepReal = (act: RuleAct): boolean => {
+      if (!act || typeof act !== 'object') return false
+      if (act.reason || act.action) return true
+      const text = String(act.text ?? '').trim()
+      if (/ because of the rule\.$/i.test(text)) return false
+      if (/ and broke the rule "[^"]+"\.$/i.test(text)) return false
+      return true
+    }
+    const followed = rule.followed.filter(keepReal)
+    const broken = rule.broken.filter(keepReal)
+    if (followed.length !== rule.followed.length) {
+      rule.followed = followed
+      changed = true
+    }
+    if (broken.length !== rule.broken.length) {
+      rule.broken = broken
+      changed = true
+    }
+  }
+  enforceCaps(state)
+  return changed
+}
+
 /** Piece 87 migration: short belief phrase at most about 6 words, full source kept. */
 export function ensurePiece87(state: CreatureState, now: Date = new Date()): boolean {
   const iso = isoOf(now)
@@ -1775,7 +1884,7 @@ export function ensurePiece87(state: CreatureState, now: Date = new Date()): boo
     state.version = 11
     changed = true
   }
-  if (state.liveBuild !== 'p87' && state.liveBuild !== 'p88') {
+  if (state.liveBuild !== 'p87' && state.liveBuild !== 'p88' && state.liveBuild !== 'p89') {
     state.liveBuild = 'p87'
     state.lastDeployAt = iso
     changed = true
@@ -1790,7 +1899,8 @@ export function ensurePiece87(state: CreatureState, now: Date = new Date()): boo
       changed = true
     }
     if (needsShortBelief(oldWords)) {
-      const short = shortBeliefPhrase(belief.customs, source)
+      const circle = (state.circles ?? []).find((c) => c && c.id === belief.circleId)
+      const short = shortBeliefPhrase(belief.customs, source, { subject: circle?.subject, ideaWords: circle?.ideaWords, category: circle?.category })
       if (short && short !== belief.words) {
         belief.words = short
         changed = true
@@ -1803,7 +1913,8 @@ export function ensurePiece87(state: CreatureState, now: Date = new Date()): boo
     if (!religion || typeof religion !== 'object') continue
     const belief = (state.beliefs ?? []).find((b) => b && b.id === religion.beliefId)
     if (!belief) continue
-    const name = generateReligionName(belief)
+    const circle = (state.circles ?? []).find((c) => c && (c.id === religion.circleId || c.id === belief.circleId))
+    const name = generateReligionName(belief, { subject: circle?.subject, ideaWords: circle?.ideaWords, category: circle?.category })
     if (name && name !== religion.name) {
       religion.name = name
       changed = true
@@ -1871,7 +1982,8 @@ export function maybeFormReligions(state: CreatureState, now: Date = new Date())
     const circle = (state.circles ?? []).find((c) => c && c.id === belief.circleId)
     const topCustom = customForBelief(state, belief, circle)
     if (!topCustom || !clean(topCustom.words) || !clean(topCustom.place)) continue
-    const name = generateReligionName(belief)
+    const name = generateReligionName(belief, { subject: circle?.subject, ideaWords: circle?.ideaWords, category: circle?.category })
+    if (!name || !isValidReligionName(name)) continue
     const founderPos = holders[0]
     const founder = founderPos.name
     let id = `religion-${belief.circleId || 'yard'}-${day}`
@@ -1965,6 +2077,177 @@ export function maybeFormReligions(state: CreatureState, now: Date = new Date())
   }
   enforceCaps(state)
   return state.religions ?? []
+}
+
+/* ------------------------------------------------- piece 89: real cults ---- */
+
+export const CULT_MIN_FOLLOWERS = 3
+export const CULT_MIN_KEEPERS = 2
+
+/** Real stored objections to a belief, with the robot's own reason. */
+export function religionRealObjections(belief: Belief | null | undefined): BeliefPosition[] {
+  if (!belief) return []
+  return (belief.positions ?? []).filter((p) => p && p.stance === 'disagree' && clean(p.why) && clean(p.name))
+}
+
+/** Real days a religion's rite was kept by named current followers. */
+export function religionRiteKeptByFollowers(
+  state: CreatureState,
+  religion: Religion,
+  rite: Rite,
+): { days: number[]; keepers: string[] } {
+  const followerSet = new Set(religion.followers.map((n) => canonicalName(state, n)).filter(Boolean))
+  const byDay = new Map<number, Set<string>>()
+  const add = (dayRaw: unknown, namesRaw: unknown) => {
+    const day = Number(dayRaw)
+    if (!Number.isFinite(day) || !Array.isArray(namesRaw)) return
+    for (const raw of namesRaw) {
+      const name = canonicalName(state, String(raw ?? ''))
+      if (!name || !followerSet.has(name)) continue
+      if (!byDay.has(day)) byDay.set(day, new Set())
+      byDay.get(day)!.add(name)
+    }
+  }
+  for (const entry of state.riteLog ?? []) {
+    if (!entry || entry.cultId !== religion.id || entry.riteId !== rite.id) continue
+    add(entry.day, entry.kept)
+  }
+  for (const kept of rite.kept ?? []) add(kept?.day, kept?.names)
+  const days = [...byDay.entries()]
+    .filter(([, names]) => names.size > 0)
+    .map(([day]) => day)
+    .sort((a, b) => a - b)
+  const keepers = [...new Set([...byDay.values()].flatMap((names) => [...names]))].sort()
+  return { days, keepers }
+}
+
+function cultNameForReligion(religion: Religion, belief: Belief, circle: Circle | undefined): string {
+  const context = { subject: circle?.subject, ideaWords: circle?.ideaWords, category: circle?.category }
+  const religionName = isValidReligionName(religion.name) ? religion.name : generateReligionName(belief, context)
+  const match = /^the\s+(.+)\s+religion$/.exec(religionName)
+  const phrase = match?.[1]?.trim() ?? ''
+  if (!phrase || isFillerNameText(phrase)) return ''
+  const name = `the ${phrase} cult`
+  return isValidReligionName(name.replace(/\s+cult$/, ' religion')) ? name : ''
+}
+
+/**
+ * Piece 89: a live religion hardens into a cult only from real events:
+ * 3+ current followers, its rite kept by named followers on 2+ real days with
+ * at least 2 different followers keeping it, and a belief that still has a
+ * real objection. A religion that stays ordinary stays ordinary.
+ */
+export function maybeFormCultsFromReligions(state: CreatureState, now: Date = new Date()): Cult[] {
+  if (Number(state.version) < 13) return []
+  const iso = isoOf(now)
+  const day = dayOf(state)
+  const formed: Cult[] = []
+  for (const religion of [...(state.religions ?? [])]) {
+    if (!religion || religion.status !== 'live') continue
+    if ((state.cults ?? []).some((c) => c && c.religionId === religion.id)) continue
+    const followers = religion.followers.map((n) => canonicalName(state, n)).filter(Boolean)
+    if (followers.length < CULT_MIN_FOLLOWERS) continue
+    const belief = (state.beliefs ?? []).find((b) => b && b.id === religion.beliefId)
+    if (!belief || belief.status !== 'live') continue
+    const rite = (religion.rites ?? [])[0]
+    if (!rite || rite.status !== 'live' || !clean(rite.words) || !clean(rite.place)) continue
+    const kept = religionRiteKeptByFollowers(state, religion, rite)
+    if (kept.days.length < RITE_MIN_KEPT_DAYS || kept.keepers.length < CULT_MIN_KEEPERS) continue
+    const objections = religionRealObjections(belief)
+    if (!objections.length) continue
+    const circle = (state.circles ?? []).find((c) => c && (c.id === religion.circleId || c.id === belief.circleId))
+    const name = cultNameForReligion(religion, belief, circle)
+    if (!name) continue
+    const founder = clean(religion.founder, 40) || followers[0] || kept.keepers[0]
+    if (!founder) continue
+    let id = `cult-${religion.id}-${day}`
+    let n = 1
+    while ((state.cults ?? []).some((c) => c && c.id === id)) id = `cult-${religion.id}-${day}-${++n}`
+    const riteCopy: Rite = {
+      ...rite,
+      id: `rite-${id}-1-${slug(rite.customId)}`,
+      status: 'live',
+      kept: [],
+      missed: [],
+      conflicts: [],
+      breaks: [],
+      daysKept: [],
+      counts: false,
+      note: RITE_COUNT_NOTE,
+      refs: [
+        { source: 'religion', id: religion.id, at: religion.at, day: religion.startedDay, text: religion.name },
+        { source: 'rite', id: rite.id, at: iso, day, text: rite.words, names: followers },
+        { source: 'belief', id: belief.id, at: iso, day, text: belief.words },
+      ],
+    }
+    const objectionRecords = objections.map((p) => ({
+      name: canonicalName(state, p.name),
+      ...(p.at ? { at: p.at } : {}),
+      ...(Number.isFinite(Number(p.day)) ? { day: Number(p.day) } : {}),
+      why: clean(p.why, 180),
+    }))
+    const causeText = `rite kept on day${kept.days.length === 1 ? '' : 's'} ${kept.days.join(', ')} by ${kept.keepers.join(', ')}; ignored objections: ${objectionRecords.map((o) => `${o.name}: "${o.why}"`).join('; ')}`
+    const cult: Cult = {
+      id,
+      circleId: religion.circleId || belief.circleId || religion.id,
+      beliefId: belief.id,
+      religionId: religion.id,
+      name,
+      at: iso,
+      day,
+      formedDay: day,
+      startedDay: day,
+      founder,
+      founderAt: religion.founderAt || iso,
+      status: 'live',
+      members: [...followers],
+      left: [],
+      rites: [riteCopy],
+      checkedDay: day + 1,
+      causes: {
+        religionId: religion.id,
+        religionName: religion.name,
+        riteId: rite.id,
+        riteWords: rite.words,
+        riteDays: kept.days,
+        keepers: kept.keepers,
+        objections: objectionRecords,
+      },
+      refs: [
+        { source: 'religion', id: religion.id, at: religion.at, day: religion.startedDay, text: religion.name, names: followers },
+        { source: 'belief', id: belief.id, at: iso, day, text: belief.words },
+        { source: 'rite', id: rite.id, at: iso, day, text: rite.words, names: kept.keepers },
+        { source: 'day', id: `day:${day}`, at: iso, day },
+      ],
+    }
+    state.cults = [...(state.cults ?? []), cult]
+    religion.cultId = cult.id
+    const line = `${religion.name} hardened into the cult ${name} on day ${day}. Founder: ${founder}. ${causeText}.`
+    pushEvent(state, 'cult', line, followers, iso, rite.place, labelOf(rite.place))
+    pushHistory(state, {
+      at: iso,
+      day,
+      kind: 'cult',
+      who: name,
+      reason: causeText,
+      text: line,
+      refs: cult.refs,
+    })
+    for (const follower of followers) remember(state, follower, iso, `I follow ${religion.name}, which hardened into ${name} on day ${day}.`)
+    pushRiteEvent(state, {
+      at: iso,
+      day,
+      kind: 'formed',
+      cultId: cult.id,
+      riteId: riteCopy.id,
+      text: `${religion.name} hardened into ${name} with its own rite: ${riteCopy.words}.`,
+      reason: causeText,
+      refs: cult.refs,
+    })
+    formed.push(cult)
+  }
+  enforceCaps(state)
+  return formed
 }
 
 /** Add one real follower to a live religion. The caller records the mind change. */
