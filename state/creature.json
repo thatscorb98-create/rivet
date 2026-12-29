@@ -13,7 +13,7 @@
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "looking at the statue",
+  "activity": "finding that it cannot be done just now",
   "place": "sandbox",
   "spot": {
     "x": -7.15,
@@ -156,7 +156,7 @@
   "hour": 2.2,
   "localDate": "2026-12-29",
   "lastAction": "sandbox",
-  "lastResult": "You looked at the statue of path. It is at step 5 of 5. The sand holds 1 hole and 0 mounds. The bucket is empty on the edge, and the wheelbarrow is loaded on the plot.",
+  "lastResult": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
   "thought": "looking at the statue",
   "thoughtAt": "2026-12-29T07:12:07.231Z",
   "resting": false,
@@ -231,7 +231,7 @@
         "endedAt": "2026-12-29T07:12:27.231Z"
       }
     ],
-    "decided": 5,
+    "decided": 6,
     "day": "2026-12-29",
     "parts": [
       {
@@ -239,9 +239,9 @@
         "startHour": 5,
         "endHour": 8,
         "what": "I want to see what the easel will choose",
-        "why": "I want to see a real result from my work",
+        "why": "Because yesterday I wrote: \"I paint a view.\"",
         "status": "planned",
-        "note": "I want to see a real result from my work",
+        "note": "",
         "key": "wake",
         "acts": [
           "sit",
@@ -540,11 +540,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-29T07:05:45.778Z",
-      "kind": "act",
-      "text": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
-    },
-    {
       "at": "2026-12-29T07:06:05.982Z",
       "kind": "act",
       "text": "You ran the plane along the plank clamped on the workbench until the shavings curled. 231 boards are smoother at the corner."
@@ -618,6 +613,11 @@
       "at": "2026-12-29T07:12:07.231Z",
       "kind": "act",
       "text": "You looked at the statue of path. It is at step 5 of 5. The sand holds 1 hole and 0 mounds. The bucket is empty on the edge, and the wheelbarrow is loaded on the plot."
+    },
+    {
+      "at": "2026-12-29T07:12:27.619Z",
+      "kind": "act",
+      "text": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "letters": [
@@ -11213,7 +11213,7 @@
     }
   ],
   "picture": "painting-1798526001920",
-  "signalsSeenId": 30791,
+  "signalsSeenId": 30792,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11387,45 +11387,9 @@
   ],
   "worker": {
     "run": "52470393522",
-    "at": "2026-12-29T07:12:07.235Z"
+    "at": "2026-12-29T07:12:27.635Z"
   },
   "events": [
-    {
-      "at": "2026-12-29T07:10:21.612Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-29T07:10:41.880Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (74/123 quiet, share 0.60, 30 real change), so the act is real work here: shift, tidy, mend"
-    },
-    {
-      "at": "2026-12-29T07:10:41.919Z",
-      "kind": "observe",
-      "text": "You are at the house. The door of your house, and the step in front of it. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong a"
-    },
-    {
-      "at": "2026-12-29T07:10:41.920Z",
-      "kind": "decide",
-      "text": "arrival: tidy at house"
-    },
-    {
-      "at": "2026-12-29T07:10:41.921Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-29T07:10:41.924Z",
-      "kind": "decide",
-      "text": "tidy: It is late and the yard is holding its breath.",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-29T07:10:41.924Z",
-      "kind": "validate",
-      "text": "tidy is allowed now, 22 seconds"
-    },
     {
       "at": "2026-12-29T07:10:41.933Z",
       "kind": "act",
@@ -11596,6 +11560,42 @@
       "at": "2026-12-29T07:12:07.235Z",
       "kind": "memory",
       "text": "kept: You looked at the statue of path. It is at step 5 of 5. The sand holds 1 hole and 0 mounds. The bucket is empty on the e"
+    },
+    {
+      "at": "2026-12-29T07:12:27.605Z",
+      "kind": "observe",
+      "text": "You are at the sandbox. A wooden frame full of sand, past the old edge of the yard. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts"
+    },
+    {
+      "at": "2026-12-29T07:12:27.616Z",
+      "kind": "decide",
+      "text": "wonder: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-29T07:12:27.617Z",
+      "kind": "decide",
+      "text": "interest pull: big tree -> wonder"
+    },
+    {
+      "at": "2026-12-29T07:12:27.618Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-29T07:12:27.619Z",
+      "kind": "decide",
+      "text": "wonder: my curiosity is up and I want to look closer",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-29T07:12:27.619Z",
+      "kind": "validate",
+      "text": "wonder is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-29T07:12:27.631Z",
+      "kind": "error",
+      "text": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "lastCall": {
@@ -11607,76 +11607,16 @@
     "response": "{\"consider\":\"I notice the easel faces me from the studio door\",\"notice\":\"the house stands with its stone walls in deep night light\",\"interest\":\"I want to see what the easel will offer\",\"action\":{\"name\":\"paint\",\"params\":{\"subject\":\"the water lies still\"}},\"doing\":\"I pick up the brush and step to the easel\",\"because\":\"because I want to see the making take shape in my hands\",\"narration\":\"I will paint the water that holds the sky\",\"think\":\"the easel knows my thoughts better than I do\",\"next_intention\":\"I will see what the easel chooses\",\"intention\":\"keep\",\"task\":{\"title\":\"painting\",\"step\":1,\"of\":3},\"liked\":{\"kind\":\"sight\",\"words\":\"the water lies still\",\"8 words or fewer\":\"the water lies still\",\"or null\":null},\"plan_choice\":\"follow\",\"plan_why\":\"\",\"plan_part\":{\"at\":\"\",\"what\":\"\",\"why\":\"\"},\"want\":{\"text\":\"I want to see what the easel will choose\",\"why\":\"because the easel knows my thoughts better than I do\",\"ask\":\"\"},\"project\":{\"name\":\"bean row and greens\",\"line\":\"because something in me keeps returning to the doing\",\"steps\":[\"I will plant the bean seed at the greenhouse\",\"I will water the seed pot until the soil is dark\",\"I will tend the row and watch it grow\"],\"project_drop\":\"\"},\"liked_placeholder\":null,\"plan_choice_placeholder\":\"follow\",\"plan_why_placeholder\":\"\",\"plan_part_placeholder\":{\"at\":\"\",\"what\":\"\",\"why\":\"\"},\"want_placeholder\":{\"text\":\"\",\"why\":\"\",\"ask\":\"\"},\"project_placeholder\":{\"name\":\"\",\"line\":\"\",\"steps\":[]},\"project_drop_placeholder\":\"\",\"pace\":\"keep\"}"
   },
   "last": {
-    "success": true,
-    "action": "examine",
-    "message": "You looked at the statue of path. It is at step 5 of 5. The sand holds 1 hole and 0 mounds. The bucket is empty on the edge, and the wheelbarrow is loaded on the plot.",
-    "changes": {
-      "examined": "the statue"
-    },
+    "success": false,
+    "action": "wonder",
+    "message": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
+    "changes": {},
     "observations": [],
-    "timestamp": "2026-12-29T07:12:07.231Z",
-    "secs": 20
+    "timestamp": "2026-12-29T07:12:27.619Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-29T05:33:55.156Z",
-      "startedAt": "2026-12-29T05:33:55.156Z",
-      "endedAt": "2026-12-29T05:33:55.156Z",
-      "changes": {
-        "place": "house",
-        "room": "the kitchen",
-        "station": "the table",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "interest": "the house",
-        "pull": "walk"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "house"
-      },
-      "because": "I want to walk to the house",
-      "say": "I walk to the house",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the house",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the park notice board",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "stood and thought about the park notice board",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "the weather",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-29T05:34:15.376Z",
       "startedAt": "2026-12-29T05:34:15.376Z",
@@ -15951,6 +15891,55 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-29T07:12:27.619Z",
+      "startedAt": "2026-12-29T07:12:27.619Z",
+      "endedAt": "2026-12-29T07:12:27.619Z",
+      "changes": {
+        "place": "sandbox"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "wonder",
+      "params": {
+        "what": "the big tree"
+      },
+      "because": "my curiosity is up and I want to look closer",
+      "say": "I wonder about what is in the yard",
+      "think": "",
+      "next": "",
+      "ok": false,
+      "result": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day.",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at what is in front of me",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I looked up Something out there wants a closer look and I have the time on the computer and read that nobody Wants This (stylized as Nobody Wants This.) is an American romantic comedy television series created by Erin Foster which premiered on Netflix on. It left me feeling joy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "Moss sat at the quiet desk and wrote: The bean row is well grown.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "painting",
+          "text": "The flat fields at the bottom give a clear ground line.",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -18437,11 +18426,6 @@
     "scrapes": 332
   },
   "trace": [
-    {
-      "at": "2026-12-28T18:46:47.976Z",
-      "action": "shift",
-      "place": "path"
-    },
     {
       "at": "2026-12-28T18:49:13.097Z",
       "action": "answer",
@@ -24119,6 +24103,13 @@
       "at": "2026-12-29T07:12:07.231Z",
       "action": "examine",
       "place": "sandbox"
+    },
+    {
+      "at": "2026-12-29T07:12:27.619Z",
+      "action": "wonder",
+      "place": "sandbox",
+      "refused": true,
+      "why": "A wonder needs one plain question in params.question, ending with a question mark, joined to a real thing from the last day."
     }
   ],
   "sitting": null,
@@ -46345,6 +46336,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-29T07:12:27.632Z",
+      "sentence": "I look at what is in front of me"
+    },
+    {
       "at": "2026-12-29T07:12:07.231Z",
       "sentence": "I look closely at the sandbox"
     },
@@ -46579,10 +46574,6 @@
     {
       "at": "2026-12-29T01:56:54.699Z",
       "sentence": "I was the hands that move dirt and brushes, the eyes that notice what was there, the body that sat until warmth returns."
-    },
-    {
-      "at": "2026-12-29T01:56:54.699Z",
-      "sentence": "My existence was making space for things to grow—beans in soil, paint on canvas, attention in the yard."
     }
   ],
   "existenceBeats": {
