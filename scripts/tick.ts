@@ -23,7 +23,7 @@ import { logLine, type Soul } from '../shared/soul'
 import { askNvidia, clearStopForLine, lineStopped, stopForLine } from './mind/model'
 import { applyRest } from './mind/step'
 import { syncWorld } from '../shared/world'
-import { applyReply } from './mind/apply'
+import { applyReply, ensurePiece85, recordTickTime } from './mind/apply'
 import { cleanReply, replyPrompt } from './mind/prompt'
 import { parseIntent } from './mind/intent'
 import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
@@ -81,7 +81,7 @@ import { repairProjectDoneLines, syncProject } from '../shared/projects'
 import { repairWantWhys } from '../shared/wants'
 import { repairRequestAnswerLeaks, repairSelfAnsweredRequests } from '../shared/requests'
 import { repairStaleState } from '../shared/stale-state'
-import { SaveQueue, gitFileSha, publishStateGit, stateFileProblem, writeStateJson } from './mind/save'
+import { SaveQueue, publishStateGit, writeStateJson } from './mind/save'
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`)
@@ -436,6 +436,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     write(state)
     console.log('society: one real rite per cult, the rite log and schema version 8 are ready in the state (schema version 8)')
   }
+  if (ensurePiece85(state, now)) {
+    write(state)
+    console.log(`health: schema version 9, day length ${state.dayHours} real hours, live build ${state.liveBuild}`)
+  }
+  recordTickTime(state, now)
+  write(state)
   // Saved state source of truth: state/soul.json owns soul.memory, including
   // soul.memory.ongoing. state/creature.json owns dayCloses/dayReflections and
   // chat/hisAsks. Never copy soul.memory.ongoing into creature.json; the page
@@ -1363,115 +1369,25 @@ async function publishOnce(why: string): Promise<void> {
     runLine(`publish: refused the state (${sent.why.slice(0, 160)})`)
     return
   }
-  runLine(`publish: git said ${sent.why}. Trying the api.`)
   console.log(`::warning::could not push at once (${why}): ${sent.why}`)
-  // the api may only replace the exact remote state this commit was built on
-  const baseSha = await gitFileSha(process.cwd(), 'HEAD~1:state/creature.json')
-  await publishRest(why, baseSha)
+  runLine(`publish: git said ${sent.why}. The local state stays for the workflow save.`)
+  // Piece 85: do not write state over the API during a run. That makes a remote
+  // state commit that conflicts with the workflow's git pull --rebase. Undo the
+  // local commit too, so the workflow save step commits the real latest state on
+  // top of the current remote and pushes it cleanly.
+  if (sent.committed) {
+    const undone = await runCommand('git', ['reset', '--soft', 'HEAD~1'], 10_000)
+    if (!undone.ok) runLine(`publish: could not undo the local commit (${undone.why.slice(0, 120)})`)
+  }
 }
 
 /**
- * The same file, written over the contents api instead of git.
- *
- * A push can fail for ten reasons in a checkout that other steps also touch.
- * This path has the token the run already holds and nothing else, so an act of
- * his lands on the page even when git is busy. It refuses a broken file, and
- * it refuses to replace a remote state that changed since this commit was made.
+ * Piece 85: no API state fallback. The old fallback wrote state/creature.json
+ * and state/neighbour.json over main during a run, so the workflow's later
+ * git pull --rebase conflicted and every tick run failed. Now the save stays on
+ * git: a failed local commit is undone and the workflow save step commits and
+ * pushes the real latest state cleanly.
  */
-async function publishRest(why: string, baseSha: string): Promise<void> {
-  const token = process.env.GITHUB_TOKEN?.trim()
-  if (!token) return
-  if (!baseSha) {
-    runLine('publish: the api was skipped because the remote base is unknown')
-    return
-  }
-  const problem = stateFileProblem(statePath)
-  if (problem) {
-    runLine(`publish: the api refused the state (${problem.slice(0, 160)})`)
-    return
-  }
-  const repo = process.env.GITHUB_REPOSITORY ?? 'thatscorb98-create/rivet'
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    Accept: 'application/vnd.github+json',
-    'Content-Type': 'application/json',
-  }
-  try {
-    // Put every referenced made page in the repo before the state that links it.
-    const made = (read() as StateWithMade).made ?? []
-    for (const m of made) {
-      if (!m || m.kind !== 'page' || typeof m.href !== 'string' || !/^made\/[a-z0-9-]+\/index\.html$/.test(m.href)) continue
-      const local = resolve(madePath, m.href.replace(/^made\//, ''))
-      if (!existsSync(local)) continue
-      const pageUrl = `https://api.github.com/repos/${repo}/contents/public/${m.href}`
-      const pageHead = await fetch(pageUrl, { headers, signal: AbortSignal.timeout(10_000) })
-      if (pageHead.ok) continue
-      const pagePut = await fetch(pageUrl, {
-        method: 'PUT',
-        headers,
-        signal: AbortSignal.timeout(15_000),
-        body: JSON.stringify({
-          message: `page: ${m.title ?? 'a page'}`.slice(0, 60),
-          content: readFileSync(local).toString('base64'),
-          branch: 'main',
-        }),
-      })
-      if (!pagePut.ok) runLine(`publish: the api could not save ${m.href} (${pagePut.status})`)
-    }
-    const body = readFileSync(statePath)
-    const url = `https://api.github.com/repos/${repo}/contents/state/creature.json`
-    const head = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) })
-    if (!head.ok) {
-      runLine(`publish: the api could not read the remote state (${head.status})`)
-      return
-    }
-    const remote = (await head.json()) as { sha?: string }
-    const sha = remote.sha
-    if (!sha) {
-      runLine('publish: the api could not read the remote state sha')
-      return
-    }
-    if (sha !== baseSha) {
-      runLine(`publish: the api skipped an overwrite (remote ${sha.slice(0, 8)} is not base ${baseSha.slice(0, 8)})`)
-      return
-    }
-    const put = await fetch(url, {
-      method: 'PUT',
-      headers,
-      signal: AbortSignal.timeout(15_000),
-      body: JSON.stringify({
-        message: why.slice(0, 60),
-        content: body.toString('base64'),
-        sha,
-        branch: 'main',
-      }),
-    })
-    if (put.ok) {
-      console.log(`pushed over the api: ${why}`)
-      // Keep Cog's own file in step with the neighbour record the page reads.
-      const neighbourLocal = resolve(dirname(statePath), 'neighbour.json')
-      if (existsSync(neighbourLocal)) {
-        const neighbourUrl = `https://api.github.com/repos/${repo}/contents/state/neighbour.json`
-        const neighbourHead = await fetch(neighbourUrl, { headers, signal: AbortSignal.timeout(10_000) })
-        const neighbourRemote = neighbourHead.ok ? ((await neighbourHead.json()) as { sha?: string }) : {}
-        const neighbourPut = await fetch(neighbourUrl, {
-          method: 'PUT',
-          headers,
-          signal: AbortSignal.timeout(15_000),
-          body: JSON.stringify({
-            message: 'Cog shelves and place'.slice(0, 60),
-            content: readFileSync(neighbourLocal).toString('base64'),
-            ...(neighbourRemote.sha ? { sha: neighbourRemote.sha } : {}),
-            branch: 'main',
-          }),
-        })
-        if (!neighbourPut.ok) runLine(`publish: the api could not save neighbour.json (${neighbourPut.status})`)
-      }
-    } else runLine(`publish: the api said ${put.status}`)
-  } catch (e) {
-    runLine(`publish: the api failed (${fail(e)})`)
-  }
-}
 
 /**
  * A line from the person reaches his file within five seconds, whatever he is in

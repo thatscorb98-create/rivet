@@ -63,6 +63,11 @@ const pulse = (s: Live): string => {
   const soulMem = (s as unknown as { soul?: { memory?: { ongoing?: string; purpose?: { words?: string; at?: string; day?: number; changedBy?: string } } } }).soul?.memory
   return [
     s.lastTick ?? '',
+    String(s.day ?? ''),
+    String(s.hour ?? ''),
+    String(s.dayHours ?? ''),
+    s.lastDeployAt ?? '',
+    (s.tickTimes ?? []).length,
     s.plan?.startedAt ?? '',
     s.plan?.acts?.length ?? 0,
     s.plan?.outcome ?? '',

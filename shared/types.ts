@@ -517,7 +517,7 @@ export type SocietyHistoryLine = {
 }
 
 /** Piece 81: the real cause of a robot's question on the shared computer. */
-export type ComputerCauseKind = 'journal' | 'custom' | 'belief-disagreement' | 'rule-doubt' | 'rite' | 'wonder'
+export type ComputerCauseKind = 'journal' | 'want' | 'custom' | 'belief-disagreement' | 'rule-doubt' | 'rite' | 'wonder'
 export type ComputerCause = {
   kind: ComputerCauseKind
   /** real id or time of the thing that caused the question */
@@ -1598,8 +1598,8 @@ export type MindChange = {
 }
 
 export type CreatureState = {
-  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields */
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
   name: string
   born: string
   day: number
@@ -1642,6 +1642,13 @@ export type CreatureState = {
   sleeping: boolean
   lastTick: string
   ticks: number
+  /** piece 85: real hours per world day, kept from the live workflow clock */
+  dayHours?: number
+  /** piece 85: real UTC timestamps of recent ticks, newest last, for the health row */
+  tickTimes?: string[]
+  /** piece 85: build marker and the first tick after that build deployed */
+  liveBuild?: string
+  lastDeployAt?: string
   /** what he last wore, so a change can be noticed */
   wornSince?: string
   plan: Plan | null

@@ -622,8 +622,10 @@ export function clockAt(
   hour: number,
   day: number,
   msSince: number,
+  dayHours: number = 24,
 ): { day: number; hh: number; mm: number; ss: number } {
-  const h = (Number.isFinite(hour) ? hour : 12) + Math.max(0, Number.isFinite(msSince) ? msSince : 0) / 3_600_000
+  const rate = Number.isFinite(dayHours) && dayHours > 0 ? 24 / dayHours : 1
+  const h = (Number.isFinite(hour) ? hour : 12) + (Math.max(0, Number.isFinite(msSince) ? msSince : 0) / 3_600_000) * rate
   let d = Number.isFinite(day) ? day : 1
   // whole seconds, read from the total: a float hour of 18.15 is 18:09:00
   let secs = Math.round(h * 3600)

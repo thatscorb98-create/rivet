@@ -7,6 +7,7 @@
 
 import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, GalleryEntry, MindChange, PaintingCopy, RiteDayLog, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
 import { spotOf } from '../shared/zoo'
+import { healthLine } from '../shared/health'
 import { onLive } from './mind-view'
 import { drawPicture } from './picture'
 
@@ -157,6 +158,8 @@ function ruleSentence(r: Rule): string {
 }
 
 function renderSociety(s: CreatureState): void {
+  const healthHost = document.getElementById('societyHealth')
+  if (healthHost) healthHost.textContent = healthLine(s, Date.now())
   const rules = (s.rules ?? []).filter((r): r is Rule => Boolean(r))
   const openHost = document.getElementById('societyOpen')
   if (openHost) {
@@ -892,6 +895,9 @@ function init(): void {
     if (currentRobot) paintRobot()
   }
   onLive(draw)
+  window.setInterval(() => {
+    if (latest) renderSociety(latest)
+  }, 60_000)
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)

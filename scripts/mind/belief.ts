@@ -929,9 +929,11 @@ export function disagreeBelief(state: CreatureState, beliefId: string, name: str
   return setPosition(state, beliefId, name, 'disagree', why, at)
 }
 
-function generateCultName(circle: Circle, customs: Custom[]): string {
+export function generateCultName(circle: Circle, customs: Custom[]): string {
   const place = customs[0]?.place ?? 'middle'
-  const plain = PLACE_NAME[place] ?? clean(circle.subject, 24) ?? 'Yard'
+  const raw = PLACE_NAME[place] ?? (clean(circle.subject, 24) || 'Yard')
+  // Piece 85: never double the leading article ("The the pond Circle").
+  const plain = raw.replace(/^(?:the\s+)+/i, '').trim() || 'Yard'
   const base = `The ${plain} Circle`
   return base.length <= 32 ? base : `The ${plain.slice(0, 20)} Circle`
 }

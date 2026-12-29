@@ -478,6 +478,33 @@ function candidateFor(state: CreatureState, name: string, at: string): CauseCand
       refs: [{ source: 'journal', id: `journal:${j.at}`, at: j.at, day, text: j.text }],
     }
   }
+  // 1b. A real want that names a real thing, without waiting for a rare event.
+  const wantLines: { id: string; at: string; day?: number; text: string; thing?: string }[] = []
+  if (isMain) {
+    for (const w of state.wants ?? []) {
+      if (!w || w.done) continue
+      const text = clean(w.text, 220)
+      if (text) wantLines.push({ id: w.id || `want:${w.at}`, at: String(w.at || ''), day: w.day, text })
+    }
+  }
+  const self = (state.neighbours ?? []).find((r) => r && r.name === name)
+  for (const w of self?.shelves?.WANT ?? []) {
+    if (!w || w.done) continue
+    const text = clean(w.text || w.thing || '', 220)
+    if (text) wantLines.push({ id: `want:${name}:${String(w.at || '')}:${slug(text)}`, at: String(w.at || ''), text, thing: clean(w.thing, 80) })
+  }
+  wantLines.sort((a, b) => Date.parse(b.at || '') - Date.parse(a.at || ''))
+  for (const w of wantLines) {
+    const raw = w.text || w.thing || ''
+    const query = shortSearchPhrase(raw) || cleanLookupQuery(raw)
+    if (!askableSearchPhrase(query)) continue
+    return {
+      words: clean(`What can I learn about this want: "${w.text}"?`, 220),
+      query,
+      cause: { kind: 'want', ref: w.id, at: w.at || at, day: w.day ?? day, text: w.text },
+      refs: [{ source: 'wonder', id: w.id, at: w.at || at, day: w.day ?? day, text: w.text, names: [name] }],
+    }
+  }
   // 2. A belief someone disagreed with.
   const circles = (state.circles ?? []).filter((c) => c && c.status === 'live' && c.members.includes(name))
   for (const circle of circles) {
@@ -575,6 +602,24 @@ function candidateFor(state: CreatureState, name: string, at: string): CauseCand
         cause: { kind: 'wonder', ref: w.id || `wonder:${w.at}`, at: w.at, day, text: clean(w.question || w.what, 220) },
         refs: [{ source: 'wonder', id: w.id || `wonder:${w.at}`, at: w.at, day, text: clean(w.question || w.what, 220) }],
       }
+    }
+  }
+  // 7. A journal line that names a real thing, even when it is not a question.
+  const plainJournal = ownJournalLines(state, name)
+    .filter((l) => l.at && clean(l.text))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  for (const j of plainJournal.slice(0, 12)) {
+    const named = wholeSentenceClip(j.text, 600)
+      .replace(/^.*?\bsat at the quiet desk and wrote:\s*/i, '')
+      .replace(/^.*?\bwrote:\s*/i, '')
+      .trim()
+    const query = shortSearchPhrase(named) || cleanLookupQuery(named)
+    if (!askableSearchPhrase(query)) continue
+    return {
+      words: clean(`What does my journal line "${clean(named, 180)}" mean?`, 220),
+      query,
+      cause: { kind: 'journal', ref: `journal:${j.at}`, at: j.at, day, text: j.text },
+      refs: [{ source: 'journal', id: `journal:${j.at}`, at: j.at, day, text: j.text, names: [name] }],
     }
   }
   return null
@@ -1972,7 +2017,13 @@ export function runComputerBlock(
   if (cafeNow.length < 2) {
     for (const name of names) {
       if (cafeNow.includes(name) || busy(name)) continue
-      if (c.sessions.some((s) => s && s.robot === name && Number(s.day) === dayNow)) continue
+      // Piece 85: a legacy zero-attempt session is not a real turn; let the robot retry it.
+      if (
+        c.sessions.some(
+          (s) => s && s.robot === name && Number(s.day) === dayNow && Array.isArray(s.attempts) && s.attempts.length > 0,
+        )
+      )
+        continue
       const q = questionForRobot(state, name, now)
       if (!q) continue
       moveRobotTo(state, name, 'netcafe', isoNow)
