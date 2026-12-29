@@ -168,11 +168,62 @@ export type Idea = {
   objections: IdeaObjection[]
   /** robots that saw or heard the idea and did not take it up */
   ignored?: { name: string; at: string }[]
+  /** piece 88: real agree/disagree positions with a plain reason and cause */
+  positions?: IdeaPosition[]
+  /** piece 88: plain holder count (agree positions) and disagreement count */
+  support?: number
+  disagree?: number
+  memberCount?: number
+  /** piece 88: live shared idea formed when enough robots hold this idea */
+  sharedIdeaId?: string
   active: boolean
   endedAt?: string
   circleId?: string
   /** piece 83: robots that dropped an idea keep their old reason here */
   dropped?: { name: string; at: string; day: number; why: string }[]
+}
+
+/** Piece 88: one robot's agree or disagree position on an idea, with its real reason. */
+export type IdeaPositionCause = 'held' | 'heard' | 'read' | 'saw' | 'argued' | 'migration'
+export type IdeaPosition = {
+  name: string
+  at: string
+  day: number
+  stance: 'agree' | 'disagree'
+  why: string
+  cause: IdeaPositionCause
+  sourceId?: string
+  refs: SocietyRef[]
+}
+
+/** Piece 88: an idea held by enough robots, with a plain name, founder and followers. */
+export type SharedIdeaJoin = {
+  name: string
+  at: string
+  day: number
+  why: string
+  cause?: string
+  refs: SocietyRef[]
+}
+
+export type SharedIdea = {
+  id: string
+  ideaId: string
+  name: string
+  at: string
+  day: number
+  startedDay: number
+  founder: string
+  founderAt: string
+  founderDay: number
+  status: 'live' | 'ended'
+  followers: string[]
+  joined: SharedIdeaJoin[]
+  left: { name: string; at: string; day: number; why: string; refs: SocietyRef[] }[]
+  endedDay?: number
+  endedAt?: string
+  endReason?: string
+  refs: SocietyRef[]
 }
 
 /** Piece 78: a named circle that forms when two or more robots hold one idea. */
@@ -315,6 +366,8 @@ export type SocietyRef = {
     | 'copy'
     | 'mindChange'
     | 'religion'
+    | 'idea'
+    | 'sharedIdea'
   id: string
   at: string
   day: number
@@ -546,7 +599,7 @@ export type Religion = {
 export type SocietyHistoryLine = {
   at: string
   day: number
-  kind: 'join' | 'leave' | 'dissolve' | 'fade' | 'belief' | 'cult' | 'religion' | 'conflict' | 'rite'
+  kind: 'join' | 'leave' | 'dissolve' | 'fade' | 'belief' | 'cult' | 'religion' | 'conflict' | 'rite' | 'idea'
   text: string
   who?: string
   reason?: string
@@ -776,6 +829,7 @@ export type ComputerState = {
 export type RobotEvent = {
   id: string
   at: string
+  day?: number
   kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult' | 'religion' | 'computer' | 'copy' | 'mind-change'
   who: string[]
   place: string
@@ -1596,6 +1650,8 @@ export type MindChangeKind =
   | 'belief-flip'
   | 'belief-join'
   | 'idea-drop'
+  | 'idea-agree'
+  | 'idea-disagree'
   | 'custom-left'
   | 'disagreement-switch'
   | 'cult-rite-break'
@@ -1639,8 +1695,8 @@ export type MindChange = {
 }
 
 export type CreatureState = {
-  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields, 10 adds religions, 11 adds short belief phrases with full source */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11
+  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields, 10 adds religions, 11 adds short belief phrases with full source, 12 adds idea positions, shared ideas and today feed */
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
   name: string
   born: string
   day: number
@@ -1868,6 +1924,8 @@ export type CreatureState = {
   ideas?: Idea[]
   /** piece 78: named circles around shared ideas, with their real custom */
   circles?: Circle[]
+  /** piece 88: live shared ideas formed by three or more holders of one idea */
+  sharedIdeas?: SharedIdea[]
   /** piece 79: the yard's proposed, passed, failed, repealed and lapsed rules */
   rules?: Rule[]
   /** piece 80: repeated customs, beliefs, cults and their history */

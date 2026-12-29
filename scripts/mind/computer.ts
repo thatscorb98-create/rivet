@@ -37,7 +37,7 @@ import {
   webpageText,
   type LookupFetchResult,
 } from '../../shared/lookup'
-import { canonicalName, liveCircles, remember } from './ideas'
+import { canonicalName, exchangeIdeasAtCafe, liveCircles, pickUpIdeaFromPage, remember } from './ideas'
 import { cultHasRealRite, ensurePiece80, ensurePiece84, ensureBeliefs, liveCustoms } from './belief'
 import { shortBeliefPhrase } from '../../shared/religion'
 
@@ -2080,6 +2080,18 @@ export function runComputerBlock(
         if (!chain || chain.hop >= MAX_TELL_HOPS) continue
         tellLearning(state, from, to, root, now, { place: 'netcafe' })
       }
+    }
+  }
+
+  // Piece 88: a cafe turn passes ideas between robots at the netcafe and a
+  // robot can pick up an idea it read about, with the real page as its cause.
+  if (Number(state.version) >= 12) {
+    exchangeIdeasAtCafe(state, atCafe, now)
+    for (const name of atCafe) {
+      const learning = [...c.learnings]
+        .filter((l) => l && canonicalName(state, l.robot) === name && Number(l.day) === dayNow)
+        .sort((a, b) => Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))[0]
+      if (learning) pickUpIdeaFromPage(state, name, learning.id, now)
     }
   }
 

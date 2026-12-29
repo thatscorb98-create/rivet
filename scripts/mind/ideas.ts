@@ -11,15 +11,24 @@ import type {
   CreatureState,
   Idea,
   IdeaCategory,
+  IdeaPosition,
   Neighbour,
   RobotEvent,
   RobotEventLine,
+  SharedIdea,
   Showing,
+  SocietyHistoryLine,
+  SocietyRef,
 } from '../../shared/types'
 import { spotOf } from '../../shared/zoo'
+import { changeMind } from './copies'
 
 export const MAX_LIVE_IDEAS = 3
 export const MAX_SHOWINGS_PER_DAY = 1
+/** Piece 88: three holders of one idea start a shared idea with followers. */
+export const SHARED_IDEA_MIN_HOLDERS = 3
+export const MAX_SHARED_IDEAS = 8
+export const MAX_IDEA_HISTORY = 80
 
 type Painting = {
   id: string
@@ -291,6 +300,7 @@ export function pushEvent(
   const event: RobotEvent = {
     id,
     at: iso,
+    day: Number(state.day) || 0,
     kind,
     who,
     place,
@@ -399,6 +409,599 @@ export function liveCircles(state: CreatureState): Circle[] {
   return (state.circles ?? []).filter((c) => c && c.status === 'live')
 }
 
+/* ------------------------------------------------- piece 88: idea life ---- */
+
+function dayAtIso(state: CreatureState, at: string): number {
+  const currentKey = clean(state.localDate, 10) || clean(state.lastTick, 10)
+  const key = clean(at, 10)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(currentKey) && /^\d{4}-\d{2}-\d{2}$/.test(key)) {
+    const cur = Date.parse(`${currentKey}T00:00:00Z`)
+    const then = Date.parse(`${key}T00:00:00Z`)
+    if (Number.isFinite(cur) && Number.isFinite(then)) return dayOf(state) - Math.round((cur - then) / 86_400_000)
+  }
+  return dayOf(state)
+}
+
+function ideaPlace(state: CreatureState): { place: string; label: string } {
+  const place = String(state.place ?? 'middle')
+  return { place, label: spotOf(place as Parameters<typeof spotOf>[0]).label }
+}
+
+function pushIdeaHistory(state: CreatureState, line: Omit<SocietyHistoryLine, 'at' | 'day'> & { at?: string; day?: number }): void {
+  const entry: SocietyHistoryLine = {
+    at: line.at ?? new Date().toISOString(),
+    day: line.day ?? dayOf(state),
+    kind: line.kind,
+    text: clean(line.text, 320),
+    ...(line.who ? { who: line.who } : {}),
+    ...(line.reason ? { reason: clean(line.reason, 240) } : {}),
+    refs: line.refs ?? [],
+  }
+  state.societyHistory = [...(state.societyHistory ?? []), entry].slice(-MAX_IDEA_HISTORY)
+}
+
+function ideaPositionOf(idea: Idea, name: string): IdeaPosition | undefined {
+  return (idea.positions ?? []).find((p) => p && p.name === name)
+}
+
+function ideaAgreeNames(idea: Idea): string[] {
+  if (Array.isArray(idea.positions)) {
+    return idea.positions
+      .filter((p) => p && p.stance === 'agree')
+      .sort((a, b) => Date.parse(String(a.at ?? '')) - Date.parse(String(b.at ?? '')) || Number(a.day ?? 0) - Number(b.day ?? 0))
+      .map((p) => p.name)
+  }
+  return (idea.holders ?? []).map((h) => h.name)
+}
+
+function ideaDisagreeNames(idea: Idea): string[] {
+  if (Array.isArray(idea.positions)) return idea.positions.filter((p) => p && p.stance === 'disagree').map((p) => p.name)
+  return (idea.objections ?? []).map((o) => o.name)
+}
+
+function syncIdeaCounts(idea: Idea): void {
+  const positions = idea.positions ?? []
+  idea.support = positions.filter((p) => p && p.stance === 'agree').length
+  idea.disagree = positions.filter((p) => p && p.stance === 'disagree').length
+  idea.memberCount = new Set(positions.map((p) => p && p.name).filter(Boolean)).size
+}
+
+/** A plain lower-case name for a shared idea, taken from its subject or words. */
+export function generateSharedIdeaName(idea: Idea): string {
+  const stop = new Set(['the', 'a', 'an', 'we', 'should', 'our', 'i', 'it', 'this', 'that', 'and', 'or', 'at', 'in', 'on', 'by', 'with', 'for', 'to', 'of', 'from', 'as', 'is', 'are', 'best', 'night', 'too', 'paint', 'look', 'looks'])
+  for (const raw of [idea.subject, idea.words]) {
+    let text = clean(raw, 120).toLowerCase().replace(/["\u201c\u201d'.!?,;:()]/g, ' ').replace(/\s+/g, ' ').trim()
+    if (!text) continue
+    text = text.replace(/\b([a-z]+)(?:\s+\1\b)+/g, '$1')
+    const picked: string[] = []
+    for (const tok of text.split(/\s+/)) {
+      const w = tok.replace(/[^a-z0-9-]/g, '')
+      if (!w || stop.has(w)) continue
+      if (picked.length && picked[picked.length - 1] === w) continue
+      picked.push(w)
+      if (picked.length >= 3) break
+    }
+    if (picked.length) {
+      const name = `the ${picked.join(' ')} idea`.replace(/\b([a-z]+)(?:\s+\1\b)+/g, '$1')
+      return name.length <= 64 ? name : `${name.slice(0, 64).replace(/\s+\S*$/, '')}`
+    }
+  }
+  return 'the yard idea'
+}
+
+/** Relate a robot's page reading words to an idea subject or words. */
+export function ideaMatchesText(idea: Idea, textRaw: unknown): boolean {
+  const text = clean(textRaw, 2000).toLowerCase()
+  if (!text) return false
+  const words = `${idea.subject || ''} ${idea.words || ''}`.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/)
+  const keys = Array.from(new Set(words.filter((w) => w.length >= 3 && !['the', 'and', 'should', 'about', 'with', 'from', 'this', 'that', 'have', 'were', 'they', 'them'].includes(w))))
+  return keys.some((w) => text.includes(w))
+}
+
+export function sharedIdeaFor(state: CreatureState, ideaId: string): SharedIdea | null {
+  return (state.sharedIdeas ?? []).find((s) => s && s.ideaId === ideaId && s.status === 'live') ?? null
+}
+
+function sharedFollowersFromIdea(state: CreatureState, idea: Idea): { name: string; at: string; day: number; why: string; refs: SocietyRef[] }[] {
+  const pos = (idea.positions ?? []).filter((p) => p && p.stance === 'agree')
+  if (pos.length) {
+    return pos
+      .slice()
+      .sort((a, b) => Date.parse(String(a.at ?? '')) - Date.parse(String(b.at ?? '')) || Number(a.day ?? 0) - Number(b.day ?? 0))
+      .map((p) => ({
+        name: p.name,
+        at: p.at,
+        day: Number.isFinite(Number(p.day)) ? Number(p.day) : dayOf(state),
+        why: clean(p.why, 180) || `I hold the idea "${idea.words}".`,
+        refs: p.refs ?? [{ source: 'idea', id: idea.id, at: p.at, day: Number(p.day) || dayOf(state), text: idea.words, names: [p.name] }],
+      }))
+  }
+  return (idea.holders ?? []).map((h) => ({
+    name: h.name,
+    at: h.at,
+    day: Number.isFinite(Number(dayAtIso(state, h.at))) ? dayAtIso(state, h.at) : dayOf(state),
+    why: clean(h.words, 180) || `I hold the idea "${idea.words}".`,
+    refs: [{ source: 'idea', id: idea.id, at: h.at, day: dayAtIso(state, h.at), text: idea.words, names: [h.name] }],
+  }))
+}
+
+/** Start or update a shared idea once enough real holders agree. */
+export function maybeFormSharedIdeas(state: CreatureState, now: Date = new Date(), opts: { migrated?: boolean } = {}): SharedIdea[] {
+  const iso = opts.migrated ? '' : isoOf(now)
+  for (const idea of state.ideas ?? []) {
+    if (!idea || !idea.active) continue
+    const followersRows = sharedFollowersFromIdea(state, idea)
+    if (followersRows.length < SHARED_IDEA_MIN_HOLDERS) continue
+    const shared = sharedIdeaFor(state, idea.id)
+    if (!shared) {
+      const followers = followersRows.map((f) => f.name)
+      const founderPos = followersRows.find((f) => f.name === idea.by) ?? followersRows[0]
+      const founder = founderPos.name
+      const at = opts.migrated ? (founderPos.at || idea.at) : (iso || founderPos.at || idea.at)
+      const day = opts.migrated ? (Number.isFinite(Number(idea.day)) ? Number(idea.day) : founderPos.day) : dayOf(state)
+      const name = generateSharedIdeaName(idea)
+      let id = `shared-idea-${idea.id}-${day}`
+      let n = 1
+      while ((state.sharedIdeas ?? []).some((s) => s && s.id === id)) id = `shared-idea-${idea.id}-${day}-${++n}`
+      const joined = followersRows.map((f) => ({
+        name: f.name,
+        at: f.at,
+        day: f.day,
+        why: f.why,
+        cause: opts.migrated ? 'held the idea before piece 88' : 'agreed with the idea',
+        refs: f.refs,
+      }))
+      const created: SharedIdea = {
+        id,
+        ideaId: idea.id,
+        name,
+        at,
+        day,
+        startedDay: day,
+        founder,
+        founderAt: founderPos.at || at,
+        founderDay: founderPos.day,
+        status: 'live',
+        followers: [...followers],
+        joined,
+        left: [],
+        refs: [
+          { source: 'idea', id: idea.id, at: founderPos.at || at, day: founderPos.day, text: idea.words, names: followers },
+          { source: 'sharedIdea', id, at, day, text: name, names: followers },
+        ],
+      }
+      state.sharedIdeas = [...(state.sharedIdeas ?? []), created].slice(-MAX_SHARED_IDEAS)
+      idea.sharedIdeaId = id
+      pushIdeaHistory(state, {
+        at,
+        day,
+        kind: 'idea',
+        who: founder,
+        reason: `${followers.length} robots held the idea "${idea.words}"`,
+        text: opts.migrated
+          ? `${name} was recorded as a shared idea on day ${day} from ${followers.length} stored holders. Founder: ${founder}.`
+          : `${name} started as a shared idea on day ${day} with ${followers.length} followers. Founder: ${founder}.`,
+        refs: created.refs,
+      })
+      if (!opts.migrated) {
+        const p = ideaPlace(state)
+        pushEvent(state, 'idea', `${name} started as a shared idea with followers ${followers.join(', ')}. Founder: ${founder}.`, followers, at, p.place, p.label)
+      }
+      continue
+    }
+    for (const f of followersRows) {
+      if (shared.followers.includes(f.name)) continue
+      const fAt = opts.migrated ? f.at : iso || f.at
+      const fDay = opts.migrated ? f.day : dayOf(state)
+      shared.followers.push(f.name)
+      shared.joined.push({ name: f.name, at: fAt, day: fDay, why: f.why, cause: 'agreed with the idea', refs: f.refs })
+      pushIdeaHistory(state, {
+        at: fAt,
+        day: fDay,
+        kind: 'idea',
+        who: f.name,
+        reason: f.why,
+        text: `${f.name} joined the shared idea ${shared.name}.`,
+        refs: shared.refs,
+      })
+      if (!opts.migrated) {
+        const p = ideaPlace(state)
+        pushEvent(state, 'idea', `${f.name} joined the shared idea ${shared.name}.`, [f.name, shared.founder], fAt, p.place, p.label)
+      }
+    }
+  }
+  for (const idea of state.ideas ?? []) if (idea && Array.isArray(idea.positions)) syncIdeaCounts(idea)
+  return state.sharedIdeas ?? []
+}
+
+function removeSharedFollower(state: CreatureState, idea: Idea, name: string, why: string, at: string): void {
+  const shared = sharedIdeaFor(state, idea.id)
+  if (!shared || !shared.followers.includes(name)) return
+  const day = dayOf(state)
+  shared.followers = shared.followers.filter((f) => f !== name)
+  shared.left.push({ name, at, day, why: clean(why, 180) || 'I no longer hold the idea.', refs: [{ source: 'idea', id: idea.id, at, day, text: idea.words, names: [name] }] })
+  pushIdeaHistory(state, {
+    at,
+    day,
+    kind: 'idea',
+    who: name,
+    reason: clean(why, 180) || 'I no longer hold the idea.',
+    text: `${name} left the shared idea ${shared.name}.`,
+    refs: shared.refs,
+  })
+  if (!shared.followers.length) {
+    shared.status = 'ended'
+    shared.endedDay = day
+    shared.endedAt = at
+    shared.endReason = 'no followers left'
+    pushIdeaHistory(state, {
+      at,
+      day,
+      kind: 'idea',
+      who: shared.name,
+      reason: 'no followers left',
+      text: `${shared.name} ended on day ${day} when its last follower left.`,
+      refs: shared.refs,
+    })
+  }
+}
+
+/** Piece 88 migration: schema 12, idea positions/counts, shared ideas and today feed. */
+export function ensurePiece88(state: CreatureState, now: Date = new Date()): boolean {
+  const iso = isoOf(now)
+  let changed = ensurePiece78(state)
+  if (Number(state.version) < 12) {
+    state.version = 12
+    changed = true
+  }
+  if (state.liveBuild !== 'p88') {
+    state.liveBuild = 'p88'
+    state.lastDeployAt = iso
+    changed = true
+  }
+  const rawShared = (state as unknown as { sharedIdeas?: unknown }).sharedIdeas
+  if (!Array.isArray(rawShared)) {
+    state.sharedIdeas = []
+    changed = true
+  } else if (rawShared.some((x) => !x || typeof x !== 'object')) {
+    state.sharedIdeas = rawShared.filter((x) => x && typeof x === 'object') as SharedIdea[]
+    changed = true
+  }
+  let migrated = false
+  for (const idea of state.ideas ?? []) {
+    if (!idea || typeof idea !== 'object') continue
+    if (!Array.isArray(idea.holders)) {
+      idea.holders = []
+      changed = true
+    }
+    if (!Array.isArray(idea.objections)) {
+      idea.objections = []
+      changed = true
+    }
+    if (!Array.isArray(idea.positions)) {
+      const positions: IdeaPosition[] = []
+      for (const h of idea.holders) {
+        if (!h || !h.name) continue
+        const at = h.at || idea.at || iso
+        positions.push({
+          name: h.name,
+          at,
+          day: Number.isFinite(Number(dayAtIso(state, at))) ? dayAtIso(state, at) : Number(idea.day) || dayOf(state),
+          stance: 'agree',
+          why: clean(h.words, 180) || `I hold the idea "${idea.words}".`,
+          cause: 'migration',
+          refs: [{ source: 'idea', id: idea.id, at, day: dayAtIso(state, at), text: idea.words, names: [h.name] }],
+        })
+      }
+      for (const o of idea.objections) {
+        if (!o || !o.name) continue
+        const at = o.at || idea.at || iso
+        positions.push({
+          name: o.name,
+          at,
+          day: Number.isFinite(Number(dayAtIso(state, at))) ? dayAtIso(state, at) : Number(idea.day) || dayOf(state),
+          stance: 'disagree',
+          why: clean(o.words, 180) || `I disagree with the idea "${idea.words}".`,
+          cause: 'migration',
+          refs: [{ source: 'idea', id: idea.id, at, day: dayAtIso(state, at), text: idea.words, names: [o.name] }],
+        })
+      }
+      idea.positions = positions
+      changed = true
+      migrated = true
+    }
+    const before = JSON.stringify([idea.support, idea.disagree, idea.memberCount])
+    syncIdeaCounts(idea)
+    if (JSON.stringify([idea.support, idea.disagree, idea.memberCount]) !== before) changed = true
+  }
+  const beforeShared = (state.sharedIdeas ?? []).length
+  for (const s of maybeFormSharedIdeas(state, now, { migrated: true })) {
+    if (s && s.ideaId && (state.ideas ?? []).some((i) => i && i.id === s.ideaId && !i.sharedIdeaId)) changed = true
+  }
+  if ((state.sharedIdeas ?? []).length !== beforeShared || migrated) changed = true
+  return changed
+}
+
+export type AgreeIdeaOpts = {
+  cause?: IdeaPosition['cause']
+  sourceId?: string
+  refs?: SocietyRef[]
+  ownWords?: string
+}
+
+/** Piece 88: one robot agrees with an idea and keeps its real reason on the idea. */
+export function agreeIdea(
+  state: CreatureState,
+  ideaId: string,
+  byName: string,
+  whyRaw: string,
+  at: Date | string = new Date(),
+  opts: AgreeIdeaOpts = {},
+): Idea | null {
+  ensurePiece78(state)
+  const idea = (state.ideas ?? []).find((i) => i && i.id === ideaId && i.active)
+  if (!idea) return null
+  const by = canonicalName(state, byName)
+  if (!by) return null
+  const pos = ideaPositionOf(idea, by)
+  if (pos && pos.stance === 'agree') return null
+  if ((idea.holders ?? []).some((h) => h && h.name === by)) return null
+  if (liveIdeaCount(state, by) >= MAX_LIVE_IDEAS) return null
+  const iso = isoOf(at)
+  const day = dayOf(state) || dayAtIso(state, iso)
+  const reason = clean(whyRaw, 180) || `I agree with the idea "${idea.words}".`
+  const own = clean(opts.ownWords, 90).replace(/[.!?]+$/, '') || ownWordsFor(state, idea)
+  idea.holders = idea.holders ?? []
+  idea.objections = (idea.objections ?? []).filter((o) => o && o.name !== by)
+  idea.ignored = (idea.ignored ?? []).filter((x) => x && x.name !== by)
+  idea.holders.push({ name: by, at: iso, words: own, creditedTo: idea.by })
+  idea.positions = (idea.positions ?? []).filter((p) => p && p.name !== by)
+  const refs: SocietyRef[] = [
+    { source: 'idea', id: idea.id, at: iso, day, text: idea.words, names: [by] },
+    ...(opts.refs ?? []),
+  ]
+  idea.positions.push({ name: by, at: iso, day, stance: 'agree', why: reason, cause: opts.cause ?? 'held', ...(opts.sourceId ? { sourceId: opts.sourceId } : {}), refs })
+  syncIdeaCounts(idea)
+  const p = ideaPlace(state)
+  remember(state, by, iso, `I agreed with the idea "${idea.words}": ${reason}`)
+  pushEvent(state, 'idea', `${by} agreed with the idea "${idea.words}": "${reason}"`, [by, idea.by], iso, p.place, p.label, [{ who: by, text: reason }])
+  pushIdeaHistory(state, {
+    at: iso,
+    day,
+    kind: 'idea',
+    who: by,
+    reason,
+    text: `${by} agreed with the idea "${idea.words}" on day ${day}: ${reason}`,
+    refs,
+  })
+  const circle = liveCircleOfIdea(state, idea.id)
+  if (circle) {
+    if (!circle.members.includes(by)) {
+      circle.members.push(by)
+      pushEvent(state, 'circle', `${by} joined ${circle.name}`, [by, ...circle.members.filter((m) => m !== by)], iso, p.place, p.label)
+    }
+  } else if (idea.holders.length >= 2) {
+    maybeFormCircle(state, idea, iso)
+  }
+  maybeFormSharedIdeas(state, Number(state.version) >= 12 ? (at instanceof Date ? at : new Date(at)) : new Date(iso), { migrated: Number(state.version) < 12 })
+  return idea
+}
+
+/** Piece 88: one robot disagrees with an idea and keeps its real reason on the idea. */
+export function disagreeIdea(
+  state: CreatureState,
+  ideaId: string,
+  byName: string,
+  whyRaw: string,
+  at: Date | string = new Date(),
+  opts: AgreeIdeaOpts = {},
+): Idea | null {
+  ensurePiece78(state)
+  const idea = (state.ideas ?? []).find((i) => i && i.id === ideaId && i.active)
+  if (!idea) return null
+  const by = canonicalName(state, byName)
+  if (!by) return null
+  if ((idea.holders ?? []).some((h) => h && h.name === by)) return null
+  const pos = ideaPositionOf(idea, by)
+  if (pos && pos.stance === 'disagree') return null
+  if ((idea.objections ?? []).some((o) => o && o.name === by)) return null
+  const iso = isoOf(at)
+  const day = dayOf(state) || dayAtIso(state, iso)
+  const reason = clean(whyRaw, 180) || objectionFor(state, by, idea)
+  idea.objections = idea.objections ?? []
+  idea.objections.push({ name: by, at: iso, words: reason })
+  idea.ignored = (idea.ignored ?? []).filter((x) => x && x.name !== by)
+  idea.positions = (idea.positions ?? []).filter((p) => p && p.name !== by)
+  const refs: SocietyRef[] = [
+    { source: 'idea', id: idea.id, at: iso, day, text: idea.words, names: [by] },
+    ...(opts.refs ?? []),
+  ]
+  idea.positions.push({ name: by, at: iso, day, stance: 'disagree', why: reason, cause: opts.cause ?? 'argued', ...(opts.sourceId ? { sourceId: opts.sourceId } : {}), refs })
+  syncIdeaCounts(idea)
+  const p = ideaPlace(state)
+  remember(state, by, iso, `I disagreed with the idea "${idea.words}": ${reason}`)
+  remember(state, idea.by, iso, `${by} disagreed with my idea "${idea.words}": ${reason}`)
+  pushEvent(state, 'idea', `${by} disagreed with the idea "${idea.words}": "${reason}"`, [by, idea.by], iso, p.place, p.label, [{ who: by, text: reason }])
+  pushIdeaHistory(state, {
+    at: iso,
+    day,
+    kind: 'idea',
+    who: by,
+    reason,
+    text: `${by} disagreed with the idea "${idea.words}" on day ${day}: ${reason}`,
+    refs,
+  })
+  return idea
+}
+
+/** Piece 88: a holder passes an idea on to another robot in a real meeting or cafe turn. */
+export function tellIdea(
+  state: CreatureState,
+  ideaId: string,
+  fromRaw: string,
+  toRaw: string,
+  at: Date | string = new Date(),
+  placeOverride?: string,
+): RobotEvent | null {
+  ensurePiece78(state)
+  const idea = (state.ideas ?? []).find((i) => i && i.id === ideaId && i.active)
+  if (!idea) return null
+  const from = canonicalName(state, fromRaw)
+  const to = canonicalName(state, toRaw)
+  if (!from || !to || from === to) return null
+  if (!ideaAgreeNames(idea).includes(from)) return null
+  if (ideaAgreeNames(idea).includes(to) || ideaDisagreeNames(idea).includes(to)) return null
+  if ((idea.ignored ?? []).some((x) => x && x.name === to)) return null
+  const iso = isoOf(at)
+  const day = dayOf(state) || dayAtIso(state, iso)
+  const title = `${from} told ${to} about the idea "${idea.words}"`
+  const existing = (state.robotEvents ?? []).find(
+    (e) =>
+      e &&
+      e.kind === 'idea' &&
+      e.title === `${title}.` &&
+      Array.isArray(e.who) &&
+      e.who.includes(from) &&
+      e.who.includes(to) &&
+      (Number.isFinite(Number(e.day)) ? Number(e.day) : dayAtIso(state, e.at)) === day,
+  )
+  if (existing) return existing
+  const placeKey = placeOverride || String(state.place ?? 'middle')
+  const label = spotOf(placeKey as Parameters<typeof spotOf>[0]).label
+  const event = pushEvent(
+    state,
+    'idea',
+    title,
+    [from, to],
+    iso,
+    placeKey,
+    label,
+    [{ who: from, text: `I hold the idea "${idea.words}". ${to}, what do you think?` }],
+  )
+  remember(state, from, iso, `I told ${to} about the idea "${idea.words}".`)
+  pushIdeaHistory(state, {
+    at: iso,
+    day,
+    kind: 'idea',
+    who: from,
+    reason: `told ${to}`,
+    text: `${from} told ${to} about the idea "${idea.words}" on day ${day}.`,
+    refs: [
+      { source: 'idea', id: idea.id, at: iso, day, text: idea.words, names: [from, to] },
+      { source: 'tell', id: event.id, at: iso, day, text: idea.words, names: [from, to] },
+    ],
+  })
+  return event
+}
+
+/** Piece 88: a robot takes a stance on an idea from a real cause (heard, read or saw). */
+export function reactToIdeaWithCause(
+  state: CreatureState,
+  ideaId: string,
+  byName: string,
+  at: Date | string,
+  cause: { kind: 'telling' | 'page-read' | 'showing'; refId: string; why?: string },
+): 'adopt' | 'argue' | 'ignore' | 'none' {
+  ensurePiece78(state)
+  const idea = (state.ideas ?? []).find((i) => i && i.id === ideaId && i.active)
+  if (!idea) return 'none'
+  const by = canonicalName(state, byName)
+  if (!by) return 'none'
+  const iso = isoOf(at)
+  if (Number(state.version) < 12) {
+    const stance = autoStance(state, by, idea)
+    if (stance === 'adopt') return adoptIdea(state, ideaId, by, iso) ? 'adopt' : 'ignore'
+    if (stance === 'argue') return argueIdea(state, ideaId, by, objectionFor(state, by, idea), iso) ? 'argue' : 'ignore'
+    ignoreIdea(state, ideaId, by, iso)
+    return 'ignore'
+  }
+  const choice = autoStance(state, by, idea)
+  if (choice === 'ignore') {
+    ignoreIdea(state, ideaId, by, iso)
+    return 'ignore'
+  }
+  const kind = choice === 'adopt' ? 'idea-agree' : 'idea-disagree'
+  const why =
+    clean(cause.why, 220) ||
+    (choice === 'adopt'
+      ? `I heard about the idea "${idea.words}" from a real cause and chose to agree.`
+      : `I disagreed with the idea "${idea.words}": ${objectionFor(state, by, idea)}`)
+  const res = changeMind(state, {
+    who: by,
+    kind,
+    targetId: idea.id,
+    why,
+    cause: { kind: cause.kind, refId: cause.refId },
+    at: iso,
+  })
+  if (res.change) return choice
+  return 'none'
+}
+
+
+/** Piece 88: a cafe turn passes an idea from a holder to another robot at the netcafe. */
+export function exchangeIdeasAtCafe(
+  state: CreatureState,
+  namesRaw: string[],
+  at: Date | string = new Date(),
+): RobotEvent[] {
+  if (Number(state.version) < 12) return []
+  const people = Array.from(new Set(namesRaw.map((n) => canonicalName(state, n)).filter(Boolean)))
+  if (people.length < 2) return []
+  const before = (state.robotEvents ?? []).length
+  let exchanges = 0
+  for (const from of people) {
+    for (const to of people) {
+      if (from === to || exchanges >= 2) continue
+      const idea = liveIdeas(state).find(
+        (i) =>
+          ideaAgreeNames(i).includes(from) &&
+          !ideaAgreeNames(i).includes(to) &&
+          !ideaDisagreeNames(i).includes(to) &&
+          !(i.ignored ?? []).some((x) => x && x.name === to),
+      )
+      if (!idea) continue
+      const told = tellIdea(state, idea.id, from, to, at, 'netcafe')
+      if (!told) continue
+      reactToIdeaWithCause(state, idea.id, to, at, { kind: 'telling', refId: told.id })
+      exchanges += 1
+    }
+  }
+  return (state.robotEvents ?? []).slice(before)
+}
+
+/** Piece 88: a robot picks up an idea it read about on the shared computer. */
+export function pickUpIdeaFromPage(
+  state: CreatureState,
+  byName: string,
+  learningId: string,
+  at: Date | string = new Date(),
+): RobotEvent | null {
+  if (Number(state.version) < 12) return null
+  const by = canonicalName(state, byName)
+  if (!by) return null
+  const learning = (state.computer?.learnings ?? []).find((l) => l && l.id === learningId)
+  if (!learning || canonicalName(state, learning.robot) !== by) return null
+  const text = `${learning.title || ''} ${learning.excerpt || ''} ${learning.words || ''} ${learning.question || ''}`
+  const idea = liveIdeas(state).find(
+    (i) =>
+      ideaMatchesText(i, text) &&
+      !ideaAgreeNames(i).includes(by) &&
+      !ideaDisagreeNames(i).includes(by) &&
+      !(i.ignored ?? []).some((x) => x && x.name === by),
+  )
+  if (!idea) return null
+  const res = changeMind(state, {
+    who: by,
+    kind: 'idea-agree',
+    targetId: idea.id,
+    why: `I read on the shared computer: "${clean(learning.words || learning.title, 140)}", and I agreed with the idea "${idea.words}".`,
+    cause: { kind: 'page-read', refId: learning.id },
+    at,
+  })
+  return res.event ?? null
+}
+
 export type FormIdeaArgs = {
   by: string
   words: string
@@ -439,6 +1042,21 @@ export function formIdea(state: CreatureState, args: FormIdeaArgs): Idea | null 
     ignored: [],
     active: true,
   }
+  if (Number(state.version) >= 12) {
+    const day = idea.day
+    idea.positions = [{
+      name: by,
+      at,
+      day,
+      stance: 'agree',
+      why: idea.why || `I had the idea "${words}".`,
+      cause: 'held',
+      refs: [{ source: 'idea', id: idea.id, at, day, text: words, names: [by] }],
+    }]
+    idea.support = 1
+    idea.disagree = 0
+    idea.memberCount = 1
+  }
   state.ideas = [...(state.ideas ?? []), idea].slice(-60)
   remember(state, by, at, `I had an idea: "${words}" because ${idea.why || 'of what I saw'}`)
   pushEvent(
@@ -454,7 +1072,7 @@ export function formIdea(state: CreatureState, args: FormIdeaArgs): Idea | null 
   return idea
 }
 
-function ownWordsFor(state: CreatureState, idea: Idea): string {
+export function ownWordsFor(state: CreatureState, idea: Idea): string {
   switch (idea.category) {
     case 'paint':
       return idea.subject === 'the easel' ? 'I want to paint at the easel too' : `I want to paint ${idea.subject}`
@@ -471,7 +1089,7 @@ function ownWordsFor(state: CreatureState, idea: Idea): string {
   }
 }
 
-function objectionFor(state: CreatureState, name: string, idea: Idea): string {
+export function objectionFor(state: CreatureState, name: string, idea: Idea): string {
   const like = likeThingOf(state, name)
   if (idea.category === 'paint') return `I would rather paint ${like}`
   return `I would rather look at ${like}`
@@ -490,6 +1108,10 @@ export function adoptIdea(
   if (!idea) return false
   const by = canonicalName(state, byName)
   if (!by) return false
+  if (Number(state.version) >= 12) {
+    const own = clean(words, 90) || ownWordsFor(state, idea)
+    return Boolean(agreeIdea(state, ideaId, by, own, at, { cause: 'held', ownWords: clean(words, 90) || undefined }))
+  }
   if (idea.holders.some((h) => h.name === by)) return false
   if (liveIdeaCount(state, by) >= MAX_LIVE_IDEAS) return false
   const iso = isoOf(at)
@@ -546,6 +1168,9 @@ export function argueIdea(
   const words = clean(objection, 120).replace(/[.!?]+$/, '')
   if (!words) return false
   if (idea.objections.some((o) => o.name === by)) return false
+  if (Number(state.version) >= 12) {
+    return Boolean(disagreeIdea(state, ideaId, by, words, at, { cause: 'argued' }))
+  }
   const iso = isoOf(at)
   idea.objections.push({ name: by, at: iso, words })
   idea.ignored = (idea.ignored ?? []).filter((x) => x.name !== by)
@@ -584,7 +1209,7 @@ export function ignoreIdea(
   return true
 }
 
-function maybeFormCircle(state: CreatureState, idea: Idea, at: string): Circle | null {
+export function maybeFormCircle(state: CreatureState, idea: Idea, at: string): Circle | null {
   const live = liveCircleOfIdea(state, idea.id)
   if (live) {
     for (const holder of idea.holders) if (!live.members.includes(holder.name)) live.members.push(holder.name)
@@ -644,7 +1269,23 @@ export function leaveCircle(
   circle.members = circle.members.filter((m) => m !== by)
   circle.left.push({ name: by, at: iso, why: reason })
   const idea = (state.ideas ?? []).find((i) => i && i.id === circle.ideaId)
-  if (idea) idea.holders = idea.holders.filter((h) => h.name !== by)
+  if (idea) {
+    idea.holders = idea.holders.filter((h) => h.name !== by)
+    if (Number(state.version) >= 12) {
+      idea.positions = (idea.positions ?? []).filter((p) => p && p.name !== by)
+      syncIdeaCounts(idea)
+      removeSharedFollower(state, idea, by, reason, iso)
+      pushIdeaHistory(state, {
+        at: iso,
+        day: dayOf(state),
+        kind: 'idea',
+        who: by,
+        reason,
+        text: `${by} left the idea "${idea.words}" on day ${dayOf(state)}: ${reason}`,
+        refs: [{ source: 'idea', id: idea.id, at: iso, day: dayOf(state), text: idea.words, names: [by] }],
+      })
+    }
+  }
   remember(state, by, iso, `I left ${circle.name}: ${reason}`)
   const placeKey = String(state.place ?? 'middle')
   pushEvent(
@@ -695,6 +1336,20 @@ export function dropIdea(
   const iso = isoOf(at)
   const reason = clean(why, 140).replace(/[.!?]+$/, '') || 'I chose something else'
   idea.holders = idea.holders.filter((h) => h.name !== by)
+  if (Number(state.version) >= 12) {
+    idea.positions = (idea.positions ?? []).filter((p) => !(p && p.name === by && p.stance === 'agree'))
+    syncIdeaCounts(idea)
+    removeSharedFollower(state, idea, by, reason, iso)
+    pushIdeaHistory(state, {
+      at: iso,
+      day: dayOf(state),
+      kind: 'idea',
+      who: by,
+      reason,
+      text: `${by} dropped the idea "${idea.words}" on day ${dayOf(state)}: ${reason}`,
+      refs: [{ source: 'idea', id: idea.id, at: iso, day: dayOf(state), text: idea.words, names: [by] }],
+    })
+  }
   if (!idea.holders.length) {
     idea.active = false
     idea.endedAt = iso
@@ -762,6 +1417,26 @@ export function exchangeIdeasAtMeeting(
   if (people.length < 2) return []
   const before = (state.robotEvents ?? []).length
   let exchanges = 0
+  if (Number(state.version) >= 12) {
+    for (const speaker of people) {
+      for (const listener of people) {
+        if (speaker === listener || exchanges >= 2) continue
+        const idea = liveIdeas(state).find(
+          (i) =>
+            ideaAgreeNames(i).includes(speaker) &&
+            !ideaAgreeNames(i).includes(listener) &&
+            !ideaDisagreeNames(i).includes(listener) &&
+            !(i.ignored ?? []).some((x) => x.name === listener),
+        )
+        if (!idea) continue
+        const told = tellIdea(state, idea.id, speaker, listener, at)
+        if (!told) continue
+        reactToIdeaWithCause(state, idea.id, listener, at, { kind: 'telling', refId: told.id })
+        exchanges += 1
+      }
+    }
+    return (state.robotEvents ?? []).slice(before)
+  }
   for (const speaker of people) {
     for (const listener of people) {
       if (speaker === listener || exchanges >= 2) continue
@@ -968,9 +1643,17 @@ export function showPainting(
   }
   let reaction: Showing['reaction'] = 'none'
   let objection = ''
+  let preliminaryShowing: Showing | null = null
   if (idea) {
-    const stance = autoStance(state, to, idea)
-    reaction = reactToIdea(state, idea.id, to, iso, stance)
+    if (Number(state.version) >= 12) {
+      preliminaryShowing = make({ outcome: 'shown', ideaId: idea.id })
+      state.showings = [...(state.showings ?? []), preliminaryShowing].slice(-40)
+      const got = reactToIdeaWithCause(state, idea.id, to, iso, { kind: 'showing', refId: preliminaryShowing.id })
+      reaction = got === 'none' ? 'none' : got
+    } else {
+      const stance = autoStance(state, to, idea)
+      reaction = reactToIdea(state, idea.id, to, iso, stance)
+    }
     if (reaction === 'argue') {
       objection = (state.ideas ?? []).find((i) => i.id === idea.id)?.objections.find((o) => o.name === to)?.words ?? ''
     }
@@ -983,7 +1666,8 @@ export function showPainting(
         : reaction === 'ignore'
           ? `${to} did not take up the idea.`
           : ''
-  const showing = make({
+  const showing = preliminaryShowing ?? make({})
+  Object.assign(showing, {
     outcome: 'shown',
     saw: answer.saw,
     likes: answer.likes,
@@ -993,7 +1677,7 @@ export function showPainting(
     reaction,
     ...(objection ? { objection } : {}),
   })
-  state.showings = [...(state.showings ?? []), showing].slice(-40)
+  if (!preliminaryShowing) state.showings = [...(state.showings ?? []), showing].slice(-40)
 
   const feedTitle = `${from} showed ${to} "${title}". ${to} said: ${answer.response}${reactionSentence ? ` ${reactionSentence}` : ''}`
   const eventsBefore = (state.robotEvents ?? []).filter((e) => seenEventIds.has(e.id))

@@ -64,7 +64,7 @@ import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
 import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
-import { ensurePiece78, formIdeaFromRobot } from './mind/ideas'
+import { ensurePiece78, ensurePiece88, formIdeaFromRobot } from './mind/ideas'
 import { ensurePiece79 } from './mind/politics'
 import { ensurePiece80, ensurePiece84, ensurePiece86, ensurePiece87 } from './mind/belief'
 import { ensurePiece81, ensurePiece82 } from './mind/computer'
@@ -447,6 +447,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (ensurePiece87(state, now)) {
     write(state)
     console.log(`society: short belief names and full sources are ready, schema version ${state.version}, live build ${state.liveBuild}`)
+  }
+  if (ensurePiece88(state, now)) {
+    write(state)
+    console.log(`society: idea positions, shared ideas and today feed are ready, schema version ${state.version}, live build ${state.liveBuild}`)
   }
   recordTickTime(state, now)
   write(state)

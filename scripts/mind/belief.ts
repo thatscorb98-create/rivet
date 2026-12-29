@@ -1723,7 +1723,7 @@ export function ensurePiece86(state: CreatureState, now: Date = new Date()): boo
     state.religions = raw.filter((x) => x && typeof x === 'object') as Religion[]
     changed = true
   }
-  if (state.liveBuild !== 'p86' && state.liveBuild !== 'p87') {
+  if (state.liveBuild !== 'p86' && state.liveBuild !== 'p87' && state.liveBuild !== 'p88') {
     state.liveBuild = 'p86'
     state.lastDeployAt = iso
     changed = true
@@ -1775,7 +1775,7 @@ export function ensurePiece87(state: CreatureState, now: Date = new Date()): boo
     state.version = 11
     changed = true
   }
-  if (state.liveBuild !== 'p87') {
+  if (state.liveBuild !== 'p87' && state.liveBuild !== 'p88') {
     state.liveBuild = 'p87'
     state.lastDeployAt = iso
     changed = true

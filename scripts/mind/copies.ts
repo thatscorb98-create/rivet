@@ -38,6 +38,9 @@ import { spotOf } from '../../shared/zoo'
 import {
   canonicalName,
   idOfName,
+  agreeIdea,
+  disagreeIdea,
+  ideaMatchesText,
   likeThingOf,
   pushEvent,
   remember,
@@ -867,9 +870,10 @@ export function resolveMindCause(
       (e) =>
         e &&
         e.id === refId &&
-        ['belief', 'religion', 'meeting'].includes(e.kind) &&
+        ['belief', 'religion', 'meeting', 'idea'].includes(e.kind) &&
         Array.isArray(e.who) &&
         e.who.length >= 2 &&
+        (e.kind !== 'idea' || /\btold\b/i.test(e.title)) &&
         e.who.some((n) => canonicalName(state, n) === who),
     )
     if (!ev) return { cause: null, why: 'no real telling heard by this robot' }
@@ -1014,6 +1018,34 @@ export function changeMind(state: CreatureState, opts: ChangeMindOpts): ChangeMi
         : disagreeBelief(state, belief.id, who, why, atDate)
     if (!changed) return { change: null, why: 'the belief position could not be switched under the piece 80 rules' }
     refs.push({ source: 'belief', id: belief.id, at: iso, day, text: belief.words, names: [who] })
+  } else if (opts.kind === 'idea-agree') {
+    if (Number(state.version) < 12) return { change: null, why: 'agreeing with an idea needs the piece 88 idea rules' }
+    const idea = (state.ideas ?? []).find((i) => i && i.id === targetKey && i.active)
+    if (!idea) return { change: null, why: 'that idea is not real' }
+    const held = (idea.positions ?? []).find((p) => p && canonicalName(state, p.name) === who)
+    if (held && held.stance === 'agree') return { change: null, why: `${who} already holds that idea` }
+    before = held ? `I disagreed with the idea "${idea.words}"` : `I did not hold the idea "${idea.words}"`
+    after = `I agree with the idea "${idea.words}"`
+    targetWords = idea.words
+    const causeKind = cause.kind === 'page-read' ? 'read' : cause.kind === 'showing' ? 'saw' : 'heard'
+    const changed = agreeIdea(state, idea.id, who, why, atDate, { cause: causeKind, sourceId: cause.refId, refs: causeRefs(cause) })
+    if (!changed) return { change: null, why: 'the idea position could not be recorded under the real rules' }
+    refs.push({ source: 'idea', id: idea.id, at: iso, day, text: idea.words, names: [who] })
+    if (changed.sharedIdeaId) refs.push({ source: 'sharedIdea', id: changed.sharedIdeaId, at: iso, day, text: idea.words, names: [who] })
+  } else if (opts.kind === 'idea-disagree') {
+    if (Number(state.version) < 12) return { change: null, why: 'disagreeing with an idea needs the piece 88 idea rules' }
+    const idea = (state.ideas ?? []).find((i) => i && i.id === targetKey && i.active)
+    if (!idea) return { change: null, why: 'that idea is not real' }
+    if ((idea.holders ?? []).some((h) => h && canonicalName(state, h.name) === who)) return { change: null, why: `${who} already holds that idea` }
+    const held = (idea.positions ?? []).find((p) => p && canonicalName(state, p.name) === who)
+    if (held && held.stance === 'disagree') return { change: null, why: `${who} already disagrees with that idea` }
+    before = `I did not disagree with the idea "${idea.words}"`
+    after = `I disagree with the idea "${idea.words}"`
+    targetWords = idea.words
+    const causeKind = cause.kind === 'page-read' ? 'read' : cause.kind === 'showing' ? 'saw' : 'heard'
+    const changed = disagreeIdea(state, idea.id, who, why, atDate, { cause: causeKind, sourceId: cause.refId, refs: causeRefs(cause) })
+    if (!changed) return { change: null, why: 'the idea position could not be recorded under the real rules' }
+    refs.push({ source: 'idea', id: idea.id, at: iso, day, text: idea.words, names: [who] })
   } else if (opts.kind === 'idea-drop') {
     const idea = (state.ideas ?? []).find((i) => i && i.id === targetKey)
     if (!idea) return { change: null, why: 'that idea is not real' }
@@ -1278,6 +1310,19 @@ function causesForRobot(state: CreatureState, who: string): { kind: MindChangeCa
       )
       .sort((a, b) => Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
     for (const e of toldReligion.slice(0, 2)) out.push({ kind: 'telling', refId: e.id })
+    if (Number(state.version) >= 12) {
+      const toldIdeas = (state.robotEvents ?? [])
+        .filter(
+          (e) =>
+            e &&
+            e.kind === 'idea' &&
+            /\btold\b/i.test(e.title) &&
+            Array.isArray(e.who) &&
+            e.who.some((n) => canonicalName(state, n) === who),
+        )
+        .sort((a, b) => Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+      for (const e of toldIdeas.slice(0, 2)) out.push({ kind: 'telling', refId: e.id })
+    }
   }
   return out
 }
@@ -1302,6 +1347,11 @@ function candidatesForRobot(state: CreatureState, who: string): Candidate[] {
   for (const i of state.ideas ?? []) {
     if (i && i.active && i.holders?.some((h) => h && canonicalName(state, h.name) === who)) {
       out.push({ kind: 'idea-drop', targetId: i.id, label: i.words })
+    }
+    if (i && i.active && Number(state.version) >= 12) {
+      const pos = (i.positions ?? []).find((p) => p && canonicalName(state, p.name) === who)
+      if (!pos || pos.stance !== 'agree') out.push({ kind: 'idea-agree', targetId: i.id, label: i.words })
+      if (!pos || pos.stance !== 'disagree') out.push({ kind: 'idea-disagree', targetId: i.id, label: i.words })
     }
   }
   for (const c of state.customs ?? []) {
@@ -1400,6 +1450,12 @@ export function runMindChangesBlock(
         // Piece 86: a belief join needs one of the real causes named for it
         // (telling, page read, showing, rule vote), not a copy alone.
         if (cand.kind === 'belief-join' && !['telling', 'page-read', 'showing', 'rule-vote'].includes(resolved.cause.kind)) continue
+        // Piece 88: an idea stance needs a real heard, read or saw cause.
+        if ((cand.kind === 'idea-agree' || cand.kind === 'idea-disagree') && !['telling', 'page-read', 'showing'].includes(resolved.cause.kind)) continue
+        if (cand.kind === 'idea-agree' || cand.kind === 'idea-disagree') {
+          const idea = (state.ideas ?? []).find((i) => i && i.id === cand.targetId)
+          if (resolved.cause.kind === 'page-read' && (!idea || !ideaMatchesText(idea, resolved.cause.text))) continue
+        }
         const res = changeMind(state, {
           who,
           kind: cand.kind,
