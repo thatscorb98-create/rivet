@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 22,
   "mood": 1,
-  "energy": 0.88,
+  "energy": 0.899,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0,
+    "making": 0.015,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "moving the bench, carried to a new place",
+  "activity": "reading the board",
   "place": "board",
   "spot": {
     "x": 9.6,
@@ -156,9 +156,9 @@
   "hour": 20.27,
   "localDate": "2026-12-28",
   "lastAction": "board",
-  "lastResult": "You moved the bench, carried to a new place at the notice board, because I am keeping to pick beans from the bean row. It stays there when you go.",
-  "thought": "moving something to a new place",
-  "thoughtAt": "2026-12-29T01:16:15.578Z",
+  "lastResult": "You read the board, newest first: \"the water goes dark at the edge tonight\".",
+  "thought": "read the board",
+  "thoughtAt": "2026-12-29T01:16:57.769Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-29T01:14:35.499Z",
@@ -168,7 +168,8 @@
     "steps": [
       "clear the old yard clutter",
       "walk to the notice board",
-      "moving something to a new place"
+      "moving something to a new place",
+      "read the board"
     ],
     "step": 0,
     "move": "journalnook",
@@ -207,9 +208,19 @@
         "look": "the thing you are moving",
         "startedAt": "2026-12-29T01:16:15.578Z",
         "endedAt": "2026-12-29T01:16:57.578Z"
+      },
+      {
+        "at": "board",
+        "do": "read the board",
+        "secs": 22,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-29T01:16:57.769Z",
+        "endedAt": "2026-12-29T01:17:19.769Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-28",
     "parts": [
       {
@@ -385,7 +396,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I move something to a new place this time",
+    "partNote": "I read the notice board",
     "daySource": "model",
     "dayMadeAt": "2026-12-27T05:10:09.524Z",
     "carry": {
@@ -968,11 +979,6 @@
   },
   "memory": [
     {
-      "at": "2026-12-29T01:09:58.991Z",
-      "kind": "act",
-      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left."
-    },
-    {
       "at": "2026-12-29T01:10:36.541Z",
       "kind": "heard",
       "text": "I met Ruby at the open park. I said: \"I am clearing the old clutter from the yard.\""
@@ -1046,6 +1052,11 @@
       "at": "2026-12-29T01:16:15.578Z",
       "kind": "act",
       "text": "You moved the bench, carried to a new place at the notice board, because I am keeping to pick beans from the bean row. It stays there when you go."
+    },
+    {
+      "at": "2026-12-29T01:16:57.769Z",
+      "kind": "act",
+      "text": "You read the board, newest first: \"the water goes dark at the edge tonight\"."
     }
   ],
   "letters": [
@@ -1344,12 +1355,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-29T00:58:11.310Z",
-      "day": 22,
-      "kind": "thought",
-      "text": "Sitting on the porch chair, I watch the light on the house."
-    },
-    {
       "at": "2026-12-29T00:58:53.538Z",
       "day": 22,
       "kind": "thought",
@@ -1414,6 +1419,12 @@
       "day": 22,
       "kind": "thought",
       "text": "moving something to a new place"
+    },
+    {
+      "at": "2026-12-29T01:16:57.769Z",
+      "day": 22,
+      "kind": "thought",
+      "text": "read the board"
     }
   ],
   "places": {
@@ -1464,11 +1475,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.974,
-    "energy": 0.88,
+    "fullness": 0.964,
+    "energy": 0.899,
     "wonder": 0.88,
-    "joy": 1,
-    "calm": 0.45
+    "joy": 0.99,
+    "calm": 0.47
   },
   "frustration": 0,
   "project": {
@@ -1509,7 +1520,7 @@
         "place": "middle"
       }
     ],
-    "last": "You moved the bench, carried to a new place at the notice board, because I am keeping to pick beans from the bean row. It stays there when you go.",
+    "last": "You read the board, newest first: \"the water goes dark at the edge tonight\".",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1527,11 +1538,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
-        "growth": 0.26812033333333324,
-        "hoursGrown": 1.7874688888888888,
+        "growth": 0.26987829166666655,
+        "hoursGrown": 1.799188611111111,
         "waterings": 1,
         "lastWateredAt": "2026-12-28T23:29:00.690Z",
-        "at": "2026-12-29T01:16:15.578Z",
+        "at": "2026-12-29T01:16:57.769Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1727,10 +1738,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T01:33:11.621Z",
         "growth": 1,
-        "hoursGrown": 23.662863333333327,
+        "hoursGrown": 23.674583055555548,
         "waterings": 2,
         "lastWateredAt": "2026-12-28T12:20:16.728Z",
-        "at": "2026-12-29T01:16:15.578Z",
+        "at": "2026-12-29T01:16:57.769Z",
         "picked": 23,
         "pickedAt": "2026-12-28T00:47:05.733Z",
         "tends": 0,
@@ -1868,7 +1879,7 @@
         "picked": 15
       }
     ],
-    "at": "2026-12-29T01:16:15.578Z",
+    "at": "2026-12-29T01:16:57.769Z",
     "work": [
       {
         "at": "2026-12-26T12:11:33.443Z",
@@ -11793,7 +11804,7 @@
     }
   ],
   "picture": "painting-1798499697450",
-  "signalsSeenId": 30333,
+  "signalsSeenId": 30334,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11967,60 +11978,9 @@
   ],
   "worker": {
     "run": "52422744484-b3",
-    "at": "2026-12-29T01:16:15.585Z"
+    "at": "2026-12-29T01:16:57.775Z"
   },
   "events": [
-    {
-      "at": "2026-12-29T01:13:18.975Z",
-      "kind": "intention",
-      "text": "the block has 238 seconds left and no goal, so he takes up \"do examine again\""
-    },
-    {
-      "at": "2026-12-29T01:13:18.975Z",
-      "kind": "decide",
-      "text": "examine: continues his own choice or state"
-    },
-    {
-      "at": "2026-12-29T01:13:18.977Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-29T01:13:18.977Z",
-      "kind": "decide",
-      "text": "examine: Something out there wants a closer look and I have the time.",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-29T01:13:18.977Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-29T01:13:18.982Z",
-      "kind": "act",
-      "text": "looking at the writing desk (20 s)"
-    },
-    {
-      "at": "2026-12-29T01:13:18.982Z",
-      "kind": "result",
-      "text": "You looked at the writing desk in the journaling place. The paper is squared under a small lamp, the stool waits beside it and the quill sign points to the door."
-    },
-    {
-      "at": "2026-12-29T01:13:18.982Z",
-      "kind": "memory",
-      "text": "kept: You looked at the writing desk in the journaling place. The paper is squared under a small lamp, the stool waits beside"
-    },
-    {
-      "at": "2026-12-29T01:13:41.696Z",
-      "kind": "observe",
-      "text": "You are at the journaling place. A quiet nook on the new street with a writing desk, a stool, a small lamp and a small sign, where any robot leaves a diary line. — You are Rivet, a small robot in a small computer world. This yard and its ma"
-    },
-    {
-      "at": "2026-12-29T01:15:10.313Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (455/758 quiet, share 0.60, 208 real change), so the act is real work here: picklegacy"
-    },
     {
       "at": "2026-12-29T01:15:10.389Z",
       "kind": "observe",
@@ -12176,6 +12136,57 @@
       "at": "2026-12-29T01:16:15.584Z",
       "kind": "memory",
       "text": "kept: You moved the bench, carried to a new place at the notice board, because I am keeping to pick beans from the bean row. I"
+    },
+    {
+      "at": "2026-12-29T01:16:57.766Z",
+      "kind": "observe",
+      "text": "You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — The last thing you did: You moved the bench, "
+    },
+    {
+      "at": "2026-12-29T01:16:57.766Z",
+      "kind": "recall",
+      "text": "cleared yard clutter; stood back from painting at studio; walked to house; moved pot to new place at house: liked it"
+    },
+    {
+      "at": "2026-12-29T01:16:57.766Z",
+      "kind": "decide",
+      "text": "readboard: continues his own choice or state"
+    },
+    {
+      "at": "2026-12-29T01:16:57.768Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-29T01:16:57.769Z",
+      "kind": "decide",
+      "text": "readboard: Something out there wants a closer look and I have the time.",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-29T01:16:57.769Z",
+      "kind": "validate",
+      "text": "readboard is allowed now, 22 seconds"
+    },
+    {
+      "at": "2026-12-29T01:16:57.775Z",
+      "kind": "act",
+      "text": "read the board (22 s)"
+    },
+    {
+      "at": "2026-12-29T01:16:57.775Z",
+      "kind": "result",
+      "text": "You read the board, newest first: \"the water goes dark at the edge tonight\"."
+    },
+    {
+      "at": "2026-12-29T01:16:57.775Z",
+      "kind": "observe",
+      "text": "These are the lines you pinned yourself."
+    },
+    {
+      "at": "2026-12-29T01:16:57.775Z",
+      "kind": "memory",
+      "text": "kept: You read the board, newest first: \"the water goes dark at the edge tonight\"."
     }
   ],
   "lastCall": {
@@ -12188,74 +12199,19 @@
   },
   "last": {
     "success": true,
-    "action": "shift",
-    "message": "You moved the bench, carried to a new place at the notice board, because I am keeping to pick beans from the bean row. It stays there when you go.",
+    "action": "readboard",
+    "message": "You read the board, newest first: \"the water goes dark at the edge tonight\".",
     "changes": {
-      "changed": "the bench, carried to a new place",
-      "kind": "move",
-      "x": 9.18,
-      "z": 1.75
+      "read": 1
     },
     "observations": [
-      "the bench, carried to a new place at the notice board."
+      "These are the lines you pinned yourself."
     ],
-    "timestamp": "2026-12-29T01:16:15.578Z",
-    "secs": 42
+    "timestamp": "2026-12-29T01:16:57.769Z",
+    "secs": 22
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-28T23:46:28.340Z",
-      "startedAt": "2026-12-28T23:46:28.340Z",
-      "endedAt": "2026-12-28T23:46:28.340Z",
-      "changes": {
-        "looked": "the garden bed",
-        "place": "garden"
-      },
-      "consider": "I notice the garden rows stand ready and the paths are clean",
-      "notice": "the clean yard with swept path and rows of beans in light",
-      "interest": "how the bean row's dark soil compares to the green row's ripe",
-      "action": "look",
-      "params": {
-        "at": "the garden bed"
-      },
-      "because": "I want to look at the garden bed",
-      "say": "I look at the garden bed",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "I might examine the rows more closely",
-      "ok": true,
-      "result": "You looked closely at the garden bed. Dark soil, beans on sticks, a row of greens.",
-      "learned": "the garden bed: dark soil, beans on sticks, a row of greens. You stood in front of it in the dusk.",
-      "intention": "look at the garden",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look at the garden bed",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "The thick dark spine running down the middle reads right.",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "mending what is worn",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I looked up Something out there wants a closer look and I have the time on the computer and read that nobody Wants This (stylized as Nobody Wants This.) is an American romantic comedy television series created by Erin Foster which premiered on Netflix on. It left me feeling joy.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2026-12-28T23:49:24.380Z",
       "startedAt": "2026-12-28T23:49:24.380Z",
@@ -16570,14 +16526,59 @@
       ],
       "secs": 42,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-29T01:16:57.769Z",
+      "startedAt": "2026-12-29T01:16:57.769Z",
+      "endedAt": "2026-12-29T01:16:57.769Z",
+      "changes": {
+        "read": 1,
+        "place": "board"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "readboard",
+      "params": {},
+      "because": "I want to read the notice board",
+      "say": "I read the notice board",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You read the board, newest first: \"the water goes dark at the edge tonight\".",
+      "learned": "These are the lines you pinned yourself.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I read the notice board",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "looking at the writing desk",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "Cog sat at the quiet desk and wrote: The bean row is small.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "I looked up Something out there wants a closer look and I have the time on the computer and read that nobody Wants This (stylized as Nobody Wants This.) is an American romantic comedy television series created by Erin Foster which premiered on Netflix on. It left me feeling joy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        }
+      ],
+      "secs": 22,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-29T00:10:47.393Z",
-      "text": "the garden bed — dark soil, beans on sticks, a row of greens.",
-      "place": "garden"
-    },
     {
       "at": "2026-12-29T00:12:52.235Z",
       "text": "the pot, carried to a new place at the garden bed.",
@@ -16671,6 +16672,11 @@
     {
       "at": "2026-12-29T01:16:15.578Z",
       "text": "the bench, carried to a new place at the notice board.",
+      "place": "board"
+    },
+    {
+      "at": "2026-12-29T01:16:57.769Z",
+      "text": "read the board: \"the water goes dark at the edge tonight\"",
       "place": "board"
     }
   ],
@@ -16934,20 +16940,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-29T00:36:54.445Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "jetty",
-      "felt": {
-        "fullness": 97,
-        "energy": 92,
-        "wonder": 94,
-        "joy": 98,
-        "calm": 46
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-29T00:37:14.855Z",
       "action": "skipstone",
@@ -17493,9 +17485,23 @@
         "calm": 45
       },
       "said": "moving something to a new place"
+    },
+    {
+      "at": "2026-12-29T01:16:57.769Z",
+      "action": "readboard",
+      "what": "read the board",
+      "place": "board",
+      "felt": {
+        "fullness": 96,
+        "energy": 90,
+        "wonder": 88,
+        "joy": 99,
+        "calm": 47
+      },
+      "said": "read the board"
     }
   ],
-  "lastLine": "moving something to a new place",
+  "lastLine": "read the board",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -17946,7 +17952,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-29T01:16:15.578Z",
+  "activityAt": "2026-12-29T01:16:57.769Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18637,11 +18643,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
-      "growth": 0.26812033333333324,
-      "hoursGrown": 1.7874688888888888,
+      "growth": 0.26987829166666655,
+      "hoursGrown": 1.799188611111111,
       "waterings": 1,
       "lastWateredAt": "2026-12-28T23:29:00.690Z",
-      "at": "2026-12-29T01:16:15.578Z",
+      "at": "2026-12-29T01:16:57.769Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -18837,10 +18843,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T01:33:11.621Z",
       "growth": 1,
-      "hoursGrown": 23.662863333333327,
+      "hoursGrown": 23.674583055555548,
       "waterings": 2,
       "lastWateredAt": "2026-12-28T12:20:16.728Z",
-      "at": "2026-12-29T01:16:15.578Z",
+      "at": "2026-12-29T01:16:57.769Z",
       "picked": 23,
       "pickedAt": "2026-12-28T00:47:05.733Z",
       "tends": 0,
@@ -19039,12 +19045,6 @@
     "scrapes": 330
   },
   "trace": [
-    {
-      "at": "2026-12-28T11:57:24.650Z",
-      "action": "walk",
-      "place": "parkboard",
-      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-    },
     {
       "at": "2026-12-28T11:57:44.904Z",
       "action": "readnotice",
@@ -24763,6 +24763,11 @@
     {
       "at": "2026-12-29T01:16:15.578Z",
       "action": "shift",
+      "place": "board"
+    },
+    {
+      "at": "2026-12-29T01:16:57.769Z",
+      "action": "readboard",
       "place": "board"
     }
   ],
@@ -47765,6 +47770,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-29T01:16:57.769Z",
+      "sentence": "I read the notice board"
+    },
+    {
       "at": "2026-12-29T01:16:15.578Z",
       "sentence": "I move something to a new place this time"
     },
@@ -47999,10 +48008,6 @@
     {
       "at": "2026-12-28T20:11:26.557Z",
       "sentence": "I sat at the porch of the house in the late afternoon, looked out over the yard, and mended a patch so the bean row could stay."
-    },
-    {
-      "at": "2026-12-28T20:00:30.282Z",
-      "sentence": "I cleared old clutter at the house and mended a patch so the bean row stayed, and I stood still at the porch of the house in the midday sun"
     }
   ],
   "existenceBeats": {
