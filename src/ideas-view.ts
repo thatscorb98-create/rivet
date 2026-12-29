@@ -5,10 +5,11 @@
  * and their real customs. No words are invented on the page.
  */
 
-import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, GalleryEntry, MindChange, PaintingCopy, Religion, RiteDayLog, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
+import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, GalleryEntry, Idea, MindChange, PaintingCopy, Religion, RiteDayLog, Rule, RuleTally, RuleVote, Showing, SharedIdea } from '../shared/types'
 import { spotOf } from '../shared/zoo'
 import { healthLine } from '../shared/health'
 import { religionProgress, shortBeliefPhrase } from '../shared/religion'
+import { todayFeed } from '../shared/today'
 import { onLive } from './mind-view'
 import { drawPicture } from './picture'
 
@@ -176,6 +177,55 @@ function ruleSentence(r: Rule): string {
 function renderSociety(s: CreatureState): void {
   const healthHost = document.getElementById('societyHealth')
   if (healthHost) healthHost.textContent = healthLine(s, Date.now())
+  // Piece 88: one plain today feed, newest first, from real stored records only.
+  const todayHost = document.getElementById('societyToday')
+  if (todayHost) {
+    const feed = todayFeed(s)
+    if (!feed.length) {
+      todayHost.innerHTML = '<p class="none">no events yet today.</p>'
+    } else {
+      const shown = feed.slice(0, 10)
+      const lines = shown
+        .map((line) => `<div class="todayLine"><span class="todayWhen">${esc(timeOf(line.at))}</span>${esc(line.text)}</div>`)
+        .join('')
+      const more = feed.length > shown.length ? `<p class="none">${feed.length - shown.length} more real events today are kept in the history.</p>` : ''
+      todayHost.innerHTML = lines + more
+    }
+  }
+  // Piece 88: live idea cards with holder count, reasons and shared ideas.
+  const ideasHost = document.getElementById('societyIdeas')
+  if (ideasHost) {
+    const live = (s.ideas ?? []).filter((i): i is Idea => Boolean(i) && i.active)
+    const sharedOf = (idea: Idea): SharedIdea | null => (s.sharedIdeas ?? []).find((x) => x && x.ideaId === idea.id && x.status === 'live') ?? null
+    const ordered = live.slice().sort((a, b) => Number(Boolean(sharedOf(b))) - Number(Boolean(sharedOf(a))) || Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+    ideasHost.innerHTML = ordered.length
+      ? ordered
+          .map((idea) => {
+            const shared = sharedOf(idea)
+            const positions = (idea.positions ?? []).filter(Boolean)
+            const support = idea.support ?? (positions.filter((p) => p.stance === 'agree').length || idea.holders?.length || 0)
+            const disagree = idea.disagree ?? (positions.filter((p) => p.stance === 'disagree').length || idea.objections?.length || 0)
+            const pills = `<span class="pill ${shared ? 'on' : ''}">${shared ? 'shared idea' : 'idea'}</span><span class="pill">${support} holder${support === 1 ? '' : 's'}</span><span class="pill">${disagree} disagree</span><span class="pill">held ${idea.holders?.length ?? support}/${idea.memberCount ?? support + disagree}</span>`
+            const sharedHtml = shared
+              ? `<div class="ideaShared">${esc(shared.name)} · founder ${esc(shared.founder)} · follower${shared.followers.length === 1 ? '' : 's'}: ${esc(shared.followers.join(', '))}</div>`
+              : '<div class="ruleMeta">not a shared idea yet: three or more holders start one.</div>'
+            const positionHtml = positions.length
+              ? positions
+                  .slice()
+                  .sort((a, b) => Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+                  .map((p) => `<div class="ideaVote"><b>${esc(p.name)} ${p.stance === 'agree' ? 'agrees' : 'disagrees'}</b>: "${esc(p.why)}"</div>`)
+                  .join('')
+              : [
+                  ...(idea.holders ?? []).map((h) => `<div class="ideaVote"><b>${esc(h.name)} agrees</b>: "${esc(h.words)}"</div>`),
+                  ...(idea.objections ?? []).map((o) => `<div class="ideaVote"><b>${esc(o.name)} disagrees</b>: "${esc(o.words)}"</div>`),
+                ].join('') || '<div class="ruleMeta">no robot has spoken on this idea yet.</div>'
+            const circle = (s.circles ?? []).find((c) => c && c.ideaId === idea.id && c.status === 'live')
+            const circleHtml = circle ? `<div class="ruleMeta">circle: ${esc(circle.name)} · ${esc(circle.custom)} · members: ${esc(circle.members.join(', ') || 'none')}</div>` : ''
+            return `<div class="ideaCard"><div class="ideaWords">${esc(idea.words)}</div><div class="pillRow">${pills}</div>${sharedHtml}<div class="ruleMeta">first holder: ${esc(idea.by || 'unknown')} · subject: ${esc(idea.subject || 'unknown')}</div>${circleHtml}<div class="ideaVotes">${positionHtml}</div></div>`
+          })
+          .join('')
+      : '<p class="none">no live ideas yet.</p>'
+  }
   const rules = (s.rules ?? []).filter((r): r is Rule => Boolean(r))
   const openHost = document.getElementById('societyOpen')
   if (openHost) {
