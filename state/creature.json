@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 22,
   "mood": 1,
-  "energy": 0.94,
+  "energy": 0.929,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.015,
+    "making": 0.03,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "walking to the sandbox",
+  "activity": "scraping the stone",
   "place": "sandbox",
   "spot": {
     "x": -7.15,
@@ -153,12 +153,12 @@
     }
   ],
   "facing": -2.2,
-  "hour": 21.5,
+  "hour": 21.52,
   "localDate": "2026-12-28",
   "lastAction": "sandbox",
-  "lastResult": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
-  "thought": "mending what is worn",
-  "thoughtAt": "2026-12-29T02:29:56.598Z",
+  "lastResult": "You scraped the chisel along the side of the stone. The marks are small and they stay.",
+  "thought": "scrape the stone",
+  "thoughtAt": "2026-12-29T02:31:10.599Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-29T02:29:28.415Z",
@@ -168,7 +168,8 @@
     "steps": [
       "walking to the house",
       "mending what is worn",
-      "walk to the sandbox to scrape the stone"
+      "walk to the sandbox to scrape the stone",
+      "scrape the stone"
     ],
     "step": 0,
     "move": "house",
@@ -207,9 +208,19 @@
         "look": "the sandbox",
         "startedAt": "2026-12-29T02:30:50.423Z",
         "endedAt": "2026-12-29T02:31:10.423Z"
+      },
+      {
+        "at": "sandbox",
+        "do": "scrape the stone",
+        "secs": 32,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-29T02:31:10.599Z",
+        "endedAt": "2026-12-29T02:31:42.599Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2026-12-28",
     "parts": [
       {
@@ -390,7 +401,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the sandbox this time",
+    "partNote": "I scrape the stone this time",
     "daySource": "model",
     "dayMadeAt": "2026-12-27T05:10:09.524Z",
     "carry": {
@@ -974,7 +985,8 @@
           "atHour": 21.1
         }
       ]
-    }
+    },
+    "sideIntention": "smooth the sand"
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -982,11 +994,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-29T02:26:24.946Z",
-      "kind": "act",
-      "text": "You stood at the house and did nothing at all for a while."
-    },
     {
       "at": "2026-12-29T02:26:56.266Z",
       "kind": "act",
@@ -1061,6 +1068,11 @@
       "at": "2026-12-29T02:30:50.423Z",
       "kind": "act",
       "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
+    },
+    {
+      "at": "2026-12-29T02:31:10.599Z",
+      "kind": "act",
+      "text": "You scraped the chisel along the side of the stone. The marks are small and they stay."
     }
   ],
   "letters": [
@@ -1338,12 +1350,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-29T02:16:16.928Z",
-      "day": 22,
-      "kind": "thought",
-      "text": "I am walking to the small jetty to skip a stone from the jetty."
-    },
-    {
       "at": "2026-12-29T02:16:37.184Z",
       "day": 22,
       "kind": "thought",
@@ -1408,6 +1414,12 @@
       "day": 22,
       "kind": "thought",
       "text": "mending what is worn"
+    },
+    {
+      "at": "2026-12-29T02:31:10.599Z",
+      "day": 22,
+      "kind": "thought",
+      "text": "scrape the stone"
     }
   ],
   "places": {
@@ -1463,11 +1475,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.987,
-    "energy": 0.94,
-    "wonder": 0.9,
-    "joy": 0.941,
-    "calm": 0.572
+    "fullness": 0.977,
+    "energy": 0.929,
+    "wonder": 0.89,
+    "joy": 0.961,
+    "calm": 0.582
   },
   "frustration": 0,
   "project": {
@@ -1510,7 +1522,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
+    "last": "You scraped the chisel along the side of the stone. The marks are small and they stay.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1528,11 +1540,11 @@
         "name": "the bean row",
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
-        "growth": 0.45457220833333306,
-        "hoursGrown": 3.0304813888888913,
+        "growth": 0.4554128749999997,
+        "hoursGrown": 3.0360858333333356,
         "waterings": 1,
         "lastWateredAt": "2026-12-28T23:29:00.690Z",
-        "at": "2026-12-29T02:30:50.423Z",
+        "at": "2026-12-29T02:31:10.599Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1728,10 +1740,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T01:33:11.621Z",
         "growth": 1,
-        "hoursGrown": 24.90587583333331,
+        "hoursGrown": 24.911480277777756,
         "waterings": 2,
         "lastWateredAt": "2026-12-28T12:20:16.728Z",
-        "at": "2026-12-29T02:30:50.423Z",
+        "at": "2026-12-29T02:31:10.599Z",
         "picked": 23,
         "pickedAt": "2026-12-28T00:47:05.733Z",
         "tends": 0,
@@ -1869,7 +1881,7 @@
         "picked": 15
       }
     ],
-    "at": "2026-12-29T02:30:50.423Z",
+    "at": "2026-12-29T02:31:10.599Z",
     "work": [
       {
         "at": "2026-12-26T12:11:33.443Z",
@@ -11665,7 +11677,7 @@
     }
   ],
   "picture": "painting-1798499697450",
-  "signalsSeenId": 30432,
+  "signalsSeenId": 30433,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11839,67 +11851,9 @@
   ],
   "worker": {
     "run": "52432895393-b2",
-    "at": "2026-12-29T02:30:50.429Z"
+    "at": "2026-12-29T02:31:10.604Z"
   },
   "events": [
-    {
-      "at": "2026-12-29T02:27:54.912Z",
-      "kind": "act",
-      "text": "stand and think (37 s)"
-    },
-    {
-      "at": "2026-12-29T02:27:54.912Z",
-      "kind": "result",
-      "text": "You stood still at the workbench corner and turned the workbench corner over. Nothing came of it, and that was the point."
-    },
-    {
-      "at": "2026-12-29T02:27:54.912Z",
-      "kind": "observe",
-      "text": "There is nothing to show for this, and nothing is needed."
-    },
-    {
-      "at": "2026-12-29T02:27:54.912Z",
-      "kind": "memory",
-      "text": "kept: You stood still at the workbench corner and turned the workbench corner over. Nothing came of it, and that was the point"
-    },
-    {
-      "at": "2026-12-29T02:28:32.024Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (457/758 quiet, share 0.60, 209 real change), so the act is real work here: shift"
-    },
-    {
-      "at": "2026-12-29T02:28:34.044Z",
-      "kind": "observe",
-      "text": "It is day 22, 21:28. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
-    },
-    {
-      "at": "2026-12-29T02:28:34.044Z",
-      "kind": "intention",
-      "text": "the block has 164 seconds left and no goal, so he takes up \"do examine again\""
-    },
-    {
-      "at": "2026-12-29T02:29:31.258Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (457/758 quiet, share 0.60, 209 real change), so the act is real work here: shift"
-    },
-    {
-      "at": "2026-12-29T02:29:33.209Z",
-      "kind": "observe",
-      "text": "You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world facts belong at the internet cafe computer. — You have not done anything yet this block."
-    },
-    {
-      "at": "2026-12-29T02:29:33.209Z",
-      "kind": "recall",
-      "text": "i stood still in the sun at the house until the cold went out of my hands.: liked it"
-    },
-    {
-      "at": "2026-12-29T02:29:36.427Z",
-      "kind": "model",
-      "text": "asked nvidia/nemotron-3.5-lightning-30b-a3b (3189 ms, 6346 tokens)",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "ms": 3189,
-      "tokens": 6346
-    },
     {
       "at": "2026-12-29T02:29:36.427Z",
       "kind": "decide",
@@ -12047,6 +12001,62 @@
       "at": "2026-12-29T02:30:50.429Z",
       "kind": "memory",
       "text": "kept: You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
+    },
+    {
+      "at": "2026-12-29T02:31:10.573Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (457/757 quiet, share 0.60, 208 real change), so the act is real work here: scrape, shift, digsand, pilesand"
+    },
+    {
+      "at": "2026-12-29T02:31:10.596Z",
+      "kind": "observe",
+      "text": "It is day 22, 21:31. The light is night, the lamp doing all the work. clear, the sea doing its one colour. — You are at the sandbox. A wooden frame full of sand, past the old edge of the yard."
+    },
+    {
+      "at": "2026-12-29T02:31:10.596Z",
+      "kind": "intention",
+      "text": "the block has 208 seconds left and no goal, so he takes up \"smooth the sand\""
+    },
+    {
+      "at": "2026-12-29T02:31:10.596Z",
+      "kind": "decide",
+      "text": "arrival: scrape at sandbox"
+    },
+    {
+      "at": "2026-12-29T02:31:10.597Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-29T02:31:10.599Z",
+      "kind": "decide",
+      "text": "scrape: my curiosity is up and I want to look closer",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-29T02:31:10.599Z",
+      "kind": "validate",
+      "text": "scrape is allowed now, 32 seconds"
+    },
+    {
+      "at": "2026-12-29T02:31:10.604Z",
+      "kind": "act",
+      "text": "scrape the stone (32 s)"
+    },
+    {
+      "at": "2026-12-29T02:31:10.604Z",
+      "kind": "result",
+      "text": "You scraped the chisel along the side of the stone. The marks are small and they stay."
+    },
+    {
+      "at": "2026-12-29T02:31:10.604Z",
+      "kind": "observe",
+      "text": "The stone is a little smoother where you went over it."
+    },
+    {
+      "at": "2026-12-29T02:31:10.604Z",
+      "kind": "memory",
+      "text": "kept: You scraped the chisel along the side of the stone. The marks are small and they stay."
     }
   ],
   "lastCall": {
@@ -12059,75 +12069,20 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
+    "action": "scrape",
+    "message": "You scraped the chisel along the side of the stone. The marks are small and they stay.",
     "changes": {
-      "place": "sandbox"
+      "scrapes": 332,
+      "stage": 5
     },
     "observations": [
-      "Close by: the sandbox, a house-sized wooden box full of sand on its own plot, with a path to it; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
+      "The stone is a little smoother where you went over it."
     ],
-    "timestamp": "2026-12-29T02:30:50.423Z",
-    "secs": 20
+    "timestamp": "2026-12-29T02:31:10.599Z",
+    "secs": 32
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-29T01:12:16.545Z",
-      "startedAt": "2026-12-29T01:12:16.545Z",
-      "endedAt": "2026-12-29T01:12:16.545Z",
-      "changes": {
-        "place": "journalnook",
-        "room": "the journaling place",
-        "station": "the writing desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "journalnook"
-      },
-      "because": "I want to walk to the journalnook",
-      "say": "I walk to the journalnook",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the journaling place, in through its open door, and stopped inside at the writing desk. A quiet nook on the new street with a writing desk, a stoo",
-      "learned": "Close by: the writing desk, a quiet writing desk with a stool, a lamp and a small sign in the journaling place on the new street; the fireside bench, a low benc",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the journalnook",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the weather",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "clear the old yard clutter",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I am Rivet, a small robot in my little world, and at 19:30 on day 22 I am looking at my own day. Today I walked to the house, in through its open door, and stopped inside at the table, and I mended a patch on the house at the house, because I am keeping to pick beans from the bean row. I want to let the easel choose a subject. What stays on my mind is the view. Right now joy is the strongest of what I feel. What is ahead of me is this: I tend the bean row and greens because something in me keeps returning to the doing.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-29T01:12:36.745Z",
       "startedAt": "2026-12-29T01:12:36.745Z",
@@ -16408,14 +16363,60 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-29T02:31:10.599Z",
+      "startedAt": "2026-12-29T02:31:10.599Z",
+      "endedAt": "2026-12-29T02:31:10.599Z",
+      "changes": {
+        "scrapes": 332,
+        "stage": 5,
+        "place": "sandbox"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "scrape",
+      "params": {},
+      "because": "I want to scrape the stone",
+      "say": "I scrape the stone",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You scraped the chisel along the side of the stone. The marks are small and they stay.",
+      "learned": "The stone is a little smoother where you went over it.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I scrape the stone",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I looked up Something out there wants a closer look and I have the time on the computer and read that nobody Wants This (stylized as Nobody Wants This.) is an American romantic comedy television series created by Erin Foster which premiered on Netflix on. It left me feeling joy.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "the workbench corner",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "painting",
+          "text": "house in a wide view with a stone",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 32,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-29T01:33:35.177Z",
-      "text": "the pot, carried to a new place at the garden bed.",
-      "place": "garden"
-    },
     {
       "at": "2026-12-29T01:34:27.262Z",
       "text": "stood and thought about the garden pots",
@@ -16510,6 +16511,11 @@
       "at": "2026-12-29T02:29:56.598Z",
       "text": "a patch on the house at the house.",
       "place": "house"
+    },
+    {
+      "at": "2026-12-29T02:31:10.599Z",
+      "text": "scraped the stone, 332 times now",
+      "place": "sandbox"
     }
   ],
   "lowDay": null,
@@ -16777,20 +16783,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-29T01:48:39.432Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 96,
-        "energy": 89,
-        "wonder": 98,
-        "joy": 98,
-        "calm": 55
-      },
-      "said": ""
-    },
     {
       "at": "2026-12-29T01:48:59.581Z",
       "action": "sky",
@@ -17336,9 +17328,23 @@
         "calm": 57
       },
       "said": "walk to the sandbox to scrape the stone"
+    },
+    {
+      "at": "2026-12-29T02:31:10.599Z",
+      "action": "scrape",
+      "what": "scrape the stone",
+      "place": "sandbox",
+      "felt": {
+        "fullness": 98,
+        "energy": 93,
+        "wonder": 89,
+        "joy": 96,
+        "calm": 58
+      },
+      "said": "scrape the stone"
     }
   ],
-  "lastLine": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
+  "lastLine": "scrape the stone",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -17789,7 +17795,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-29T02:30:50.423Z",
+  "activityAt": "2026-12-29T02:31:10.599Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18480,11 +18486,11 @@
       "name": "the bean row",
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
-      "growth": 0.45457220833333306,
-      "hoursGrown": 3.0304813888888913,
+      "growth": 0.4554128749999997,
+      "hoursGrown": 3.0360858333333356,
       "waterings": 1,
       "lastWateredAt": "2026-12-28T23:29:00.690Z",
-      "at": "2026-12-29T02:30:50.423Z",
+      "at": "2026-12-29T02:31:10.599Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -18680,10 +18686,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T01:33:11.621Z",
       "growth": 1,
-      "hoursGrown": 24.90587583333331,
+      "hoursGrown": 24.911480277777756,
       "waterings": 2,
       "lastWateredAt": "2026-12-28T12:20:16.728Z",
-      "at": "2026-12-29T02:30:50.423Z",
+      "at": "2026-12-29T02:31:10.599Z",
       "picked": 23,
       "pickedAt": "2026-12-28T00:47:05.733Z",
       "tends": 0,
@@ -18818,11 +18824,6 @@
     "workedAt": "2026-12-15T02:34:01.286Z",
     "log": [
       {
-        "at": "2026-12-27T09:35:16.806Z",
-        "stage": 5,
-        "words": "a scrape of the chisel along the side"
-      },
-      {
         "at": "2026-12-27T13:43:35.517Z",
         "stage": 5,
         "words": "a scrape of the chisel along the side"
@@ -18876,17 +18877,17 @@
         "at": "2026-12-29T01:35:28.114Z",
         "stage": 5,
         "words": "a scrape of the chisel along the side"
+      },
+      {
+        "at": "2026-12-29T02:31:10.599Z",
+        "stage": 5,
+        "words": "a scrape of the chisel along the side"
       }
     ],
     "doneAt": "2026-12-15T02:34:01.286Z",
-    "scrapes": 331
+    "scrapes": 332
   },
   "trace": [
-    {
-      "at": "2026-12-28T13:40:57.553Z",
-      "action": "walk",
-      "place": "garden"
-    },
     {
       "at": "2026-12-28T13:41:17.975Z",
       "action": "examine",
@@ -24578,6 +24579,11 @@
     {
       "at": "2026-12-29T02:30:50.423Z",
       "action": "walk",
+      "place": "sandbox"
+    },
+    {
+      "at": "2026-12-29T02:31:10.599Z",
+      "action": "scrape",
       "place": "sandbox"
     }
   ],
@@ -47621,6 +47627,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-29T02:31:10.599Z",
+      "sentence": "I scrape the stone this time"
+    },
+    {
       "at": "2026-12-29T02:30:50.423Z",
       "sentence": "I walk to the sandbox this time"
     },
@@ -47855,10 +47865,6 @@
     {
       "at": "2026-12-28T20:59:25.646Z",
       "sentence": "I painted the soil in the art studio."
-    },
-    {
-      "at": "2026-12-28T20:52:35.628Z",
-      "sentence": "The marks I made with the chisel at the sandbox remained small."
     }
   ],
   "existenceBeats": {
