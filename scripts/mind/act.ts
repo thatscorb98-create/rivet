@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { ActionResult, BlockAct, CreatureState, DecisionRecord, Need } from '../../shared/types'
@@ -121,15 +120,8 @@ import { PORCH_CHAIR, benchFor, roomNameOf, roomOfPlace } from '../../shared/roo
 import {
   LOOKUP_FEELINGS,
   fallbackLookup,
-  lookupFromFetchedPage,
-  lookupFromHtml,
-  lookupPageFits,
   lookupPlan,
   safeLookupUrl,
-  searchNeedsReference,
-  searchResultLinks,
-  wikiSearchHtmlFromJson,
-  wikiSearchUrl,
   type LookupRecord,
 } from '../../shared/lookup'
 import {
@@ -138,11 +130,11 @@ import {
   isInternalThoughtLine,
   isObjectCaption,
   plainTopicName,
-  referenceQueryFor,
   topicFromLookup,
   topicFromQuestion,
 } from '../../shared/thought-topics'
 import { LOOKUP_CAP_LINE, lookupCapReached } from '../../shared/questions'
+import { lookupThroughComputer } from './computer'
 import { isTryAct, openWonders, recentWonderTryAt, wonderPlaceOf, wonderTryBlocked } from '../../shared/wonders'
 import type { Feeling } from '../../shared/types'
 
@@ -185,31 +177,7 @@ export type ActArgs = {
   stagePaint?: boolean
 }
 
-type LookupFetch = { text: string | null; status: number | null; bytes: number }
 
-/** One read-only page fetch for the internet cafe computer. Six seconds at most. */
-function curlLookup(url: string): LookupFetch {
-  const safe = safeLookupUrl(url)
-  if (!safe) return { text: null, status: null, bytes: 0 }
-  try {
-    const marker = '\n__RIVET_HTTP__'
-    const out = spawnSync(
-      'curl',
-      ['-sS', '-L', '--max-time', '6', '--max-filesize', '240000', '--proto', '=https', '--max-redirs', '2', '-A', 'RivetLookup/1.0 (read only)', '-w', `${marker}%{http_code}`, safe],
-      { encoding: 'utf8', timeout: 8000, maxBuffer: 300000 },
-    )
-    const raw = typeof out.stdout === 'string' ? out.stdout : ''
-    const at = raw.lastIndexOf(marker)
-    const body = at >= 0 ? raw.slice(0, at) : raw
-    const code = at >= 0 ? Number(raw.slice(at + marker.length).trim()) : NaN
-    const status = Number.isFinite(code) && code > 0 ? code : null
-    const bytes = Buffer.byteLength(body, 'utf8')
-    if (out.status !== 0 || !body.trim()) return { text: null, status, bytes }
-    return { text: body, status, bytes }
-  } catch {
-    return { text: null, status: null, bytes: 0 }
-  }
-}
 
 const round3 = (n: number): number => Math.round(n * 1000) / 1000
 
@@ -788,21 +756,19 @@ export function perform(args: ActArgs): ActionResult {
   }
 
   if (name === 'lookup') {
-    // the internet cafe computer: one read-only page, a few plain lines, and a
-    // note in his own words. Nothing is invented when the page gives nothing.
-    // At most three lookups in any rolling hour: a cap hit is refused honestly,
-    // with no fetch and no fake try written to the reading log.
+    // Piece 84: one lookup path for every robot. It fetches through the new
+    // Wikipedia-first path and stores every attempt on a real computer session.
     if (lookupCapReached(state, now)) {
       state.activity = 'finding that it cannot be done just now'
       return no(LOOKUP_CAP_LINE)
     }
     if (place !== 'netcafe') return no('The computer is in the internet cafe, and you are not there.')
-    const asked = String(params.query ?? params.address ?? params.what ?? params.subject ?? '')
-    const plan = lookupPlan(asked)
+    const askedInput = String(params.query ?? params.address ?? params.what ?? params.subject ?? '')
+    const plan = lookupPlan(askedInput)
     if (!plan) return no('You did not say what to look up at the computer.')
     const safe = safeLookupUrl(plan.url)
     if (!safe) return no('That address is not on the read-only safe list, so the computer will not open it.')
-    const question = esc(String(params.question ?? '').replace(/\s+/g, ' ').trim()).slice(0, 160)
+    const question = String(params.question ?? '').replace(/\s+/g, ' ').trim().slice(0, 160)
     const fromWonderWhat = String(params.fromWonder ?? '').replace(/\s+/g, ' ').trim().slice(0, 120)
     const fromWonder = fromWonderWhat
       ? {
@@ -814,140 +780,80 @@ export function perform(args: ActArgs): ActionResult {
     const topic =
       plainTopicName(params.topic ?? '') ||
       (question ? topicFromQuestion(question) : topicFromLookup(plan.topic))
-    // One of the five plain feelings he really has now; the read says how it left him.
     const feelings = state.feelings
     let feeling: Feeling = 'wonder'
     let bestVal = -1
-    for (const name of LOOKUP_FEELINGS) {
-      const v = feelings?.[name] ?? 0
+    for (const fname of LOOKUP_FEELINGS) {
+      const v = feelings?.[fname] ?? 0
       if (v > bestVal) {
         bestVal = v
-        feeling = name
+        feeling = fname
       }
     }
-    const pageFor = (u: string): LookupFetch => {
-      if (args.lookupText) {
-        const text = args.lookupText(u)
-        return { text, status: text == null ? 0 : 200, bytes: text == null ? 0 : Buffer.byteLength(text, 'utf8') }
-      }
-      return curlLookup(u)
+    const run = lookupThroughComputer(state, {
+      name: String(state.name || 'Rivet'),
+      text: askedInput,
+      question: question || askedInput,
+      now,
+      ...(args.lookupText ? { lookupText: args.lookupText } : {}),
+    })
+    if (!run.ok && !run.attempts.length && !run.session) {
+      return no(run.why || 'You did not say what to look up at the computer.')
     }
-    const q = referenceQueryFor(question || asked, topic)
-    const wikiUrl = safeLookupUrl(wikiSearchUrl(q))
-    const context = {
-      ...(question ? { question } : {}),
-      topic,
-      feeling,
-      ...(fromWonder ? { fromWonder } : {}),
-      ...(params.fromTopic ? { fromTopic: String(params.fromTopic) } : {}),
-    }
-    const makeRec = (page: string | null, address: string, info?: LookupFetch): LookupRecord =>
-      lookupFromHtml({
+    let rec: LookupRecord
+    if (run.page) {
+      const lines = run.page.lines ?? []
+      const usable = (x: unknown): string => String(x ?? '').replace(/\s+/g, ' ').trim()
+      const bodyLine = lines.find((x) => {
+        const t = usable(x)
+        return t.length >= 28 && !/ - wikipedia$/i.test(t)
+      })
+      const firstLine = bodyLine || lines.find((x) => usable(x).length >= 28) || run.page.excerpt || lines[0] || ''
+      const rawFact = usable(firstLine)
+      const sentence = rawFact.match(/^(.{30,170}?[.!?])(?:\s|$)/)?.[1] ?? rawFact.slice(0, 170)
+      const trimmed = sentence.replace(/[.!?]+$/g, '').trim()
+      const fact = trimmed ? trimmed[0].toLowerCase() + trimmed.slice(1) : ''
+      const learned = fact
+        ? question
+          ? `I kept wondering "${question.replace(/\s+/g, ' ').trim().slice(0, 110)}", so I went to the computer and looked it up. I read that ${fact}. It left me feeling ${feeling}.`
+          : `I looked up ${plan.topic} on the computer and read that ${fact}. It left me feeling ${feeling}.`
+        : `I looked up ${plan.topic} on the computer, but the page gave me nothing I could read. It left me feeling ${feeling}.`
+      rec = {
         at,
-        text: asked,
-        html: page,
-        finalUrl: address,
-        ...context,
-        ...(info ? { httpStatus: info.status, bytes: info.bytes } : {}),
+        url: run.page.url,
+        address: run.page.url,
+        title: run.page.title || askedInput,
+        lines,
+        learned,
+        topic,
+        feeling,
+        ...(question ? { question } : {}),
+        ...(fromWonder ? { fromWonder } : {}),
+        ...(params.fromTopic ? { fromTopic: String(params.fromTopic) } : {}),
+        ...(run.page.status !== null && run.page.status !== undefined ? { httpStatus: run.page.status } : {}),
+        bytes: run.page.bytes,
+      }
+    } else {
+      const lastAttempt = run.attempts[run.attempts.length - 1]
+      rec = fallbackLookup(at, askedInput, lastAttempt?.url || safe, run.missReason || '', {
+        ...(question ? { question } : {}),
+        topic,
+        feeling,
+        ...(fromWonder ? { fromWonder } : {}),
+        ...(params.fromTopic ? { fromTopic: String(params.fromTopic) } : {}),
+        ...(lastAttempt ? { httpStatus: lastAttempt.status, bytes: lastAttempt.bytes } : {}),
       })
-    // A search page with safe result links is read past the snippets: fetch the
-    // result page, compare its title and first lines with the question words.
-    // A misfit is left behind and the next result is tried once. If no result
-    // fits, the lookup is recorded as a miss with the real reason; no page that
-    // answered another question is ever kept as a reading.
-    const fitQuestion = question || asked
-    const readTopResult = (searchHtml: string, address: string, info: LookupFetch): LookupRecord => {
-      const links = searchResultLinks(searchHtml)
-      if (!links.length) return makeRec(searchHtml, address, info)
-      let last: LookupRecord | null = null
-      let reason = 'the result page gave nothing useful to read'
-      for (const link of links.slice(0, 2)) {
-        let rec: LookupRecord | null = null
-        for (let attempt = 0; attempt < 2; attempt++) {
-          const got = pageFor(link.url)
-          rec = lookupFromFetchedPage({
-            at,
-            text: asked,
-            html: got.text,
-            finalUrl: link.url,
-            resultTitle: link.title,
-            ...context,
-            httpStatus: got.status,
-            bytes: got.bytes,
-          })
-          if (!rec.fallback) break
-        }
-        last = rec
-        if (!rec) continue
-        if (rec.fallback) {
-          reason = /human check/i.test(rec.learned ?? '')
-            ? 'the page asked for a human check'
-            : 'the result page gave nothing useful to read'
-          continue
-        }
-        const firstLines = (rec.lines ?? []).slice(0, 2).join(' ')
-        if (lookupPageFits(rec.title, firstLines, fitQuestion, plan.query || asked)) return rec
-        reason = 'the page did not share words with the question'
-      }
-      // A readable search snippet can still answer when the result page gave no
-      // readable lines, but only when the snippet fits the question words.
-      const snippet = makeRec(searchHtml, address, info)
-      if (
-        !snippet.fallback &&
-        lookupPageFits(snippet.title, (snippet.lines ?? []).slice(0, 2).join(' '), fitQuestion, plan.query || asked)
-      ) return snippet
-      const miss = fallbackLookup(at, asked, last?.url || address, reason, {
-        ...context,
-        httpStatus: info.status,
-        bytes: info.bytes,
-      })
-      return miss
+      delete (rec as { topic?: string; feeling?: Feeling }).topic
+      delete (rec as { feeling?: Feeling }).feeling
     }
-    const readSearch = (searchHtml: string, address: string, info: LookupFetch): LookupRecord => readTopResult(searchHtml, address, info)
-    let primary = pageFor(safe)
-    let html = primary.text ?? ''
-    let fetchedUrl = safe
-    let fetchInfo = primary
-    let triedReference = false
-    // A live search page that gives nothing or asks for a human check is not a
-    // result. Try one reference search on Wikipedia for the plain topic
-    // instead; if that gives nothing, the honest failure is recorded as before.
-    if (plan.kind === 'search' && searchNeedsReference(html)) {
-      if (wikiUrl) {
-        triedReference = true
-        const wikiFetch = pageFor(wikiUrl)
-        const whtml = wikiSearchHtmlFromJson(wikiFetch.text)
-        if (whtml) {
-          html = whtml
-          fetchedUrl = wikiUrl
-          fetchInfo = wikiFetch
-        }
-      }
-    }
-    let rec = readSearch(html, fetchedUrl, fetchInfo)
-    // Every failed real question gets one reference try: if the search page
-    // had no readable result (empty, ads, shops or a human check), run the
-    // Wikipedia search fallback now so a real wondering still gets a reading.
-    if (rec.fallback && plan.kind === 'search' && !triedReference && wikiUrl) {
-      triedReference = true
-      const wikiFetch = pageFor(wikiUrl)
-      const whtml = wikiSearchHtmlFromJson(wikiFetch.text)
-      if (whtml) {
-        const wikiRec = readSearch(whtml, wikiUrl, wikiFetch)
-        if (!wikiRec.fallback) rec = wikiRec
-      }
-    }
+    void safe
     const host = state as unknown as { lookups?: LookupRecord[] }
     host.lookups = [...(host.lookups ?? []), rec].slice(-40)
-    // The question he carried is now answered or honestly tried: it is let go.
     state.questionCarry = null
     state.sitting = { chair: 'the computer chair', place: 'netcafe', at, pondering: false }
     drift(state, { curiosity: -0.04 }, -0.004)
-    // A lookup never closes his stored ask. Only Corbin's own reply in the chat
-    // marks an ask answered. A failed read leaves a plain note and keeps the ask
-    // open so it can be asked again later.
     for (const ask of openHisAsks(state)) {
-      if (sameAskSubject(ask.text, asked) || asked.includes(ask.text) || ask.text.includes(asked)) {
+      if (sameAskSubject(ask.text, askedInput) || askedInput.includes(ask.text) || ask.text.includes(askedInput)) {
         const note = askLookupNote(host.lookups, ask.text) ?? (rec.fallback ? FAILED_LOOKUP_NOTE : FOUND_LOOKUP_NOTE)
         noteOnAsk(state, ask.id, note, now)
         if (state.plan?.parts) {
@@ -963,8 +869,6 @@ export function perform(args: ActArgs): ActionResult {
         }
       }
     }
-    // A failed read is recorded in the reading log only: no thought, no topic,
-    // no feeling, no learned line.
     if (rec.fallback) {
       state.activity = `sitting at the computer in the internet cafe, after finding nothing useful for ${rec.title}`
       return ok(

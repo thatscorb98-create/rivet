@@ -18,6 +18,10 @@ import type {
   IdeaCategory,
   Rite,
   RiteConflict,
+  RiteDayLog,
+  RiteEvent,
+  RiteMemberDay,
+  RiteMemberStatus,
   RobotEvent,
   SocietyHistoryLine,
   SocietyRef,
@@ -29,6 +33,11 @@ export const MAX_CUSTOMS = 20
 export const MAX_BELIEFS = 10
 export const MAX_CULTS = 4
 export const MAX_SOCIETY_HISTORY = 60
+export const MAX_RITES_PER_CULT = 1
+export const MAX_RITE_LOG = 120
+export const MAX_RITE_EVENTS = 200
+export const RITE_MIN_KEPT_DAYS = 2
+export const RITE_COUNT_NOTE = 'A rite only counts once it is kept on 2 or more real days.'
 export const CUSTOM_QUIET_DAYS = 4
 export const CULT_MAJORITY_DAYS = 2
 export const CULT_NO_RITE_DAYS = 3
@@ -184,7 +193,7 @@ function rulePlace(rule: { category: IdeaCategory }, kind: 'follow' | 'break'): 
 
 export function ensurePiece80(state: CreatureState, _now: Date = new Date()): boolean {
   let changed = false
-  if (state.version !== 4 && state.version !== 5 && state.version !== 6 && state.version !== 7) {
+  if (state.version !== 4 && state.version !== 5 && state.version !== 6 && state.version !== 7 && state.version !== 8) {
     state.version = 4
     changed = true
   }
@@ -266,6 +275,226 @@ export function ensurePiece80(state: CreatureState, _now: Date = new Date()): bo
       }
     }
   }
+  return changed
+}
+
+function riteActionOf(wordsRaw: unknown): string {
+  let s = clean(wordsRaw, 140)
+  s = s.replace(/^we\s+/i, '').replace(/\s+at\s+the\s+[a-z ]+$/i, '').replace(/[.!?]+$/g, '').trim()
+  if (!s) s = 'keep the custom together'
+  return `we ${s}`.replace(/\bwe we\b/i, 'we').trim()
+}
+
+function riteHourOf(_state: CreatureState, custom: Custom | undefined, at?: string): number {
+  const stamp = custom?.occurrences?.[custom.occurrences.length - 1]?.at || at || ''
+  const h = Date.parse(stamp)
+  if (Number.isFinite(h)) return new Date(h).getUTCHours()
+  return 6
+}
+
+function normalizeRite(state: CreatureState, cult: Cult, rite: Rite, iso: string, day: number): void {
+  const custom = (state.customs ?? []).find((c) => c && c.id === rite.customId)
+  const belief = (state.beliefs ?? []).find((b) => b && b.id === cult.beliefId)
+  if (!Number.isFinite(Number(rite.hour))) rite.hour = riteHourOf(state, custom, iso)
+  rite.hour = Math.max(0, Math.min(23, Math.floor(Number(rite.hour))))
+  if (!rite.action || !String(rite.action).trim()) rite.action = riteActionOf(rite.words)
+  if (!rite.beliefWords && belief?.words) rite.beliefWords = belief.words
+  if (!Array.isArray(rite.kept)) rite.kept = []
+  if (!Array.isArray(rite.missed)) rite.missed = []
+  if (!Array.isArray(rite.conflicts)) rite.conflicts = []
+  if (!Array.isArray(rite.breaks)) rite.breaks = []
+  if (!Array.isArray(rite.refs)) rite.refs = []
+  if (!Array.isArray(rite.daysKept)) rite.daysKept = []
+  if (typeof rite.counts !== 'boolean') rite.counts = false
+  if (!rite.note) rite.note = RITE_COUNT_NOTE
+  void day
+}
+
+/** True only when a live cult has its one real rite with place, hour and action. */
+export function cultHasRealRite(cult: Cult | null | undefined): boolean {
+  if (!cult || cult.status !== 'live') return false
+  const rite = (cult.rites ?? []).slice(0, MAX_RITES_PER_CULT).find((r) => Boolean(r))
+  if (!rite || rite.status === 'ended') return false
+  if (!clean(rite.words, 200) || !clean(rite.place, 60)) return false
+  if (!clean(rite.action, 120)) return false
+  const hour = Number(rite.hour)
+  return Number.isFinite(hour) && hour >= 0 && hour <= 23
+}
+
+export function liveCults(state: CreatureState): Cult[] {
+  return (state.cults ?? []).filter((c) => c && cultHasRealRite(c))
+}
+
+export function riteKeptDays(state: CreatureState, cultId: string, rite: Rite): number[] {
+  const days = new Set<number>()
+  for (const e of state.riteLog ?? []) {
+    if (e && e.cultId === cultId && e.riteId === rite.id && e.kept?.length) days.add(Number(e.day))
+  }
+  for (const k of rite.kept ?? []) if (k && k.names?.length) days.add(Number(k.day))
+  return Array.from(days).filter((d) => Number.isFinite(d)).sort((a, b) => a - b)
+}
+
+export function riteDayCount(state: CreatureState, cultId: string, rite: Rite): number {
+  return riteKeptDays(state, cultId, rite).length
+}
+
+export function updateRiteCounts(state: CreatureState, cultId: string, rite: Rite): boolean {
+  const days = riteKeptDays(state, cultId, rite)
+  rite.daysKept = days
+  rite.counts = days.length >= RITE_MIN_KEPT_DAYS
+  rite.note = rite.counts
+    ? `This rite counts: it was kept on ${days.length} real days.`
+    : `${RITE_COUNT_NOTE} Kept on ${days.length} real day(s) so far.`
+  return rite.counts
+}
+
+function pushRiteEvent(state: CreatureState, event: Omit<RiteEvent, 'id'> & { id?: string }): RiteEvent {
+  const base = event.id || `rite-event-${Date.parse(event.at) || Date.now()}-${slug(event.kind)}-${slug(event.who || event.cultId)}`
+  let id = base
+  let n = 1
+  while ((state.riteEvents ?? []).some((e) => e && e.id === id)) {
+    id = `${base}-${++n}`
+  }
+  const full: RiteEvent = { ...event, id }
+  state.riteEvents = [...(state.riteEvents ?? []), full].slice(-MAX_RITE_EVENTS)
+  return full
+}
+
+function pushRiteLog(state: CreatureState, entry: RiteDayLog): void {
+  const kept = (state.riteLog ?? []).filter(
+    (e) => e && !(e.cultId === entry.cultId && e.riteId === entry.riteId && Number(e.day) === Number(entry.day)),
+  )
+  state.riteLog = [entry, ...kept]
+    .filter((e) => e && typeof e === 'object')
+    .sort((a, b) => Number(b.day) - Number(a.day) || Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+    .slice(0, MAX_RITE_LOG)
+}
+
+export function enforceRiteCaps(state: CreatureState): void {
+  for (const cult of state.cults ?? []) {
+    if (!cult || !Array.isArray(cult.rites)) continue
+    if (cult.rites.length > MAX_RITES_PER_CULT) cult.rites = cult.rites.slice(0, MAX_RITES_PER_CULT)
+  }
+  if (Array.isArray(state.riteLog)) {
+    state.riteLog = [...state.riteLog]
+      .filter((e) => e && typeof e === 'object' && Number.isFinite(Number(e.day)))
+      .sort((a, b) => Number(b.day) - Number(a.day) || Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+      .slice(0, MAX_RITE_LOG)
+  }
+  if (Array.isArray(state.riteEvents)) {
+    state.riteEvents = [...state.riteEvents].filter((e) => e && typeof e === 'object').slice(-MAX_RITE_EVENTS)
+  }
+}
+
+/** Piece 84 migration: schema version 8 with safe defaults. Keeps old live data. */
+export function ensurePiece84(state: CreatureState, now: Date = new Date()): boolean {
+  const iso = isoOf(now)
+  let changed = ensurePiece80(state, now)
+  if (Number(state.version) < 8) {
+    state.version = 8
+    changed = true
+  }
+  for (const key of ['riteLog', 'riteEvents'] as const) {
+    const value = (state as unknown as Record<string, unknown>)[key]
+    if (!Array.isArray(value)) {
+      ;(state as unknown as Record<string, unknown>)[key] = []
+      changed = true
+    } else if (value.some((x) => !x || typeof x !== 'object')) {
+      ;(state as unknown as Record<string, unknown>)[key] = value.filter((x) => x && typeof x === 'object')
+      changed = true
+    }
+  }
+  const day = dayOf(state)
+  for (const cult of state.cults ?? []) {
+    if (!cult || typeof cult !== 'object') continue
+    if (!Array.isArray(cult.members)) cult.members = []
+    if (!Array.isArray(cult.left)) cult.left = []
+    if (!Array.isArray(cult.rites)) cult.rites = []
+    if (!Array.isArray(cult.refs)) cult.refs = []
+    for (const rite of cult.rites) {
+      if (!rite) continue
+      const before = JSON.stringify([rite.hour, rite.action, rite.beliefWords, rite.daysKept, rite.counts, rite.note])
+      normalizeRite(state, cult, rite, iso, day)
+      const after = JSON.stringify([rite.hour, rite.action, rite.beliefWords, rite.daysKept, rite.counts, rite.note])
+      if (before !== after) changed = true
+    }
+    if (cult.rites.length > MAX_RITES_PER_CULT) {
+      const circle = (state.circles ?? []).find((c) => c && c.id === cult.circleId)
+      const pick = cult.rites.find((r) => r && circle && r.category === circle.category) || cult.rites.find((r) => r && r.status === 'live') || cult.rites[0]
+      cult.rites = pick ? [pick] : []
+      changed = true
+    }
+    if (cult.status === 'live' && !cultHasRealRite(cult)) {
+      // A cult without one real rite does not count as a cult.
+      cult.status = 'dissolved'
+      cult.dissolvedDay = day
+      cult.dissolvedAt = iso
+      cult.dissolveReason = 'no real rite with a place, hour and action'
+      for (const r of cult.rites) if (r) r.status = 'ended'
+      changed = true
+    }
+    for (const rite of cult.rites) {
+      if (!rite) continue
+      const known = new Set((state.riteLog ?? []).filter((e) => e && e.cultId === cult.id && e.riteId === rite.id).map((e) => Number(e.day)))
+      for (const k of rite.kept ?? []) {
+        if (!k || known.has(Number(k.day))) continue
+        const names = (k.names ?? []).map((n) => canonicalName(state, n)).filter(Boolean)
+        const members: RiteMemberDay[] = names.map((name) => ({ name, status: 'kept', reason: 'kept the rite', at: k.at }))
+        const entry: RiteDayLog = {
+          at: k.at || iso,
+          day: Number(k.day),
+          cultId: cult.id,
+          cultName: cult.name,
+          riteId: rite.id,
+          riteWords: rite.words,
+          place: rite.place,
+          placeLabel: rite.placeLabel,
+          hour: Number(rite.hour),
+          action: String(rite.action),
+          members,
+          kept: names,
+          skipped: [],
+          absent: [],
+          counts: false,
+          note: RITE_COUNT_NOTE,
+          refs: k.refs ?? [],
+        }
+        pushRiteLog(state, entry)
+        known.add(Number(k.day))
+        changed = true
+      }
+      for (const m of rite.missed ?? []) {
+        if (!m || known.has(Number(m.day))) continue
+        const names = (m.names ?? []).map((n) => canonicalName(state, n)).filter(Boolean)
+        const listed = names.length ? names : cult.members.map((n) => canonicalName(state, n)).filter(Boolean)
+        const members: RiteMemberDay[] = listed.map((name) => ({ name, status: 'skipped', reason: m.why || 'missed the rite', at: m.at }))
+        const entry: RiteDayLog = {
+          at: m.at || iso,
+          day: Number(m.day),
+          cultId: cult.id,
+          cultName: cult.name,
+          riteId: rite.id,
+          riteWords: rite.words,
+          place: rite.place,
+          placeLabel: rite.placeLabel,
+          hour: Number(rite.hour),
+          action: String(rite.action),
+          members,
+          kept: [],
+          skipped: listed,
+          absent: [],
+          counts: false,
+          note: RITE_COUNT_NOTE,
+          refs: m.refs ?? [],
+        }
+        pushRiteLog(state, entry)
+        known.add(Number(m.day))
+        changed = true
+      }
+      updateRiteCounts(state, cult.id, rite)
+    }
+  }
+  enforceRiteCaps(state)
   return changed
 }
 
@@ -707,11 +936,19 @@ function generateCultName(circle: Circle, customs: Custom[]): string {
   return base.length <= 32 ? base : `The ${plain.slice(0, 20)} Circle`
 }
 
-function makeRite(cultId: string, custom: Custom, i: number, iso: string, day: number): Rite {
+function makeRite(
+  state: CreatureState,
+  cultId: string,
+  custom: Custom,
+  iso: string,
+  day: number,
+  beliefWords?: string,
+): Rite {
+  const hour = riteHourOf(state, custom, iso)
   return {
-    id: `rite-${slug(cultId)}-${i + 1}-${slug(custom.id)}`,
+    id: `rite-${slug(cultId)}-1-${slug(custom.id)}`,
     customId: custom.id,
-    words: custom.words,
+    words: clean(custom.words, 220),
     place: custom.place,
     placeLabel: custom.placeLabel,
     category: custom.category,
@@ -719,10 +956,17 @@ function makeRite(cultId: string, custom: Custom, i: number, iso: string, day: n
     kept: [],
     missed: [],
     conflicts: [],
+    breaks: [],
     refs: [
       { source: 'custom', id: custom.id, at: iso, day, text: custom.words },
       ...(custom.refs ?? []).slice(-2),
     ],
+    hour,
+    action: riteActionOf(custom.words),
+    ...(beliefWords ? { beliefWords } : {}),
+    daysKept: [],
+    counts: false,
+    note: RITE_COUNT_NOTE,
   }
 }
 
@@ -741,12 +985,14 @@ export function maybeFormCults(state: CreatureState, now: Date = new Date()): Cu
     if ((state.cults ?? []).some((c) => c && c.circleId === circle.id && c.status === 'live')) continue
     const customs = customsOfCircle(state, circle.id)
     if (customs.length < 2) continue
-    const topPlace = customs[0].place
+    const topCustom = customs.find((c) => c.category === circle.category) || customs[0]
+    if (!topCustom || !clean(topCustom.words) || !clean(topCustom.place)) continue
+    const topPlace = topCustom.place
     const name = generateCultName(circle, customs)
     let id = `cult-${circle.id}-${day}`
     let n = 1
     while ((state.cults ?? []).some((c) => c && c.id === id)) id = `cult-${circle.id}-${day}-${++n}`
-    const rites = customs.slice(0, 4).map((c, i) => makeRite(id, c, i, iso, day))
+    const rites = [makeRite(state, id, topCustom, iso, day, belief.words)]
     const cult: Cult = {
       id,
       circleId: circle.id,
@@ -766,6 +1012,16 @@ export function maybeFormCults(state: CreatureState, now: Date = new Date()): Cu
       ],
     }
     state.cults = [...(state.cults ?? []), cult]
+    pushRiteEvent(state, {
+      at: iso,
+      day,
+      kind: 'formed',
+      cultId: cult.id,
+      riteId: rites[0].id,
+      text: `${name} formed with one rite from its belief: ${rites[0].action} at ${rites[0].placeLabel} at ${rites[0].hour}:00.`,
+      reason: `belief "${belief.words}"`, 
+      refs: [{ source: 'rite', id: rites[0].id, at: iso, day, text: rites[0].words, names: [...circle.members] }, { source: 'cult', id: cult.id, at: iso, day, text: name }],
+    })
     const place = topPlace
     pushEvent(
       state,
@@ -813,6 +1069,313 @@ export function ruleForbidsRite(rule: { status?: string; words?: string; categor
   return false
 }
 
+
+function robotNamesLocal(state: CreatureState): string[] {
+  const out: string[] = []
+  const add = (n: unknown) => {
+    const v = canonicalName(state, String(n ?? ''))
+    if (v && !out.includes(v)) out.push(v)
+  }
+  add(state.name || 'Rivet')
+  for (const n of state.neighbours ?? []) add(n?.name)
+  add(state.neighbour?.name)
+  return out
+}
+
+function robotPlaceLocal(state: CreatureState, nameRaw: string): string {
+  const name = canonicalName(state, nameRaw)
+  if (name === canonicalName(state, String(state.name || 'Rivet'))) return String(state.place || 'middle')
+  const n = (state.neighbours ?? []).find((r) => r && canonicalName(state, r.name) === name) ?? (state.neighbour && canonicalName(state, state.neighbour.name) === name ? state.neighbour : null)
+  return String(n?.place || 'middle')
+}
+
+type RecordRiteDayOpts = {
+  cultId: string
+  day?: number
+  at?: Date | string
+  members?: { name: string; status: RiteMemberStatus; reason?: string; at?: string }[]
+  seenBy?: string[]
+  ruleId?: string
+  missWhy?: string
+}
+
+/** Record one real day of a rite for every member: kept, skipped, or absent with a reason. */
+export function recordRiteDay(state: CreatureState, opts: RecordRiteDayOpts): { log?: RiteDayLog; why?: string } {
+  ensurePiece84(state, opts.at ? new Date(opts.at) : new Date())
+  const cult = (state.cults ?? []).find((c) => c && c.id === opts.cultId && cultHasRealRite(c))
+  if (!cult) return { why: 'there is no live cult with a real rite' }
+  const rite = (cult.rites ?? [])[0]
+  if (!rite) return { why: 'that cult has no real rite' }
+  const now = opts.at ? new Date(opts.at) : new Date()
+  const iso = isoOf(now)
+  const day = Number.isFinite(Number(opts.day)) ? Number(opts.day) : dayOf(state)
+  const already = (state.riteLog ?? []).find((e) => e && e.cultId === cult.id && e.riteId === rite.id && Number(e.day) === day)
+  if (already) return { log: already, why: 'that rite day is already recorded' }
+  const memberNames = Array.from(new Set([...cult.members.map((n) => canonicalName(state, n)).filter(Boolean), ...(opts.members ?? []).map((m) => canonicalName(state, m.name)).filter(Boolean)]))
+  const given = new Map<string, { status: RiteMemberStatus; reason: string; at?: string }>()
+  for (const m of opts.members ?? []) {
+    const name = canonicalName(state, m.name)
+    if (!name) continue
+    const status: RiteMemberStatus = m.status === 'kept' || m.status === 'skipped' || m.status === 'absent' ? m.status : 'absent'
+    const fallback = status === 'kept' ? 'kept the rite' : status === 'skipped' ? 'skipped the rite' : 'was absent'
+    const reason = clean(m.reason, 220) || fallback
+    given.set(name, { status, reason, ...(m.at ? { at: m.at } : {}) })
+  }
+  const members: RiteMemberDay[] = memberNames.map((name) => {
+    const m = given.get(name)
+    if (m) return { name, status: m.status, reason: m.reason, ...(m.at ? { at: m.at } : {}) }
+    return { name, status: 'absent' as const, reason: 'no record for this member that day', at: iso }
+  })
+  const kept = members.filter((m) => m.status === 'kept').map((m) => m.name)
+  const skipped = members.filter((m) => m.status === 'skipped').map((m) => m.name)
+  const absent = members.filter((m) => m.status === 'absent').map((m) => m.name)
+  const keptDays = new Set<number>()
+  for (const e of state.riteLog ?? []) if (e && e.cultId === cult.id && e.riteId === rite.id && e.kept?.length) keptDays.add(Number(e.day))
+  if (kept.length) keptDays.add(day)
+  const counts = keptDays.size >= RITE_MIN_KEPT_DAYS
+  const note = counts
+    ? `This rite counts: it was kept on ${keptDays.size} real days.`
+    : `${RITE_COUNT_NOTE} Kept on ${keptDays.size} real day(s) so far.`
+  const refs: SocietyRef[] = [
+    { source: 'rite', id: rite.id, at: iso, day, text: rite.words, names: [...cult.members] },
+    { source: 'cult', id: cult.id, at: iso, day, text: cult.name, names: [...cult.members] },
+    { source: 'custom', id: rite.customId, at: iso, day, text: rite.words },
+    { source: 'belief', id: cult.beliefId, at: iso, day },
+    { source: 'day', id: `day:${day}`, at: iso, day },
+  ]
+  const log: RiteDayLog = {
+    at: iso,
+    day,
+    cultId: cult.id,
+    cultName: cult.name,
+    riteId: rite.id,
+    riteWords: rite.words,
+    place: rite.place,
+    placeLabel: rite.placeLabel,
+    hour: Number(rite.hour ?? 6),
+    action: String(rite.action || rite.words),
+    members,
+    kept,
+    skipped,
+    absent,
+    counts,
+    note,
+    ...(opts.seenBy?.length ? { seenBy: opts.seenBy.map((n) => canonicalName(state, n)).filter(Boolean) } : {}),
+    refs,
+  }
+  pushRiteLog(state, log)
+  if (kept.length) {
+    rite.kept = [...(rite.kept ?? []).filter((k) => k && Number(k.day) !== day), { at: iso, day, names: kept, refs }]
+    cult.lastKeptDay = Math.max(Number(cult.lastKeptDay ?? 0), day)
+    for (const name of kept) {
+      const belief = (state.beliefs ?? []).find((b) => b && b.id === cult.beliefId)
+      if (belief) agreeBelief(state, belief.id, name, `I kept the rite "${rite.words}" on day ${day}.`, now)
+      remember(state, name, iso, `I kept the rite "${rite.words}" with ${cult.name} at ${rite.placeLabel} on day ${day}.`)
+    }
+    const title = `${kept.join(' and ')} kept the rite "${rite.words}" at ${rite.placeLabel} for ${cult.name}.`
+    pushEvent(state, 'rite', title, kept, iso, rite.place, labelOf(rite.place))
+    pushRiteEvent(state, {
+      at: iso,
+      day,
+      kind: 'kept',
+      cultId: cult.id,
+      riteId: rite.id,
+      who: kept.join(', '),
+      text: title,
+      reason: skipped.length || absent.length ? `partly kept; skipped: ${skipped.join(', ') || 'none'}; absent: ${absent.join(', ') || 'none'}` : 'all members kept it',
+      refs,
+    })
+    for (const name of kept) {
+      setActor(state, name, iso, {
+        place: rite.place,
+        activity: `keeping the rite: ${rite.words}`,
+        lastAction: 'ritual',
+        lastResult: `${name} kept the rite "${rite.words}" at ${rite.placeLabel}.`,
+        thought: `${name} kept the rite "${rite.words}" at ${rite.placeLabel}.`,
+      })
+    }
+  } else {
+    const why = opts.missWhy || [...skipped, ...absent].map((n) => `${n}: ${members.find((m) => m.name === n)?.reason || 'missed'}`).join('; ') || 'no member kept the rite that day'
+    const title = `No member kept the rite "${rite.words}" at ${rite.placeLabel} for ${cult.name}: ${why}.`
+    pushEvent(state, 'rite', title, [...skipped, ...absent], iso, rite.place, labelOf(rite.place))
+    pushRiteEvent(state, {
+      at: iso,
+      day,
+      kind: skipped.length ? 'skipped' : 'absent',
+      cultId: cult.id,
+      riteId: rite.id,
+      who: [...skipped, ...absent].join(', '),
+      text: title,
+      reason: why,
+      refs,
+    })
+  }
+  const missNames = skipped
+  if (missNames.length || !kept.length) {
+    const why = opts.missWhy || skipped.map((n) => members.find((m) => m.name === n)?.reason || 'skipped the rite').join('; ') || 'no member kept the rite that day'
+    rite.missed = [...(rite.missed ?? []).filter((m) => m && Number(m.day) !== day), { at: iso, day, names: missNames, why, ...(opts.ruleId ? { ruleId: opts.ruleId } : {}), refs }]
+  }
+  updateRiteCounts(state, cult.id, rite)
+  // A member who skips twice may be cast out with its recorded cause.
+  for (const name of skipped) {
+    const skipCount = (state.riteLog ?? []).filter(
+      (e) => e && e.cultId === cult.id && e.riteId === rite.id && e.members?.some((m) => m.name === name && m.status === 'skipped'),
+    ).length
+    if (skipCount >= 2) {
+      const reasons = (state.riteLog ?? [])
+        .filter((e) => e && e.cultId === cult.id && e.riteId === rite.id && e.members?.some((m) => m.name === name && m.status === 'skipped'))
+        .map((e) => `${e.day}: ${e.members.find((m) => m.name === name)?.reason || 'skipped'}`)
+        .join('; ')
+      castOutCultMember(state, cult.id, name, `skipped the rite "${rite.words}" twice (${reasons})`, now)
+    }
+  }
+  enforceRiteCaps(state)
+  return { log }
+}
+
+/** Cast a twice-skipping member out of the cult with its real cause. */
+export function castOutCultMember(
+  state: CreatureState,
+  cultId: string,
+  nameRaw: string,
+  whyRaw: string,
+  at: Date | string = new Date(),
+): Cult | null {
+  ensurePiece80(state)
+  const cult = (state.cults ?? []).find((c) => c && c.id === cultId && c.status === 'live')
+  if (!cult) return null
+  const name = canonicalName(state, nameRaw)
+  const why = clean(whyRaw, 240)
+  if (!name || !why || !cult.members.includes(name)) return null
+  const iso = isoOf(at)
+  const day = dayOf(state)
+  const rite = cult.rites?.[0]
+  const refs: SocietyRef[] = [
+    { source: 'cult', id: cult.id, at: iso, day, text: cult.name, names: [name] },
+    { source: 'belief', id: cult.beliefId, at: iso, day },
+    ...(rite ? [{ source: 'rite' as const, id: rite.id, at: iso, day, text: rite.words }] : []),
+  ]
+  cult.members = cult.members.filter((m) => m !== name)
+  cult.left.push({ name, at: iso, day, why, cause: 'skipped the rite twice', castOut: true, refs })
+  const line = `${name} was cast out of ${cult.name} on day ${day}: "${why}".`
+  pushEvent(state, 'cult', line, [name], iso, rite?.place ?? 'middle', labelOf(rite?.place ?? 'middle'))
+  remember(state, name, iso, line)
+  pushHistory(state, { at: iso, day, kind: 'leave', who: name, reason: why, text: line, refs })
+  if (rite) {
+    pushRiteEvent(state, { at: iso, day, kind: 'cast-out', cultId: cult.id, riteId: rite.id, who: name, text: line, reason: why, refs })
+  }
+  return cult
+}
+
+/** An outsider who sees the rite kept starts doing it; this is a real custom under piece 80. */
+export function copyRiteAsCustom(
+  state: CreatureState,
+  opts: { cultId: string; by: string; at?: Date | string; sawDay?: number; saw?: boolean },
+): { custom: Custom | null; why: string } {
+  ensurePiece84(state, opts.at ? new Date(opts.at) : new Date())
+  const cult = (state.cults ?? []).find((c) => c && c.id === opts.cultId && cultHasRealRite(c))
+  if (!cult) return { custom: null, why: 'there is no live cult with a real rite to copy' }
+  const by = canonicalName(state, opts.by)
+  if (!by) return { custom: null, why: 'a copying robot is missing' }
+  if (cult.members.includes(by)) return { custom: null, why: 'a cult member already keeps the rite' }
+  const rite = (cult.rites ?? [])[0]
+  if (!rite) return { custom: null, why: 'that cult has no real rite to copy' }
+  const keptEntry = (state.riteLog ?? []).find(
+    (e) =>
+      e &&
+      e.cultId === cult.id &&
+      e.riteId === rite.id &&
+      e.kept?.length > 0 &&
+      (opts.sawDay === undefined || Number(e.day) === Number(opts.sawDay)),
+  )
+  if (!keptEntry) return { custom: null, why: 'no real day of this rite was kept yet' }
+  const sawAtPlace = robotPlaceLocal(state, by) === rite.place
+  const sawRecorded = Boolean(keptEntry.seenBy?.includes(by))
+  if (!opts.saw && !sawAtPlace && !sawRecorded) {
+    return { custom: null, why: `${by} did not see the rite kept` }
+  }
+  const existing = (state.customs ?? []).find(
+    (c) => c && c.copiedFrom && c.copiedFrom.cultId === cult.id && c.copiedFrom.riteId === rite.id && c.copiedFrom.by === by,
+  )
+  if (existing) return { custom: existing, why: '' }
+  const now = opts.at ? new Date(opts.at) : new Date()
+  const iso = isoOf(now)
+  const day = dayOf(state)
+  let id = `custom-rite-${slug(cult.id)}-${slug(rite.id)}-${slug(by)}`
+  let n = 1
+  while ((state.customs ?? []).some((c) => c && c.id === id)) id = `custom-rite-${slug(cult.id)}-${slug(rite.id)}-${slug(by)}-${++n}`
+  const refs: SocietyRef[] = [
+    { source: 'rite', id: rite.id, at: iso, day, text: rite.words, names: [by, ...cult.members] },
+    { source: 'cult', id: cult.id, at: iso, day, text: cult.name, names: [by, ...cult.members] },
+    { source: 'belief', id: cult.beliefId, at: iso, day },
+    { source: 'day', id: `day:${keptEntry.day}`, at: keptEntry.at, day: Number(keptEntry.day) },
+  ]
+  const custom: Custom = {
+    id,
+    circleId: cult.circleId,
+    circleName: cult.name,
+    words: rite.words,
+    place: rite.place,
+    placeLabel: rite.placeLabel,
+    category: rite.category,
+    kindKey: `rite-copy:${rite.id}`,
+    members: [by],
+    memberCount: 1,
+    firstDay: day,
+    lastDay: day,
+    count: 1,
+    days: [day],
+    status: 'live',
+    createdDay: day,
+    occurrences: [
+      {
+        at: iso,
+        day,
+        names: [by],
+        source: 'rite',
+        sourceId: `${cult.id}:${rite.id}`,
+        text: `${by} copied the rite "${rite.words}" from ${cult.name} after seeing it kept on day ${keptEntry.day}.`,
+      },
+    ],
+    refs,
+    copiedFrom: {
+      kind: 'rite',
+      cultId: cult.id,
+      riteId: rite.id,
+      cultName: cult.name,
+      riteWords: rite.words,
+      by,
+      day,
+      sawKeptDay: Number(keptEntry.day),
+      at: iso,
+    },
+  }
+  state.customs = [...(state.customs ?? []), custom]
+  remember(state, by, iso, `I saw ${cult.name} keep the rite "${rite.words}" on day ${keptEntry.day}, so I started doing it too.`)
+  pushRiteEvent(state, {
+    at: iso,
+    day,
+    kind: 'copied',
+    cultId: cult.id,
+    riteId: rite.id,
+    who: by,
+    text: `${by} copied the rite "${rite.words}" from ${cult.name} after seeing it kept on day ${keptEntry.day}.`,
+    reason: `saw it kept on day ${keptEntry.day}`,
+    refs,
+  })
+  pushHistory(state, {
+    at: iso,
+    day,
+    kind: 'rite',
+    who: by,
+    reason: `copied from ${cult.name} day ${keptEntry.day}`,
+    text: `${by} copied the rite "${rite.words}" from ${cult.name} and started a custom.`,
+    refs,
+  })
+  enforceCaps(state)
+  return { custom, why: '' }
+}
+
 /**
  * Keep the cult's live rites once a day. A rule conflict is not resolved in
  * silence: each member either breaks the rule and keeps the rite, or misses
@@ -821,109 +1384,116 @@ export function ruleForbidsRite(rule: { status?: string; words?: string; categor
 export function keepRites(
   state: CreatureState,
   now: Date = new Date(),
-  opts: { isBusy?: (name: string) => boolean; onAct?: (name: string) => void } = {},
+  opts: { isBusy?: (name: string) => boolean; onAct?: (name: string) => void; waitForHour?: boolean } = {},
 ): RobotEvent[] {
-  ensurePiece80(state)
+  ensurePiece84(state, now)
   const before = (state.robotEvents ?? []).length
   const iso = isoOf(now)
   const day = dayOf(state)
   const resolved = (rite: Rite): boolean =>
-    rite.kept.some((k) => k && Number(k.day) === day) ||
-    rite.missed.some((m) => m && Number(m.day) === day) ||
-    rite.conflicts.some((c) => c && Number(c.day) === day)
+    (state.riteLog ?? []).some((e) => e && e.cultId && e.riteId === rite.id && Number(e.day) === day) ||
+    (rite.kept ?? []).some((k) => k && Number(k.day) === day) ||
+    (rite.missed ?? []).some((m) => m && Number(m.day) === day) ||
+    (rite.conflicts ?? []).some((c) => c && Number(c.day) === day)
 
-  for (const cult of (state.cults ?? []).filter((c) => c && c.status === 'live')) {
-    const free = cult.members.map((n) => canonicalName(state, n)).filter((n) => n && !opts.isBusy?.(n))
-    if (free.length < 2) continue
-    for (const rite of cult.rites ?? []) {
-      if (!rite || rite.status !== 'live' || resolved(rite)) continue
-      const conflictRule = (state.rules ?? []).find((r) => r && r.status === 'passed' && ruleForbidsRite(r, rite))
-      if (conflictRule) {
-        const noVoters = free.filter((n) => (conflictRule.votes ?? []).some((v) => v && v.name === n && v.vote === 'no'))
-        const obeyers = free.filter((n) => !noVoters.includes(n))
-        const baseRefs: SocietyRef[] = [
-          { source: 'rule', id: conflictRule.id, at: conflictRule.at, day: conflictRule.day, text: conflictRule.words },
-          { source: 'rite', id: rite.id, at: iso, day, text: rite.words },
-          { source: 'custom', id: rite.customId, at: iso, day, text: rite.words },
+  for (const cult of liveCults(state)) {
+    if (state.sleeping) continue
+    const rite = (cult.rites ?? [])[0]
+    if (!rite || rite.status !== 'live' || resolved(rite)) continue
+    if (opts.waitForHour !== false && Number(state.hour) < Number(rite.hour ?? 0)) continue
+    const conflictRule = (state.rules ?? []).find((r) => r && r.status === 'passed' && ruleForbidsRite(r, rite))
+    const memberNames = cult.members.map((n) => canonicalName(state, n)).filter(Boolean)
+    const free = memberNames.filter((n) => !opts.isBusy?.(n))
+    if (!free.length && !conflictRule) continue
+    const members: { name: string; status: RiteMemberStatus; reason: string }[] = []
+    const baseRefs: SocietyRef[] = [
+      { source: 'rite', id: rite.id, at: iso, day, text: rite.words, names: memberNames },
+      { source: 'cult', id: cult.id, at: cult.at, day: cult.day, text: cult.name, names: memberNames },
+      { source: 'custom', id: rite.customId, at: iso, day, text: rite.words },
+    ]
+    if (conflictRule) {
+      const noVoters = free.filter((n) => (conflictRule.votes ?? []).some((v) => v && v.name === n && v.vote === 'no'))
+      const obeyers = free.filter((n) => !noVoters.includes(n))
+      const conflict = (member: string, choice: RiteConflict['choice'], why: string): void => {
+        const refsWithRule: SocietyRef[] = [
+          { source: 'rule', id: conflictRule.id, at: conflictRule.at || iso, day: Number.isFinite(Number(conflictRule.day)) ? Number(conflictRule.day) : day, text: conflictRule.words },
+          ...baseRefs,
         ]
-        const conflict = (member: string, choice: RiteConflict['choice'], why: string): void => {
-          rite.conflicts.push({ at: iso, day, ruleId: conflictRule.id, ruleWords: conflictRule.words, riteId: rite.id, member, choice, why, refs: baseRefs })
-          pushHistory(state, {
-            at: iso,
-            day,
-            kind: 'conflict',
-            who: member,
-            reason: `the rule "${conflictRule.words}" forbids the rite "${rite.words}"`,
-            text: why,
-            refs: baseRefs,
-          })
+        rite.conflicts = [...(rite.conflicts ?? []), { at: iso, day, ruleId: conflictRule.id, ruleWords: conflictRule.words, riteId: rite.id, member, choice, why, refs: refsWithRule }]
+        pushHistory(state, {
+          at: iso,
+          day,
+          kind: 'conflict',
+          who: member,
+          reason: `the rule "${conflictRule.words}" forbids the rite "${rite.words}"`,
+          text: why,
+          refs: baseRefs,
+        })
+      }
+      if (noVoters.length) {
+        for (const name of noVoters) {
+          const text = `${name} broke the rule "${conflictRule.words}" to keep the rite "${rite.words}".`
+          const act = { at: iso, day, name, text, place: rite.place }
+          conflictRule.broken.push(act)
+          if (conflictRule.broken.length > 60) conflictRule.broken.splice(0, conflictRule.broken.length - 60)
+          conflict(name, 'broke-rule', text)
+          members.push({ name, status: 'kept', reason: `broke the rule "${conflictRule.words}" to keep the rite` })
         }
-        if (noVoters.length) {
-          for (const name of noVoters) {
-            const text = `${name} broke the rule "${conflictRule.words}" to keep the rite "${rite.words}".`
-            setActor(state, name, iso, {
-              place: rite.place,
-              activity: `keeping the rite: ${rite.words}`,
-              lastAction: 'ritual',
-              lastResult: text,
-              thought: text,
-            })
-            const act = { at: iso, day, name, text, place: rite.place }
-            conflictRule.broken.push(act)
-            if (conflictRule.broken.length > 60) conflictRule.broken.splice(0, conflictRule.broken.length - 60)
-            conflict(name, 'broke-rule', text)
-            remember(state, name, iso, text)
-            pushEvent(state, 'rite', text, [name], iso, rite.place, labelOf(rite.place))
-            opts.onAct?.(name)
-          }
-          for (const name of obeyers) {
-            const why = `${name} obeyed the rule "${conflictRule.words}" and missed the rite "${rite.words}".`
-            conflict(name, 'missed-rite', why)
-            remember(state, name, iso, why)
-          }
-          rite.kept.push({ at: iso, day, names: noVoters, refs: baseRefs })
-          cult.lastKeptDay = Math.max(Number(cult.lastKeptDay ?? 0), day)
-        } else {
-          for (const name of obeyers) {
+        for (const name of obeyers) {
+          const why = `${name} obeyed the rule "${conflictRule.words}" and missed the rite "${rite.words}".`
+          conflict(name, 'missed-rite', why)
+          members.push({ name, status: 'skipped', reason: `obeyed the rule "${conflictRule.words}"` })
+        }
+        for (const name of memberNames) {
+          if (!members.some((m) => m.name === name)) members.push({ name, status: 'absent', reason: 'was busy with another act' })
+        }
+        recordRiteDay(state, { cultId: cult.id, day, at: now, members, ruleId: conflictRule.id, seenBy: [] })
+        for (const m of members) if (m.status === 'kept') opts.onAct?.(m.name)
+      } else {
+        for (const name of memberNames) {
+          if (obeyers.includes(name)) {
             const why = `${name} missed the rite "${rite.words}" because the rule "${conflictRule.words}" forbids it.`
             conflict(name, 'missed-rite', why)
-            remember(state, name, iso, why)
+            members.push({ name, status: 'skipped', reason: `the rule "${conflictRule.words}" forbids the rite` })
+          } else if (free.includes(name)) {
+            members.push({ name, status: 'missed-rite' as never, reason: '' })
+          } else {
+            members.push({ name, status: 'absent', reason: 'was busy with another act' })
           }
-          rite.missed.push({
-            at: iso,
-            day,
-            names: obeyers,
-            why: `the rule "${conflictRule.words}" forbade the rite "${rite.words}"`,
-            ruleId: conflictRule.id,
-            refs: baseRefs,
-          })
         }
-        continue
-      }
-      if (free.length < 2) continue
-      for (const name of free) {
-        setActor(state, name, iso, {
-          place: rite.place,
-          activity: `keeping the rite: ${rite.words}`,
-          lastAction: 'ritual',
-          lastResult: `${name} kept the rite "${rite.words}" at ${rite.placeLabel}.`,
-          thought: `${name} kept the rite "${rite.words}" at ${rite.placeLabel}.`,
+        for (const m of members) if ((m.status as string) === 'missed-rite') m.status = 'skipped'
+        recordRiteDay(state, {
+          cultId: cult.id,
+          day,
+          at: now,
+          members,
+          ruleId: conflictRule.id,
+          missWhy: `the rule "${conflictRule.words}" forbade the rite "${rite.words}"`,
+          seenBy: [],
         })
-        remember(state, name, iso, `I kept the rite "${rite.words}" with ${cult.name} at ${rite.placeLabel}.`)
-        opts.onAct?.(name)
       }
-      const title = `${free.join(' and ')} kept the rite "${rite.words}" at ${rite.placeLabel} for ${cult.name}.`
-      const refs: SocietyRef[] = [
-        { source: 'rite', id: rite.id, at: iso, day, text: rite.words },
-        { source: 'custom', id: rite.customId, at: iso, day, text: rite.words },
-        { source: 'cult', id: cult.id, at: cult.at, day: cult.day, text: cult.name },
-      ]
-      rite.kept.push({ at: iso, day, names: free, refs })
-      cult.lastKeptDay = Math.max(Number(cult.lastKeptDay ?? 0), day)
-      pushEvent(state, 'rite', title, free, iso, rite.place, labelOf(rite.place))
+      continue
     }
+    const memberStatus = (name: string): { status: RiteMemberStatus; reason: string } => {
+      if (opts.isBusy?.(name)) return { status: 'absent', reason: `${name} was busy with another act.` }
+      const rec = (state.neighbours ?? []).find((r) => r && canonicalName(state, r.name) === name)
+      const lastAction = rec?.lastAction || (name === canonicalName(state, String(state.name || 'Rivet')) ? state.lastAction : '')
+      const place = robotPlaceLocal(state, name)
+      if (lastAction && !['walk', 'ritual', ''].includes(lastAction) && place !== rite.place) {
+        const act = rec?.activity || lastAction
+        return { status: 'skipped', reason: `${name} stayed at ${labelOf(place)} for ${act}` }
+      }
+      return { status: 'kept', reason: 'kept the rite' }
+    }
+    const seenBy = robotNamesLocal(state).filter((n) => !memberNames.includes(n) && robotPlaceLocal(state, n) === rite.place)
+    for (const name of memberNames) members.push({ name, ...memberStatus(name) })
+    const keptNames = members.filter((m) => m.status === 'kept').map((m) => m.name)
+    if (!keptNames.length && members.every((m) => m.status === 'absent')) continue
+    recordRiteDay(state, { cultId: cult.id, day, at: now, members, seenBy })
+    for (const name of keptNames) opts.onAct?.(name)
   }
   enforceCaps(state)
+  enforceRiteCaps(state)
   return (state.robotEvents ?? []).slice(before)
 }
 
@@ -954,36 +1524,33 @@ function dissolveCult(state: CreatureState, cult: Cult, day: number, iso: string
 
 /** Mark missed days and dissolve a cult after three days with no rite kept. */
 export function checkCultDays(state: CreatureState, now: Date = new Date()): Cult[] {
-  ensurePiece80(state)
+  ensurePiece84(state, now)
   const iso = isoOf(now)
   const day = dayOf(state)
-  for (const cult of (state.cults ?? []).filter((c) => c && c.status === 'live')) {
+  for (const cult of (state.cults ?? []).filter((c) => c && c.status === 'live' && cultHasRealRite(c))) {
     const checked = Number.isFinite(Number(cult.checkedDay)) ? Number(cult.checkedDay) : Number(cult.formedDay)
     for (let d = checked; d < day; d++) {
       for (const rite of cult.rites ?? []) {
         if (!rite || rite.status !== 'live') continue
         const already =
-          rite.kept.some((k) => k && Number(k.day) === d) ||
-          rite.missed.some((m) => m && Number(m.day) === d) ||
-          rite.conflicts.some((c) => c && Number(c.day) === d)
+          (state.riteLog ?? []).some((e) => e && e.cultId === cult.id && e.riteId === rite.id && Number(e.day) === d) ||
+          (rite.kept ?? []).some((k) => k && Number(k.day) === d) ||
+          (rite.missed ?? []).some((m) => m && Number(m.day) === d) ||
+          (rite.conflicts ?? []).some((c) => c && Number(c.day) === d)
         if (already) continue
-        rite.missed.push({
-          at: iso,
-          day: d,
-          names: [],
-          why: 'no member kept the rite that day',
-          refs: [
-            { source: 'rite', id: rite.id, at: iso, day: d, text: rite.words },
-            { source: 'day', id: `day:${d}`, at: iso, day: d },
-          ],
-        })
+        const members = cult.members.map((n) => ({
+          name: n,
+          status: 'absent' as RiteMemberStatus,
+          reason: 'no member kept the rite that day',
+        }))
+        recordRiteDay(state, { cultId: cult.id, day: d, at: now, members, missWhy: 'no member kept the rite that day' })
       }
     }
     cult.checkedDay = day
     const base = Number.isFinite(Number(cult.lastKeptDay)) ? Number(cult.lastKeptDay) : Number(cult.formedDay)
     if (day - base >= CULT_NO_RITE_DAYS) dissolveCult(state, cult, day, iso)
   }
-  enforceCaps(state)
+  enforceRiteCaps(state)
   return state.cults ?? []
 }
 
@@ -1016,13 +1583,34 @@ export function runSocietyBlock(
   now: Date = new Date(),
   opts: { isBusy?: (name: string) => boolean; onAct?: (name: string) => void } = {},
 ): RobotEvent[] {
-  ensurePiece80(state, now)
+  ensurePiece84(state, now)
   const before = (state.robotEvents ?? []).length
   deriveCustoms(state, now)
   checkCultDays(state, now)
   ensureBeliefs(state, now)
   maybeFormCults(state, now)
   keepRites(state, now, opts)
+  // Piece 84: an outsider who sees the rite kept can copy it as a real custom.
+  for (const cult of liveCults(state)) {
+    const rite = (cult.rites ?? [])[0]
+    if (!rite) continue
+    const entry = [...(state.riteLog ?? [])]
+      .sort((a, b) => Number(b.day) - Number(a.day) || Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+      .find((e) => e && e.cultId === cult.id && e.riteId === rite.id && e.kept?.length > 0)
+    if (!entry) continue
+    for (const name of robotNamesLocal(state)) {
+      if (cult.members.includes(name)) continue
+      if (state.customs?.some((c) => c && c.copiedFrom && c.copiedFrom.cultId === cult.id && c.copiedFrom.riteId === rite.id && c.copiedFrom.by === name)) continue
+      if (opts.isBusy?.(name)) continue
+      const samePlaceNow = robotPlaceLocal(state, name) === rite.place
+      const sameAsKeeper = (entry.kept ?? []).some((k) => robotPlaceLocal(state, k) === robotPlaceLocal(state, name))
+      const saw = Boolean(entry.seenBy?.includes(name)) || samePlaceNow || sameAsKeeper
+      if (!saw) continue
+      const res = copyRiteAsCustom(state, { cultId: cult.id, by: name, at: now, sawDay: entry.day, saw: true })
+      if (res.custom) opts.onAct?.(name)
+    }
+  }
   enforceCaps(state)
+  enforceRiteCaps(state)
   return (state.robotEvents ?? []).slice(before)
 }

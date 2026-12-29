@@ -326,9 +326,22 @@ export type CustomOccurrence = {
   at: string
   day: number
   names: string[]
-  source: 'sharedJob' | 'rule' | 'circle' | 'computer' | 'tell'
+  source: 'sharedJob' | 'rule' | 'circle' | 'computer' | 'tell' | 'rite'
   sourceId: string
   text: string
+}
+
+/** Piece 84: who copied a cult rite into a custom, and from what. */
+export type RiteCopySource = {
+  kind: 'rite'
+  cultId: string
+  riteId: string
+  cultName: string
+  riteWords: string
+  by: string
+  day: number
+  sawKeptDay: number
+  at: string
 }
 
 /** Piece 80: a repeated shared act at one place, by members, on separate days. */
@@ -355,6 +368,8 @@ export type Custom = {
   refs: SocietyRef[]
   /** piece 83: members who left the custom, with their real reason */
   left?: { name: string; at: string; day: number; why: string; refs: SocietyRef[] }[]
+  /** piece 84: a custom copied from a cult rite, with who copied it and from what */
+  copiedFrom?: RiteCopySource
 }
 
 export type BeliefPosition = {
@@ -388,6 +403,52 @@ export type Belief = {
 
 export type RiteKeep = { at: string; day: number; names: string[]; refs: SocietyRef[] }
 export type RiteMiss = { at: string; day: number; names: string[]; why: string; ruleId?: string; refs: SocietyRef[] }
+
+/** Piece 84: one member's real part in one day of a rite. */
+export type RiteMemberStatus = 'kept' | 'skipped' | 'absent'
+export type RiteMemberDay = {
+  name: string
+  status: RiteMemberStatus
+  reason: string
+  at?: string
+}
+
+/** Piece 84: one line in the per-day rite log, with every member's part. */
+export type RiteDayLog = {
+  at: string
+  day: number
+  cultId: string
+  cultName: string
+  riteId: string
+  riteWords: string
+  place: string
+  placeLabel: string
+  hour: number
+  action: string
+  members: RiteMemberDay[]
+  kept: string[]
+  skipped: string[]
+  absent: string[]
+  /** true only once this rite has been kept on 2 or more real days */
+  counts: boolean
+  note: string
+  seenBy?: string[]
+  refs: SocietyRef[]
+}
+
+/** Piece 84: real rite event kept under its own cap. */
+export type RiteEvent = {
+  id: string
+  at: string
+  day: number
+  kind: 'formed' | 'kept' | 'skipped' | 'absent' | 'cast-out' | 'left' | 'copied'
+  cultId: string
+  riteId: string
+  who?: string
+  text: string
+  reason?: string
+  refs: SocietyRef[]
+}
 export type RiteConflict = {
   at: string
   day: number
@@ -414,6 +475,14 @@ export type Rite = {
   refs: SocietyRef[]
   /** piece 83: members who broke the rite and said so */
   breaks?: { at: string; day: number; names: string[]; why: string; refs: SocietyRef[] }[]
+  /** piece 84: the one rite names a real place, hour and action from its belief */
+  hour?: number
+  action?: string
+  beliefWords?: string
+  /** piece 84: real days this rite was kept, and whether it counts as a rite yet */
+  daysKept?: number[]
+  counts?: boolean
+  note?: string
 }
 
 /** Piece 80: a circle whose belief held majority for two more days. */
@@ -427,7 +496,7 @@ export type Cult = {
   formedDay: number
   status: 'live' | 'dissolved'
   members: string[]
-  left: { name: string; at: string; day: number; why: string; refs: SocietyRef[] }[]
+  left: { name: string; at: string; day: number; why: string; refs: SocietyRef[]; cause?: string; castOut?: boolean }[]
   rites: Rite[]
   lastKeptDay?: number
   checkedDay: number
@@ -1529,8 +1598,8 @@ export type MindChange = {
 }
 
 export type CreatureState = {
-  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7
+  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log */
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
   name: string
   born: string
   day: number
@@ -1758,6 +1827,10 @@ export type CreatureState = {
   beliefs?: Belief[]
   cults?: Cult[]
   societyHistory?: SocietyHistoryLine[]
+  /** piece 84: one line per real rite day, newest first, with every member's part */
+  riteLog?: RiteDayLog[]
+  /** piece 84: real rite events, capped separately */
+  riteEvents?: RiteEvent[]
   /** piece 81: the shared computer at the internet cafe, its questions, learnings, tellings and disagreements */
   computer?: ComputerState
   /** piece 83: the kept pictures, copies, gallery looks, copy tellings and mind changes */

@@ -33,11 +33,12 @@ import {
   lookupFromHtml,
   lookupPlan,
   safeLookupUrl,
+  searchResultLinks,
   webpageText,
   type LookupFetchResult,
 } from '../../shared/lookup'
 import { canonicalName, liveCircles, remember } from './ideas'
-import { ensurePiece80, ensureBeliefs, liveCustoms } from './belief'
+import { cultHasRealRite, ensurePiece80, ensurePiece84, ensureBeliefs, liveCustoms } from './belief'
 
 export const MAX_MACHINE_SESSIONS = 40
 export const MAX_LEARNINGS = 40
@@ -49,11 +50,29 @@ export const MAX_TELL_HOPS = 2
 export const MAX_ATTEMPTS_PER_SESSION = 6
 
 
-const clean = (v: unknown, max = 220): string =>
-  String(v ?? '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, max)
+const clean = (v: unknown, max = 220): string => {
+  const s = String(v ?? '').replace(/\s+/g, ' ').trim()
+  if (s.length <= max) return s
+  const cut = s.slice(0, max + 1)
+  const at = cut.lastIndexOf(' ')
+  return (at > 0 ? cut.slice(0, at) : cut).replace(/[\s,.;:]+$/, '').trim()
+}
+
+/** Cut at a full sentence when it fits; never cut inside a word or a sentence. */
+const wholeSentenceClip = (v: unknown, max = 600): string => {
+  const s = String(v ?? '').replace(/\s+/g, ' ').trim()
+  if (s.length <= max) return s
+  const sentences = s.match(/[^.!?]+[.!?]+/g) ?? [s]
+  let out = ''
+  for (const raw of sentences) {
+    const part = raw.trim()
+    if (!part) continue
+    const trial = out ? `${out} ${part}` : part
+    if (trial.length > max) break
+    out = trial
+  }
+  return out || clean(s, max)
+}
 
 const slug = (s: string): string =>
   clean(s, 80)
@@ -149,10 +168,9 @@ export function ensurePiece82(state: CreatureState, now: Date = new Date()): boo
   for (const q of c.questions) {
     if (!q || typeof q !== 'object') continue
     const oldQ = q as unknown as { asked?: string; query?: string; words?: string; cause?: ComputerCause }
-    // The old v5 query is the exact failing string that was sent. Prefer it for
-    // the short phrase, so the live failing question becomes a usable phrase.
-    const phrase = shortSearchPhrase(oldQ.query || oldQ.cause?.text || oldQ.words || '') || clean(oldQ.query || oldQ.words || '', 120)
-    if (typeof oldQ.asked !== 'string' || !oldQ.asked.trim() || (oldQ.query && oldQ.asked !== oldQ.query && oldQ.asked !== phrase)) {
+    // Piece 84: prefer the full cause text, never a cut-off query tail.
+    const phrase = shortSearchPhrase(oldQ.cause?.text || oldQ.query || oldQ.words || '') || clean(oldQ.cause?.text || oldQ.query || oldQ.words || '', 120)
+    if (typeof oldQ.asked !== 'string' || !oldQ.asked.trim() || oldQ.asked === 'pressed row' || oldQ.asked !== phrase) {
       oldQ.asked = phrase
       changed = true
     }
@@ -176,7 +194,7 @@ export function ensurePiece82(state: CreatureState, now: Date = new Date()): boo
     const oldUntried = !Array.isArray(oldS.attempts) || oldS.attempts.length === 0
     if (oldUntried) {
       const q = c.questions.find((x) => x && (x.id === oldS.questionId || x.words === oldS.question))
-      const desired = q?.asked || shortSearchPhrase(oldS.cause?.text || oldS.question || '') || clean(oldS.question || '', 120)
+      const desired = q?.asked || shortSearchPhrase(oldS.cause?.text || oldS.question || '') || clean(oldS.cause?.text || oldS.question || '', 120)
       if (typeof oldS.asked !== 'string' || !oldS.asked.trim() || oldS.asked !== desired) {
         oldS.asked = desired
         changed = true
@@ -326,29 +344,45 @@ const PHRASE_STOP = new Set(
     'what which who whom whose why how when where know knows knew known think thinks thought feel feels felt seem seems seemed look looks looked looking really actually simply maybe perhaps still even ever never always ' +
     'today tonight yesterday tomorrow now day days hour hours minute minutes second seconds morning evening time ' +
     'wrote written write writes journal says said say mean means meaning wonder wonders wondering understand understands ' +
-    'little small tiny big own world robot robots'
+    'little small tiny big own world robot robots want wants wanted see sees seeing choose chooses chose stay stays stayed mind strongest ahead return returns returning something doing because ' +
+    'press pressed pressing look looked looking'
   ).split(/\s+/),
 )
 
-/**
- * Piece 82: build a short search phrase from a real robot cause without a model
- * call. It strips self-description, filler, quotes and dates, then keeps at most
- * 6 whole lowercase words. It never cuts a word in the middle.
- */
-export function shortSearchPhrase(text: string): string {
-  let s = String(text ?? '')
-    .toLowerCase()
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201c\u201d]/g, ' ')
-    .replace(/\[truncated\]/g, ' ')
-  // Dates, clock times and day counters are not part of a search phrase.
+const PHRASE_ACTION =
+  /\b(?:pressed|painted|walked|checked|watered|planted|built|made|dug|swept|tended|sat|stood|wrote|read|found|saw|carried|picked|mended|cleaned|put|took|gathered|filled|stacked|weeded|raked)\b/i
+const PHRASE_GENERIC_START = /^(?:i\s+am|i'm|what\s+stays|what\s+is\s+ahead|right\s+now|i\s+want|i\s+will|i\s+hope|i\s+wonder|i\s+feel|ahead\s+of\s+me|i\s+think|i\s+need|my\s+)/i
+
+/** True when the text ends in a cut single letter or a dangling joining word. */
+export function looksCutFragment(text: string): boolean {
+  const raw = String(text ?? '').replace(/\s+/g, ' ').trim()
+  if (!raw) return true
+  const tail = raw.split(' ').pop()?.replace(/[^a-z0-9]/gi, '') ?? ''
+  if (!tail) return true
+  if (tail.length === 1) return true
+  return /^(?:the|a|an|of|to|and|or|but|if|then|than|in|on|at|for|with|by|from|as|when|while|because|into|onto|over|under|that|which|who)$/i.test(tail)
+}
+
+/** A plain guard: a question phrase needs 2 real whole words and no cut thought. */
+export function askableSearchPhrase(phrase: string): boolean {
+  const text = String(phrase ?? '').replace(/\s+/g, ' ').trim()
+  if (!text) return false
+  const words = text.split(' ').map((w) => w.replace(/[^a-z0-9]/gi, '')).filter(Boolean)
+  if (words.length < 2) return false
+  if (looksCutFragment(text)) return false
+  const last = words[words.length - 1].toLowerCase()
+  if (last.length < 2 || PHRASE_STOP.has(last)) return false
+  if (words.some((w) => w.length < 2)) return false
+  return true
+}
+
+function phraseTokensOfSentence(sentence: string): string[] {
+  let s = sentence.toLowerCase()
   s = s
     .replace(/\bat\s+\d{1,2}:\d{2}(?:\s*(?:am|pm))?\b/g, ' ')
     .replace(/\b\d{1,2}:\d{2}(?:\s*(?:am|pm))?\b/g, ' ')
     .replace(/\b(?:on\s+)?day\s+\d+\b/g, ' ')
     .replace(/\b(?:today|tonight|yesterday|tomorrow|right now|this morning|this evening)\b/g, ' ')
-  // Self-description and first-person filler.
-  s = s
     .replace(/\b(?:i\s+am|i'm)\s+rivet\b/g, ' ')
     .replace(/\b(?:(?:a|an)\s+)?(?:[a-z]+\s+){0,2}robot\s+in\s+(?:my|this|a|the)\s+(?:[a-z]+\s+){0,2}world\b/g, ' ')
     .replace(/\b(?:a|an)\s+(?:small|little|tiny)\s+robot\b/g, ' ')
@@ -361,22 +395,51 @@ export function shortSearchPhrase(text: string): string {
     .replace(/\bi\s+write\s+in\s+my\s+journal\s*:?/g, ' ')
     .replace(/\bwhat\s+does\s+that\s+mean\b/g, ' ')
     .replace(/\bdoes\s+not\s+understand\b/g, ' ')
-  const rawTokens = s.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
   const out: string[] = []
-  for (const raw of rawTokens) {
-    if (!raw || PHRASE_STOP.has(raw)) continue
-    // Drop an incomplete one-letter fragment (like the old cut-off "o"), not a real word.
-    if (raw.length < 2) continue
-    if (/^\d+$/.test(raw)) continue
+  for (const raw of s.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)) {
+    if (raw.length < 2 || PHRASE_STOP.has(raw) || /^\d+$/.test(raw)) continue
     if (!out.includes(raw)) out.push(raw)
   }
-  let picked = out
-  if (picked.length > 6) {
-    const nouns = picked.filter((w) => !/^(?:pressed|painted|walked|checked|swept|tended|reads?|writes?|goes?|went|made|make|took|take|gets?|got|keeps?|kept|put|puts|picked|found|finds|used|uses)$/.test(w))
-    picked = (nouns.length >= 2 ? nouns : picked).slice(-6)
+  return out
+}
+
+/**
+ * Piece 84: build a short search phrase from the part of the cause that names
+ * the real thing. It splits real sentences, prefers a concrete action sentence
+ * over self-description or wishes, and keeps whole words only. It never keeps a
+ * cut-off tail and never cuts through a word.
+ */
+export function shortSearchPhrase(text: string): string {
+  const address = String(text ?? '').trim()
+  if (/^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:\/[^\s]*)?$/i.test(address)) return address.toLowerCase().slice(0, 120)
+  const raw = String(text ?? '')
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, ' ')
+    .replace(/\[truncated\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!raw) return ''
+  const sentences = raw.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean)
+  let best: string[] = []
+  let bestScore = -Infinity
+  for (const sentence of sentences) {
+    const tokens = phraseTokensOfSentence(sentence)
+    if (!tokens.length) continue
+    let score = tokens.length
+    if (/\b(?:today|yesterday)\b/i.test(sentence)) score += 3
+    if (PHRASE_ACTION.test(sentence)) score += 3
+    if (PHRASE_GENERIC_START.test(sentence.trim())) score -= 6
+    if (/^(?:what|why|how)\b/i.test(sentence.trim())) score -= 2
+    if (tokens.length >= 2 && score > bestScore) {
+      best = tokens
+      bestScore = score
+    } else if (!best.length && tokens.length >= 1 && score > bestScore) {
+      best = tokens
+      bestScore = score
+    }
   }
-  // Final safety: whole words only, lowercase, no quotes, at most 6.
-  return picked.slice(0, 6).join(' ').replace(/["'`]/g, '').trim()
+  return best.slice(0, 6).join(' ').replace(/["'`]/g, '').trim()
 }
 
 const ownJournalLines = (state: CreatureState, name: string): { at: string; text: string }[] => {
@@ -384,11 +447,11 @@ const ownJournalLines = (state: CreatureState, name: string): { at: string; text
   const main = clean(state.name || 'Rivet', 40)
   if (name === main) {
     for (const j of state.journal ?? []) {
-      if (j && j.text && j.text.length > 0) out.push({ at: String(j.at || ''), text: clean(j.text, 300) })
+      if (j && j.text && j.text.length > 0) out.push({ at: String(j.at || ''), text: wholeSentenceClip(j.text, 600) })
     }
   }
   for (const j of state.journaling ?? []) {
-    if (j && j.who === name && j.text) out.push({ at: String(j.at || ''), text: clean(j.text, 300) })
+    if (j && j.who === name && j.text) out.push({ at: String(j.at || ''), text: wholeSentenceClip(j.text, 600) })
   }
   return out
 }
@@ -475,8 +538,8 @@ function candidateFor(state: CreatureState, name: string, at: string): CauseCand
     }
   }
   // 4b. What a live cult rite means, from the real rite in the robot's own live cult.
-  for (const cult of (state.cults ?? []).filter((c) => c && c.status === 'live' && c.members.includes(name))) {
-    for (const rite of (cult.rites ?? []).filter((r) => r && r.status === 'live')) {
+  for (const cult of (state.cults ?? []).filter((c) => c && cultHasRealRite(c) && c.members.includes(name))) {
+    for (const rite of (cult.rites ?? []).slice(0, 1).filter((r) => r && r.status === 'live')) {
       const text = clean(rite.words, 300)
       if (!text) continue
       const lastKept = rite.kept?.[rite.kept.length - 1]
@@ -525,12 +588,12 @@ function candidateFor(state: CreatureState, name: string, at: string): CauseCand
 export function questionForRobot(state: CreatureState, nameRaw: string, now: Date = new Date()): ComputerQuestion | null {
   ensurePiece81(state, now)
   ensurePiece82(state, now)
-  ensurePiece80(state, now)
+  ensurePiece84(state, now)
   const c = comp(state)
   const name = canonicalName(state, nameRaw)
   const day = dayOf(state, now)
   const today = c.questions.find((q) => q && q.who === name && Number(q.day) === day)
-  if (today) return today
+  if (today) return askableSearchPhrase(String(today.asked || '')) ? today : null
   if (Number(c.lastQuestionDay?.[name]) === day) return null
   const iso = isoOf(now)
   const cand = candidateFor(state, name, iso)
@@ -539,6 +602,8 @@ export function questionForRobot(state: CreatureState, nameRaw: string, now: Dat
   let n = 1
   while (c.questions.some((q) => q && q.id === id)) id = `question-${Date.parse(iso) || Date.now()}-${slug(name)}-${++n}`
   const asked = shortSearchPhrase(cand.cause.text) || shortSearchPhrase(cand.query || cand.words) || clean(cand.query, 140)
+  // Piece 84 guard: ask nothing rather than ask a wrong or cut phrase.
+  if (!askableSearchPhrase(asked)) return null
   const q: ComputerQuestion = {
     id,
     who: name,
@@ -563,7 +628,15 @@ export function outcomeFor(question: string, excerpt: string, title = ''): Compu
   const qw = contentWords(question)
   const text = `${title} ${excerpt}`.toLowerCase()
   if (!qw.length) return 'unanswered'
-  const hit = qw.filter((w) => text.includes(w)).length
+  const stem = (w: string): string => w.replace(/(?:ies|ing|ed|es|s)$/i, '')
+  const tokens = text.split(/[^a-z0-9]+/).filter(Boolean)
+  const stems = tokens.map(stem)
+  const hit = qw.filter((w) => {
+    if (text.includes(w)) return true
+    const s = stem(w)
+    if (s.length < 4) return false
+    return stems.some((t) => t === s) || tokens.some((t) => t.length >= 4 && (t.startsWith(s) || s.startsWith(t)))
+  }).length
   if (hit === 0) return 'unanswered'
   if (qw.length <= 1) return hit >= 1 && excerpt.length >= 40 ? 'answered' : 'partly'
   if (hit >= Math.min(qw.length, 2)) return 'answered'
@@ -716,6 +789,10 @@ function parseSummaryResponse(text: string, fallbackTitle: string): { title: str
       return null
     }
   }
+  // A recorded Wikipedia article page also reads as a summary page, but a
+  // search-result page or an ad snippet is not a Wikipedia summary.
+  const titleMatch = text.match(/<title[^>]*>\s*([^<]+?)\s*<\/title>/i)
+  if (!titleMatch || !/\bWikipedia\b/i.test(titleMatch[1])) return null
   const page = webpageText(text)
   if (!page.lines.length) return null
   const title = clean(page.title || fallbackTitle, 140)
@@ -754,10 +831,18 @@ function runComputerSources(
   const get = (url: string): LookupFetchResult => (opts.forceMiss ? { text: null, status: null, bytes: 0 } : fetch(url))
   const reasons: string[] = []
 
+  const asksHumanCheck = (text: unknown): boolean =>
+    /unfortunately,? bots use duckduckgo too|confirm this search was made by a human|select all squares containing|complete the following challenge/i.test(String(text ?? ''))
+  const humanCheckReason = 'the search asked for a human check'
+
   // Source family 1, attempt 1: Wikipedia REST summary for the phrase itself.
   const summarySafe = safeLookupUrl(wikipediaSummaryUrl(phrase))
   if (summarySafe) {
     const got = get(summarySafe)
+    if (got.status === 200 && asksHumanCheck(got.text)) {
+      recordAttempt(session, iso, 'wikipedia-summary', summarySafe, got, false, humanCheckReason)
+      return { missReason: humanCheckReason }
+    }
     const parsed = got.status === 200 && got.text ? parseSummaryResponse(got.text, phrase) : null
     if (parsed) {
       recordAttempt(session, iso, 'wikipedia-summary', summarySafe, got, true, undefined, parsed.title)
@@ -786,6 +871,10 @@ function runComputerSources(
   const searchSafe = safeLookupUrl(wikipediaSearchUrl(phrase))
   if (searchSafe) {
     const got = get(searchSafe)
+    if (got.status === 200 && asksHumanCheck(got.text)) {
+      recordAttempt(session, iso, 'wikipedia-search', searchSafe, got, false, humanCheckReason)
+      return { missReason: humanCheckReason }
+    }
     const parsed = got.status === 200 && got.text ? parseSearchResponse(got.text) : null
     const searchWhy = parsed ? undefined : attemptWhy(got, 'no search result title')
     recordAttempt(session, iso, 'wikipedia-search', searchSafe, got, Boolean(parsed), searchWhy, parsed?.title)
@@ -796,6 +885,10 @@ function runComputerSources(
         const titleUrl = safeLookupUrl(wikipediaSummaryUrl(foundTitle))
         if (titleUrl) {
           const gotTitle = get(titleUrl)
+          if (gotTitle.status === 200 && asksHumanCheck(gotTitle.text)) {
+            recordAttempt(session, iso, 'wikipedia-summary', titleUrl, gotTitle, false, humanCheckReason)
+            return { missReason: humanCheckReason }
+          }
           const parsedTitle = gotTitle.status === 200 && gotTitle.text ? parseSummaryResponse(gotTitle.text, foundTitle) : null
           recordAttempt(
             session,
@@ -852,6 +945,10 @@ function runComputerSources(
     const generalSafe = plan ? safeLookupUrl(plan.url) : null
     if (generalSafe) {
       const got = get(generalSafe)
+      if (got.status === 200 && asksHumanCheck(got.text)) {
+        recordAttempt(session, iso, 'general-search', generalSafe, got, false, humanCheckReason)
+        return { missReason: humanCheckReason }
+      }
       if (got.status === 200 && got.text && String(got.text).trim()) {
         const rec = lookupFromHtml({
           at: iso,
@@ -860,17 +957,11 @@ function runComputerSources(
           finalUrl: generalSafe,
           question: phrase,
         })
-        let lines = rec.lines ?? []
-        let title = rec.title || phrase
-        let url = rec.url || generalSafe
-        if (rec.fallback || !lines.length) {
-          const pageText = webpageText(got.text)
-          if (pageText.lines.length) {
-            lines = pageText.lines
-            title = pageText.title || phrase
-            url = generalSafe
-          }
-        }
+        const lines = rec.fallback ? [] : rec.lines ?? []
+        const title = rec.title || phrase
+        const links = lines.length ? searchResultLinks(got.text) : []
+        const picked = links.find((l) => clean(l.title, 140).toLowerCase() === clean(title, 140).toLowerCase())
+        const url = picked?.url || rec.url || generalSafe
         if (lines.length) {
           recordAttempt(session, iso, 'general-search', generalSafe, got, true, undefined, title)
           const excerpt = pickExcerpt(lines, title)
@@ -905,6 +996,181 @@ function runComputerSources(
     .map((a) => `${SOURCE_LABELS[a.source] || a.source} ${a.status ?? 'no reply'}${a.reason ? ` (${a.reason})` : ''}`)
     .join('; ')
   return { missReason: clean(statusReason || reasons.join('; ') || 'the fetch failed or timed out', 220) }
+}
+
+/**
+ * Piece 84: every robot lookup, including Rivet's own `lookup` act, runs
+ * through the new fetch path and keeps its real attempts on a session.
+ * Wikipedia summary comes first, Wikipedia search second, general search last.
+ */
+export function lookupThroughComputer(
+  state: CreatureState,
+  opts: {
+    name: string
+    text: string
+    question?: string
+    now?: Date
+    fetchPage?: ComputerFetch
+    lookupText?: (url: string) => string | null
+  },
+): {
+  ok: boolean
+  asked: string
+  why?: string
+  page?: FoundPage
+  missReason?: string
+  attempts: ComputerAttempt[]
+  session?: ComputerSession
+  question?: ComputerQuestion
+} {
+  const now = opts.now ?? new Date()
+  ensurePiece81(state, now)
+  ensurePiece82(state, now)
+  ensurePiece80(state, now)
+  const c = comp(state)
+  const name = canonicalName(state, opts.name)
+  const iso = isoOf(now)
+  const day = dayOf(state, now)
+  const text = clean(opts.text, 400)
+  const questionText = clean(opts.question || text, 300)
+  if (!name || !text) return { ok: false, asked: '', why: 'there is no real thing to look up', attempts: [] }
+  const directPlan = lookupPlan(text)
+  const directUrl = directPlan?.kind === 'wiki' && /^https?:\/\//i.test(text) ? safeLookupUrl(directPlan.url) : null
+  const asked = directUrl ? cleanLookupQuery(text) : shortSearchPhrase(questionText) || shortSearchPhrase(text) || cleanLookupQuery(text)
+  if (!asked) return { ok: false, asked: '', why: 'there is no real thing to look up', attempts: [] }
+  let qid = `question-${Date.parse(iso) || Date.now()}-${slug(name)}-lookup`
+  let qn = 1
+  while (c.questions.some((q) => q && q.id === qid)) qid = `question-${Date.parse(iso) || Date.now()}-${slug(name)}-lookup-${++qn}`
+  const q: ComputerQuestion = {
+    id: qid,
+    who: name,
+    at: iso,
+    day,
+    words: clean(questionText, 240),
+    asked,
+    query: asked,
+    cause: {
+      kind: 'wonder',
+      ref: `action:lookup:${iso}`,
+      at: iso,
+      day,
+      text: questionText,
+    },
+    refs: [{ source: 'wonder', id: `action:lookup:${iso}`, at: iso, day, text: questionText, names: [name] }],
+  }
+  let sid = `session-${Date.parse(iso) || Date.now()}-${slug(name)}-lookup`
+  let sn = 1
+  while (c.sessions.some((s) => s && s.id === sid)) sid = `session-${Date.parse(iso) || Date.now()}-${slug(name)}-lookup-${++sn}`
+  const session: ComputerSession = {
+    id: sid,
+    robot: name,
+    startedAt: iso,
+    day,
+    status: 'active',
+    questionId: q.id,
+    question: q.words,
+    asked,
+    attempts: [],
+    cause: q.cause,
+    refs: [
+      { source: 'session', id: sid, at: iso, day, text: q.words, names: [name] },
+      { source: 'question', id: q.id, at: q.at, day: q.day, text: q.words },
+      ...q.refs,
+    ],
+  }
+  c.questions.push(q)
+  c.sessions.push(session)
+  c.screen = { questionId: q.id, who: name, at: iso, text: `looking up "${asked}"`, tone: 'fetch' }
+  const fetch = fetchFor({ fetchPage: opts.fetchPage, lookupText: opts.lookupText })
+  let found: { page?: FoundPage; missReason?: string }
+  if (directUrl) {
+    const got = fetch(directUrl)
+    const rec = lookupFromHtml({ at: iso, text, html: got.text, finalUrl: directUrl, question: questionText })
+    if (!rec.fallback && (rec.lines?.length ?? 0) > 0) {
+      const page: FoundPage = {
+        url: rec.url || directUrl,
+        title: rec.title || asked,
+        excerpt: pickExcerpt(rec.lines ?? [], rec.title || asked),
+        lines: rec.lines ?? [],
+        source: 'wikipedia-summary',
+        status: got.status,
+        bytes: got.bytes,
+      }
+      recordAttempt(session, iso, 'wikipedia-summary', directUrl, got, true, undefined, page.title)
+      found = { page }
+    } else {
+      const why = rec.fallback && /human check/i.test(rec.learned ?? '') ? 'the page asked for a human check' : attemptWhy(got)
+      recordAttempt(session, iso, 'wikipedia-summary', directUrl, got, false, why)
+      found = { missReason: why }
+    }
+  } else {
+    found = runComputerSources(asked, session, { fetchPage: opts.fetchPage, lookupText: opts.lookupText }, iso)
+  }
+  if (found.page) {
+    const page = found.page
+    const outcome = outcomeFor(asked, page.excerpt, page.title)
+    const words = learningWords(page.title, page.excerpt, outcome)
+    let lid = `learning-${sid}`
+    let ln = 1
+    while (c.learnings.some((l) => l && l.id === lid)) lid = `learning-${sid}-${++ln}`
+    const learning: ComputerLearning = {
+      id: lid,
+      robot: name,
+      at: iso,
+      day,
+      sessionId: sid,
+      questionId: q.id,
+      question: q.words,
+      asked,
+      source: page.source,
+      words,
+      excerpt: page.excerpt,
+      url: page.url,
+      title: page.title,
+      fetchedAt: iso,
+      httpStatus: page.status,
+      outcome,
+      refs: [
+        { source: 'learning', id: lid, at: iso, day, text: words, names: [name] },
+        { source: 'page', id: page.url, at: iso, day, text: page.title, names: [name] },
+        { source: 'question', id: q.id, at: q.at, day: q.day, text: q.words },
+        ...q.refs,
+      ],
+    }
+    c.learnings.push(learning)
+    session.status = 'done'
+    session.endedAt = iso
+    session.outcome = outcome
+    session.learningId = lid
+    session.page = { url: page.url, title: page.title, fetchedAt: iso, httpStatus: page.status, bytes: page.bytes, excerpt: page.excerpt, lines: page.lines, source: page.source }
+    c.screen = { questionId: q.id, who: name, at: iso, url: page.url, title: page.title, text: words, tone: 'learning' }
+    pushScreen(state, iso, `${name} asked "${q.words}" (looked up "${asked}") and read "${page.title}" (${page.url}): ${words}`, {
+      who: name,
+      sessionId: sid,
+      url: page.url,
+      title: page.title,
+    })
+    ensureCapsOnly(state)
+    return { ok: true, asked, page, attempts: [...(session.attempts ?? [])], session, question: q }
+  }
+  const missReason = found.missReason || 'the fetch failed or timed out'
+  const lastAttempt = session.attempts?.[session.attempts.length - 1]
+  session.status = 'miss'
+  session.endedAt = iso
+  session.outcome = 'miss'
+  session.page = {
+    url: lastAttempt?.url || '',
+    title: lastAttempt?.title || clean(asked, 140),
+    fetchedAt: iso,
+    httpStatus: lastAttempt?.status ?? null,
+    bytes: lastAttempt?.bytes ?? 0,
+    missReason: clean(missReason, 220),
+    ...(lastAttempt ? { source: lastAttempt.source } : {}),
+  }
+  c.screen = { questionId: q.id, who: name, at: iso, text: `I tried to look up "${asked}" on the computer, but I found nothing useful to read (${clean(missReason, 200)}).`, tone: 'miss' }
+  pushScreen(state, iso, `${name} got a miss: ${c.screen.text}`, { who: name, sessionId: sid })
+  ensureCapsOnly(state)
+  return { ok: false, asked, missReason, attempts: [...(session.attempts ?? [])], session, question: q }
 }
 
 /** Clear the finished occupant so one robot at a time can take the next turn. */
@@ -1634,6 +1900,7 @@ export function useMachineForGroup(
     text: causeText,
   }
   const asked = shortSearchPhrase(causeText) || shortSearchPhrase(words) || clean(words, 120)
+  if (!askableSearchPhrase(asked)) return { skipped: 'the group has no clear real words to look up' }
   const question: ComputerQuestion = {
     id: `question-${Date.parse(iso) || Date.now()}-${slug(kind)}-${slug(id)}`,
     who: free,
@@ -1723,7 +1990,11 @@ export function runComputerBlock(
   for (const name of atCafe) {
     if (busy(name)) continue
     const day = dayOf(state, now)
-    const hadSession = c.sessions.some((s) => s && s.robot === name && Number(s.day) === day)
+    // Piece 84: an old session with no fetch attempts is not a real turn on the
+    // new path. Every lookup must store attempts, so let that robot try again.
+    const hadSession = c.sessions.some(
+      (s) => s && s.robot === name && Number(s.day) === day && Array.isArray(s.attempts) && s.attempts.length > 0,
+    )
     if (hadSession) continue
     // a waiting robot should get its turn even if its question was chosen today
     const q = questionForRobot(state, name, now)

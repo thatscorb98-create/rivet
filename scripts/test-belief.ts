@@ -225,7 +225,9 @@ export function run(): void {
     const cults = maybeFormCults(state, atDay(25))
     const cult = cults.find((c) => c.status === 'live' && c.circleId === 'circle-easel')!
     assert.ok(cult, 'two more days of majority support make a cult')
-    assert.ok(cult.rites.length >= 2 && cult.rites.length <= 4, 'cult has 2 to 4 rites')
+    assert.equal(cult.rites.length, 1, 'cult has one real rite')
+    assert.ok(cult.rites[0].words && cult.rites[0].place && Number.isFinite(cult.rites[0].hour) && cult.rites[0].action, 'the rite names a place, an hour and an action')
+    assert.ok(cult.rites[0].beliefWords && cult.rites[0].beliefWords.includes('paint'), 'the rite comes from the starting belief in plain words')
     assert.ok(cult.name.startsWith('The ') && cult.name.endsWith(' Circle') && cult.name.length <= 32, `plain short name: ${cult.name}`)
     assert.deepEqual(cult.members, ['Rivet', 'Moss', 'Pip'], 'cult starts with the circle members')
     assert.ok(cult.refs.some((r) => r.id === belief.id), 'cult references its belief')
@@ -460,7 +462,7 @@ export function run(): void {
     out.day = 25
     const events = runSocietyBlock(out, atDay(25))
     assert.ok(events.length >= 1, 'society block writes real belief/cult/rite events')
-    assert.equal(out.version, 4, 'block ensures version 4')
+    assert.equal(out.version, 8, 'block ensures version 8')
     assert.ok((out.beliefs ?? []).length >= 1, 'block forms a belief from real customs')
     assert.ok((out.cults ?? []).some((c) => c.status === 'live'), 'block forms a cult after two more days')
   }

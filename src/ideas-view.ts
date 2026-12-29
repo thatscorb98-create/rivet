@@ -5,7 +5,7 @@
  * and their real customs. No words are invented on the page.
  */
 
-import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, GalleryEntry, MindChange, PaintingCopy, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
+import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, GalleryEntry, MindChange, PaintingCopy, RiteDayLog, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
 import { spotOf } from '../shared/zoo'
 import { onLive } from './mind-view'
 import { drawPicture } from './picture'
@@ -284,6 +284,44 @@ function renderSociety(s: CreatureState): void {
       : '<p class="none">no live cults yet.</p>'
   }
 
+  // Piece 84: one real rite per cult, the day count and each day's result in plain words.
+  const ritesHost = document.getElementById('societyRites')
+  if (ritesHost) {
+    const joinNames = (names: string[]): string => names.length <= 1 ? names.join('') : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+    const realCult = (c: Cult): boolean => {
+      if (!c || c.status !== 'live') return false
+      const rite = (c.rites ?? [])[0]
+      if (!rite || rite.status === 'ended') return false
+      return Boolean(rite.words && rite.place && rite.action && Number.isFinite(Number(rite.hour)) && Number(rite.hour) >= 0 && Number(rite.hour) <= 23)
+    }
+    const realCults = (s.cults ?? []).filter((c): c is Cult => Boolean(c) && realCult(c))
+    const allLogs = [...(s.riteLog ?? [])].filter(Boolean).sort((a, b) => Number(b.day) - Number(a.day) || Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+    ritesHost.innerHTML = realCults.length
+      ? realCults.map((c) => {
+          const rite = c.rites[0]
+          const logs = allLogs.filter((e) => e.cultId === c.id && e.riteId === rite.id)
+          const keptDays = Array.from(new Set([...logs.filter((e) => e.kept?.length).map((e) => Number(e.day)), ...(rite.kept ?? []).filter((k) => k.names?.length).map((k) => Number(k.day)), ...(rite.daysKept ?? []).map(Number)])).filter((d) => Number.isFinite(d)).sort((a, b) => a - b)
+          const dayCount = keptDays.length
+          const counts = dayCount >= 2
+          const plain = `${rite.action || rite.words} at ${rite.placeLabel} at ${Number(rite.hour)}:00`
+          const dayLines = logs.length
+            ? logs.slice(0, 12).map((e) => {
+                const members = e.members ?? []
+                const kept = members.filter((m) => m.status === 'kept').map((m) => m.name)
+                const skipped = members.filter((m) => m.status === 'skipped')
+                const absent = members.filter((m) => m.status === 'absent')
+                const parts: string[] = []
+                parts.push(kept.length ? `${joinNames(kept)} kept it.` : 'no one kept it.')
+                for (const m of skipped) parts.push(`${m.name} skipped it: ${m.reason}.`)
+                for (const m of absent) parts.push(`${m.name} was absent: ${m.reason}.`)
+                return `<div class="riteLogLine">day ${esc(e.day)}: ${esc(parts.join(' '))}</div>`
+              }).join('')
+            : '<div class="riteMeta">no day has been recorded for this rite yet.</div>'
+          return `<div class="riteCard"><div class="riteWords">${esc(rite.words)}</div><div class="ritePlain">${esc(plain)}</div><div class="pillRow"><span class="pill ${counts ? 'on' : 'quiet'}">kept on ${esc(dayCount)} real day${dayCount === 1 ? '' : 's'}</span><span class="pill ${counts ? 'on' : 'quiet'}">${counts ? 'this is a rite' : 'not yet a rite'}</span><span class="pill">${esc(c.name)}</span></div><div class="riteMeta">${esc(rite.note || (counts ? `This rite counts: it was kept on ${dayCount} real days.` : 'A rite only counts once it is kept on 2 or more real days.'))}</div><div class="riteLogLines">${dayLines}</div></div>`
+        }).join('')
+      : '<p class="none">no live cult and no real rite in the yard yet. A rite is proved only on a copied fixture, never written as a fake live cult.</p>'
+  }
+
   const societyHistoryHost = document.getElementById('societySocietyHistory')
   if (societyHistoryHost) {
     const hist = [...(s.societyHistory ?? [])].filter(Boolean).reverse()
@@ -534,28 +572,47 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
         ruleRows.push({ at: c.at, text: `I joined ${c.name} on day ${c.formedDay} because I hold the belief "${(s.beliefs ?? []).find((b) => b && b.id === c.beliefId)?.words ?? ''}".` })
       }
       if (left) {
-        ruleRows.push({ at: left.at, text: `I left ${c.name} on day ${left.day}: "${left.why}".` })
+        ruleRows.push({ at: left.at, text: left.castOut ? `I was cast out of ${c.name} on day ${left.day}: "${left.why}".` : `I left ${c.name} on day ${left.day}: "${left.why}".` })
       }
-      for (const r of c.rites ?? []) {
-        if (!r) continue
-        for (const k of r.kept ?? []) {
-          if (k && k.names.includes(name)) ruleRows.push({ at: k.at, text: `I kept the rite "${r.words}" with ${c.name} at ${r.placeLabel} on day ${k.day}.` })
-        }
-        for (const m of r.missed ?? []) {
-          if (m && (m.names.includes(name) || (isMember && (!m.names || m.names.length === 0)))) {
-            ruleRows.push({ at: m.at, text: `I missed the rite "${r.words}" on day ${m.day}: ${m.why}.` })
+      const hasRiteLog = (s.riteLog ?? []).some((e) => e && e.cultId === c.id)
+      if (!hasRiteLog) {
+        for (const r of c.rites ?? []) {
+          if (!r) continue
+          for (const k of r.kept ?? []) {
+            if (k && k.names.includes(name)) ruleRows.push({ at: k.at, text: `I kept the rite "${r.words}" with ${c.name} at ${r.placeLabel} on day ${k.day}.` })
+          }
+          for (const m of r.missed ?? []) {
+            if (m && (m.names.includes(name) || (isMember && (!m.names || m.names.length === 0)))) {
+              ruleRows.push({ at: m.at, text: `I missed the rite "${r.words}" on day ${m.day}: ${m.why}.` })
+            }
+          }
+          for (const k of r.conflicts ?? []) {
+            if (!k || k.member !== name) continue
+            ruleRows.push({
+              at: k.at,
+              text:
+                k.choice === 'broke-rule'
+                  ? `I broke the rule "${k.ruleWords}" to keep the rite "${r.words}" on day ${k.day}.`
+                  : `I missed the rite "${r.words}" on day ${k.day} because the rule "${k.ruleWords}" forbade it.`,
+            })
           }
         }
-        for (const k of r.conflicts ?? []) {
-          if (!k || k.member !== name) continue
-          ruleRows.push({
-            at: k.at,
-            text:
-              k.choice === 'broke-rule'
-                ? `I broke the rule "${k.ruleWords}" to keep the rite "${r.words}" on day ${k.day}.`
-                : `I missed the rite "${r.words}" on day ${k.day} because the rule "${k.ruleWords}" forbade it.`,
-          })
-        }
+      }
+    }
+    // Piece 84: this robot's own kept, skipped and absent days in its own voice.
+    const myRiteDays = [...(s.riteLog ?? [])]
+      .filter((e): e is RiteDayLog => Boolean(e))
+      .sort((a, b) => Number(b.day) - Number(a.day) || Date.parse(String(b.at ?? '')) - Date.parse(String(a.at ?? '')))
+    for (const e of myRiteDays) {
+      const m = (e.members ?? []).find((x) => x && x.name === name)
+      if (!m) continue
+      const at = m.at || e.at
+      if (m.status === 'kept') {
+        ruleRows.push({ at, text: `I kept the rite "${e.riteWords}" with ${e.cultName} at ${e.placeLabel} on day ${e.day}.` })
+      } else if (m.status === 'skipped') {
+        ruleRows.push({ at, text: `I skipped the rite "${e.riteWords}" with ${e.cultName} on day ${e.day}: ${m.reason}.` })
+      } else if (m.status === 'absent') {
+        ruleRows.push({ at, text: `I was absent from the rite "${e.riteWords}" on day ${e.day}: ${m.reason}.` })
       }
     }
     // Piece 81/82: this robot's own question, learning and tellings at the shared computer.
@@ -669,6 +726,26 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
       section('my copies', ownCopyHtml),
       section('my mind changes', ownChangeHtml),
     ].join('')
+  }
+  if (tab === 'beliefs') {
+    const rows: { at: string; text: string }[] = []
+    for (const c of (s.cults ?? []).filter((x): x is Cult => Boolean(x))) {
+      const member = c.members.includes(name)
+      const left = (c.left ?? []).find((l) => l.name === name)
+      if (!member && !left) continue
+      const belief = (s.beliefs ?? []).find((b) => b && b.id === c.beliefId)
+      if (belief) rows.push({ at: belief.at, text: `I hold the belief "${belief.words}" with ${c.name}.` })
+      if (left) rows.push({ at: left.at, text: left.castOut ? `I was cast out of ${c.name} on day ${left.day}: "${left.why}".` : `I left ${c.name} on day ${left.day}: "${left.why}".` })
+    }
+    for (const e of [...(s.riteLog ?? [])].filter((x): x is RiteDayLog => Boolean(x)).sort((a, b) => Number(b.day) - Number(a.day))) {
+      const m = (e.members ?? []).find((x) => x && x.name === name)
+      if (!m) continue
+      if (m.status === 'kept') rows.push({ at: m.at || e.at, text: `I kept the rite "${e.riteWords}" with ${e.cultName} at ${e.placeLabel} on day ${e.day}.` })
+      else if (m.status === 'skipped') rows.push({ at: m.at || e.at, text: `I skipped the rite "${e.riteWords}" with ${e.cultName} on day ${e.day}: ${m.reason}.` })
+      else rows.push({ at: m.at || e.at, text: `I was absent from the rite "${e.riteWords}" on day ${e.day}: ${m.reason}.` })
+    }
+    if (!rows.length) return '<p class="none">no beliefs or rite days in my own voice yet.</p>'
+    return `<div class="rpSection"><div class="rpHead">beliefs and my rite days</div><ul class="rpList">${newestFirst(rows).slice(0, 30).map((r) => `<li><span class="rpWhen">${esc(timeOf(r.at) || r.at)}</span>${esc(r.text)}</li>`).join('')}</ul></div>`
   }
   if (tab === 'diary') {
     const rows = key === 'rivet'

@@ -24,7 +24,7 @@ import {
   type Stance,
 } from './ideas'
 import { applyRuleActs, checkRuleLapses, ensurePiece79, exchangePoliticsAtMeeting, maybeAutoPolitics } from './politics'
-import { ensurePiece80, runSocietyBlock } from './belief'
+import { ensurePiece80, ensurePiece84, runSocietyBlock } from './belief'
 import { ensurePiece81, ensurePiece82, exchangeComputerAtMeeting, runComputerBlock, type ComputerFetch } from './computer'
 import { ensurePiece83, runCopyBlock, runMindChangesBlock } from './copies'
 
@@ -1029,6 +1029,7 @@ export function runYardRobotsBlock(
   ensurePiece81(state, now)
   ensurePiece82(state, now)
   ensurePiece83(state, now)
+  ensurePiece84(state, now)
   checkRuleLapses(state, now)
   const robots = ensureNeighbours(state, now)
   const baseMs = now.getTime()

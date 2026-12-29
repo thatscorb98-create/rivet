@@ -40,6 +40,7 @@ import { run as belief } from './test-belief'
 import { run as computer } from './test-computer'
 import { run as question82 } from './test-question'
 import { run as copies83 } from './test-copies'
+import { run as rite84 } from './test-rite'
 
 await a()
 await b()
@@ -66,4 +67,5 @@ belief()
 computer()
 question82()
 copies83()
+rite84()
 summary()

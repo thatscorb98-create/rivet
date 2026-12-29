@@ -9,6 +9,8 @@ import type { Circle, CreatureState, Cult, Custom, Rite } from '../shared/types'
 import {
   ensurePiece82,
   enforceComputerCaps,
+  askableSearchPhrase,
+  looksCutFragment,
   questionForRobot,
   shortSearchPhrase,
   takeComputerTurn,
@@ -113,9 +115,19 @@ const jsonResult = (body: unknown, status = 200) => {
 export function run(): void {
   // 1. A long journal line becomes a short whole-word phrase; filler and dates go.
   {
-    const FAILED_LIVE = 'I am Rivet, a small robot in my little world, and at 00:30 on day 23 I am looking at my own day. Today I pressed a row o'
+    const FAILED_LIVE =
+      'I am Rivet, a small robot in my little world, and at 00:30 on day 23 I am looking at my own day. Today I pressed a row of bean seeds into a warm tray in the greenhouse, and I looked up. I want to see what the easel will choose. What stays on my mind is the view. Right now wonder is the strongest of '
     const phrase = shortSearchPhrase(FAILED_LIVE)
-    assert.equal(phrase, 'pressed row', 'the exact failing live string becomes a usable short phrase')
+    assert.equal(phrase, 'row bean seeds warm tray greenhouse', 'the exact failing live cause becomes a garden-row short phrase, not records')
+    assert.ok(!phrase.includes('record') && !phrase.includes('row o'), 'the phrase names the garden row and has no cut word')
+    assert.equal(askableSearchPhrase(phrase), true, 'a two-or-more real word phrase is askable')
+    const CUT_LIVE = 'I am Rivet, a small robot in my little world, and at 00:30 on day 23 I am looking at my own day. Today I pressed a row o'
+    const cutPhrase = shortSearchPhrase(CUT_LIVE)
+    assert.equal(askableSearchPhrase(cutPhrase), false, 'a phrase from the cut string is too short and is not asked')
+    assert.equal(looksCutFragment(CUT_LIVE), true, 'the cut string is detected as ending mid-thought')
+    assert.equal(askableSearchPhrase('row'), false, 'one real word is never asked')
+    assert.equal(askableSearchPhrase(shortSearchPhrase('pressed row')), false, 'the old broken phrase asks nothing')
+    assert.equal(askableSearchPhrase('the end of'), false, 'a fragment ending mid-thought asks nothing')
     const words = phrase.split(' ')
     assert.ok(words.length >= 2 && words.length <= 6, 'long journal line becomes a phrase of 2 to 6 words')
     assert.equal(phrase, phrase.toLowerCase(), 'phrase is lowercase')
@@ -138,7 +150,7 @@ export function run(): void {
 
   // 2. Wikipedia REST summary is first; a good answer lands with real excerpt and attempt log.
   {
-    const state = fresh({ customs: [custom('custom-bees', 'beekeeping')], circles: [] })
+    const state = fresh({ customs: [custom('custom-bees', 'beekeeping honey bees')], circles: [] })
     const urls: string[] = []
     const summaryText = JSON.stringify({
       title: 'Beekeeping',
@@ -151,8 +163,8 @@ export function run(): void {
     }
     const res = takeComputerTurn(state, 'Moss', T0, { fetchPage })
     assert.equal(res.status, 'done', 'Wikipedia summary gives a real turn')
-    assert.equal(res.question!.asked, 'beekeeping', 'question stores exact short words sent')
-    assert.equal(res.question!.cause.text, 'beekeeping', 'full cause kept')
+    assert.equal(res.question!.asked, 'beekeeping honey bees', 'question stores exact short words sent')
+    assert.equal(res.question!.cause.text, 'beekeeping honey bees', 'full cause kept')
     assert.equal(urls.length, 1, 'Wikipedia summary is the first and only try when it works')
     assert.ok(urls[0].startsWith('https://en.wikipedia.org/api/rest_v1/page/summary/'), 'first source is Wikipedia REST summary')
     const s = state.computer!.sessions[0]
@@ -167,7 +179,7 @@ export function run(): void {
     assert.ok(l.excerpt.includes('honey bees'), 'learning keeps a real excerpt')
     assert.ok(l.words.includes(`"${l.excerpt}"`), 'learning quotes the exact real excerpt')
     assert.equal(l.source, 'wikipedia-summary', 'learning records source used')
-    assert.equal(l.asked, 'beekeeping', 'learning keeps what was asked')
+    assert.equal(l.asked, 'beekeeping honey bees', 'learning keeps what was asked')
   }
 
   // 3. Search API fallback when the phrase is not an exact title.
@@ -289,6 +301,9 @@ export function run(): void {
       placeLabel: 'art studio',
       category: 'paint',
       status: 'live',
+      hour: 7,
+      action: 'we keep the lantern lit at the easel',
+      beliefWords: 'we keep the lantern lit together',
       kept: [{ at: ISO, day: DAY, names: ['Rivet', 'Moss'], refs: [] }],
       missed: [],
       conflicts: [],
@@ -328,7 +343,7 @@ export function run(): void {
         ref: 'journal:1',
         at: ISO,
         day: DAY,
-        text: 'I am Rivet, a small robot in my little world, and at 00:30 on day 23 I am looking at my own day. Today I pressed a row o',
+        text: 'I am Rivet, a small robot in my little world, and at 00:30 on day 23 I am looking at my own day. Today I pressed a row of bean seeds into a warm tray in the greenhouse, and I looked up. I want to see what the easel will choose. What stays on my mind is the view. Right now wonder is the strongest of ',
       },
       refs: [
         {
@@ -336,7 +351,7 @@ export function run(): void {
           id: 'journal:1',
           at: ISO,
           day: DAY,
-          text: 'I am Rivet, a small robot in my little world, and at 00:30 on day 23 I am looking at my own day. Today I pressed a row o',
+          text: 'I am Rivet, a small robot in my little world, and at 00:30 on day 23 I am looking at my own day. Today I pressed a row of bean seeds into a warm tray in the greenhouse, and I looked up. I want to see what the easel will choose. What stays on my mind is the view. Right now wonder is the strongest of ',
         },
       ],
     }
@@ -380,12 +395,12 @@ export function run(): void {
     assert.equal(q.query, oldQuestion.query, 'existing query field is kept')
     assert.equal(q.cause.text, oldQuestion.cause.text, 'existing full cause is kept')
     assert.equal(q.refs.length, 1, 'existing refs are kept')
-    assert.equal(q.asked, 'pressed row', 'safe default asked phrase is short and whole')
+    assert.equal(q.asked, 'row bean seeds warm tray greenhouse', 'migrated asked phrase comes from the full cause and names the garden row')
     const ses = old.computer!.sessions[0]
     assert.equal(ses.id, 'session-live-1', 'existing live session is kept')
     assert.equal(ses.status, 'miss', 'existing session status is kept')
     assert.equal(ses.page!.missReason, 'none of the results fit the question', 'existing miss reason is kept')
-    assert.equal(ses.asked, 'pressed row', 'existing session gets the safe short asked phrase from its question')
+    assert.equal(ses.asked, 'row bean seeds warm tray greenhouse', 'existing session gets the safe short asked phrase from its full cause')
     assert.deepEqual(ses.attempts, [], 'session gets a safe empty attempt log')
     // Old v5 group session that lives only on the session gets a short asked phrase from its cause.
     old.computer!.sessions.push({
@@ -447,6 +462,6 @@ export function run(): void {
   }
 
   console.log(
-    'piece 82 checks passed: long journal line becomes short whole-word phrase, exact failing live string becomes pressed row, filler stripped, Wikipedia summary first, search API fallback, general search last, at most 2 source families, real miss status with no invented answer, quoted excerpt answered/partly, attempt log with source status bytes time, custom and cult rite shapes, v5 to v6 migration keeps live data, attempts capped at 6',
+    'piece 82 checks passed: long journal line becomes short whole-word phrase, exact failing live cause becomes a garden-row phrase, fragments ask nothing, filler stripped, Wikipedia summary first, search API fallback, general search last, at most 2 source families, real miss status with no invented answer, quoted excerpt answered/partly, attempt log with source status bytes time, custom and cult rite shapes, v5 to v6 migration keeps live data, attempts capped at 6',
   )
 }
