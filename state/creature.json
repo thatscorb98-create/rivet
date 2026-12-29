@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 20.48,
+  "hour": 20.57,
   "localDate": "2027-01-01",
   "lastAction": "netcafe",
   "lastResult": "You stood at the internet cafe and did nothing at all for a while.",
@@ -161,8 +161,8 @@
   "thoughtAt": "2026-12-29T18:35:04.986Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-29T18:32:13.480Z",
-  "ticks": 13221,
+  "lastTick": "2026-12-29T18:36:33.198Z",
+  "ticks": 13222,
   "plan": {
     "goal": "I want to see the pond's surface now",
     "steps": [
@@ -176,10 +176,10 @@
     "step": 0,
     "move": "netcafe",
     "startedAt": "2026-12-29T18:32:41.931Z",
-    "endsAt": "2026-12-29T18:37:41.931Z",
-    "outcome": "running",
+    "endsAt": "2026-12-29T18:36:30.394Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "6 acts over 139 of 300 seconds: clear the old yard clutter; walk to the open park; walking to the internet cafe to look up color of pond; walking to the art studio; walking to the internet cafe to look up color of pond; rest quietly where he is. It stopped because empty time: nothing in his state asks for another act. The goal was not done: do examine again. there was nothing to do at netcafe when he got there.",
     "acts": [
       {
         "at": "netcafe",
@@ -369,9 +369,9 @@
         "startHour": 18,
         "endHour": 21,
         "what": "I want to see the pond's surface now",
-        "why": "I want to see a real result from my work",
+        "why": "Because yesterday I wrote: \"I look closely at the house.\"",
         "status": "planned",
-        "note": "I want to see a real result from my work",
+        "note": "I float a leaf boat from the jetty.",
         "key": "evening",
         "acts": [
           "sit",
@@ -602,7 +602,8 @@
       ]
     },
     "openTime": false,
-    "sideIntention": "do examine again"
+    "sideIntention": "do examine again",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -12882,7 +12883,7 @@
     }
   ],
   "picture": "painting-1798567490792",
-  "signalsSeenId": 31540,
+  "signalsSeenId": 31541,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13059,11 +13060,6 @@
     "at": "2026-12-29T18:36:08.438Z"
   },
   "events": [
-    {
-      "at": "2026-12-29T18:35:04.986Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it"
-    },
     {
       "at": "2026-12-29T18:35:04.986Z",
       "kind": "validate",
@@ -13258,6 +13254,11 @@
       "at": "2026-12-29T18:36:08.437Z",
       "kind": "memory",
       "text": "kept: You stood at the internet cafe and did nothing at all for a while."
+    },
+    {
+      "at": "2026-12-29T18:36:33.193Z",
+      "kind": "observe",
+      "text": "It is day 26, 20:34. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one r"
     }
   ],
   "lastCall": {
@@ -49410,18 +49411,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-29T15:15:11.767Z",
-      "kind": "worker",
-      "text": "the worker started a block of 300 seconds",
-      "internal": true
-    },
-    {
-      "at": "2026-12-29T15:18:19.790Z",
-      "kind": "decide",
-      "text": "empty time: nothing in his state asks for another act",
-      "internal": true
-    },
-    {
       "at": "2026-12-29T15:18:19.790Z",
       "kind": "worker",
       "text": "the block closed: 7 acts over 169 of 300 seconds: walking to the house; look at the porch; walk to the small jetty to stand and think; walking to the internet cafe to look up color of pond; look at the computer; looking up color of pond at ",
@@ -49888,6 +49877,18 @@
       "kind": "worker",
       "text": "the worker started a block of 300 seconds",
       "internal": true
+    },
+    {
+      "at": "2026-12-29T18:36:33.198Z",
+      "kind": "decide",
+      "text": "empty time: nothing in his state asks for another act",
+      "internal": true
+    },
+    {
+      "at": "2026-12-29T18:36:33.198Z",
+      "kind": "worker",
+      "text": "the block closed: 6 acts over 139 of 300 seconds: clear the old yard clutter; walk to the open park; walking to the internet cafe to look up color of pond; walking to the art studio; walking to the internet cafe to look up color of pond; re",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -50112,27 +50113,23 @@
     "name": "Cog",
     "colour": "brass",
     "voice": "plain and blunt; says what it would look at next",
-    "place": "netcafe",
+    "place": "sandbox",
     "spot": {
-      "key": "netcafe",
-      "label": "the internet cafe",
-      "x": 5.8,
-      "z": -6.4,
-      "face": 1.5708
+      "key": "sandbox",
+      "label": "the sandbox",
+      "x": -7.15,
+      "z": 9.1,
+      "face": -2.2
     },
-    "facing": 1.5708,
-    "activity": "talking with Rivet at the internet cafe",
-    "activityAt": "2026-12-29T18:30:41.602Z",
-    "lastAction": "meet",
-    "lastResult": "I met Rivet at the internet cafe and we talked.",
-    "thought": "Rivet is at the internet cafe. I told Rivet what I think.",
-    "thoughtAt": "2026-12-29T18:30:41.602Z",
+    "facing": -2.2,
+    "activity": "walking to the sandbox",
+    "activityAt": "2026-12-29T18:36:33.207Z",
+    "lastAction": "walk",
+    "lastResult": "I walked to the sandbox.",
+    "thought": "I walked to the sandbox. The sandbox has 0 mounds of sand and 1 hole.",
+    "thoughtAt": "2026-12-29T18:36:33.207Z",
     "shelves": {
       "DID": [
-        {
-          "at": "2026-12-29T17:47:39.411Z",
-          "text": "I left The Pond Circle: I made my own copy after \"my garden bed, after Cog's \"house from the right with a flower\"\", and it changed how I see \"the pond looks best at"
-        },
         {
           "at": "2026-12-29T17:47:39.411Z",
           "text": "Cog changed its mind: I held the idea \"the pond looks best at night\" -> I dropped the idea \"the pond looks best at night\". I made my own copy after \"my garden bed, after Cog's \"house from the right with a flower\"\", and it changed how I see \"the pond looks best at night\"."
@@ -50448,6 +50445,10 @@
         {
           "at": "2026-12-29T18:30:41.602Z",
           "text": "I told Rivet about the belief \"we paint at the easel\"."
+        },
+        {
+          "at": "2026-12-29T18:36:33.207Z",
+          "text": "I walked to the sandbox."
         }
       ],
       "LIKE": [
@@ -50543,8 +50544,8 @@
       ]
     },
     "lastMeetingAt": "2026-12-29T18:30:41.602Z",
-    "lastActAt": "2026-12-29T18:30:41.602Z",
-    "lastMoveTo": "bench",
+    "lastActAt": "2026-12-29T18:36:33.207Z",
+    "lastMoveTo": "sandbox",
     "metWith": [
       "Rivet",
       "Pip",
@@ -50552,10 +50553,6 @@
       "Ruby"
     ],
     "thoughts": [
-      {
-        "at": "2026-12-29T18:12:46.671Z",
-        "text": "I passed on to Rivet what Ruby told me from \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-      },
       {
         "at": "2026-12-29T18:12:46.671Z",
         "text": "I passed on to Rivet what Ruby told me from \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness o"
@@ -50711,6 +50708,10 @@
       {
         "at": "2026-12-29T18:30:41.602Z",
         "text": "I told Rivet about the belief \"we paint at the easel\"."
+      },
+      {
+        "at": "2026-12-29T18:36:33.207Z",
+        "text": "I walked to the sandbox. The sandbox has 0 mounds of sand and 1 hole"
       }
     ],
     "chat": [
@@ -50727,705 +50728,6 @@
     ]
   },
   "robotEvents": [
-    {
-      "id": "act-1798568412949-pip",
-      "at": "2026-12-29T18:20:12.949Z",
-      "kind": "act",
-      "who": [
-        "Pip"
-      ],
-      "place": "artstudio",
-      "placeLabel": "the art studio",
-      "title": "Pip painted at the easel at the art studio"
-    },
-    {
-      "id": "act-1798568412950-cog",
-      "at": "2026-12-29T18:20:12.950Z",
-      "kind": "act",
-      "who": [
-        "Cog"
-      ],
-      "place": "journalnook",
-      "placeLabel": "the journaling place",
-      "title": "Cog wrote a diary line at the journaling place"
-    },
-    {
-      "id": "work-1798568764620-pip-moss",
-      "at": "2026-12-29T18:26:04.620Z",
-      "kind": "work",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "artstudio",
-      "placeLabel": "the art studio",
-      "title": "Pip and Moss painted at the easel and looked at the finished canvases at the art studio"
-    },
-    {
-      "id": "meet-1798568764627-ruby-rivet",
-      "at": "2026-12-29T18:26:04.627Z",
-      "kind": "meeting",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "house",
-      "placeLabel": "the house",
-      "title": "Rivet met Ruby at the house",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I am looking at the porch and the pot."
-        },
-        {
-          "who": "Ruby",
-          "text": "I came over to the house. The yard has 0 sticks and 0 stones."
-        },
-        {
-          "who": "Rivet",
-          "text": "The bean row is well grown. I want to check the garden bed next."
-        },
-        {
-          "who": "Ruby",
-          "text": "The sandbox has 0 mounds of sand and 1 hole. No, I would rather look at the pond next."
-        },
-        {
-          "who": "Rivet",
-          "text": "The sand statue is finished."
-        },
-        {
-          "who": "Ruby",
-          "text": "The weather is clear. I like the pond."
-        },
-        {
-          "who": "Ruby",
-          "text": "I read \"the bench, carried to a new place at the bench in the park\" at the computer."
-        },
-        {
-          "who": "Rivet",
-          "text": "I saw \"rabbit close up\" on the easel shelf."
-        },
-        {
-          "who": "Ruby",
-          "text": "I read \"Moss sat at the quiet desk and wrote: The bean row is well grown\" at the writing desk."
-        }
-      ]
-    },
-    {
-      "id": "idea-1798568764627-ruby-rivet",
-      "at": "2026-12-29T18:26:04.627Z",
-      "day": 26,
-      "kind": "idea",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "house",
-      "placeLabel": "the house",
-      "title": "Ruby told Rivet about the idea \"we should sit on the bench and watch\".",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I hold the idea \"we should sit on the bench and watch\". Rivet, what do you think?"
-        }
-      ]
-    },
-    {
-      "id": "rule-1798568764627-rivet-ruby",
-      "at": "2026-12-29T18:26:04.627Z",
-      "day": 26,
-      "kind": "rule",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "house",
-      "placeLabel": "the house",
-      "title": "Rivet voted no on \"the bench is for sitting and watching quietly\": \"I would rather stick with my idea \"the pond looks best at night\"\"."
-    },
-    {
-      "id": "rule-1798568764627-ruby-ruby-cog-rivet",
-      "at": "2026-12-29T18:26:04.627Z",
-      "day": 26,
-      "kind": "rule",
-      "who": [
-        "Ruby",
-        "Ruby",
-        "Cog",
-        "Rivet"
-      ],
-      "place": "house",
-      "placeLabel": "the house",
-      "title": "The rule \"the bench is for sitting and watching quietly\" failed with 1 yes, 1 no and 1 no opinion."
-    },
-    {
-      "id": "computer-1798568764627-rivet-ruby",
-      "at": "2026-12-29T18:26:04.627Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798568764627-rivet-ruby-2",
-      "at": "2026-12-29T18:26:04.627Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Lycurgus Cup\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing through it:\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798568764627-rivet-ruby-3",
-      "at": "2026-12-29T18:26:04.627Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Lycurgus Cup\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing through it:\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798568764627-ruby-rivet",
-      "at": "2026-12-29T18:26:04.627Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Shehnaaz Gill\" (hop 1)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I told Rivet what I read on \"Shehnaaz Gill\": \"first single, \"Veham\" came out, followed by some other singles including \" Sidewalk \", \"Range\" and \"Ronda Ali Peti\".[citation needed ] The season ended in February\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798568764627-ruby-rivet-2",
-      "at": "2026-12-29T18:26:04.627Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Sandbox game\" (hop 2)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I passed on to Rivet what Cog told me from \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798568764627-ruby-rivet-3",
-      "at": "2026-12-29T18:26:04.627Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Telstra\" (hop 1)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I told Rivet what I read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798568764627-ruby-rivet-4",
-      "at": "2026-12-29T18:26:04.627Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Paga Crocodile Pond\" (hop 1)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I told Rivet what I read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798568764627-ruby-rivet-5",
-      "at": "2026-12-29T18:26:04.627Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Telstra\" (hop 1)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I told Rivet what I read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798568764627-ruby-rivet-6",
-      "at": "2026-12-29T18:26:04.627Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Paga Crocodile Pond\" (hop 1)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I told Rivet what I read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "religion-1798568764627-ruby-rivet",
-      "at": "2026-12-29T18:26:04.627Z",
-      "day": 26,
-      "kind": "religion",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "house",
-      "placeLabel": "the yard",
-      "title": "Ruby told Rivet about the easel religion: \"we paint at the easel\".",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I hold the belief \"we paint at the easel\". Rivet, will you hold it too?"
-        }
-      ]
-    },
-    {
-      "id": "act-1798568764628-cog",
-      "at": "2026-12-29T18:26:04.628Z",
-      "kind": "act",
-      "who": [
-        "Cog"
-      ],
-      "place": "bench",
-      "placeLabel": "the bench",
-      "title": "Cog sat on the bench and watched the street"
-    },
-    {
-      "id": "meet-1798569041600-pip-moss",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "meeting",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "artstudio",
-      "placeLabel": "the art studio",
-      "title": "Pip met Moss at the art studio",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I am at the art studio. The yard has 0 sticks and 0 stones."
-        },
-        {
-          "who": "Moss",
-          "text": "I am at the art studio. The bean row is well grown."
-        },
-        {
-          "who": "Pip",
-          "text": "The bean pot has a full plant. I want to look at the greenhouse next."
-        },
-        {
-          "who": "Moss",
-          "text": "The sandbox has 0 mounds of sand and 1 hole. No, I would rather look at the garden bed next."
-        },
-        {
-          "who": "Pip",
-          "text": "The weather is clear. I like the greenhouse."
-        },
-        {
-          "who": "Moss",
-          "text": "The sand statue is finished. I like the garden bed."
-        },
-        {
-          "who": "Pip",
-          "text": "I read \"the studio door pot — one clay pot beside the studio step\" at the computer."
-        },
-        {
-          "who": "Moss",
-          "text": "I saw \"rabbit close up\" on the easel shelf."
-        },
-        {
-          "who": "Pip",
-          "text": "I read \"Moss sat at the quiet desk and wrote: The bean row is well grown\" at the writing desk."
-        }
-      ]
-    },
-    {
-      "id": "idea-1798569041600-pip-moss",
-      "at": "2026-12-29T18:30:41.600Z",
-      "day": 26,
-      "kind": "idea",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss about the idea \"we should paint the house from the right with a bird\".",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I hold the idea \"we should paint the house from the right with a bird\". Moss, what do you think?"
-        }
-      ]
-    },
-    {
-      "id": "idea-1798569041600-moss-pip",
-      "at": "2026-12-29T18:30:41.600Z",
-      "day": 26,
-      "kind": "idea",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip about the idea \"we should paint the rabbit\".",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I hold the idea \"we should paint the rabbit\". Pip, what do you think?"
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-pip-moss",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss what it read on \"Shehnaaz Gill\" (hop 2)",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I passed on to Moss what Ruby told me from \"Shehnaaz Gill\": \"first single, \"Veham\" came out, followed by some other singles including \" Sidewalk \", \"Range\" and \"Ronda Ali Peti\".[citation needed ] The season ended in February\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-pip-moss-2",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss what it read on \"Indian Pond Heron Sitting by the Water | Wildlife Bird Photography\" (hop 1)",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I told Moss what I read on \"Indian Pond Heron Sitting by the Water | Wildlife Bird Photography\": \"A calm moment captured near the water's edge : an Indian Pond Heron (Ardeola grayii) perched quietly on a branch surrounded by green leaves and soft pink flow...\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-pip-moss-3",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss what it read on \"Telstra\" (hop 2)",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I passed on to Moss what Ruby told me from \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-pip-moss-4",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss what it read on \"Greenhouse\" (hop 1)",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I told Moss what I read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-pip-moss-5",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss what it read on \"Paga Crocodile Pond\" (hop 2)",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I passed on to Moss what Ruby told me from \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-pip-moss-6",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss what it read on \"Greenhouse\" (hop 1)",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I told Moss what I read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-pip-moss-7",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss what it read on \"Telstra\" (hop 2)",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I passed on to Moss what Ruby told me from \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-pip-moss-8",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss what it read on \"Greenhouse\" (hop 1)",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I told Moss what I read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-pip-moss-9",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss what it read on \"Telstra\" (hop 2)",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I passed on to Moss what Ruby told me from \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-pip-moss-10",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss what it read on \"Paga Crocodile Pond\" (hop 2)",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I passed on to Moss what Ruby told me from \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-moss-pip",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"City on the Edge of Forever (South Park)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"City on the Edge of Forever (South Park)\": \"\"City on the Edge of Forever\" is the seventh episode of the second season of the American animated television series South Park. The 20th episode of the series overall,\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-moss-pip-2",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"Harrington Park (homestead)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-moss-pip-3",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"One Tree Hill season 1\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"One Tree Hill season 1\": \"is fine. Whitey tells the team that practice is canceled until the team can find the fun in playing again. Dan tries to rekindle things with Deb but when\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-moss-pip-4",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"Harrington Park (homestead)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-moss-pip-5",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"Harrington Park (homestead)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798569041600-moss-pip-6",
-      "at": "2026-12-29T18:30:41.600Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"Paint\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"Paint\": \"Paint is a material or mixture of colored liquid that, when applied to a solid material and allowed to dry, adds a film-like layer. As art, this is used to create an\". It only partly answered my question."
-        }
-      ]
-    },
     {
       "id": "religion-1798569041600-moss-pip",
       "at": "2026-12-29T18:30:41.600Z",
@@ -52084,6 +51386,62 @@
           "text": "I hold the belief \"we paint at the easel\". Rivet, will you hold it too?"
         }
       ]
+    },
+    {
+      "id": "act-1798569393204-pip",
+      "at": "2026-12-29T18:36:33.204Z",
+      "kind": "act",
+      "who": [
+        "Pip"
+      ],
+      "place": "greenhouse",
+      "placeLabel": "the greenhouse",
+      "title": "Pip walked to the greenhouse"
+    },
+    {
+      "id": "rule-1798569393204-pip",
+      "at": "2026-12-29T18:36:33.204Z",
+      "day": 26,
+      "kind": "rule",
+      "who": [
+        "Pip"
+      ],
+      "place": "greenhouse",
+      "placeLabel": "the greenhouse",
+      "title": "Pip followed the rule \"no painting after dark\": did not paint after dark; instead I walked to the greenhouse."
+    },
+    {
+      "id": "act-1798569393205-moss",
+      "at": "2026-12-29T18:36:33.205Z",
+      "kind": "act",
+      "who": [
+        "Moss"
+      ],
+      "place": "bench",
+      "placeLabel": "the bench",
+      "title": "Moss sat on the bench and watched the street"
+    },
+    {
+      "id": "act-1798569393206-ruby",
+      "at": "2026-12-29T18:36:33.206Z",
+      "kind": "act",
+      "who": [
+        "Ruby"
+      ],
+      "place": "bench",
+      "placeLabel": "the bench",
+      "title": "Ruby sat on the bench and watched the street"
+    },
+    {
+      "id": "act-1798569393207-cog",
+      "at": "2026-12-29T18:36:33.207Z",
+      "kind": "act",
+      "who": [
+        "Cog"
+      ],
+      "place": "sandbox",
+      "placeLabel": "the sandbox",
+      "title": "Cog walked to the sandbox"
     }
   ],
   "neighbours": [
@@ -52093,27 +51451,23 @@
       "name": "Cog",
       "colour": "brass",
       "voice": "plain and blunt; says what it would look at next",
-      "place": "netcafe",
+      "place": "sandbox",
       "spot": {
-        "key": "netcafe",
-        "label": "the internet cafe",
-        "x": 5.8,
-        "z": -6.4,
-        "face": 1.5708
+        "key": "sandbox",
+        "label": "the sandbox",
+        "x": -7.15,
+        "z": 9.1,
+        "face": -2.2
       },
-      "facing": 1.5708,
-      "activity": "talking with Rivet at the internet cafe",
-      "activityAt": "2026-12-29T18:30:41.602Z",
-      "lastAction": "meet",
-      "lastResult": "I met Rivet at the internet cafe and we talked.",
-      "thought": "Rivet is at the internet cafe. I told Rivet what I think.",
-      "thoughtAt": "2026-12-29T18:30:41.602Z",
+      "facing": -2.2,
+      "activity": "walking to the sandbox",
+      "activityAt": "2026-12-29T18:36:33.207Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the sandbox.",
+      "thought": "I walked to the sandbox. The sandbox has 0 mounds of sand and 1 hole.",
+      "thoughtAt": "2026-12-29T18:36:33.207Z",
       "shelves": {
         "DID": [
-          {
-            "at": "2026-12-29T17:47:39.411Z",
-            "text": "I left The Pond Circle: I made my own copy after \"my garden bed, after Cog's \"house from the right with a flower\"\", and it changed how I see \"the pond looks best at"
-          },
           {
             "at": "2026-12-29T17:47:39.411Z",
             "text": "Cog changed its mind: I held the idea \"the pond looks best at night\" -> I dropped the idea \"the pond looks best at night\". I made my own copy after \"my garden bed, after Cog's \"house from the right with a flower\"\", and it changed how I see \"the pond looks best at night\"."
@@ -52429,6 +51783,10 @@
           {
             "at": "2026-12-29T18:30:41.602Z",
             "text": "I told Rivet about the belief \"we paint at the easel\"."
+          },
+          {
+            "at": "2026-12-29T18:36:33.207Z",
+            "text": "I walked to the sandbox."
           }
         ],
         "LIKE": [
@@ -52524,8 +51882,8 @@
         ]
       },
       "lastMeetingAt": "2026-12-29T18:30:41.602Z",
-      "lastActAt": "2026-12-29T18:30:41.602Z",
-      "lastMoveTo": "bench",
+      "lastActAt": "2026-12-29T18:36:33.207Z",
+      "lastMoveTo": "sandbox",
       "metWith": [
         "Rivet",
         "Pip",
@@ -52533,10 +51891,6 @@
         "Ruby"
       ],
       "thoughts": [
-        {
-          "at": "2026-12-29T18:12:46.671Z",
-          "text": "I passed on to Rivet what Ruby told me from \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-        },
         {
           "at": "2026-12-29T18:12:46.671Z",
           "text": "I passed on to Rivet what Ruby told me from \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness o"
@@ -52692,6 +52046,10 @@
         {
           "at": "2026-12-29T18:30:41.602Z",
           "text": "I told Rivet about the belief \"we paint at the easel\"."
+        },
+        {
+          "at": "2026-12-29T18:36:33.207Z",
+          "text": "I walked to the sandbox. The sandbox has 0 mounds of sand and 1 hole"
         }
       ],
       "chat": [
@@ -52713,21 +52071,21 @@
       "name": "Pip",
       "colour": "blue",
       "voice": "quick and curious; asks about small growing things",
-      "place": "artstudio",
+      "place": "greenhouse",
       "spot": {
-        "key": "artstudio",
-        "label": "the art studio",
-        "x": 20.68,
-        "z": -9,
-        "face": 1.5707963267948966
+        "key": "greenhouse",
+        "label": "the greenhouse",
+        "x": -13.05,
+        "z": -6.4,
+        "face": 3.141592653589793
       },
-      "facing": 1.5707963267948966,
-      "activity": "talking with Moss at the art studio",
-      "activityAt": "2026-12-29T18:30:41.600Z",
-      "lastAction": "meet",
-      "lastResult": "I met Moss at the art studio and we talked.",
-      "thought": "Moss is at the art studio. I told Moss what I think.",
-      "thoughtAt": "2026-12-29T18:30:41.600Z",
+      "facing": 3.141592653589793,
+      "activity": "walking to the greenhouse",
+      "activityAt": "2026-12-29T18:36:33.204Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the greenhouse.",
+      "thought": "I walked to the greenhouse. The bean pot has a full plant.",
+      "thoughtAt": "2026-12-29T18:36:33.204Z",
       "metWith": [
         "Moss",
         "Rivet",
@@ -52736,14 +52094,6 @@
       ],
       "shelves": {
         "DID": [
-          {
-            "at": "2026-12-29T17:47:39.409Z",
-            "text": "Rivet told me what it read on \"Effects of climate change on the water cycle\": \"circulation. The warming of our planet is expected to be accompanied by changes in the water cycle for various reasons. For example, a warmer atmosphere can\"."
-          },
-          {
-            "at": "2026-12-29T17:47:39.409Z",
-            "text": "Rivet told me what it read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\"."
-          },
           {
             "at": "2026-12-29T17:47:39.409Z",
             "text": "Rivet told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
@@ -53055,6 +52405,14 @@
           {
             "at": "2026-12-29T18:30:41.600Z",
             "text": "Moss told me what it read on \"Paint\": \"Paint is a material or mixture of colored liquid that, when applied to a solid material and allowed to dry, adds a film-like layer. As art, this is used to create an\"."
+          },
+          {
+            "at": "2026-12-29T18:36:33.204Z",
+            "text": "I walked to the greenhouse."
+          },
+          {
+            "at": "2026-12-29T18:36:33.204Z",
+            "text": "Pip followed the rule \"no painting after dark\": did not paint after dark; instead I walked to the greenhouse."
           }
         ],
         "LIKE": [
@@ -53154,17 +52512,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-29T18:30:41.600Z",
-      "lastActAt": "2026-12-29T18:30:41.600Z",
-      "lastMoveTo": "artstudio",
+      "lastActAt": "2026-12-29T18:36:33.204Z",
+      "lastMoveTo": "greenhouse",
       "thoughts": [
-        {
-          "at": "2026-12-29T18:12:46.671Z",
-          "text": "Cog told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-        },
-        {
-          "at": "2026-12-29T18:12:46.671Z",
-          "text": "Cog told me what it read on \"Paint\": \"Paint is a material or mixture of colored liquid that, when applied to a solid material and allowed to dry, adds a film-like layer. As art, this is used to create an\"."
-        },
         {
           "at": "2026-12-29T18:12:46.671Z",
           "text": "I passed on to Cog what Rivet told me from \"Paint\": \"Paint is a material or mixture of colored liquid that, when applied to a solid material and allowed to dry, adds a film-like layer. As art, this is used to create an\"."
@@ -53316,6 +52666,14 @@
         {
           "at": "2026-12-29T18:30:41.600Z",
           "text": "Moss told me what it read on \"Paint\": \"Paint is a material or mixture of colored liquid that, when applied to a solid material and allowed to dry, adds a film-like layer. As art, this is used to create an\"."
+        },
+        {
+          "at": "2026-12-29T18:36:33.204Z",
+          "text": "I walked to the greenhouse. The bean pot has a full plant"
+        },
+        {
+          "at": "2026-12-29T18:36:33.204Z",
+          "text": "Pip followed the rule \"no painting after dark\": did not paint after dark; instead I walked to the greenhouse."
         }
       ],
       "chat": []
@@ -53326,21 +52684,21 @@
       "name": "Moss",
       "colour": "green",
       "voice": "slow and steady; watches the garden",
-      "place": "artstudio",
+      "place": "bench",
       "spot": {
-        "key": "artstudio",
-        "label": "the art studio",
-        "x": 20.68,
-        "z": -9,
+        "key": "bench",
+        "label": "the bench",
+        "x": 35.32,
+        "z": 0,
         "face": 1.5707963267948966
       },
       "facing": 1.5707963267948966,
-      "activity": "talking with Pip at the art studio",
-      "activityAt": "2026-12-29T18:30:41.600Z",
-      "lastAction": "meet",
-      "lastResult": "I met Pip at the art studio and we talked.",
-      "thought": "Pip is at the art studio. I told Pip what I think.",
-      "thoughtAt": "2026-12-29T18:30:41.600Z",
+      "activity": "sitting on the bench, watching the new street",
+      "activityAt": "2026-12-29T18:36:33.205Z",
+      "lastAction": "act",
+      "lastResult": "I walked to the bench. I sat on the bench and watched the new street. The weather is clear. The bean row is well grown.",
+      "thought": "I walked to the bench. The weather is clear. I sat on the bench and watched the new street. The weather is clear. The bean row is well grown.",
+      "thoughtAt": "2026-12-29T18:36:33.205Z",
       "metWith": [
         "Pip",
         "Ruby",
@@ -53349,14 +52707,6 @@
       ],
       "shelves": {
         "DID": [
-          {
-            "at": "2026-12-29T16:19:49.975Z",
-            "text": "I told Pip what I read on \"One Tree Hill season 1\": \"is fine. Whitey tells the team that practice is canceled until the team can find the fun in playing again. Dan tries to rekindle things with Deb but when\". It answered my question."
-          },
-          {
-            "at": "2026-12-29T16:19:49.975Z",
-            "text": "I passed on to Pip what Rivet told me from \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing through it:\"."
-          },
           {
             "at": "2026-12-29T16:19:49.975Z",
             "text": "I passed on to Pip what Rivet told me from \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\"."
@@ -53668,6 +53018,14 @@
           {
             "at": "2026-12-29T18:30:41.600Z",
             "text": "I told Pip about the belief \"we break the rule\"."
+          },
+          {
+            "at": "2026-12-29T18:36:33.205Z",
+            "text": "I walked to the bench."
+          },
+          {
+            "at": "2026-12-29T18:36:33.205Z",
+            "text": "I sat on the bench and watched the new street. The weather is clear. The bean row is well grown."
           }
         ],
         "LIKE": [
@@ -53767,13 +53125,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-29T18:30:41.600Z",
-      "lastActAt": "2026-12-29T18:30:41.600Z",
-      "lastMoveTo": "netcafe",
+      "lastActAt": "2026-12-29T18:36:33.205Z",
+      "lastMoveTo": "bench",
       "thoughts": [
-        {
-          "at": "2026-12-29T17:50:05.032Z",
-          "text": "Pip told me what it read on \"Indian Pond Heron Sitting by the Water | Wildlife Bird Photography\": \"A calm moment captured near the water's edge : an Indian Pond Heron (Ardeola grayii) perched quietly on a branch surround"
-        },
         {
           "at": "2026-12-29T17:50:05.032Z",
           "text": "Pip told me what it read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants\"."
@@ -53929,6 +53283,10 @@
         {
           "at": "2026-12-29T18:30:41.600Z",
           "text": "I told Pip about the belief \"we break the rule\"."
+        },
+        {
+          "at": "2026-12-29T18:36:33.205Z",
+          "text": "I walked to the bench. The weather is clear. I sat on the bench and watched the new street. The weather is clear. The bean row is well grown"
         }
       ],
       "chat": []
@@ -53939,21 +53297,21 @@
       "name": "Ruby",
       "colour": "red",
       "voice": "warm and firm; likes the water and the open path",
-      "place": "journalnook",
+      "place": "bench",
       "spot": {
-        "key": "journalnook",
-        "label": "the journaling place",
-        "x": 20.68,
-        "z": 7.5,
+        "key": "bench",
+        "label": "the bench",
+        "x": 35.32,
+        "z": 0,
         "face": 1.5707963267948966
       },
       "facing": 1.5707963267948966,
-      "activity": "sitting at the writing desk, writing a diary line in the journaling place",
-      "activityAt": "2026-12-29T18:30:41.601Z",
+      "activity": "sitting on the bench, watching the new street",
+      "activityAt": "2026-12-29T18:36:33.206Z",
       "lastAction": "act",
-      "lastResult": "I walked to the journaling place. I wrote a diary line at the journaling place: \"The bean row is well grown.\"",
-      "thought": "I walked to the journaling place. The weather is clear. I wrote a diary line at the journaling place: \"The bean row is well grown.\"",
-      "thoughtAt": "2026-12-29T18:30:41.601Z",
+      "lastResult": "I walked to the bench. I sat on the bench and watched the new street. The weather is clear. The bean row is well grown.",
+      "thought": "I walked to the bench. The weather is clear. I sat on the bench and watched the new street. The weather is clear. The bean row is well grown.",
+      "thoughtAt": "2026-12-29T18:36:33.206Z",
       "metWith": [
         "Rivet",
         "Moss",
@@ -53962,14 +53320,6 @@
       ],
       "shelves": {
         "DID": [
-          {
-            "at": "2026-12-29T17:47:39.409Z",
-            "text": "Rivet told me what it read on \"Effects of climate change on the water cycle\": \"circulation. The warming of our planet is expected to be accompanied by changes in the water cycle for various reasons. For example, a warmer atmosphere can\"."
-          },
-          {
-            "at": "2026-12-29T17:47:39.409Z",
-            "text": "Rivet told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
-          },
           {
             "at": "2026-12-29T17:47:39.409Z",
             "text": "Rivet told me what it read on \"Mississippi State Penitentiary\": \"October 25, 2004. At one time prior to 2002, the 56- bed Unit 17 housed the prison's death row . Death row returned to Unit 17 in 2025. Unit 25 In the mid-2000s\"."
@@ -54281,6 +53631,14 @@
           {
             "at": "2026-12-29T18:30:41.601Z",
             "text": "I wrote a diary line at the journaling place: \"The bean row is well grown.\""
+          },
+          {
+            "at": "2026-12-29T18:36:33.206Z",
+            "text": "I walked to the bench."
+          },
+          {
+            "at": "2026-12-29T18:36:33.206Z",
+            "text": "I sat on the bench and watched the new street. The weather is clear. The bean row is well grown."
           }
         ],
         "LIKE": [
@@ -54368,13 +53726,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-29T18:26:04.627Z",
-      "lastActAt": "2026-12-29T18:30:41.601Z",
-      "lastMoveTo": "journalnook",
+      "lastActAt": "2026-12-29T18:36:33.206Z",
+      "lastMoveTo": "bench",
       "thoughts": [
-        {
-          "at": "2026-12-29T18:07:31.094Z",
-          "text": "Cog told me what it read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his"
-        },
         {
           "at": "2026-12-29T18:07:31.094Z",
           "text": "Cog told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
@@ -54530,6 +53884,10 @@
         {
           "at": "2026-12-29T18:30:41.601Z",
           "text": "I walked to the journaling place. The weather is clear. I wrote a diary line at the journaling place: \"The bean row is well grown.\""
+        },
+        {
+          "at": "2026-12-29T18:36:33.206Z",
+          "text": "I walked to the bench. The weather is clear. I sat on the bench and watched the new street. The weather is clear. The bean row is well grown"
         }
       ],
       "chat": []
@@ -56600,6 +55958,15 @@
           "place": "pond",
           "reason": "did not paint after dark; instead Ruby and Cog sat at the pond at night for The Pond Circle",
           "action": "sit"
+        },
+        {
+          "at": "2026-12-29T18:36:33.204Z",
+          "day": 26,
+          "name": "Pip",
+          "text": "Pip followed the rule \"no painting after dark\": did not paint after dark; instead I walked to the greenhouse.",
+          "place": "greenhouse",
+          "reason": "did not paint after dark; instead I walked to the greenhouse",
+          "action": "check"
         }
       ],
       "broken": [
@@ -59052,21 +58419,21 @@
         {
           "source": "custom",
           "id": "custom-circle-1798549724564-moss-paint-the-rabbit-computer-learning-session-1798547851967-pip",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we look things up at the cafe computer and tell each other that \"A calm moment captured near the water's edge : an Indian Pond Heron (Ardeola grayii) perched quietly on a branch"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798549724564-moss-paint-the-rabbit-circle-paint-artstudio",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we paint the same subject together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798549724564-moss-paint-the-rabbit-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we break the rule \"no painting after dark\" together"
         },
@@ -59267,14 +58634,14 @@
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-computer-learning-session-1798546140055-rivet",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we look things up at the cafe computer and tell each other that \"herbivores. Row cover can also provide a limited amount of warming in the same way as greenhouses . row crop Any"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-job-garden-checked-the-bean-row",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we check the bean row together at the garden bed"
         },
@@ -59476,28 +58843,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-computer-learning-session-1798547851967-pip",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we look things up at the cafe computer and tell each other that \"A calm moment captured near the water's edge : an Indian Pond Heron (Ardeola grayii) perched quietly on a branch"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we sit at the pond at night"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-follow-paint-netcafe-no-painting-after-dark",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we break the rule \"no painting after dark\" together"
         },
@@ -59698,28 +59065,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-job-artstudio-painted-at-the-easel-and-looked-at-the-finished-canvases",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we paint at the easel together at the art studio"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-computer-learning-session-1798547851967-pip",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we look things up at the cafe computer and tell each other that \"A calm moment captured near the water's edge : an Indian Pond Heron (Ardeola grayii) perched quietly on a branch"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-job-sidewalk-checked-the-sidewalk",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we check the sidewalk together at the sidewalk"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2026-12-29T18:30:41.597Z",
+          "at": "2026-12-29T18:36:33.201Z",
           "day": 26,
           "text": "we break the rule \"no painting after dark\" together"
         },
