@@ -20,7 +20,7 @@ import { dirname, relative, resolve } from 'node:path'
 import type { CreatureState, Neighbour } from '../shared/types'
 import { isSelfPicture, type Made } from '../shared/zoo'
 import { logLine, type Soul } from '../shared/soul'
-import { askNvidia, clearStopForLine, lineStopped, stopForLine } from './mind/model'
+import { askNvidia, clearStopForLine, drainModelUse, lineStopped, stopForLine } from './mind/model'
 import { applyRest } from './mind/step'
 import { syncWorld } from '../shared/world'
 import { applyReply, ensurePiece85, recordTickTime } from './mind/apply'
@@ -65,6 +65,7 @@ import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
 import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
 import { ensurePiece78, ensurePiece88, ensurePiece90, formIdeaFromRobot } from './mind/ideas'
+import { ensurePiece91, noteTurn, recordModelUse } from './mind/usage'
 import { ensurePiece79 } from './mind/politics'
 import { ensurePiece80, ensurePiece84, ensurePiece86, ensurePiece87, ensurePiece89 } from './mind/belief'
 import { ensurePiece81, ensurePiece82 } from './mind/computer'
@@ -125,7 +126,9 @@ const now = new Date(process.env.NOW ? process.env.NOW : Date.now())
 const RUN_ID = process.env.GITHUB_RUN_ID ?? `local-${now.getTime()}`
 
 /** Seconds in one block. One clock, one length. */
-const BLOCK_SECS = Number(process.env.BLOCK_SECS ?? 300)
+// Piece 91: the live runner (GITHUB_ACTIONS) uses 100 second blocks, about 3 to
+// 4 times the old rate inside the same 2 real hour day. Local defaults stay 300.
+const BLOCK_SECS = Number(process.env.BLOCK_SECS ?? (process.env.GITHUB_ACTIONS ? 100 : 300))
 /**
  * The wall-clock budget for the WHOLE run, not for one block.
  *
@@ -142,7 +145,7 @@ const BLOCK_SECS = Number(process.env.BLOCK_SECS ?? 300)
  */
 const RUN_BUDGET_MS = Math.min(Number(process.env.LOOP_BUDGET_MS ?? 2_400_000), 2_400_000)
 /** How long one block may take on the wall clock, so the critic and the save fit. */
-const BLOCK_BUDGET_MS = Number(process.env.BLOCK_BUDGET_MS ?? 360_000)
+const BLOCK_BUDGET_MS = Number(process.env.BLOCK_BUDGET_MS ?? (process.env.GITHUB_ACTIONS ? 150_000 : 360_000))
 /** A block is not started unless this much of the run is left. */
 const START_MARGIN_MS = 90_000
 /**
@@ -223,6 +226,12 @@ async function readSignalsTimed(after: number) {
   return rows.value
 }
 const write = (state: CreatureState): void => {
+  // Piece 91: every real model call made since the last write goes into the
+  // cheap per-robot per-day counter before the state is saved.
+  const used = drainModelUse()
+  if (used.length) {
+    for (const one of used) recordModelUse(state, state.name || 'Rivet', one)
+  }
   // The trace and decisions are always oldest to newest on disk.
   normalizeActLog(state)
   writeStateJson(statePath, state)
@@ -459,6 +468,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (ensurePiece90(state, now)) {
     write(state)
     console.log(`society: real idea objections, answers and argument threads are ready, schema version ${state.version}, live build ${state.liveBuild}`)
+  }
+  if (ensurePiece91(state, now)) {
+    write(state)
+    console.log(`density: dayUse and talkUse counters are ready, schema version ${state.version}, live build ${state.liveBuild}`)
   }
   recordTickTime(state, now)
   write(state)
@@ -1003,6 +1016,7 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // and walks all come from real state; no model call is made.
   const yardNow = new Date()
   const yardOut = runYardRobotsBlock(state, yardNow)
+  noteTurn(state, state.name || 'Rivet')
   const rivetIdea = formIdeaFromRobot(state, state.name || 'Rivet', yardNow)
   if (yardOut.changed) {
     write(state)
@@ -1174,44 +1188,53 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     obsessions: liveObsessions(next, now).map((o) => `"${o.what}" (until ${o.until.slice(0, 10)})`),
   }
   if (workOf(next).length) return await closeForPerson('look at the picture')
-  const prompt = judgePrompt(soul, facts)
-  // deep reflection goes to Ultra, and only when enough has happened: one block
-  // in six, counted from the cycles that really ran
-  const deep = (soul.runs.cycles + 1) % 6 === 0
-  clearStopForLine()
-  const verdictCall = await askNvidia(prompt.system, prompt.user, deep ? 'big' : 'decision')
-  if (lineStopped() || verdictCall.error === 'dropped for a line') {
-    // nothing of this verdict is written: the next block judges again
-    console.log('the verdict was dropped: a line of the person arrived. The judgement is made next time.')
-    return await closeForPerson('verdict')
-  }
-  soul.runs.tokensIn += verdictCall.tokens?.in ?? 0
-  soul.runs.tokensOut += verdictCall.tokens?.out ?? 0
-  const judgement = parseJudgement(verdictCall.text)
+  let judgement: ReturnType<typeof parseJudgement> | null = null
+  // Piece 91: a block that used no model call had only small acts chosen by
+  // the known hour plan. It spends no verdict model call; the block still saves.
+  if (out.calls > 0) {
+    const prompt = judgePrompt(soul, facts)
+    // deep reflection goes to Ultra, and only when enough has happened: one block
+    // in six, counted from the cycles that really ran
+    const deep = (soul.runs.cycles + 1) % 6 === 0
+    clearStopForLine()
+    const verdictCall = await askNvidia(prompt.system, prompt.user, deep ? 'big' : 'decision')
+    if (lineStopped() || verdictCall.error === 'dropped for a line') {
+      // nothing of this verdict is written: the next block judges again
+      console.log('the verdict was dropped: a line of the person arrived. The judgement is made next time.')
+      return await closeForPerson('verdict')
+    }
+    soul.runs.tokensIn += verdictCall.tokens?.in ?? 0
+    soul.runs.tokensOut += verdictCall.tokens?.out ?? 0
+    judgement = parseJudgement(verdictCall.text)
 
-  if (judgement) {
-    // While the eyes are down no drawing rule is changed from this cycle.
-    if (eyesDown) judgement.ruleEdit = null
-    applyJudgement(next, soul, judgement, now, art, facts)
-    syncStateInterests(next, soul, now)
-    console.log(`judged: ${judgement.verdict} (${deep ? 'ultra' : (verdictCall.model ?? 'a model')}). ${judgement.look}`)
-    if (judgement.unhappy) console.log(`unhappy: ${judgement.unhappy}`)
-    console.log(`next attempt: ${judgement.next}`)
-    soul.runs.lastError = null
+    if (judgement) {
+      // While the eyes are down no drawing rule is changed from this cycle.
+      if (eyesDown) judgement.ruleEdit = null
+      applyJudgement(next, soul, judgement, now, art, facts)
+      syncStateInterests(next, soul, now)
+      console.log(`judged: ${judgement.verdict} (${deep ? 'ultra' : (verdictCall.model ?? 'a model')}). ${judgement.look}`)
+      if (judgement.unhappy) console.log(`unhappy: ${judgement.unhappy}`)
+      console.log(`next attempt: ${judgement.next}`)
+      soul.runs.lastError = null
+    } else {
+      // no verdict is a failure of this run, and it is counted, not filled in
+      soul.runs.failures += 1
+      soul.runs.lastError = verdictCall.error ?? 'no verdict'
+      console.log('::warning::no verdict came back. The block stands, the judgement does not.')
+    }
   } else {
-    // no verdict is a failure of this run, and it is counted, not filled in
-    soul.runs.failures += 1
-    soul.runs.lastError = verdictCall.error ?? 'no verdict'
-    console.log('::warning::no verdict came back. The block stands, the judgement does not.')
+    console.log('verdict skipped: the block used no model call and the known plan chose its small acts')
   }
 
   // ---- his journal, in prose, once per block -----------------------------
   if (workOf(next).length) return await closeForPerson('verdict')
   if (out.decisions >= 2) {
     clearStopForLine()
-    const prose = await journalWords(next, soul, results)
-    if (lineStopped()) return await closeForPerson('journal')
-    if (prose === null) console.log('journal: the model gave nothing for this block. No third model is asked.')
+    // Piece 91: no model prose call on a block that used no model call; the
+    // journal keeps his own stored words instead, with nothing faked.
+    const prose = out.calls > 0 ? await journalWords(next, soul, results) : null
+    if (out.calls > 0 && lineStopped()) return await closeForPerson('journal')
+    if (prose === null && out.calls > 0) console.log('journal: the model gave nothing for this block. No third model is asked.')
     type Entry = { at: string; day: number; block: string; text: string; source?: 'glm' | 'own' }
     const write = (text: string, source: 'glm' | 'own'): void => {
       const at = new Date().toISOString()

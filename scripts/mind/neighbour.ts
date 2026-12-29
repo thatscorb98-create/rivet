@@ -9,6 +9,7 @@
  * the yard. The two robots may disagree; no agreement is forced.
  */
 
+import { noteLabor, noteTalk, noteTurn } from './usage'
 import type { CreatureState, Neighbour, NeighbourShelfLine, RobotEvent, RobotEventLine } from '../../shared/types'
 import { spotOf, type Spot } from '../../shared/zoo'
 import {
@@ -33,7 +34,8 @@ export const COG_NAME = 'Cog'
 export const COG_COLOUR = 'brass'
 export const COG_VOICE = 'plain and blunt; says what it would look at next'
 /** How often Cog may start another meeting. */
-export const MEETING_GAP_MS = 15 * 60_000
+/** Piece 91: a robot may start another real talk every 4 real minutes (was 15). */
+export const MEETING_GAP_MS = 4 * 60_000
 
 /** Real yard places Cog walks between, away from a meeting. */
 export const COG_PLACES = ['garden', 'sandbox', 'pond', 'greenhouse', 'workbench', 'seat', 'park'] as const
@@ -311,6 +313,7 @@ export function meetRivet(state: CreatureState, n: Neighbour, now: Date = new Da
     lines,
   }
   state.robotEvents = [...(state.robotEvents ?? []), event].slice(-30)
+  noteTalk(state, event.who[0], event.who[1], event.lines?.length ?? 0)
   return event
 }
 
@@ -726,6 +729,7 @@ export function meetRivetRobot(state: CreatureState, robot: Neighbour, at: Date,
     lines,
   }
   state.robotEvents = [...(state.robotEvents ?? []), event].slice(-40)
+  noteTalk(state, event.who[0], event.who[1], event.lines?.length ?? 0)
   return event
 }
 
@@ -780,6 +784,7 @@ export function meetRobotPair(state: CreatureState, a: Neighbour, b: Neighbour, 
     lines,
   }
   state.robotEvents = [...(state.robotEvents ?? []), event].slice(-40)
+  noteTalk(state, event.who[0], event.who[1], event.lines?.length ?? 0)
   return event
 }
 
@@ -845,6 +850,7 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
     result,
   }
   state.sharedJobs = [...(state.sharedJobs ?? []), shared].slice(-20)
+  for (const robot of [a, b]) noteLabor(state, robot.name)
   const event: RobotEvent = {
     id: `work-${at.getTime()}-${a.id}-${b.id}`,
     at: iso,
@@ -1283,6 +1289,8 @@ export function runYardRobotsBlock(
     for (const robot of robots) formIdeaFromRobot(state, robot.name, stamp())
   }
 
+  // Piece 91: every robot gets one real turn in this block.
+  for (const robot of robots) noteTurn(state, robot.name)
   // keep the array pointing at the same records that were just changed
   state.neighbours = robots
   state.neighbour = robots.find((r) => r.id === 'cog') ?? robots[0]

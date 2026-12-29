@@ -24,6 +24,7 @@ import type {
 } from '../../shared/types'
 import { spotOf } from '../../shared/zoo'
 import { changeMind, SAME_TARGET_COOLDOWN_DAYS } from './copies'
+import { noteAnswer, noteObjection } from './usage'
 
 export const MAX_LIVE_IDEAS = 3
 export const MAX_SHOWINGS_PER_DAY = 1
@@ -656,7 +657,7 @@ export function ensurePiece88(state: CreatureState, now: Date = new Date()): boo
     state.version = 12
     changed = true
   }
-  if (state.liveBuild !== 'p88' && state.liveBuild !== 'p89' && state.liveBuild !== 'p90') {
+  if (state.liveBuild !== 'p88' && state.liveBuild !== 'p89' && state.liveBuild !== 'p90' && state.liveBuild !== 'p91') {
     state.liveBuild = 'p88'
     state.lastDeployAt = iso
     changed = true
@@ -732,7 +733,7 @@ export function ensurePiece90(state: CreatureState, now: Date = new Date()): boo
     state.version = 14
     changed = true
   }
-  if (state.liveBuild !== 'p90') {
+  if (state.liveBuild !== 'p90' && state.liveBuild !== 'p91') {
     state.liveBuild = 'p90'
     state.lastDeployAt = iso
     changed = true
@@ -894,6 +895,7 @@ export function disagreeIdea(
       ? `${by} objected to the idea "${idea.words}": "${words}" because ${strongWhy}`
       : `${by} disagreed with the idea "${idea.words}": "${reason}"`
   pushEvent(state, 'idea', eventTitle, [by, idea.by], iso, p.place, p.label, [{ who: by, text: words }])
+  if (Number(state.version) >= 14 && clean(why)) noteObjection(state, by)
   pushIdeaHistory(state, {
     at: iso,
     day,
@@ -1036,7 +1038,7 @@ export function tellIdea(
       e.who.includes(to) &&
       (Number.isFinite(Number(e.day)) ? Number(e.day) : dayAtIso(state, e.at)) === day,
   )
-  if (existing) return existing
+  if (existing && Number(state.version) < 15) return existing
   const placeKey = placeOverride || String(state.place ?? 'middle')
   const label = spotOf(placeKey as Parameters<typeof spotOf>[0]).label
   const event = pushEvent(
@@ -1654,6 +1656,35 @@ export function exchangeIdeasAtMeeting(
       }
     }
     if (Number(state.version) >= 14) answerIdeaObjectionsInTalk(state, people, at)
+    // Piece 91: a real talk is kept even when no mind changes. If no idea was
+    // passed on, the holder still tells the listener what it holds, plainly.
+    if (Number(state.version) >= 15 && exchanges === 0) {
+      for (const speaker of people) {
+        const idea = liveIdeas(state).find((i) => ideaAgreeNames(i).includes(speaker))
+        if (!idea) continue
+        const listener = people.find((x) => x !== speaker)
+        if (!listener) continue
+        const iso = isoOf(at)
+        const day = dayOf(state) || dayAtIso(state, iso)
+        const placeKey = String(state.place ?? 'middle')
+        const label = spotOf(placeKey as Parameters<typeof spotOf>[0]).label
+        pushEvent(
+          state,
+          'idea',
+          `${speaker} told ${listener} about the idea "${idea.words}" again`,
+          [speaker, listener],
+          iso,
+          placeKey,
+          label,
+          [{ who: speaker, text: `I still hold the idea "${idea.words}". ${listener}, we talked about it again.` }],
+        )
+        remember(state, speaker, iso, `I talked with ${listener} about the idea "${idea.words}" again.`)
+        remember(state, listener, iso, `${speaker} talked with me about the idea "${idea.words}" again.`)
+        void day
+        exchanges += 1
+        break
+      }
+    }
     return (state.robotEvents ?? []).slice(before)
   }
   for (const speaker of people) {
@@ -1787,6 +1818,7 @@ export function answerIdeaObjectionsInTalk(
       ],
     }
     obj.answer = answer
+    noteAnswer(state, holder)
     remember(state, holder, iso, `I answered ${obj.name}'s objection: ${words}`)
     remember(state, obj.name, iso, `${holder} answered my objection: ${words}`)
     pushIdeaHistory(state, {

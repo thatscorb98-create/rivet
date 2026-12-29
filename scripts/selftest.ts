@@ -47,6 +47,7 @@ import { run as beliefNames87 } from './test-p87'
 import { run as ideas88 } from './test-p88'
 import { run as real89 } from './test-p89'
 import { run as real90 } from './test-p90'
+import { run as real91 } from './test-p91'
 
 await a()
 await b()
@@ -80,4 +81,5 @@ beliefNames87()
 ideas88()
 real89()
 real90()
+await real91()
 summary()

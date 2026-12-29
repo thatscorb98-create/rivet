@@ -1738,7 +1738,7 @@ export type MindChange = {
 
 export type CreatureState = {
   /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields, 10 adds religions, 11 adds short belief phrases with full source, 12 adds idea positions, shared ideas and today feed, 13 adds real cult hardening and real rule consequences, 14 adds reasoned idea objections, answers and argument feed lines */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15
   name: string
   born: string
   day: number
@@ -1989,6 +1989,31 @@ export type CreatureState = {
   copies?: PaintingCopy[]
   copyTells?: CopyTell[]
   mindChanges?: MindChange[]
+  /** piece 91: cheap per-world-day counters per robot; model calls start with p91 */
+  dayUse?: DayUse[]
+  /** piece 91: cheap per-world-day talks between pairs */
+  talkUse?: TalkUse[]
+}
+
+export type DayUse = {
+  day: number
+  robot: string
+  turns: number
+  talks: number
+  objections: number
+  answers: number
+  labors: number
+  modelCalls: number
+  promptBytes: number
+  tokensIn: number
+  tokensOut: number
+}
+
+export type TalkUse = {
+  day: number
+  pair: string
+  talks: number
+  lines: number
 }
 
 export type Decision = {

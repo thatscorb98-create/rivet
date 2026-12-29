@@ -164,6 +164,22 @@ export type ModelCall = {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** Piece 91: cheap counters for real HTTP model calls and prompt bytes sent this run. */
+let modelHttpCalls = 0
+let modelPromptBytes = 0
+type PendingUse = { calls: number; promptBytes: number; tokensIn: number; tokensOut: number }
+const pendingModelUse: PendingUse[] = []
+
+/** Drain the real model calls made since the last write, so the tick stores them per robot/day. */
+export function drainModelUse(): PendingUse[] {
+  return pendingModelUse.splice(0)
+}
+
+/** Tests can clear pending counts between blocks. */
+export function resetPendingModelUse(): void {
+  pendingModelUse.length = 0
+}
+
 const isJsonKind = (kind: Kind) => kind === 'decision' || kind === 'big' || kind === 'prose'
 
 /** The models for one job, in order. Settled: do not add one back here. */
@@ -256,6 +272,8 @@ async function callModel(
   for (let attempt = 1; attempt <= 2; attempt++) {
     // the person wrote while this was going on: nothing else is spent
     if (stopped) return { text: null, error: DROPPED }
+    modelHttpCalls += 1
+    modelPromptBytes += Buffer.byteLength(system, 'utf8') + Buffer.byteLength(user, 'utf8')
     const body: Record<string, unknown> = {
       model,
       messages: [
@@ -365,7 +383,7 @@ async function callModel(
   return { text: null, error: 'gave up' }
 }
 
-export async function askNvidia(system: string, user: string, kind: Kind): Promise<ModelCall> {
+async function askNvidiaInner(system: string, user: string, kind: Kind): Promise<ModelCall> {
   const key = process.env.NVIDIA_API_KEY?.trim()
   const started = Date.now()
 
@@ -465,4 +483,18 @@ export async function askNvidia(system: string, user: string, kind: Kind): Promi
     model: null,
     tokens: { in: tokensIn, out: tokensOut },
   }
+}
+
+/** Piece 91: every real ask is counted, including retries and fallbacks. */
+export async function askNvidia(system: string, user: string, kind: Kind): Promise<ModelCall> {
+  const calls0 = modelHttpCalls
+  const bytes0 = modelPromptBytes
+  const result = await askNvidiaInner(system, user, kind)
+  pendingModelUse.push({
+    calls: modelHttpCalls - calls0,
+    promptBytes: modelPromptBytes - bytes0,
+    tokensIn: result.tokens?.in ?? 0,
+    tokensOut: result.tokens?.out ?? 0,
+  })
+  return result
 }

@@ -16,7 +16,9 @@ export const TZ = 'America/New_York'
 /** Piece 85: real hours per world day in the live yard. Tests keep the old 24h clock. */
 export const LIVE_DAY_HOURS = 2
 export const LIVE_CLOCK_ANCHOR = '2026-12-29T11:25:48.000Z'
-export const LIVE_BUILD = 'p90'
+export const LIVE_BUILD = 'p91'
+/** Piece 90 build marker kept for older migration checks. */
+export const P90_BUILD = 'p90'
 /** Piece 89 build marker kept for older migration checks. */
 export const P89_BUILD = 'p89'
 /** Piece 85 build marker kept for older migration checks. */
@@ -82,7 +84,7 @@ export function ensurePiece85(state: CreatureState, now: Date = new Date()): boo
   }
   // Piece 85 sets its own marker once. Piece 86 migrates to the newer build
   // and set lastDeployAt there; never reset it on every tick.
-  if (!state.liveBuild || (state.liveBuild !== P85_BUILD && state.liveBuild !== P86_BUILD && state.liveBuild !== P87_BUILD && state.liveBuild !== P88_BUILD && state.liveBuild !== LIVE_BUILD)) {
+  if (!state.liveBuild || (state.liveBuild !== P85_BUILD && state.liveBuild !== P86_BUILD && state.liveBuild !== P87_BUILD && state.liveBuild !== P88_BUILD && state.liveBuild !== P90_BUILD && state.liveBuild !== LIVE_BUILD)) {
     state.liveBuild = P85_BUILD
     state.lastDeployAt = now.toISOString()
     changed = true
