@@ -9,6 +9,7 @@ Commits pushed to `main`:
 - `86358169a` p87: short plain belief names with full source kept and v11 migration
 - `4d6418f25` p87: show short belief names on Society cards, belief cards, robot tab and religion history
 - `e84209071` p87: add focused checks for short belief names and v11 migration
+- `6def6f82a` p87: keep robot belief list readable inside cream card (light row background and readable timestamp inside the cream card)
 
 ## 1. Short belief names
 
@@ -69,7 +70,7 @@ Measured on the live page after the migration:
 - Robot own-voice lines shown: `I hold the belief "we paint at the easel".` and `I hold the belief "we sit at the pond".`; follower lines `I am a follower of the easel religion.` and `I am a follower of the pond religion.`; rite days kept for both rites.
 - Card background: `rgb(244, 238, 220)` (cream).
 - Card border: `2px solid rgb(36, 50, 74)` (navy outline).
-- Card text: `rgb(29, 39, 56)`; list items width 338, left 26, right 364 (inside 390).
+- List rows background: `rgb(251, 247, 233)` (light cream); row text `rgb(29, 39, 56)`; timestamp `rgb(60, 75, 99)`; list items width 338, left 26, right 364 (inside 390).
 - Viewport `innerWidth: 390`, `documentElement.clientWidth: 390`, `bodyScrollWidth: 390`; no horizontal scrollers found (`scrollers: []`).
 - Note: two old stored rationale lines still contain a clipped earlier quote after `I heard Ruby tell me about...`; the belief and religion names themselves are short. The full original text remains in `belief.source`.
 
