@@ -125,6 +125,10 @@ const pulse = (s: Live): string => {
       .join(','),
     (s.sharedJobs ?? []).slice(-2).map((j) => `${j.id}:${j.workers.join('+')}:${j.result}`).join(','),
     (s.robotEvents ?? []).map((e) => `${e.id}:${e.at}:${e.kind}:${e.title}:${(e.lines ?? []).map((l) => `${l.who}=${l.text}`).join(';')}`).join(','),
+    // piece 78: showings, ideas, objections, circles and their real customs
+    (s.showings ?? []).map((x) => `${x.id}:${x.outcome}:${x.reaction ?? ''}:${x.response ?? ''}`).join(','),
+    (s.ideas ?? []).map((i) => `${i.id}:${i.active ? 1 : 0}:${i.words}:${i.holders.map((h) => `${h.name}=${h.words}`).join(';')}:${i.objections.map((o) => `${o.name}=${o.words}`).join(';')}:${i.circleId ?? ''}`).join(','),
+    (s.circles ?? []).map((c) => `${c.id}:${c.status}:${c.members.join('+')}:${c.custom}:${c.left.map((l) => `${l.name}=${l.why}`).join(';')}:${c.customs.length}`).join(','),
   ].join('|')
 }
 

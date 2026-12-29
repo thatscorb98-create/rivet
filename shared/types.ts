@@ -128,11 +128,101 @@ export type Neighbour = {
 /** One line in a shared yard event, with the robot who said it. */
 export type RobotEventLine = { who: string; text: string }
 
+/** Piece 78: what kind of real thing an idea is about. */
+export type IdeaCategory = 'paint' | 'garden' | 'pond' | 'greenhouse' | 'sandbox' | 'bench'
+
+/** One robot holding an idea, in its own words, credited to who said it first. */
+export type IdeaHolder = {
+  name: string
+  at: string
+  words: string
+  creditedTo: string
+}
+
+/** One real objection kept on an idea. */
+export type IdeaObjection = {
+  name: string
+  at: string
+  words: string
+}
+
+/** Piece 78: one idea a robot formed from a real showing, painting or thought. */
+export type Idea = {
+  id: string
+  at: string
+  day: number
+  /** the robot who formed it first */
+  by: string
+  /** short idea in that robot's own words */
+  words: string
+  /** why it came up, from the real act, thought or showing */
+  why: string
+  /** stable key of the real subject, so two robots can hold the same idea */
+  subjectKey: string
+  /** the real subject in plain words */
+  subject: string
+  category: IdeaCategory
+  sourceKind: 'showing' | 'painting' | 'thought'
+  sourceId?: string
+  holders: IdeaHolder[]
+  objections: IdeaObjection[]
+  /** robots that saw or heard the idea and did not take it up */
+  ignored?: { name: string; at: string }[]
+  active: boolean
+  endedAt?: string
+  circleId?: string
+}
+
+/** Piece 78: a named circle that forms when two or more robots hold one idea. */
+export type Circle = {
+  id: string
+  at: string
+  day: number
+  name: string
+  ideaId: string
+  ideaWords: string
+  members: string[]
+  /** the small custom the members really do together */
+  custom: string
+  category: IdeaCategory
+  subject: string
+  status: 'live' | 'ended'
+  endedAt?: string
+  left: { name: string; at: string; why: string }[]
+  customs: { at: string; day: number; names: string[]; text: string }[]
+}
+
+/** Piece 78: one painting shown from one robot to another, with the real answer. */
+export type Showing = {
+  id: string
+  at: string
+  day: number
+  from: string
+  to: string
+  paintingId: string
+  title: string
+  subject: string
+  subjectKey: string
+  category: IdeaCategory
+  place: string
+  placeLabel: string
+  outcome: 'shown' | 'busy' | 'refused'
+  /** what the other robot saw in the painting */
+  saw?: string
+  likes?: boolean
+  /** one thing the other robot would change */
+  change?: string
+  response?: string
+  ideaId?: string
+  reaction?: 'adopt' | 'argue' | 'ignore' | 'none'
+  objection?: string
+}
+
 /** One shared yard event on the page: a meeting with its lines, or a real act. */
 export type RobotEvent = {
   id: string
   at: string
-  kind: 'meeting' | 'act' | 'work'
+  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle'
   who: string[]
   place: string
   placeLabel: string
@@ -844,7 +934,8 @@ export type PendingChat = {
 export type AskLine = { at: string; text: string; answer?: string; answeredAt?: string }
 
 export type CreatureState = {
-  version: 1
+  /** save schema version: 1 is the old file, 2 adds showings, ideas and circles */
+  version: 1 | 2
   name: string
   born: string
   day: number
@@ -1057,8 +1148,14 @@ export type CreatureState = {
   neighbours?: Neighbour[]
   /** Shared jobs done by two robots together, with both names on each job */
   sharedJobs?: SharedJob[]
-  /** the shared yard event feed, newest last: meetings and real robot acts */
+  /** the shared yard event feed, newest last: meetings, real robot acts, showings, ideas and circles */
   robotEvents?: RobotEvent[]
+  /** piece 78: real show-and-tell visits, one per robot per day at most */
+  showings?: Showing[]
+  /** piece 78: live ideas held by robots, with credited holders and real objections */
+  ideas?: Idea[]
+  /** piece 78: named circles around shared ideas, with their real custom */
+  circles?: Circle[]
 }
 
 export type Decision = {

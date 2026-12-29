@@ -64,6 +64,7 @@ import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
 import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
+import { ensurePiece78, formIdeaFromRobot } from './mind/ideas'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
@@ -396,6 +397,12 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (!hadNeighbours) {
     write(state)
     console.log('neighbours: Cog, Pip, Moss and Ruby are in the yard, each with own memory shelves')
+  }
+  // Piece 78: save schema version 2 adds showings, ideas and circles. Old files
+  // get safe empty lists and a version bump, with no crash on the live state.
+  if (ensurePiece78(state, now)) {
+    write(state)
+    console.log('ideas: showings, ideas and circles are ready in the state (schema version 2)')
   }
   // Saved state source of truth: state/soul.json owns soul.memory, including
   // soul.memory.ongoing. state/creature.json owns dayCloses/dayReflections and
@@ -936,13 +943,16 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   // All four neighbours run one real act in the same block, offset from Rivet's
   // block and one after another with their own timestamps. Meetings, shared jobs
   // and walks all come from real state; no model call is made.
-  const yardOut = runYardRobotsBlock(state, new Date())
+  const yardNow = new Date()
+  const yardOut = runYardRobotsBlock(state, yardNow)
+  const rivetIdea = formIdeaFromRobot(state, state.name || 'Rivet', yardNow)
   if (yardOut.changed) {
     write(state)
     void writeLive(state)
     for (const one of yardOut.acts) {
       console.log(`  robot: ${one.act} ${one.event.placeLabel} (${one.event.title})`)
     }
+    if (rivetIdea) console.log(`  robot: idea "${rivetIdea.words}"`)
   }
 
   // nothing was decided: his clock still moves, and the file says what happened.

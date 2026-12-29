@@ -25,7 +25,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; font-family: -apple-syst
 canvas#map2d { display: block; width: 100%; height: 100%; }
 
 /* ---------- HUD / now line ---------- */
-.hud { position: fixed; inset: 0; pointer-events: none; }
+.hud { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
 .now { position: fixed; left: 14px; right: 14px; top: calc(100% - 28px); margin: 0; font-size: 11px; line-height: 1.3; color: rgba(224, 228, 222, 0.86); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; z-index: 2; }
 .now b { font-weight: 600; color: #f1ece1; }
 .now::before { content: ''; position: fixed; left: 0; right: 0; bottom: calc(100vh - 100% - 6px); height: 56px; background: linear-gradient(to top, rgba(5, 9, 12, 0.72), transparent); pointer-events: none; z-index: -1; }
@@ -55,7 +55,8 @@ canvas#map2d { display: block; width: 100%; height: 100%; }
 .dock .chip.ruby .rDot { background: #d9664f; }
 
 /* ---------- Bottom sheet / panel ---------- */
-.bottom-sheet { position: fixed; left: 0; right: 0; top: 0; bottom: 72px; background: var(--bg); z-index: 1; pointer-events: auto; }
+.bottom-sheet { position: fixed; left: 0; right: 0; top: 0; bottom: 72px; background: var(--bg); z-index: 4; pointer-events: auto; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; max-width: 100vw; }
+.bottom-sheet[hidden] { display: none; }
 .bottom-sheet .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--stroke); }
 .bottom-sheet .title { font-family: var(--serif); font-size: 15px; font-weight: 500; color: var(--ink); }
 .bottom-sheet .close { background: none; border: 0; color: var(--ink-faint); font-size: 20px; padding: 4px 8px; cursor: pointer; }
@@ -145,7 +146,51 @@ canvas#map2d { display: block; width: 100%; height: 100%; }
 }
 #btnFoundReligion:hover, #btnFoundParty:hover, #btnRandomTalk:hover, #btnDebate:hover { border-color: var(--accent); }
 
-.robot-page .tabs { grid-template-columns: repeat(6, 1fr); }
+.robot-page .tabs { grid-template-columns: repeat(7, 1fr); }
 
 @media (max-height: 740px) { .bottom-sheet { bottom: 56px; } }
 @media (min-width: 760px) { .hud { padding-left: 26px; padding-right: 26px; } .dock { width: min(460px, 100%); } .bubble { width: 300px; } }
+
+/* ----- piece 78: ideas pane, robot feed and robot page ideas ----- */
+.ideasList, .robotFeed { padding: 4px 14px 12px; display: grid; gap: 8px; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+.ideaRow, .feedRow { background: var(--card); border: 1px solid var(--hair); border-radius: 8px; padding: 8px 10px; max-width: 100%; }
+.ideaWords { font-family: var(--serif); font-size: 13px; line-height: 1.3; color: var(--ink); }
+.ideaMeta { font-size: 10px; line-height: 1.35; color: var(--ink-soft); margin-top: 3px; overflow-wrap: anywhere; }
+.feedWhen { font-size: 9px; color: var(--ink-faint); margin-bottom: 2px; }
+.feedText { font-size: 11px; line-height: 1.38; color: var(--ink); overflow-wrap: anywhere; }
+.ideasList .none, .robotFeed .none { font-size: 11px; color: var(--ink-soft); margin: 4px 0; }
+.rpSection { margin-bottom: 12px; max-width: 100%; overflow-wrap: anywhere; }
+.rpHead { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); margin: 10px 0 4px; }
+.rpList { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.rpList li { font-size: 11px; line-height: 1.38; color: var(--ink); background: var(--card); border-radius: 6px; padding: 6px 8px; overflow-wrap: anywhere; }
+.rpWhen { display: block; font-size: 9px; color: var(--ink-faint); margin-bottom: 2px; }
+.rpWhy { font-size: 10px; color: var(--ink-soft); margin-top: 3px; overflow-wrap: anywhere; }
+.bottom-sheet .pane { padding-bottom: 20px; max-width: 100%; }
+.bottom-sheet .section { letter-spacing: 0.04em; }
+.robotPage .body { max-width: min(100%, 620px); padding: 0 16px 90px; overflow-y: auto; overflow-x: hidden; max-height: 68vh; color: var(--ink); }
+.robotPage .tabs { max-width: min(100%, 620px); grid-template-columns: repeat(4, 1fr); }
+@media (min-width: 760px) { .robotPage .tabs { grid-template-columns: repeat(7, 1fr); } }
+
+/* ----- piece 78 layout fixes for the sheet and robot page at 390 wide ----- */
+.dock { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 4px; padding: 6px 6px; min-height: 0; height: auto; max-width: calc(100vw - 12px); overflow-x: hidden; overflow-y: hidden; bottom: 10px; left: 50%; right: auto; transform: translateX(-50%); border: 1px solid var(--stroke); border-radius: 20px; z-index: 7; }
+.dock .chip { width: auto; min-height: 0; height: 32px; padding: 0 5px; gap: 3px; flex: 0 0 auto; white-space: nowrap; }
+.dock .chip .rDot { width: 7px; height: 7px; margin-right: 0; flex: 0 0 auto; }
+.dock .chip span { font-size: 9.5px; line-height: 1; }
+.bottom-sheet .head { position: sticky; top: 0; z-index: 5; background: var(--bg); }
+.bottom-sheet .title { margin: 0; line-height: 1.2; }
+.robotPage { position: fixed; inset: 0; background: var(--bg); z-index: 10; display: flex; flex-direction: column; align-items: stretch; overflow-y: auto; overflow-x: hidden; padding: 6px 0 40px; max-width: 100vw; }
+.robotPage[hidden] { display: none; }
+.robotPage > #robotClose { align-self: flex-end; width: 40px; height: 40px; margin: 0 8px; background: none; border: 0; color: var(--ink-soft); font-size: 24px; cursor: pointer; flex: 0 0 auto; }
+.robotPage .top { display: flex; flex-direction: column; gap: 3px; padding: 0 16px; color: var(--ink); width: 100%; max-width: 620px; margin: 0 auto; box-sizing: border-box; }
+.robotPage .name { font-family: var(--serif); font-size: 22px; line-height: 1.2; }
+.robotPage #robotColour { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.robotPage #robotPlace { font-size: 11px; color: var(--ink-soft); }
+.robotPage .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 0; width: 100%; max-width: 620px; }
+.robotPage .tab { padding: 8px 4px; background: var(--card); border: 1px solid var(--hair); border-radius: 8px; color: var(--ink-soft); font-size: 11px; text-align: center; cursor: pointer; }
+.robotPage .tab.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-soft); }
+.robotPage .body { box-sizing: border-box; width: 100%; max-width: 620px !important; margin: 0 auto; padding: 6px 16px 40px !important; max-height: none !important; overflow: visible !important; }
+.robotPage form[hidden] { display: none; }
+.robotPage form { width: calc(100% - 32px); max-width: 588px; margin: 8px auto 0; display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.robotPage form input { padding: 8px; background: var(--card); border: 1px solid var(--stroke); border-radius: 8px; color: var(--ink); font-size: 11px; }
+.robotPage form button { padding: 8px 12px; background: var(--accent-soft); color: var(--accent); border: 0; border-radius: 8px; cursor: pointer; font-size: 11px; }
+@media (min-width: 760px) { .robotPage .tabs { grid-template-columns: repeat(7, 1fr); } }

@@ -3,6 +3,7 @@
  */
 
 import { tickAll, loadRobotState, type RobotState } from './autonomy'
+import './ideas-view'
 
 export class EnclosureManager {
   private robotStates: RobotState[] = []

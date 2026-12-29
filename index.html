@@ -43,11 +43,12 @@
           <button type="button" class="chip pip" data-robot="pip" aria-label="Pip"><i class="rDot"></i><span>Pip</span></button>
           <button type="button" class="chip moss" data-robot="moss" aria-label="Moss"><i class="rDot"></i><span>Moss</span></button>
           <button type="button" class="chip ruby" data-robot="ruby" aria-label="Ruby"><i class="rDot"></i><span>Ruby</span></button>
+          <button type="button" class="chip" id="ideasBtn" aria-label="ideas and the robot feed"><i class="rDot" style="background:#e8a765"></i><span>Ideas</span></button>
           <button type="button" class="chip" id="walkBtn" aria-label="enter 3D view"><i class="rDot" style="background:#7fb0a8"></i><span>Walk</span></button>
         </div>
       </div>
 
-      <div class="bottom-sheet" id="bottomSheet" aria-hidden="true">
+      <div class="bottom-sheet" id="bottomSheet" aria-hidden="true" hidden>
         <div class="head">
           <h2 class="title">now</h2>
           <button class="close" id="panelClose" type="button" aria-label="close panel">×</button>
@@ -87,6 +88,13 @@
           <div class="section"><span>robots in the yard</span></div>
           <div id="robotList"></div>
         </div>
+
+        <div class="pane" id="paneIdeas">
+          <div class="section"><span>ideas and circles</span></div>
+          <div id="ideasList" class="ideasList"></div>
+          <div class="section"><span>robot-to-robot feed</span></div>
+          <div id="robotFeed" class="robotFeed"></div>
+        </div>
       </div>
 
       <section id="robotPage" class="robotPage" aria-hidden="true" hidden>
@@ -101,7 +109,8 @@
             <button type="button" class="tab" data-rtab="asks">asks</button>
             <button type="button" class="tab" data-rtab="meetings">meetings</button>
             <button type="button" class="tab" data-rtab="talk">talk</button>
-<button type="button" class="tab" data-rtab="beliefs">beliefs</button>
+            <button type="button" class="tab" data-rtab="ideas">ideas</button>
+            <button type="button" class="tab" data-rtab="beliefs">beliefs</button>
           </div>
         </div>
         <div class="body" id="robotBody"></div>

@@ -11,6 +11,18 @@
 
 import type { CreatureState, Neighbour, NeighbourShelfLine, RobotEvent, RobotEventLine } from '../../shared/types'
 import { spotOf, type Spot } from '../../shared/zoo'
+import {
+  doCircleCustom,
+  ensurePiece78,
+  exchangeIdeasAtMeeting,
+  formIdeaFromRobot,
+  liveCircles,
+  paintingToShow,
+  predictPaintingStance,
+  showPainting,
+  showingUsedToday,
+  type Stance,
+} from './ideas'
 
 export const COG_NAME = 'Cog'
 export const COG_COLOUR = 'brass'
@@ -894,14 +906,15 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
     title = `${n.name} painted at the easel at the art studio`
     // add a real painting to what he made, so it shows on the page
     const paintingId = `painting-${n.id}-${Date.parse(at)}`
+    const paintSubject = spec.likeThing || 'the weather'
     ;(state as { made?: { id: string; at: string; kind: string; title: string; subject?: string; place?: string }[] }).made = [
       ...(((state as { made?: { id: string; at: string; kind: string; title: string; subject?: string; place?: string }[] }).made ?? [])),
       {
         id: paintingId,
         at,
         kind: 'painting',
-        title: `${n.name} painted ${fact}`,
-        subject: fact,
+        title: paintSubject,
+        subject: paintSubject,
         place: 'artstudio',
       },
     ].slice(-60)
@@ -996,7 +1009,7 @@ const partnerFor = (
   return null
 }
 
-export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work'; event: RobotEvent }[] }
+export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle'; event: RobotEvent }[] }
 
 /**
  * One block for all four neighbours, run inside Rivet's tick after his block.
@@ -1006,10 +1019,11 @@ export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' |
  * call per robot per block and a plain walk is free.
  */
 export function runYardRobotsBlock(state: CreatureState, now: Date = new Date()): YardBlockResult {
+  ensurePiece78(state, now)
   const robots = ensureNeighbours(state, now)
   const baseMs = now.getTime()
   const acted = new Set<string>()
-  const acts: { act: 'meet' | 'walk' | 'work'; event: RobotEvent }[] = []
+  const acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle'; event: RobotEvent }[] = []
   let rivetMet = false
   let tickOffset = 0
   const stamp = (): Date => new Date(baseMs + tickOffset++)
@@ -1034,6 +1048,82 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
     }
   }
 
+  // Piece 78: a live circle really does its custom together, once a day, when
+  // two of its members are free.
+  if (!state.sleeping) {
+    for (const circle of liveCircles(state)) {
+      if (circle.customs.some((c) => Number(c.day) === Number(state.day))) continue
+      const free = circle.members
+        .map((name) => robots.find((r) => r && r.name === name))
+        .filter((r): r is Neighbour => {
+          if (!r) return false
+          return !acted.has(r.name)
+        })
+      if (free.length < 2) continue
+      const at = stamp()
+      const event = doCircleCustom(state, circle.id, [free[0].name, free[1].name], at)
+      if (event) {
+        acted.add(free[0].name)
+        acted.add(free[1].name)
+        acts.push({ act: 'circle', event })
+      }
+    }
+  }
+
+  // Piece 78: show and tell. Each robot may take part in one showing a day. Pick
+  // one pair that will take the idea up and one pair that will argue, when real
+  // state allows it, so both honest answers happen.
+  if (!state.sleeping) {
+    type Pair = { a: Neighbour; b: Neighbour; painting: NonNullable<ReturnType<typeof paintingToShow>>; stance: Stance }
+    const pairs: Pair[] = []
+    for (const a of robots) {
+      if (acted.has(a.name) || showingUsedToday(state, a.name)) continue
+      const painting = paintingToShow(state, a.name)
+      if (!painting) continue
+      for (const b of robots) {
+        if (b.id === a.id || acted.has(b.name) || showingUsedToday(state, b.name)) continue
+        pairs.push({ a, b, painting, stance: predictPaintingStance(state, b.name, painting) })
+      }
+    }
+    const scoreOf = (list: Pair[]): number => {
+      const st = new Set(list.map((p) => p.stance))
+      return (st.has('adopt') ? 2 : 0) + (st.has('argue') ? 1 : 0) + list.length * 0.1
+    }
+    let chosen: Pair[] = []
+    let best = -1
+    for (const p of pairs) {
+      if (scoreOf([p]) > best) {
+        best = scoreOf([p])
+        chosen = [p]
+      }
+    }
+    for (let i = 0; i < pairs.length; i++) {
+      for (let j = i + 1; j < pairs.length; j++) {
+        const p = pairs[i]
+        const q = pairs[j]
+        if (p.a.id === q.a.id || p.a.id === q.b.id || p.b.id === q.a.id || p.b.id === q.b.id) continue
+        const score = scoreOf([p, q])
+        if (score > best) {
+          best = score
+          chosen = [p, q]
+        }
+      }
+    }
+    for (const pair of chosen) {
+      const at = stamp()
+      const res = showPainting(state, { from: pair.a.name, to: pair.b.name, paintingId: pair.painting.id, at })
+      if (!res.showing) continue
+      acted.add(pair.a.name)
+      acted.add(pair.b.name)
+      const event =
+        [...(state.robotEvents ?? [])]
+          .reverse()
+          .find((e) => e && e.kind === 'showing' && e.at === res.showing!.at && e.who.includes(pair.a.name) && e.who.includes(pair.b.name)) ??
+        null
+      if (event) acts.push({ act: 'show', event })
+    }
+  }
+
   // New robots act first, then Cog, so a meeting with Rivet can be with a new robot.
   const order = ['pip', 'moss', 'ruby', 'cog']
   for (const id of order) {
@@ -1045,6 +1135,7 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
       if (partner === 'rivet') {
         const spec = specOf(robot.id)
         const event = meetRivetRobot(state, robot, at, spec)
+        exchangeIdeasAtMeeting(state, event.who, at)
         acted.add(robot.name)
         rivetMet = true
         acts.push({ act: 'meet', event })
@@ -1052,6 +1143,7 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
       }
       if (partner) {
         const event = meetRobotPair(state, robot, partner, at)
+        exchangeIdeasAtMeeting(state, event.who, at)
         acted.add(robot.name)
         acted.add(partner.name)
         acts.push({ act: 'meet', event })
@@ -1061,6 +1153,12 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
     const event = moveRobot(state, robot, at)
     acted.add(robot.name)
     acts.push({ act: 'walk', event })
+  }
+
+  // Piece 78: after a real thought, a robot can put one short idea into its own
+  // words. One new idea a robot a day, only from a real thought it already has.
+  if (!state.sleeping) {
+    for (const robot of robots) formIdeaFromRobot(state, robot.name, stamp())
   }
 
   // keep the array pointing at the same records that were just changed
