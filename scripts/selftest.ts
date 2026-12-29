@@ -43,6 +43,7 @@ import { run as copies83 } from './test-copies'
 import { run as rite84 } from './test-rite'
 import { run as live85 } from './test-live'
 import { run as religion86 } from './test-religion'
+import { run as beliefNames87 } from './test-p87'
 
 await a()
 await b()
@@ -72,4 +73,5 @@ copies83()
 rite84()
 live85()
 religion86()
+beliefNames87()
 summary()
