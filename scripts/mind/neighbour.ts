@@ -26,6 +26,7 @@ import {
 import { applyRuleActs, checkRuleLapses, ensurePiece79, exchangePoliticsAtMeeting, maybeAutoPolitics } from './politics'
 import { ensurePiece80, runSocietyBlock } from './belief'
 import { ensurePiece81, ensurePiece82, exchangeComputerAtMeeting, runComputerBlock, type ComputerFetch } from './computer'
+import { ensurePiece83, runCopyBlock, runMindChangesBlock } from './copies'
 
 export const COG_NAME = 'Cog'
 export const COG_COLOUR = 'brass'
@@ -1008,7 +1009,7 @@ const partnerFor = (
   return null
 }
 
-export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society' | 'computer'; event: RobotEvent }[] }
+export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society' | 'computer' | 'copy' | 'mind-change'; event: RobotEvent }[] }
 
 /**
  * One block for all four neighbours, run inside Rivet's tick after his block.
@@ -1027,11 +1028,12 @@ export function runYardRobotsBlock(
   ensurePiece80(state, now)
   ensurePiece81(state, now)
   ensurePiece82(state, now)
+  ensurePiece83(state, now)
   checkRuleLapses(state, now)
   const robots = ensureNeighbours(state, now)
   const baseMs = now.getTime()
   const acted = new Set<string>()
-  const acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society' | 'computer'; event: RobotEvent }[] = []
+  const acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society' | 'computer' | 'copy' | 'mind-change'; event: RobotEvent }[] = []
   let rivetMet = false
   let tickOffset = 0
   const stamp = (): Date => new Date(baseMs + tickOffset++)
@@ -1177,6 +1179,23 @@ export function runYardRobotsBlock(
         null
       if (event) acts.push({ act: 'show', event })
     }
+  }
+
+  // Piece 83: a copy after a seen painting or a real gallery look, then a real
+  // mind change when a robot has a real cause and something it holds can turn.
+  if (!state.sleeping) {
+    const copyAt = stamp()
+    const copyEvents = runCopyBlock(state, copyAt, {
+      isBusy: (name) => acted.has(name),
+      onAct: (name) => acted.add(name),
+    })
+    for (const event of copyEvents) acts.push({ act: 'copy', event })
+    const mindAt = stamp()
+    const mindEvents = runMindChangesBlock(state, mindAt, {
+      isBusy: (name) => acted.has(name),
+      onAct: (name) => acted.add(name),
+    })
+    for (const event of mindEvents) acts.push({ act: 'mind-change', event })
   }
 
   // New robots act first, then Cog, so a meeting with Rivet can be with a new robot.

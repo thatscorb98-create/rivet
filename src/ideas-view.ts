@@ -5,9 +5,10 @@
  * and their real customs. No words are invented on the page.
  */
 
-import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
+import type { Belief, Circle, ComputerAttempt, ComputerDisagreement, ComputerLearning, ComputerTell, CreatureState, Cult, Custom, GalleryEntry, MindChange, PaintingCopy, Rule, RuleTally, RuleVote, Showing } from '../shared/types'
 import { spotOf } from '../shared/zoo'
 import { onLive } from './mind-view'
+import { drawPicture } from './picture'
 
 type RobotKey = 'rivet' | 'cog' | 'pip' | 'moss' | 'ruby'
 const ROBOT_KEYS: RobotKey[] = ['rivet', 'cog', 'pip', 'moss', 'ruby']
@@ -383,6 +384,55 @@ function renderSociety(s: CreatureState): void {
           .join('')
       : '<p class="none">no page disagreements yet.</p>'
   }
+
+  // Piece 83: kept gallery pictures, copy lines and mind-change history.
+  const galleryHost = document.getElementById('societyGallery')
+  if (galleryHost) {
+    const entries = newestFirst((s.gallery ?? []).filter((g): g is GalleryEntry => Boolean(g) && Boolean(g.drawing)))
+    if (!entries.length) {
+      galleryHost.innerHTML = '<p class="none">no pictures in the gallery yet.</p>'
+    } else {
+      galleryHost.innerHTML = `<div class="galleryGrid">${entries
+        .slice(0, 6)
+        .map(
+          (g) =>
+            `<div class="galleryCard"><canvas class="galleryCanvas" data-gid="${esc(g.id)}" width="360" height="280"></canvas><div class="pillRow"><span class="pill on galleryPill">${esc(g.by)}</span><span class="pill galleryPill">day ${esc(g.day)}</span>${g.copyOf ? '<span class="pill galleryPill">copy</span>' : ''}</div><div class="galleryCaption">${esc(g.caption)}</div><div class="galleryMeta">day ${esc(g.day)}, hour ${esc(g.hour)} · ${esc(g.shapeCount)} shapes · ${esc((g.colors ?? []).join(', '))}</div></div>`,
+        )
+        .join('')}</div>`
+      for (const canvas of Array.from(galleryHost.querySelectorAll('canvas[data-gid]')) as HTMLCanvasElement[]) {
+        const id = canvas.getAttribute('data-gid')
+        const entry = entries.find((g) => g.id === id)
+        const ctx = canvas.getContext('2d')
+        if (entry && ctx) drawPicture(ctx, entry.drawing)
+      }
+    }
+  }
+
+  const copiesHost = document.getElementById('societyCopies')
+  if (copiesHost) {
+    const list = newestFirst((s.copies ?? []).filter((c): c is PaintingCopy => Boolean(c))).slice(0, 8)
+    copiesHost.innerHTML = list.length
+      ? list
+          .map(
+            (c) =>
+              `<div class="copyCard"><div class="copyLine">${esc(c.by)} painted "${esc(c.subject)}" again after ${esc(c.originalBy)} and changed ${esc(c.difference.shapesDiffer)} shape${c.difference.shapesDiffer === 1 ? '' : 's'} and ${esc(c.difference.colorsDiffer)} colour${c.difference.colorsDiffer === 1 ? '' : 's'}.</div><div class="pillRow"><span class="pill on copyPill">${esc(c.by)}</span><span class="pill copyPill">after ${esc(c.originalBy)}</span><span class="pill copyPill">${c.source.kind === 'showing' ? 'seen at a showing' : 'seen in the gallery'}</span><span class="pill copyPill">day ${esc(c.day)}</span>${c.repainted ? '<span class="pill copyPill">repainted</span>' : ''}</div><div class="copyWords">${esc(c.takeLine)}</div><div class="copyMeta">original: ${esc(c.originalBy)}'s "${esc(c.originalCaption)}" · copied on day ${esc(c.day)}, hour ${esc(c.hour)}${c.repainted ? ` · ${esc(c.repaintedNote || 'repainted with its own choices')}` : ''}</div><div class="copyMeta">because: ${esc(c.source.text)}</div></div>`,
+          )
+          .join('')
+      : '<p class="none">no copies painted yet.</p>'
+  }
+
+  const changesHost = document.getElementById('societyMindChanges')
+  if (changesHost) {
+    const list = newestFirst((s.mindChanges ?? []).filter((c): c is MindChange => Boolean(c))).slice(0, 10)
+    changesHost.innerHTML = list.length
+      ? list
+          .map(
+            (c) =>
+              `<div class="mindCard"><div class="pillRow"><span class="pill on mindPill">${esc(c.who)}</span><span class="pill mindPill">day ${esc(c.day)}</span><span class="pill mindPill">${esc(c.kind.replace(/-/g, ' '))}</span></div><div class="mindWords"><b>before:</b> ${esc(c.before)}</div><div class="mindWords"><b>after:</b> ${esc(c.after)}</div><div class="mindMeta">reason: ${esc(c.why)}</div><div class="mindMeta">because of ${esc(c.cause.kind)}: ${esc(c.cause.text)} (day ${esc(c.cause.day)})</div></div>`,
+          )
+          .join('')
+      : '<p class="none">no mind changes yet.</p>'
+  }
 }
 
 function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
@@ -593,11 +643,31 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
           .map((x) => `<li><span class="rpWhen">${esc(timeOf(x.at))}</span>${esc(x.text)}</li>`)
           .join('')}</ul>`
       : '<p class="none">no showings or ideas yet.</p>'
+    const ownCopies = newestFirst((s.copies ?? []).filter((c): c is PaintingCopy => Boolean(c) && c.by === name))
+    const ownChanges = newestFirst((s.mindChanges ?? []).filter((c): c is MindChange => Boolean(c) && c.who === name))
+    const ownCopyHtml = ownCopies.length
+      ? `<ul class="rpList">${ownCopies
+          .map(
+            (c) =>
+              `<li><span class="rpWhen">${esc(timeOf(c.at))}</span>I painted my own version of ${esc(c.originalBy)}'s "${esc(c.originalCaption)}" on day ${esc(c.day)}. ${esc(c.takeLine)} I changed ${esc(c.difference.shapesDiffer)} shape${c.difference.shapesDiffer === 1 ? '' : 's'} and ${esc(c.difference.colorsDiffer)} colour${c.difference.colorsDiffer === 1 ? '' : 's'}.${c.repainted ? ` ${esc(c.repaintedNote || 'I repainted it with my own choices.')}` : ''}<div class="rpWhy">seen: ${esc(c.source.text)}</div></li>`,
+          )
+          .join('')}</ul>`
+      : '<p class="none">no copies painted yet.</p>'
+    const ownChangeHtml = ownChanges.length
+      ? `<ul class="rpList">${ownChanges
+          .map(
+            (c) =>
+              `<li><span class="rpWhen">${esc(timeOf(c.at))}</span>I changed my mind about "${esc(c.targetWords)}" on day ${esc(c.day)}: before: ${esc(c.before)}; after: ${esc(c.after)}. ${esc(c.why)}<div class="rpWhy">because of ${esc(c.cause.kind)}: ${esc(c.cause.text)}</div></li>`,
+          )
+          .join('')}</ul>`
+      : '<p class="none">no mind changes yet.</p>'
     return [
       section('showings', showingHtml),
       section('ideas and objections', ideaHtml),
       section('circles', circleHtml),
       section('robot-to-robot feed', feedHtml),
+      section('my copies', ownCopyHtml),
+      section('my mind changes', ownChangeHtml),
     ].join('')
   }
   if (tab === 'diary') {

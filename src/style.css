@@ -241,3 +241,71 @@ canvas#map2d { display: block; width: 100%; height: 100%; }
 #societyComputerDisagreements .ruleMeta { overflow-wrap: anywhere; word-break: break-word; }
 
 .attemptLine { overflow-wrap: anywhere; word-break: break-word; }
+
+
+/* ----- piece 83: gallery, copies and mind changes in cream cards with navy outlines ----- */
+#societyGallery,
+#societyCopies,
+#societyMindChanges { max-width: 100%; overflow-x: hidden; }
+.galleryGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 100%; }
+.galleryCard,
+.copyCard,
+.mindCard {
+  background: #f4eedc;
+  color: #1d2738;
+  border: 2px solid #24324a;
+  border-radius: 10px;
+  padding: 8px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  box-sizing: border-box;
+}
+.galleryCard { display: flex; flex-direction: column; gap: 5px; }
+.galleryCanvas {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 7;
+  border: 2px solid #24324a;
+  border-radius: 6px;
+  background: #f4eedc;
+  box-sizing: border-box;
+}
+.galleryCaption,
+.copyLine {
+  font-family: var(--serif);
+  font-size: 12px;
+  line-height: 1.32;
+  color: #1d2738;
+  font-weight: 600;
+}
+.galleryMeta,
+.copyMeta,
+.mindMeta {
+  font-size: 10px;
+  line-height: 1.38;
+  color: #3c4b63;
+  overflow-wrap: anywhere;
+}
+.copyWords,
+.mindWords {
+  font-family: var(--serif);
+  font-size: 12px;
+  line-height: 1.38;
+  color: #1d2738;
+  margin-top: 4px;
+}
+.mindWords b { font-weight: 700; color: #24324a; }
+.copyCard .pill,
+.mindCard .pill,
+.galleryCard .pill {
+  background: #fbf7e9;
+  border-color: #24324a;
+  color: #1d2738;
+}
+.copyCard .pill.on,
+.mindCard .pill.on,
+.galleryCard .pill.on { border-color: #24324a; color: #1d2738; font-weight: 600; }

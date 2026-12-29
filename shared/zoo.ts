@@ -38,6 +38,11 @@ export type Made = {
   subjectKey?: string
   /** where the subject came from, in his own words, and whether it was imagined */
   source?: PaintSource
+  /** piece 83: maker name, day hour and caption stored with a gallery picture */
+  by?: string
+  hour?: number
+  caption?: string
+  copyOf?: string
   /** the three things he carries in his bag, when this row is the bag row */
   bag?: { id: string; name: string; kind: 'found' | 'made'; at: string }[]
   /**

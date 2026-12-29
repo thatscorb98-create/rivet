@@ -167,7 +167,7 @@ export function simulate(src: CreatureState, startHour: number, at: Date): P81Si
     sessions.every((x) => !x.attempts || x.attempts.length <= MAX_ATTEMPTS_PER_SESSION)
 
   const passes: Record<string, boolean> = {
-    migratedVersion4To6: before.version < 6 && copy.version === 6,
+    migratedVersion4To6: before.version < 6 && copy.version >= 6,
     shortAskedPhrases: questions.length > 0 && questions.every((q) => {
       const words = String(q.asked || '').split(' ').filter(Boolean)
       return words.length >= 1 && words.length <= 6 && words.every((w) => /^[a-z0-9]+$/.test(w)) && !/[0-9]/.test(q.asked || '')

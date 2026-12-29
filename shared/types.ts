@@ -171,6 +171,8 @@ export type Idea = {
   active: boolean
   endedAt?: string
   circleId?: string
+  /** piece 83: robots that dropped an idea keep their old reason here */
+  dropped?: { name: string; at: string; day: number; why: string }[]
 }
 
 /** Piece 78: a named circle that forms when two or more robots hold one idea. */
@@ -309,6 +311,9 @@ export type SocietyRef = {
     | 'page'
     | 'question'
     | 'disagreement'
+    | 'gallery'
+    | 'copy'
+    | 'mindChange'
   id: string
   at: string
   day: number
@@ -348,6 +353,8 @@ export type Custom = {
   fadedAt?: string
   occurrences: CustomOccurrence[]
   refs: SocietyRef[]
+  /** piece 83: members who left the custom, with their real reason */
+  left?: { name: string; at: string; day: number; why: string; refs: SocietyRef[] }[]
 }
 
 export type BeliefPosition = {
@@ -405,6 +412,8 @@ export type Rite = {
   missed: RiteMiss[]
   conflicts: RiteConflict[]
   refs: SocietyRef[]
+  /** piece 83: members who broke the rite and said so */
+  breaks?: { at: string; day: number; names: string[]; why: string; refs: SocietyRef[] }[]
 }
 
 /** Piece 80: a circle whose belief held majority for two more days. */
@@ -661,7 +670,7 @@ export type ComputerState = {
 export type RobotEvent = {
   id: string
   at: string
-  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult' | 'computer'
+  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult' | 'computer' | 'copy' | 'mind-change'
   who: string[]
   place: string
   placeLabel: string
@@ -1373,9 +1382,155 @@ export type PendingChat = {
 /** His one open question, and the answer when it comes. */
 export type AskLine = { at: string; text: string; answer?: string; answeredAt?: string }
 
+/** Piece 83: one stored picture in the yard gallery, with its maker, day, hour, shapes and caption. */
+export type GalleryEntry = {
+  id: string
+  paintingId: string
+  by: string
+  byId?: string
+  at: string
+  day: number
+  hour: number
+  title: string
+  subject: string
+  caption: string
+  /** the stored drawing itself; the page draws these stored shapes and colours, never a new picture */
+  drawing: Drawing
+  shapeCount: number
+  shapeKinds: string[]
+  colors: PaletteKey[]
+  copyOf?: string
+  copyId?: string
+}
+
+/** Piece 83: a real gallery look by one robot. */
+export type GalleryLook = {
+  id: string
+  at: string
+  day: number
+  by: string
+  paintingId: string
+  caption: string
+  subject: string
+}
+
+/** Piece 83: how many shapes and colours differ between an original and a copy. */
+export type CopyDifference = {
+  shapesDiffer: number
+  colorsDiffer: number
+  originalShapes: number
+  copyShapes: number
+  originalColors: number
+  copyColors: number
+}
+
+export type CopySource = {
+  kind: 'showing' | 'gallery'
+  id: string
+  at: string
+  day: number
+  text: string
+}
+
+/** Piece 83: one robot's own version of another robot's seen painting. */
+export type PaintingCopy = {
+  id: string
+  at: string
+  day: number
+  hour: number
+  by: string
+  byId?: string
+  /** the new made painting id and the original it copied */
+  paintingId: string
+  originalPaintingId: string
+  originalBy: string
+  originalTitle: string
+  originalSubject: string
+  originalCaption: string
+  source: CopySource
+  title: string
+  subject: string
+  caption: string
+  drawing: Drawing
+  difference: CopyDifference
+  /** one plain sentence in the copier's own words, quoting the original */
+  takeLine: string
+  /** true when the first attempt was identical and the robot repainted it */
+  repainted: boolean
+  repaintedNote?: string
+  refs: SocietyRef[]
+}
+
+/** Piece 83: one telling of a copy take-line, under the piece 81 two-hop rule. */
+export type CopyChainLink = {
+  hop: number
+  from: string
+  to: string
+  at: string
+  day: number
+  copyId: string
+}
+
+export type CopyTell = {
+  id: string
+  at: string
+  day: number
+  copyId: string
+  rootCopyId: string
+  originRobot: string
+  from: string
+  to: string
+  hop: 1 | 2
+  words: string
+  chain: CopyChainLink[]
+  refs: SocietyRef[]
+}
+
+export type MindChangeKind =
+  | 'belief-flip'
+  | 'idea-drop'
+  | 'custom-left'
+  | 'disagreement-switch'
+  | 'cult-rite-break'
+  | 'cult-leave'
+
+export type MindChangeCauseKind =
+  | 'disagreement'
+  | 'telling'
+  | 'rule-passed'
+  | 'rule-broken'
+  | 'copy'
+  | 'page-read'
+
+export type MindChangeCause = {
+  kind: MindChangeCauseKind
+  refId: string
+  at: string
+  day: number
+  text: string
+  names?: string[]
+}
+
+/** Piece 83: one real mind change, with before, after, reason, day and real cause. */
+export type MindChange = {
+  id: string
+  at: string
+  day: number
+  hour: number
+  who: string
+  kind: MindChangeKind
+  targetId: string
+  targetWords: string
+  before: string
+  after: string
+  why: string
+  cause: MindChangeCause
+  refs: SocietyRef[]
+}
+
 export type CreatureState = {
   /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults */
-  version: 1 | 2 | 3 | 4 | 5 | 6
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7
   name: string
   born: string
   day: number
@@ -1605,6 +1760,12 @@ export type CreatureState = {
   societyHistory?: SocietyHistoryLine[]
   /** piece 81: the shared computer at the internet cafe, its questions, learnings, tellings and disagreements */
   computer?: ComputerState
+  /** piece 83: the kept pictures, copies, gallery looks, copy tellings and mind changes */
+  gallery?: GalleryEntry[]
+  galleryLooks?: GalleryLook[]
+  copies?: PaintingCopy[]
+  copyTells?: CopyTell[]
+  mindChanges?: MindChange[]
 }
 
 export type Decision = {

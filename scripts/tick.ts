@@ -68,6 +68,7 @@ import { ensurePiece78, formIdeaFromRobot } from './mind/ideas'
 import { ensurePiece79 } from './mind/politics'
 import { ensurePiece80 } from './mind/belief'
 import { ensurePiece81, ensurePiece82 } from './mind/computer'
+import { ensurePiece83 } from './mind/copies'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
@@ -426,6 +427,10 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
   if (ensurePiece82(state, now)) {
     write(state)
     console.log('computer: short asked phrases, fetch attempts and the schema 6 fields are ready in the state (schema version 6)')
+  }
+  if (ensurePiece83(state, now)) {
+    write(state)
+    console.log('gallery: kept pictures, copies and mind changes are ready in the state (schema version 7)')
   }
   // Saved state source of truth: state/soul.json owns soul.memory, including
   // soul.memory.ongoing. state/creature.json owns dayCloses/dayReflections and
