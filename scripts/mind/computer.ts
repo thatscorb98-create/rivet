@@ -149,9 +149,11 @@ export function ensurePiece82(state: CreatureState, now: Date = new Date()): boo
   for (const q of c.questions) {
     if (!q || typeof q !== 'object') continue
     const oldQ = q as unknown as { asked?: string; query?: string; words?: string; cause?: ComputerCause }
-    if (typeof oldQ.asked !== 'string' || !oldQ.asked.trim()) {
-      const phrase = shortSearchPhrase(oldQ.cause?.text || oldQ.query || oldQ.words || '')
-      oldQ.asked = phrase || clean(oldQ.query || oldQ.words || '', 120)
+    // The old v5 query is the exact failing string that was sent. Prefer it for
+    // the short phrase, so the live failing question becomes a usable phrase.
+    const phrase = shortSearchPhrase(oldQ.query || oldQ.cause?.text || oldQ.words || '') || clean(oldQ.query || oldQ.words || '', 120)
+    if (typeof oldQ.asked !== 'string' || !oldQ.asked.trim() || (oldQ.query && oldQ.asked !== oldQ.query && oldQ.asked !== phrase)) {
+      oldQ.asked = phrase
       changed = true
     }
   }
@@ -172,11 +174,13 @@ export function ensurePiece82(state: CreatureState, now: Date = new Date()): boo
       changed = true
     }
     const oldUntried = !Array.isArray(oldS.attempts) || oldS.attempts.length === 0
-    const oldAskedLongOrWhole = typeof oldS.asked === 'string' && (oldS.asked === oldS.question || oldS.asked.split(/\s+/).filter(Boolean).length > 6)
-    if (typeof oldS.asked !== 'string' || !oldS.asked.trim() || (oldUntried && oldAskedLongOrWhole)) {
+    if (oldUntried) {
       const q = c.questions.find((x) => x && (x.id === oldS.questionId || x.words === oldS.question))
-      oldS.asked = q?.asked || shortSearchPhrase(oldS.cause?.text || oldS.question || '') || clean(oldS.question || '', 120)
-      changed = true
+      const desired = q?.asked || shortSearchPhrase(oldS.cause?.text || oldS.question || '') || clean(oldS.question || '', 120)
+      if (typeof oldS.asked !== 'string' || !oldS.asked.trim() || oldS.asked !== desired) {
+        oldS.asked = desired
+        changed = true
+      }
     }
   }
   enforceComputerCaps(state)
