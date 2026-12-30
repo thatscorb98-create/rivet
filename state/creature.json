@@ -157,11 +157,11 @@
   "localDate": "2027-01-11",
   "lastAction": "netcafe",
   "lastResult": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
-  "thought": "walking to the internet cafe to look up what colour will the pond be in the morning light",
-  "thoughtAt": "2026-12-30T14:51:31.050Z",
+  "thought": "I am checking the screen for the pond color",
+  "thoughtAt": "2026-12-30T14:48:53.668Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-30T14:51:32.177Z",
+  "lastTick": "2026-12-30T14:53:36.546Z",
   "ticks": 13755,
   "plan": {
     "goal": "open time",
@@ -176,7 +176,7 @@
     "endsAt": "2026-12-30T14:52:09.050Z",
     "outcome": "done",
     "after": "",
-    "note": "3 acts over 100 of 100 seconds: moving something to a new place; walk across the yard to the greenhouse door; walking to the internet cafe to look up color of pond. It stopped because the block was filled. The goal was not done: do examine again. there was nothing to do at netcafe when he got there.",
+    "note": "mixed: I see the computer desk and screen inside the cafe, the room is open to the street",
     "acts": [
       {
         "at": "netcafe",
@@ -946,6 +946,13 @@
       "block": "sit quietly and watch the light change",
       "text": "I paint the person. I paint a new picture of house, sky blue over iron grey.",
       "source": "own"
+    },
+    {
+      "at": "2026-12-30T14:52:26.687Z",
+      "day": 36,
+      "block": "open time",
+      "text": "Night thirty-six, I left my yard, carried the pot to the cafe where it stays while I wake gently and watch the yard. I passed the glass greenhouse with its seed tray and shoots, then entered the open street room, sat at the desk, and watched the screen for the pond hue.",
+      "source": "glm"
     }
   ],
   "mail": [],
@@ -12170,7 +12177,7 @@
     }
   ],
   "picture": "painting-1798639217645",
-  "signalsSeenId": 34092,
+  "signalsSeenId": 34094,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12342,10 +12349,7 @@
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\"",
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\""
   ],
-  "worker": {
-    "run": "52772983561-b2",
-    "at": "2026-12-30T14:51:31.172Z"
-  },
+  "worker": null,
   "events": [
     {
       "at": "2026-12-30T14:45:58.663Z",
@@ -27747,14 +27751,16 @@
       "id": "a-1798642133668-147",
       "at": "2026-12-30T14:48:53.668Z",
       "words": "I want to keep making a new picture of house in my own way, and let each day at the house show me what matters",
-      "alive": true
+      "alive": false,
+      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
       "id": "a-1798641896866-146",
       "at": "2026-12-30T14:44:56.866Z",
       "words": "I want to keep making a new picture of house in my own way, and let each day at the house show me what matters",
       "alive": false,
-      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "replacedAt": "2026-12-30T14:48:53.668Z",
       "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
@@ -28713,7 +28719,7 @@
       "id": "a-1798626588278-26",
       "at": "2026-12-30T10:29:48.278Z",
       "words": "I paint what I see in the yard, and I walk the paths I walk.",
-      "alive": false,
+      "alive": true,
       "replacedAt": "2026-12-30T14:48:53.668Z",
       "whyChanged": "the day changed it: I made a new picture of house"
     },
@@ -53385,18 +53391,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-30T14:51:31.050Z",
-      "sentence": "I want to look up what colour will the pond be in the morning light"
-    },
-    {
-      "at": "2026-12-30T14:51:09.472Z",
-      "sentence": "the bean seed is ripe but the soil is dry; I need to water it"
-    },
-    {
-      "at": "2026-12-30T14:49:15.923Z",
-      "sentence": "I move something to a new place this time"
-    },
-    {
       "at": "2026-12-30T14:36:26.015Z",
       "sentence": "The sandbox waited opened."
     },
@@ -53623,6 +53617,18 @@
     {
       "at": "2026-12-30T10:48:54.602Z",
       "sentence": "I cleared old clutter at the internet cafe."
+    },
+    {
+      "at": "2026-12-30T10:38:46.852Z",
+      "sentence": "I walked to the internet cafe."
+    },
+    {
+      "at": "2026-12-30T10:38:46.852Z",
+      "sentence": "I tidied the art studio and painted a picture."
+    },
+    {
+      "at": "2026-12-30T10:31:47.860Z",
+      "sentence": "I walked to the internet cafe and sat at the computer desk."
     }
   ],
   "existenceBeats": {
@@ -167291,10 +167297,10 @@
       "objections": 1,
       "answers": 0,
       "labors": 0,
-      "modelCalls": 146,
-      "promptBytes": 2501743,
-      "tokensIn": 647083,
-      "tokensOut": 19296
+      "modelCalls": 153,
+      "promptBytes": 2575311,
+      "tokensIn": 667125,
+      "tokensOut": 21071
     },
     {
       "day": 36,
