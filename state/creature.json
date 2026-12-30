@@ -4,20 +4,20 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 36,
   "mood": 1,
-  "energy": 0.804,
+  "energy": 0.821,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.805,
-    "quiet": 0
+    "making": 0.665,
+    "quiet": 0.01
   },
   "wearing": "scarf",
-  "activity": "moving the pot, carried to a new place",
-  "place": "netcafe",
+  "activity": "waiting for the judge to see the bag (unjudged: network error)",
+  "place": "studio",
   "spot": {
     "x": 5.8,
-    "z": -6.4
+    "z": -14.5
   },
   "indoors": true,
   "house": {
@@ -153,117 +153,328 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 1.48,
+  "hour": 1.98,
   "localDate": "2027-01-11",
-  "lastAction": "netcafe",
-  "lastResult": "You moved the pot, carried to a new place at the internet cafe, because I am keeping to look after the small things in the yard. It stays there when you go.",
+  "lastAction": "easel",
+  "lastResult": "You drew the bag at the easel. It is waiting for the judge (unjudged: network error). It is kept in the paint queue and is not added to what you made yet.",
   "thought": "moving something to a new place",
   "thoughtAt": "2026-12-30T13:01:05.595Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-30T13:01:05.671Z",
+  "lastTick": "2026-12-30T13:02:53.517Z",
   "ticks": 13698,
   "plan": {
-    "goal": "look after the small things in the yard",
-    "steps": [
-      "walk to the loose stones to add a stone to the cairn",
-      "walking to the internet cafe to look up color of pond",
-      "moving something to a new place"
-    ],
+    "goal": "wake gently and look at the yard",
+    "steps": [],
     "step": 0,
-    "move": "stones",
-    "startedAt": "2026-12-30T13:00:19.993Z",
-    "endsAt": "2026-12-30T13:02:05.595Z",
-    "outcome": "done",
+    "move": "",
+    "startedAt": "2026-12-30T13:03:35.609Z",
+    "endsAt": "2026-12-30T13:05:15.609Z",
+    "outcome": "running",
     "after": "",
-    "note": "3 acts over 100 of 100 seconds: walk to the loose stones to add a stone to the cairn; walking to the internet cafe to look up color of pond; moving something to a new place. It stopped because the block was filled.",
-    "acts": [
-      {
-        "at": "stones",
-        "do": "walk to the loose stones to add a stone to the cairn",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the loose stones",
-        "startedAt": "2026-12-30T13:00:24.415Z",
-        "endedAt": "2026-12-30T13:00:44.415Z"
-      },
-      {
-        "at": "netcafe",
-        "do": "walking to the internet cafe to look up color of pond",
-        "secs": 20,
-        "anim": "walk",
-        "tool": "",
-        "look": "the internet cafe",
-        "startedAt": "2026-12-30T13:00:45.020Z",
-        "endedAt": "2026-12-30T13:01:05.020Z"
-      },
-      {
-        "at": "netcafe",
-        "do": "moving something to a new place",
-        "secs": 60,
-        "anim": "reach",
-        "tool": "",
-        "look": "the thing you are moving",
-        "startedAt": "2026-12-30T13:01:05.595Z",
-        "endedAt": "2026-12-30T13:02:05.595Z"
-      }
-    ],
-    "decided": 3,
+    "note": "",
+    "acts": [],
+    "decided": 0,
     "day": "2027-01-11",
     "parts": [
       {
-        "at": "deep night",
-        "startHour": 0,
-        "endHour": 5,
-        "what": "look after the small things in the yard",
-        "why": "I want to see what the yard holds today",
-        "status": "planned",
-        "note": "I want to see what the yard holds today"
-      },
-      {
-        "at": "early morning",
+        "at": "wake",
         "startHour": 5,
         "endHour": 8,
-        "what": "paint the pond",
-        "why": "I want to see the pond on paper",
+        "what": "wake gently and look at the yard",
+        "why": "Because yesterday I wrote: \"I paint a view.\"",
         "status": "planned",
-        "note": "I want to see the pond on paper"
+        "note": "I want to see a real result from my work",
+        "key": "wake",
+        "acts": [
+          "sit",
+          "look",
+          "examine",
+          "walk",
+          "write",
+          "readboard"
+        ],
+        "actsDone": 0,
+        "blockedActs": []
       },
       {
-        "at": "morning",
+        "at": "morning work",
         "startHour": 8,
-        "endHour": 12.5,
-        "what": "rest and watch the light change",
-        "why": "I want to feel rested and steady",
+        "endHour": 11,
+        "what": "make one real thing with my hands",
+        "why": "I want to see the making take shape in my hands",
         "status": "planned",
-        "note": "I want to feel rested and steady"
+        "note": "I want to see the making take shape in my hands",
+        "key": "morning",
+        "acts": [
+          "paint",
+          "write",
+          "plant",
+          "water",
+          "tend",
+          "build",
+          "sculpt",
+          "carve",
+          "dig",
+          "weed",
+          "look",
+          "examine",
+          "sit",
+          "walk"
+        ],
+        "actsDone": 0,
+        "blockedActs": []
       },
       {
-        "at": "late afternoon",
-        "startHour": 15,
+        "at": "midday work",
+        "startHour": 11,
+        "endHour": 14,
+        "what": "find an answer or read what is here",
+        "why": "I want to see what this place can teach me",
+        "status": "planned",
+        "note": "I want to see what this place can teach me",
+        "key": "midday",
+        "acts": [
+          "lookup",
+          "readboard",
+          "readnotice",
+          "readback",
+          "examine",
+          "look",
+          "read",
+          "write",
+          "sit",
+          "walk"
+        ],
+        "actsDone": 0,
+        "blockedActs": []
+      },
+      {
+        "at": "afternoon work",
+        "startHour": 14,
         "endHour": 18,
-        "what": "make something real with my hands",
-        "why": "I want to see the making take shape in my hands",
-        "status": "added",
-        "note": "I want to see the making take shape in my hands",
-        "revisedAt": "2026-12-30T13:00:19.993Z"
+        "what": "work with my hands and tend the yard",
+        "why": "I want to see real work take shape",
+        "status": "planned",
+        "note": "I want to see real work take shape",
+        "key": "afternoon",
+        "acts": [
+          "paint",
+          "build",
+          "plant",
+          "water",
+          "weed",
+          "rake",
+          "tidy",
+          "mend",
+          "dig",
+          "sculpt",
+          "carve",
+          "sit",
+          "walk",
+          "look",
+          "examine"
+        ],
+        "actsDone": 0,
+        "blockedActs": []
+      },
+      {
+        "at": "evening",
+        "startHour": 18,
+        "endHour": 21,
+        "what": "sit quietly and watch the light change",
+        "why": "I want to feel calm as the day slows",
+        "status": "planned",
+        "note": "I want to feel calm as the day slows",
+        "key": "evening",
+        "acts": [
+          "sit",
+          "porch",
+          "lakeside",
+          "rest",
+          "look",
+          "examine",
+          "walk",
+          "write",
+          "readboard"
+        ],
+        "actsDone": 0,
+        "blockedActs": []
+      },
+      {
+        "at": "night wind-down",
+        "startHour": 21,
+        "endHour": 23.5,
+        "what": "wind down and rest for the night",
+        "why": "I want to rest and be ready for tomorrow",
+        "status": "planned",
+        "note": "I want to rest and be ready for tomorrow",
+        "key": "night",
+        "acts": [
+          "rest",
+          "sit",
+          "ponder",
+          "sky",
+          "look",
+          "write"
+        ],
+        "actsDone": 0,
+        "blockedActs": []
       }
     ],
-    "part": 0,
+    "part": null,
+    "openTime": true,
     "droppedParts": [],
-    "partNote": "I want to make something real with my hands and keep making until it feels real.",
+    "partNote": "",
     "daySource": "own",
-    "replan": {
-      "at": "2026-12-30T13:00:19.993Z",
-      "need": "making",
-      "why": "I want to make something real with my hands and keep making until it feels real.",
-      "block": "2026-12-30T13:00:19.993Z"
+    "carry": {
+      "day": "2027-01-11",
+      "closedDay": "2026-12-28",
+      "quote": "I paint a view.",
+      "closeLines": [
+        "I paint a view."
+      ],
+      "leftOpen": "",
+      "mood": 1,
+      "moodBand": "good",
+      "because": "Because yesterday I wrote: \"I paint a view.\"",
+      "used": false,
+      "at": "2026-12-30T13:02:54.729Z"
     },
+    "planWrites": [],
+    "replan": null,
     "needsHandled": [
       "making"
     ],
-    "openTime": false
+    "rhythm": {
+      "version": 1,
+      "day": "2027-01-11",
+      "madeAt": "2026-12-30T13:02:54.729Z",
+      "parts": [
+        {
+          "key": "wake",
+          "at": "wake",
+          "startHour": 5,
+          "endHour": 8,
+          "what": "wake gently and look at the yard",
+          "why": "I want to start the day steady",
+          "acts": [
+            "sit",
+            "look",
+            "examine",
+            "walk",
+            "write",
+            "readboard"
+          ]
+        },
+        {
+          "key": "morning",
+          "at": "morning work",
+          "startHour": 8,
+          "endHour": 11,
+          "what": "make one real thing with my hands",
+          "why": "I want to see the making take shape in my hands",
+          "acts": [
+            "paint",
+            "write",
+            "plant",
+            "water",
+            "tend",
+            "build",
+            "sculpt",
+            "carve",
+            "dig",
+            "weed",
+            "look",
+            "examine",
+            "sit",
+            "walk"
+          ]
+        },
+        {
+          "key": "midday",
+          "at": "midday work",
+          "startHour": 11,
+          "endHour": 14,
+          "what": "find an answer or read what is here",
+          "why": "I want to see what this place can teach me",
+          "acts": [
+            "lookup",
+            "readboard",
+            "readnotice",
+            "readback",
+            "examine",
+            "look",
+            "read",
+            "write",
+            "sit",
+            "walk"
+          ]
+        },
+        {
+          "key": "afternoon",
+          "at": "afternoon work",
+          "startHour": 14,
+          "endHour": 18,
+          "what": "work with my hands and tend the yard",
+          "why": "I want to see real work take shape",
+          "acts": [
+            "paint",
+            "build",
+            "plant",
+            "water",
+            "weed",
+            "rake",
+            "tidy",
+            "mend",
+            "dig",
+            "sculpt",
+            "carve",
+            "sit",
+            "walk",
+            "look",
+            "examine"
+          ]
+        },
+        {
+          "key": "evening",
+          "at": "evening",
+          "startHour": 18,
+          "endHour": 21,
+          "what": "sit quietly and watch the light change",
+          "why": "I want to feel calm as the day slows",
+          "acts": [
+            "sit",
+            "porch",
+            "lakeside",
+            "rest",
+            "look",
+            "examine",
+            "walk",
+            "write",
+            "readboard"
+          ]
+        },
+        {
+          "key": "night",
+          "at": "night wind-down",
+          "startHour": 21,
+          "endHour": 23.5,
+          "what": "wind down and rest for the night",
+          "why": "I want to rest and be ready for tomorrow",
+          "acts": [
+            "rest",
+            "sit",
+            "ponder",
+            "sky",
+            "look",
+            "write"
+          ]
+        }
+      ],
+      "adjustments": [],
+      "log": []
+    }
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -271,66 +482,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Coffee\": \"is also thought to be from the Kaffa region of Ethiopia. The terms coffee pot and coffee break originated in 1705 and 1952, respectively. There are multiple\". It only partly answered my question."
-    },
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\". It answered my question."
-    },
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2026-12-30T12:45:18.265Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
     {
       "at": "2026-12-30T13:00:24.415Z",
       "kind": "heard",
@@ -400,6 +551,16 @@
       "at": "2026-12-30T13:01:05.676Z",
       "kind": "heard",
       "text": "I read on \"The Fallen Angel (painting)\" that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
+    },
+    {
+      "at": "2026-12-30T13:02:54.729Z",
+      "kind": "heard",
+      "text": "Rivet broke the rule \"no painting after dark\": painted \"the bag\" at the art studio after dark."
+    },
+    {
+      "at": "2026-12-30T13:02:54.729Z",
+      "kind": "act",
+      "text": "You drew the bag at the easel in the art studio. It is on the canvas, waiting for the judge. 18 shapes in 4 colours."
     }
   ],
   "letters": [
@@ -470,7 +631,7 @@
         "hoursGrown": 33.987093611111064,
         "waterings": 1,
         "lastWateredAt": "2026-12-28T13:06:06.547Z",
-        "at": "2026-12-30T12:59:46.586Z",
+        "at": "2026-12-30T13:02:54.729Z",
         "dead": false,
         "lastPrunedAt": "2026-12-29T21:57:36.045Z",
         "pruned": 4
@@ -513,69 +674,6 @@
   ],
   "journal": [
     {
-      "at": "2026-12-30T08:55:25.291Z",
-      "day": 34,
-      "block": "look after the small things in the yard",
-      "text": "I kept to my day in the yard and did what I could.",
-      "source": "own"
-    },
-    {
-      "at": "2026-12-30T09:30:58.647Z",
-      "day": 34,
-      "block": "reflection at 04:30",
-      "text": "I am Rivet, a small robot in my little world, and at 04:30 on day 34 I am looking at my own day. Today I walked to the house, in through its open door, and stopped inside at the table, and I walked to the internet cafe, in through its open door, and stopped inside at the computer desk. Right now I am at the internet cafe and I walked to the internet cafe, in through its open door, and stopped inside at the compute. What stays on my mind is the seedlings. Right now energy is the strongest of what I feel. What is ahead of me is this: I do not know yet.",
-      "source": "own"
-    },
-    {
-      "at": "2026-12-30T09:29:26.336Z",
-      "day": 34,
-      "block": "wake gently and look at the yard",
-      "text": "I paint the garden bed. I paint the greenhouse with a blue sky and white clouds.",
-      "source": "own"
-    },
-    {
-      "at": "2026-12-30T09:42:21.086Z",
-      "day": 34,
-      "block": "make one real thing with my hands",
-      "text": "I paint the pond from low down. I paint the pond close up, soft white at the top and iron grey at the ground.",
-      "source": "own"
-    },
-    {
-      "at": "2026-12-30T10:05:41.922Z",
-      "day": 34,
-      "block": "work with my hands and tend the yard",
-      "text": "I paint the person with sea blue and brown wood. I tidy the studio.",
-      "source": "own"
-    },
-    {
-      "at": "2026-12-30T09:59:33.332Z",
-      "day": 34,
-      "block": "a small piece of the day",
-      "text": "I paint the greenhouse from the left. I paint the garden bed close up, soft white above and pale wall below.",
-      "source": "own"
-    },
-    {
-      "at": "2026-12-30T10:24:28.478Z",
-      "day": 34,
-      "block": "sit quietly and watch the light change",
-      "text": "I tidy the studio. I paint the sandbox with sky blue over iron grey.",
-      "source": "own"
-    },
-    {
-      "at": "2026-12-30T10:31:47.860Z",
-      "day": 34,
-      "block": "reflection at 05:30",
-      "text": "I am Rivet, a small robot in my little world, and at 05:30 on day 34 I am looking at my own day. Today I walked to the internet cafe, in through its open door, and stopped inside at the computer desk, and I moved the pot, carried to a new place at the internet cafe, because the making want is loud and I want to make something. Right now I am at the internet cafe and moving the pot, carried to a new place. What stays on my mind is the seedlings. Right now joy is the strongest of what I feel. What is ahead of me is this: I paint what I see in the yard, and I walk the paths I walk.",
-      "source": "own"
-    },
-    {
-      "at": "2026-12-30T10:51:54.465Z",
-      "day": 34,
-      "block": "open time",
-      "text": "I tidy the studio. I paint the house in a wide view with a pail, sky blue over iron grey.",
-      "source": "own"
-    },
-    {
       "at": "2026-12-30T11:30:24.898Z",
       "day": 35,
       "block": "reflection at 06:30",
@@ -615,6 +713,13 @@
       "day": 35,
       "block": "a small piece of the day",
       "text": "I paint the garden bed. I paint the sandbox, deep red up high and iron grey down low.",
+      "source": "own"
+    },
+    {
+      "at": "2026-12-30T13:01:57.285Z",
+      "day": 36,
+      "block": "look after the small things in the yard",
+      "text": "I paint the bean. I paint the sandbox from the left, iron grey at the top and pale wall at the ground.",
       "source": "own"
     }
   ],
@@ -745,24 +850,14 @@
       "lastAt": "2026-12-30T12:23:50.438Z",
       "lastText": "walked to the street bench",
       "count": 403
-    },
-    "stones": {
-      "lastAt": "2026-12-30T13:00:24.415Z",
-      "lastText": "walked to the loose stones",
-      "count": 1
-    },
-    "netcafe": {
-      "lastAt": "2026-12-30T13:00:45.020Z",
-      "lastText": "walked to the internet cafe",
-      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.896,
-    "energy": 0.804,
-    "wonder": 0.965,
+    "fullness": 0.899,
+    "energy": 0.821,
+    "wonder": 1,
     "joy": 1,
-    "calm": 0.45
+    "calm": 0.456
   },
   "frustration": 0,
   "project": {
@@ -805,7 +900,7 @@
         "place": "middle"
       }
     ],
-    "last": "You moved the pot, carried to a new place at the internet cafe, because I am keeping to look after the small things in the yard. It stays there when you go.",
+    "last": "You drew the bag at the easel in the art studio. It is on the canvas, waiting for the judge. 18 shapes in 4 colours.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -824,10 +919,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 37.52965694444436,
+        "hoursGrown": 37.559971944444364,
         "waterings": 2,
         "lastWateredAt": "2026-12-29T08:59:41.329Z",
-        "at": "2026-12-30T13:01:05.595Z",
+        "at": "2026-12-30T13:02:54.729Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1023,10 +1118,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 30.75128166666663,
+        "hoursGrown": 30.781596666666633,
         "waterings": 1,
         "lastWateredAt": "2026-12-29T06:16:00.981Z",
-        "at": "2026-12-30T13:01:05.595Z",
+        "at": "2026-12-30T13:02:54.729Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1170,7 +1265,7 @@
         "picked": 15
       }
     ],
-    "at": "2026-12-30T13:01:05.595Z",
+    "at": "2026-12-30T13:02:54.729Z",
     "work": [
       {
         "at": "2026-12-29T15:39:31.793Z",
@@ -1453,18 +1548,27 @@
       "sweptAt": "2026-12-15T19:18:53.824Z",
       "lastAt": "2026-12-30T12:43:56.821Z",
       "job": {
-        "active": false,
+        "active": true,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
-        "startedAt": "2026-12-30T12:43:54.409Z",
-        "doneAt": "2026-12-30T12:43:56.821Z",
-        "acts": 1,
-        "blocks": 1,
-        "block": "2026-12-30T12:43:55.535Z"
+        "startedAt": "2026-12-30T13:02:54.729Z",
+        "doneAt": null,
+        "acts": 0,
+        "blocks": 0,
+        "block": ""
       },
-      "legacy": [],
+      "legacy": [
+        {
+          "id": "c-1798635665595-1",
+          "kind": "move",
+          "what": "pot",
+          "label": "the pot, carried to a new place",
+          "x": 7.45,
+          "z": -6.82
+        }
+      ],
       "legacyBefore": 70,
-      "legacyCleared": 70
+      "legacyCleared": 69
     },
     "sandbox": {
       "holes": [
@@ -10053,7 +10157,7 @@
     },
     {
       "id": "bag-row",
-      "at": "2026-12-30T12:59:46.586Z",
+      "at": "2026-12-30T13:02:54.729Z",
       "kind": "bag",
       "title": "my bag",
       "text": "my bag holds a seed pot you can plant in, a stone monument with your mark on it and a card with the seedlings",
@@ -10062,13 +10166,13 @@
         {
           "id": "bag-1-a-seed-pot-you-can-plant",
           "name": "a seed pot you can plant in",
-          "at": "2026-12-30T12:59:46.586Z",
+          "at": "2026-12-30T13:02:54.729Z",
           "kind": "made"
         },
         {
           "id": "bag-2-a-stone-monument-with-yo",
           "name": "a stone monument with your mark on it",
-          "at": "2026-12-30T12:59:46.586Z",
+          "at": "2026-12-30T13:02:54.729Z",
           "kind": "made"
         },
         {
@@ -11747,11 +11851,11 @@
       "id": "painting-ruby-1798635665677",
       "at": "2026-12-30T13:01:05.677Z",
       "kind": "painting",
-      "title": "my pond after Cog's the sandbox from the right",
+      "title": "the pond from the right",
       "subject": "the pond",
       "caption": "my pond, after Cog's \"the sandbox from the right\"",
       "drawing": {
-        "title": "my pond after Cog's the sandbox from the right",
+        "title": "the pond from the right",
         "shapes": [
           {
             "k": "line",
@@ -11950,17 +12054,30 @@
               "color": "paper"
             }
           ]
-        }
+        },
+        "guess": "red abstract shapes",
+        "named": false
       },
       "day": 36,
       "hour": 13,
       "by": "Ruby",
       "place": "artstudio",
-      "copyOf": "painting-cog-1798625559673"
+      "copyOf": "painting-cog-1798625559673",
+      "note": {
+        "works": "the bright red triangles and blue circle stand out clearly on the page",
+        "weak": "the overlapping shapes make no sense together",
+        "next": "draw a wide blue shape on the bottom for water with land around it",
+        "verdict": "failed",
+        "reads": "no",
+        "fixes": [
+          "the shapes do not resemble water or a pond at all",
+          "the lines cross over each other without forming a real scene"
+        ]
+      }
     }
   ],
   "picture": "painting-1798632092862",
-  "signalsSeenId": 33843,
+  "signalsSeenId": 33845,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12133,8 +12250,8 @@
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\""
   ],
   "worker": {
-    "run": "52753495962",
-    "at": "2026-12-30T13:01:05.604Z"
+    "run": "52753495962-b2",
+    "at": "2026-12-30T13:03:35.746Z"
   },
   "events": [
     {
@@ -12351,18 +12468,21 @@
   },
   "last": {
     "success": true,
-    "action": "shift",
-    "message": "You moved the pot, carried to a new place at the internet cafe, because I am keeping to look after the small things in the yard. It stays there when you go.",
+    "action": "paint",
+    "message": "You drew the bag at the easel. It is waiting for the judge (unjudged: network error). It is kept in the paint queue and is not added to what you made yet.",
     "changes": {
-      "changed": "the pot, carried to a new place",
-      "kind": "move",
-      "x": 7.45,
-      "z": -6.82
+      "place": "studio",
+      "station": "the easel",
+      "pending": false,
+      "waiting": true,
+      "unjudged": true,
+      "queued": true,
+      "queue": 1
     },
     "observations": [
-      "the pot, carried to a new place at the internet cafe."
+      "The judge did not answer (network error). The drawing waits in the paint queue and is not lost."
     ],
-    "timestamp": "2026-12-30T13:01:05.595Z",
+    "timestamp": "2026-12-30T13:02:54.729Z",
     "secs": 60
   },
   "intention": null,
@@ -16730,7 +16850,7 @@
       "intention": "",
       "planPart": "deep night: look after the small things in the yard — because I want to see what the yard holds today",
       "planChoice": "replan",
-      "planWhy": "I want to make something real with my hands and keep making until it feels real.",
+      "planWhy": "I walk to the stones",
       "memories": [
         {
           "kind": "memory",
@@ -16988,8 +17108,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 74214,
-  "actionsAt": "2026-12-30T12:45:18.153Z",
+  "actions": 74217,
+  "actionsAt": "2026-12-30T13:01:05.595Z",
   "thoughtLog": [
     {
       "at": "2026-12-29T00:52:02.751Z",
@@ -17770,7 +17890,7 @@
     {
       "at": "2026-12-30T13:00:24.415Z",
       "action": "walk",
-      "what": "walk to the loose stones to add a stone to the cairn",
+      "what": "an act",
       "place": "stones",
       "felt": {
         "fullness": 92,
@@ -17779,7 +17899,7 @@
         "joy": 97,
         "calm": 45
       },
-      "said": "walk to the loose stones to add a stone to the cairn"
+      "said": ""
     },
     {
       "at": "2026-12-30T13:00:45.020Z",
@@ -18261,7 +18381,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-30T13:01:05.676Z",
+  "activityAt": "2026-12-30T13:02:54.729Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18956,10 +19076,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 37.52965694444436,
+      "hoursGrown": 37.559971944444364,
       "waterings": 2,
       "lastWateredAt": "2026-12-29T08:59:41.329Z",
-      "at": "2026-12-30T13:01:05.595Z",
+      "at": "2026-12-30T13:02:54.729Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -19155,10 +19275,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 30.75128166666663,
+      "hoursGrown": 30.781596666666633,
       "waterings": 1,
       "lastWateredAt": "2026-12-29T06:16:00.981Z",
-      "at": "2026-12-30T13:01:05.595Z",
+      "at": "2026-12-30T13:02:54.729Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -19363,18 +19483,6 @@
     "scrapes": 337
   },
   "trace": [
-    {
-      "at": "2026-12-30T04:22:25.737Z",
-      "action": "walk",
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-30T04:22:46.132Z",
       "action": "walk",
@@ -26694,6 +26802,13 @@
       "pondered": "the studio door pot"
     },
     {
+      "at": "2026-12-30T12:59:46.586Z",
+      "action": "answer",
+      "place": "netcafe",
+      "words": "I walked to the art studio. I walked to the internet cafe and cleared old yard clutter on the way. I sat at the computer desk.",
+      "datedAt": "2026-12-30T12:59:46.586Z"
+    },
+    {
       "at": "2026-12-30T13:00:24.415Z",
       "action": "walk",
       "place": "stones",
@@ -26719,7 +26834,7 @@
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": "the art studio",
   "interests": [
     {
       "thing": "the street bench",
@@ -27629,17 +27744,25 @@
   ],
   "aspirations": [
     {
+      "id": "a-1798635774729-91",
+      "at": "2026-12-30T13:02:54.729Z",
+      "words": "I want to keep making the studio in my own way, and let each day at the studio show me what matters",
+      "alive": true
+    },
+    {
       "id": "a-1798635586586-90",
       "at": "2026-12-30T12:59:46.586Z",
       "words": "I want to keep making the house from the left in my own way, and let each day at the house show me what matters",
-      "alive": true
+      "alive": false,
+      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
       "id": "a-1798634634409-89",
       "at": "2026-12-30T12:43:54.409Z",
       "words": "I want to keep making the servo sticks in my own way, and let each day at the sandbox show me what matters",
       "alive": false,
-      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "replacedAt": "2026-12-30T12:59:46.586Z",
       "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
@@ -28143,8 +28266,8 @@
       "at": "2026-12-30T10:29:48.278Z",
       "words": "I paint what I see in the yard, and I walk the paths I walk.",
       "alive": false,
-      "replacedAt": "2026-12-30T12:59:46.586Z",
-      "whyChanged": "the day changed it: I made the house from the left"
+      "replacedAt": "2026-12-30T13:02:54.729Z",
+      "whyChanged": "the day changed it: I made the studio"
     },
     {
       "id": "a-1798568108938-25",
@@ -28348,6 +28471,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798635586586-2542",
+      "at": "2026-12-30T12:59:46.586Z",
+      "words": "I walked to the art studio. I walked to the internet cafe and cleared old yard clutter on the way. I sat at the computer desk."
+    },
     {
       "id": "ans-1798634525519-2541",
       "at": "2026-12-30T12:42:05.519Z",
@@ -50722,7 +50850,253 @@
   ],
   "topTopic": "questions about his own world",
   "paintWaitUntil": null,
-  "paintQueue": [],
+  "paintQueue": [
+    {
+      "id": "painting-1798635774729",
+      "at": "2026-12-30T13:02:54.729Z",
+      "kind": "painting",
+      "title": "the bag",
+      "drawing": {
+        "title": "the bag",
+        "shapes": [
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.33,
+            "w": 1.06,
+            "h": 0.7000000000000001,
+            "color": "iron",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.38164061079733075,
+            "y": 0.22440000000000002,
+            "w": 0.34,
+            "h": 0.1,
+            "color": "wall",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.5778880343446509,
+            "y": 0.1716,
+            "w": 0.26,
+            "h": 0.08,
+            "color": "wall",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.86,
+            "y": 0.5148,
+            "w": 0.13,
+            "h": 0.15,
+            "color": "wall"
+          },
+          {
+            "k": "rect",
+            "x": 0.5,
+            "y": 0.8300000000000001,
+            "w": 1.06,
+            "h": 0.37999999999999995,
+            "color": "wall",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.66,
+            "w": 1.08,
+            "h": 0.014,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.12,
+            "y": 0.9500000000000001,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.31,
+            "y": 1.01,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.5,
+            "y": 0.9500000000000001,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.6900000000000001,
+            "y": 1.01,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "line",
+            "x": 0.88,
+            "y": 0.9500000000000001,
+            "w": 0.12,
+            "h": 0.018,
+            "color": "dark",
+            "outline": false
+          },
+          {
+            "k": "circ",
+            "x": 0.8267416948825121,
+            "y": 0.91,
+            "w": 0.2,
+            "h": 0.11,
+            "color": "iron"
+          },
+          {
+            "k": "circ",
+            "x": 0.7241804217547179,
+            "y": 0.89,
+            "w": 0.14,
+            "h": 0.09,
+            "color": "iron"
+          },
+          {
+            "k": "rect",
+            "x": 0.472258064516129,
+            "y": 0.7157142857142857,
+            "w": 0.8045161290322578,
+            "h": 0.4685714285714285,
+            "color": "cloth"
+          },
+          {
+            "k": "line",
+            "x": 0.38903225806451613,
+            "y": 0.311038961038961,
+            "w": 0.08322580645161289,
+            "h": 0.36207792207792205,
+            "color": "wood",
+            "rot": 22
+          },
+          {
+            "k": "line",
+            "x": 0.555483870967742,
+            "y": 0.311038961038961,
+            "w": 0.08322580645161289,
+            "h": 0.36207792207792205,
+            "color": "wood",
+            "rot": -22
+          },
+          {
+            "k": "rect",
+            "x": 0.472258064516129,
+            "y": 0.7796103896103895,
+            "w": 0.3606451612903225,
+            "h": 0.14909090909090908,
+            "color": "wood"
+          },
+          {
+            "k": "line",
+            "x": 0.8883870967741935,
+            "y": 0.6944155844155844,
+            "w": 0.08322580645161289,
+            "h": 0.48987012987012984,
+            "color": "wood",
+            "rot": 10
+          }
+        ],
+        "composition": {
+          "light": "bottom-right",
+          "horizon": "high",
+          "sky": "clouds",
+          "ground": "hatched",
+          "colors": [
+            "iron",
+            "wall",
+            "cloth"
+          ],
+          "sign": false
+        },
+        "sign": false,
+        "drawingVersion": 4,
+        "hero": {
+          "from": 13,
+          "to": 17
+        },
+        "plan": {
+          "subject": "the bag",
+          "horizon": 0.66,
+          "shapes": [
+            {
+              "name": "a bag body",
+              "where": "joined to the rest of the thing",
+              "color": "cloth"
+            },
+            {
+              "name": "a left long handle",
+              "where": "joined to the rest of the thing",
+              "color": "wood"
+            },
+            {
+              "name": "a right long handle",
+              "where": "joined to the rest of the thing",
+              "color": "wood"
+            },
+            {
+              "name": "a front pocket",
+              "where": "joined to the rest of the thing",
+              "color": "wood"
+            },
+            {
+              "name": "a shoulder strap",
+              "where": "joined to the rest of the thing",
+              "color": "wood"
+            }
+          ]
+        }
+      },
+      "subject": "the bag",
+      "subjectKey": "bag",
+      "place": "studio",
+      "source": {
+        "shelf": "wonder",
+        "words": "Why did I make a bag?",
+        "why": "I wondered about it and do not have the answer",
+        "imagined": true,
+        "subject": "the bag",
+        "look": "bag",
+        "seeing": "I picture the bag in the middle as a simple shape in deep red. I see iron grey across the top and pale wall along the ground, with small shapes along the edge.",
+        "plan": [
+          "a bag body (joined to the rest of the thing)",
+          "a left long handle (joined to the rest of the thing)",
+          "a right long handle (joined to the rest of the thing)",
+          "a front pocket (joined to the rest of the thing)",
+          "a shoulder strap (joined to the rest of the thing)"
+        ],
+        "at": "2026-12-29T15:08:48.013Z",
+        "mood": "quiet",
+        "feeling": "wonder"
+      },
+      "day": 36,
+      "lastError": "network error",
+      "attempts": 0,
+      "queuedAt": "2026-12-30T13:02:54.729Z",
+      "gapMs": 1200000,
+      "nextTryAt": "2026-12-30T13:22:54.729Z"
+    }
+  ],
   "dayReflection": null,
   "paintPendingJudge": [],
   "hisRequests": [
@@ -51423,7 +51797,7 @@
     }
   ],
   "dayCarry": {
-    "day": "2027-01-10",
+    "day": "2027-01-11",
     "closedDay": "2026-12-28",
     "quote": "I paint a view.",
     "closeLines": [
@@ -51434,7 +51808,7 @@
     "moodBand": "good",
     "because": "Because yesterday I wrote: \"I paint a view.\"",
     "used": false,
-    "at": "2026-12-30T10:53:39.686Z"
+    "at": "2026-12-30T13:02:54.729Z"
   },
   "ownNotices": [
     {
@@ -52250,12 +52624,16 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-30T13:01:05.595Z",
-      "sentence": "I move something to a new place this time"
+      "at": "2026-12-30T12:59:46.586Z",
+      "sentence": "I sat at the computer desk."
     },
     {
-      "at": "2026-12-30T13:00:45.020Z",
-      "sentence": "I want to look up what colour will the pond be in the morning light"
+      "at": "2026-12-30T12:59:46.586Z",
+      "sentence": "I walked to the internet cafe and cleared old yard clutter on the way."
+    },
+    {
+      "at": "2026-12-30T12:59:46.586Z",
+      "sentence": "I walked to the art studio."
     },
     {
       "at": "2026-12-30T12:42:05.519Z",
@@ -52484,23 +52862,11 @@
     {
       "at": "2026-12-30T09:12:20.197Z",
       "sentence": "I stood at the easel."
-    },
-    {
-      "at": "2026-12-30T09:12:20.197Z",
-      "sentence": "I cleared clutter at the internet cafe."
     }
   ],
   "existenceBeats": {
     "version": 1,
     "beats": [
-      {
-        "slot": "2026-12-28T08:00",
-        "index": 999146,
-        "kind": "painting",
-        "at": "2026-12-28T13:04:54.217Z",
-        "status": "failed",
-        "reason": "You already tried paint for the view in the last six hours. Try something else there."
-      },
       {
         "slot": "2026-12-28T08:30",
         "index": 999147,
@@ -53287,18 +53653,21 @@
         "at": "2026-12-30T12:31:08.177Z",
         "status": "done",
         "journalAt": "2026-12-30T12:31:08.177Z"
+      },
+      {
+        "slot": "2026-12-30T08:00",
+        "index": 999242,
+        "kind": "painting",
+        "at": "2026-12-30T13:02:54.729Z",
+        "status": "done",
+        "paintingId": "painting-1798635774729",
+        "subject": "the bag"
       }
     ],
-    "lastSlot": "2026-12-30T07:30",
-    "lastIndex": 999241
+    "lastSlot": "2026-12-30T08:00",
+    "lastIndex": 999242
   },
   "internalEvents": [
-    {
-      "at": "2026-12-30T11:40:32.508Z",
-      "kind": "worker",
-      "text": "the worker started a block of 100 seconds",
-      "internal": true
-    },
     {
       "at": "2026-12-30T11:41:44.324Z",
       "kind": "worker",
@@ -53772,6 +54141,12 @@
       "kind": "worker",
       "text": "the block closed: 3 acts over 100 of 100 seconds: walk to the loose stones to add a stone to the cairn; walking to the internet cafe to look up color of pond; moving something to a new place",
       "internal": true
+    },
+    {
+      "at": "2026-12-30T13:03:35.746Z",
+      "kind": "worker",
+      "text": "the worker started a block of 100 seconds",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -53780,13 +54155,13 @@
       {
         "id": "bag-1-a-seed-pot-you-can-plant",
         "name": "a seed pot you can plant in",
-        "at": "2026-12-30T12:59:46.586Z",
+        "at": "2026-12-30T13:02:54.729Z",
         "kind": "made"
       },
       {
         "id": "bag-2-a-stone-monument-with-yo",
         "name": "a stone monument with your mark on it",
-        "at": "2026-12-30T12:59:46.586Z",
+        "at": "2026-12-30T13:02:54.729Z",
         "kind": "made"
       },
       {
@@ -53796,7 +54171,7 @@
         "kind": "made"
       }
     ],
-    "at": "2026-12-30T12:59:46.586Z"
+    "at": "2026-12-30T13:02:54.729Z"
   },
   "paintStops": [
     {
@@ -55771,6 +56146,18 @@
           "text": "I liked the sandbox in \"the sandbox from the right\" by Cog, so I changed 19 shapes and 7 colours to paint my pond with cloth and sky and sea."
         }
       ]
+    },
+    {
+      "id": "rule-1798635774729-rivet",
+      "at": "2026-12-30T13:02:54.729Z",
+      "day": 36,
+      "kind": "rule",
+      "who": [
+        "Rivet"
+      ],
+      "place": "studio",
+      "placeLabel": "the art studio",
+      "title": "Rivet broke the rule \"no painting after dark\": painted \"the bag\" at the art studio after dark."
     }
   ],
   "neighbours": [
@@ -56402,8 +56789,11 @@
       "voice": "quick and curious; asks about small growing things",
       "place": "artstudio",
       "spot": {
+        "key": "artstudio",
+        "label": "the art studio",
         "x": 20.68,
-        "z": -9
+        "z": -9,
+        "face": 1.5707963267948966
       },
       "facing": 1.5707963267948966,
       "activity": "painting \"the artstudio\" together with Moss for The Easel Circle",
@@ -57625,8 +58015,11 @@
       "voice": "warm and firm; likes the water and the open path",
       "place": "artstudio",
       "spot": {
+        "key": "artstudio",
+        "label": "the art studio",
         "x": 20.68,
-        "z": -9
+        "z": -9,
+        "face": 1.5707963267948966
       },
       "facing": 1.5707963267948966,
       "activity": "painting my copy of \"the sandbox from the right\"",
@@ -64241,15 +64634,6 @@
         {
           "at": "2026-12-29T18:56:39.548Z",
           "day": 27,
-          "name": "Moss",
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark.",
-          "place": "artstudio",
-          "reason": "painted at the art studio after dark",
-          "action": "paint"
-        },
-        {
-          "at": "2026-12-29T18:56:39.548Z",
-          "day": 27,
           "name": "Pip",
           "text": "Pip broke the rule \"no painting after dark\": painted at the art studio after dark.",
           "place": "artstudio",
@@ -64776,6 +65160,15 @@
           "text": "Pip broke the rule \"no painting after dark\": painted at the art studio after dark.",
           "place": "artstudio",
           "reason": "painted at the art studio after dark",
+          "action": "paint"
+        },
+        {
+          "at": "2026-12-30T13:02:54.729Z",
+          "day": 36,
+          "name": "Rivet",
+          "text": "Rivet broke the rule \"no painting after dark\": painted \"the bag\" at the art studio after dark.",
+          "place": "studio",
+          "reason": "painted \"the bag\" at the art studio after dark",
           "action": "paint"
         }
       ],
@@ -146674,7 +147067,7 @@
       "subject": "the pond",
       "caption": "my pond, after Cog's \"the sandbox from the right\"",
       "drawing": {
-        "title": "my pond after Cog's the sandbox from the right",
+        "title": "my pond after Cog's the sandbox from the",
         "shapes": [
           {
             "k": "line",
@@ -158735,7 +159128,8 @@
     "2026-12-30T12:40:52.375Z",
     "2026-12-30T12:42:05.519Z",
     "2026-12-30T12:43:54.409Z",
-    "2026-12-30T12:59:46.586Z"
+    "2026-12-30T12:59:46.586Z",
+    "2026-12-30T13:02:54.729Z"
   ],
   "religions": [
     {
@@ -161654,10 +162048,10 @@
       "objections": 0,
       "answers": 0,
       "labors": 0,
-      "modelCalls": 0,
-      "promptBytes": 0,
-      "tokensIn": 0,
-      "tokensOut": 0
+      "modelCalls": 4,
+      "promptBytes": 45046,
+      "tokensIn": 13407,
+      "tokensOut": 211
     },
     {
       "day": 36,
