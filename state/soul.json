@@ -1,13 +1,8 @@
 {
   "version": 1,
   "memory": {
-    "ongoing": "I am at the house, standing after walking to the house, waiting on an answer from Corbin about a small watering can for the bean pot at the footbridge.",
+    "ongoing": "I am at the park notice board, walking, waiting on an answer from Corbin about a small watering can for the bean pot at the footbridge.",
     "log": [
-      {
-        "at": "",
-        "did": "walk: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an",
-        "liked": null
-      },
       {
         "at": "",
         "did": "look: You looked closely at the studio door pot. One clay pot beside the studio step.",
@@ -202,6 +197,11 @@
         "at": "",
         "did": "walk: You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
         "liked": null
+      },
+      {
+        "at": "2026-12-31T22:51:31.039Z",
+        "did": "I walked to the internet cafe. I moved a pot to a new place there. I walked to the park notice board.",
+        "liked": false
       }
     ],
     "likes": [
@@ -2144,7 +2144,7 @@
           "id": "a-1798626588278-26",
           "at": "2026-12-30T10:29:48.278Z",
           "words": "I paint what I see in the yard, and I walk the paths I walk.",
-          "alive": false,
+          "alive": true,
           "replacedAt": "2026-12-31T22:51:31.039Z",
           "whyChanged": "the day changed it: I made house from low down"
         },
@@ -9441,14 +9441,16 @@
           "at": "2026-12-31T22:46:55.336Z",
           "words": "I want to keep making house from low down in my own way, and let each day at the greenhouse show me what matters",
           "alive": false,
-          "replacedAt": "2026-12-30T10:29:48.278Z",
+          "replacedAt": "2026-12-31T22:51:31.039Z",
           "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
         },
         {
           "id": "a-1798757491039-939",
           "at": "2026-12-31T22:51:31.039Z",
           "words": "I want to keep making house from low down in my own way, and let each day at the house show me what matters",
-          "alive": true
+          "alive": false,
+          "replacedAt": "2026-12-30T10:29:48.278Z",
+          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
         }
       ],
       "answers": [
@@ -23125,14 +23127,6 @@
         {
           "words": "I want to keep making the garden bed in a small view in my own way, and let each day at the house show me what matters.",
           "day": 25,
-          "at": "2026-12-31T22:31:17.861Z",
-          "endedDay": 25,
-          "endedAt": "2026-12-31T22:34:10.409Z",
-          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
-        },
-        {
-          "words": "I want to keep making the garden bed in a small view in my own way, and let each day at the house show me what matters.",
-          "day": 25,
           "at": "2026-12-31T22:34:10.409Z",
           "endedDay": 25,
           "endedAt": "2026-12-31T22:37:16.819Z",
@@ -23160,6 +23154,14 @@
           "at": "2026-12-31T22:41:23.996Z",
           "endedDay": 25,
           "endedAt": "2026-12-31T22:46:55.336Z",
+          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
+        },
+        {
+          "words": "I want to keep making house from low down in my own way, and let each day at the greenhouse show me what matters.",
+          "day": 25,
+          "at": "2026-12-31T22:46:55.336Z",
+          "endedDay": 25,
+          "endedAt": "2026-12-31T22:51:31.039Z",
           "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
         }
       ]
@@ -23336,11 +23338,11 @@
   "runs": {
     "cycles": 65884,
     "failures": 219,
-    "tokensIn": 108322482,
-    "tokensOut": 14732323,
-    "lastCycleAt": "2026-12-31T22:46:55.336Z",
+    "tokensIn": 108335948,
+    "tokensOut": 14735480,
+    "lastCycleAt": "2026-12-31T22:51:31.039Z",
     "lastError": null,
-    "lastModel": "poolside/laguna-xs-2.1",
+    "lastModel": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     "lastVerdict": "mixed"
   }
 }
