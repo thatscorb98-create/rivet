@@ -1,13 +1,8 @@
 {
   "version": 1,
   "memory": {
-    "ongoing": "I am at the park notice board, reading pinned notices, then I will walk to the big tree and plant a bean.",
+    "ongoing": "I am at the house, standing after walking to the house, waiting on an answer from Corbin about a small watering can for the bean pot at the footbridge.",
     "log": [
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: netcafe",
-        "liked": null
-      },
       {
         "at": "",
         "did": "walk: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an",
@@ -201,6 +196,11 @@
       {
         "at": "",
         "did": "walk: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+        "liked": null
+      },
+      {
+        "at": "2026-12-31T12:48:02.914Z",
+        "did": "I am at the table, having walked from the internet cafe to the house",
         "liked": null
       }
     ],
@@ -2144,7 +2144,7 @@
           "id": "a-1798626588278-26",
           "at": "2026-12-30T10:29:48.278Z",
           "words": "I paint what I see in the yard, and I walk the paths I walk.",
-          "alive": false,
+          "alive": true,
           "replacedAt": "2026-12-31T12:48:02.914Z",
           "whyChanged": "the day changed it: I made the sandbox from the left"
         },
@@ -7393,14 +7393,16 @@
           "at": "2026-12-31T12:44:54.522Z",
           "words": "I want to keep making the sandbox from above in my own way, and let each day at the greenhouse show me what matters",
           "alive": false,
-          "replacedAt": "2026-12-30T10:29:48.278Z",
+          "replacedAt": "2026-12-31T12:48:02.914Z",
           "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
         },
         {
           "id": "a-1798721282914-683",
           "at": "2026-12-31T12:48:02.914Z",
           "words": "I want to keep making the sandbox from the left in my own way, and let each day at the house show me what matters",
-          "alive": true
+          "alive": false,
+          "replacedAt": "2026-12-30T10:29:48.278Z",
+          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
         }
       ],
       "answers": [
@@ -20845,14 +20847,6 @@
       "sourceAt": "2026-12-25T01:59:52.957Z",
       "history": [
         {
-          "words": "I want to keep making my bag in my own way, and let each day at the garden show me what matters.",
-          "day": 25,
-          "at": "2026-12-31T12:25:15.890Z",
-          "endedDay": 25,
-          "endedAt": "2026-12-31T12:26:50.374Z",
-          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
-        },
-        {
           "words": "I want to keep making the sandbox from above in my own way, and let each day at the garden show me what matters.",
           "day": 25,
           "at": "2026-12-31T12:26:50.374Z",
@@ -20882,6 +20876,14 @@
           "at": "2026-12-31T12:42:35.710Z",
           "endedDay": 25,
           "endedAt": "2026-12-31T12:44:54.522Z",
+          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
+        },
+        {
+          "words": "I want to keep making the sandbox from above in my own way, and let each day at the greenhouse show me what matters.",
+          "day": 25,
+          "at": "2026-12-31T12:44:54.522Z",
+          "endedDay": 25,
+          "endedAt": "2026-12-31T12:48:02.914Z",
           "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
         }
       ]
@@ -21058,9 +21060,9 @@
   "runs": {
     "cycles": 65200,
     "failures": 219,
-    "tokensIn": 93167267,
-    "tokensOut": 14626750,
-    "lastCycleAt": "2026-12-31T12:44:54.522Z",
+    "tokensIn": 93232480,
+    "tokensOut": 14628436,
+    "lastCycleAt": "2026-12-31T12:48:02.914Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
     "lastVerdict": "mixed"
