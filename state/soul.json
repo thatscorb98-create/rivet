@@ -2144,7 +2144,7 @@
           "id": "a-1798626588278-26",
           "at": "2026-12-30T10:29:48.278Z",
           "words": "I paint what I see in the yard, and I walk the paths I walk.",
-          "alive": false,
+          "alive": true,
           "replacedAt": "2026-12-31T12:56:09.643Z",
           "whyChanged": "the day changed it: I made the journal"
         },
@@ -7409,14 +7409,16 @@
           "at": "2026-12-31T12:52:33.342Z",
           "words": "I want to keep making the garden bed from low down in my own way, and let each day at the house show me what matters",
           "alive": false,
-          "replacedAt": "2026-12-30T10:29:48.278Z",
+          "replacedAt": "2026-12-31T12:56:09.643Z",
           "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
         },
         {
           "id": "a-1798721769643-685",
           "at": "2026-12-31T12:56:09.643Z",
           "words": "I want to keep making the journal in my own way, and let each day at the journal show me what matters",
-          "alive": true
+          "alive": false,
+          "replacedAt": "2026-12-30T10:29:48.278Z",
+          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
         }
       ],
       "answers": [
@@ -20849,6 +20851,11 @@
           "id": "ans-1798720819278-2686",
           "at": "2026-12-31T12:40:19.278Z",
           "words": "Walk to the house."
+        },
+        {
+          "id": "ans-1798721769643-2687",
+          "at": "2026-12-31T12:56:09.643Z",
+          "words": "Walk the yard."
         }
       ]
     },
@@ -20860,14 +20867,6 @@
       "sourceKind": "reflection",
       "sourceAt": "2026-12-25T01:59:52.957Z",
       "history": [
-        {
-          "words": "I want to keep making the sandbox from above in my own way, and let each day at the house show me what matters.",
-          "day": 25,
-          "at": "2026-12-31T12:38:09.975Z",
-          "endedDay": 25,
-          "endedAt": "2026-12-31T12:40:19.278Z",
-          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
-        },
         {
           "words": "I want to keep making the sandbox from above in my own way, and let each day at the house show me what matters.",
           "day": 25,
@@ -20898,6 +20897,14 @@
           "at": "2026-12-31T12:48:02.914Z",
           "endedDay": 25,
           "endedAt": "2026-12-31T12:52:33.342Z",
+          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
+        },
+        {
+          "words": "I want to keep making the garden bed from low down in my own way, and let each day at the house show me what matters.",
+          "day": 25,
+          "at": "2026-12-31T12:52:33.342Z",
+          "endedDay": 25,
+          "endedAt": "2026-12-31T12:56:09.643Z",
           "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
         }
       ]
@@ -21074,11 +21081,11 @@
   "runs": {
     "cycles": 65208,
     "failures": 219,
-    "tokensIn": 93306039,
-    "tokensOut": 14630839,
+    "tokensIn": 93371786,
+    "tokensOut": 14632312,
     "lastCycleAt": "2026-12-31T12:52:33.342Z",
     "lastError": null,
-    "lastModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "lastModel": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
     "lastVerdict": "failed"
   }
 }
