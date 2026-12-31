@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 11.32,
+  "hour": 11.38,
   "localDate": "2027-01-20",
   "lastAction": "netcafe",
   "lastResult": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
@@ -161,8 +161,8 @@
   "thoughtAt": "2026-12-31T07:50:15.688Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-31T07:49:07.112Z",
-  "ticks": 14154,
+  "lastTick": "2026-12-31T07:50:40.436Z",
+  "ticks": 14155,
   "plan": {
     "goal": "find an answer or read what is here",
     "steps": [
@@ -174,10 +174,10 @@
     "step": 0,
     "move": "greenhouse",
     "startedAt": "2026-12-31T07:49:13.035Z",
-    "endsAt": "2026-12-31T07:50:53.035Z",
-    "outcome": "running",
+    "endsAt": "2026-12-31T07:50:35.688Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "4 acts over 80 of 100 seconds: walk to the greenhouse; walking to the internet cafe to look up color of pond; walking to the garden bed; walking to the internet cafe to look up color of pond. It stopped because the yard does not offer stand here. The goal was not done: do examine again. there was nothing to do at netcafe when he got there.",
     "acts": [
       {
         "at": "greenhouse",
@@ -285,7 +285,7 @@
         "startHour": 11,
         "endHour": 14,
         "what": "find an answer or read what is here",
-        "why": "I want to see what works for this",
+        "why": "Because yesterday I wrote: \"I paint a view.\"",
         "status": "planned",
         "note": "I want to see what works for this",
         "key": "midday",
@@ -551,7 +551,8 @@
       ]
     },
     "openTime": false,
-    "sideIntention": "do examine again"
+    "sideIntention": "do examine again",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -12691,7 +12692,7 @@
     }
   ],
   "picture": "painting-1798700480291",
-  "signalsSeenId": 36140,
+  "signalsSeenId": 36142,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12863,36 +12864,8 @@
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\"",
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\""
   ],
-  "worker": {
-    "run": "52925560047-b5",
-    "at": "2026-12-31T07:50:15.697Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-31T07:49:15.409Z",
-      "kind": "observe",
-      "text": "Close by: the greenhouse, a glass roof, seed trays and green shoots inside; the potted seedlings, three clay pots with new shoots along the greenhouse wall."
-    },
-    {
-      "at": "2026-12-31T07:49:15.409Z",
-      "kind": "memory",
-      "text": "kept: You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
-    },
-    {
-      "at": "2026-12-31T07:49:35.477Z",
-      "kind": "intention",
-      "text": "the making need is high, so the act is real work here: sowtray, mist, pickgreens, shift"
-    },
-    {
-      "at": "2026-12-31T07:49:35.477Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: sowtray, mist, pickgreens, shift"
-    },
-    {
-      "at": "2026-12-31T07:49:35.496Z",
-      "kind": "observe",
-      "text": "It is day 45, 11:10. The light is flat midday light. clear, the sea doing its one colour. — You are at the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
-    },
     {
       "at": "2026-12-31T07:49:35.496Z",
       "kind": "recall",
@@ -13070,6 +13043,31 @@
       "at": "2026-12-31T07:50:15.697Z",
       "kind": "memory",
       "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
+    },
+    {
+      "at": "2026-12-31T07:50:35.762Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-31T07:50:35.799Z",
+      "kind": "observe",
+      "text": "It is day 45, 11:22. The light is flat midday light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-onl"
+    },
+    {
+      "at": "2026-12-31T07:50:35.799Z",
+      "kind": "decide",
+      "text": "arrival: stand at netcafe"
+    },
+    {
+      "at": "2026-12-31T07:50:35.799Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-31T07:50:35.799Z",
+      "kind": "error",
+      "text": "the yard does not offer stand here"
     }
   ],
   "lastCall": {
@@ -27577,14 +27575,16 @@
       "id": "a-1798703347303-547",
       "at": "2026-12-31T07:49:07.303Z",
       "words": "I want to keep making the garden bed from above in my own way, and let each day at the garden show me what matters",
-      "alive": true
+      "alive": false,
+      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
       "id": "a-1798703325073-546",
       "at": "2026-12-31T07:48:45.073Z",
       "words": "I want to keep making the garden bed from above in my own way, and let each day at the garden show me what matters",
       "alive": false,
-      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "replacedAt": "2026-12-31T07:49:07.303Z",
       "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
@@ -31743,7 +31743,7 @@
       "id": "a-1798626588278-26",
       "at": "2026-12-30T10:29:48.278Z",
       "words": "I paint what I see in the yard, and I walk the paths I walk.",
-      "alive": false,
+      "alive": true,
       "replacedAt": "2026-12-31T07:49:07.303Z",
       "whyChanged": "the day changed it: I made the garden bed from above"
     },
@@ -60581,22 +60581,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-31T07:50:15.688Z",
-      "sentence": "I want to look up what colour will the pond be in the morning light"
-    },
-    {
-      "at": "2026-12-31T07:49:55.612Z",
-      "sentence": "I walk to the garden this time"
-    },
-    {
-      "at": "2026-12-31T07:49:35.498Z",
-      "sentence": "I want to look up what colour will the pond be in the morning light"
-    },
-    {
-      "at": "2026-12-31T07:49:15.403Z",
-      "sentence": "I walk to the greenhouse this time"
-    },
-    {
       "at": "2026-12-31T07:37:32.074Z",
       "sentence": "My existence was in these repeated acts: walking, examining, clearing, and making, one step after another, without a final answer found."
     },
@@ -60819,6 +60803,22 @@
     {
       "at": "2026-12-31T03:49:01.470Z",
       "sentence": "I cleared old clutter at the garden bed and the bench."
+    },
+    {
+      "at": "2026-12-31T03:43:47.294Z",
+      "sentence": "Today I cleared clutter at the garden bed and the bench, examined the sandbox, and walked to the small jetty."
+    },
+    {
+      "at": "2026-12-31T03:36:59.218Z",
+      "sentence": "Examined the sandbox."
+    },
+    {
+      "at": "2026-12-31T03:36:59.218Z",
+      "sentence": "I cleared old clutter at the garden bed and the bench."
+    },
+    {
+      "at": "2026-12-31T03:30:56.717Z",
+      "sentence": "The doing is the only stay I have."
     }
   ],
   "existenceBeats": {
@@ -61644,12 +61644,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-31T06:00:34.379Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 62 of 100 seconds: rest quietly where he is; walk to the fire pit to gather kindling for the fire pit; walking to the internet cafe to look up color of pond",
-      "internal": true
-    },
-    {
       "at": "2026-12-31T06:13:55.690Z",
       "kind": "worker",
       "text": "the worker started a block of 100 seconds",
@@ -62122,6 +62116,12 @@
       "kind": "worker",
       "text": "the worker started a block of 100 seconds",
       "internal": true
+    },
+    {
+      "at": "2026-12-31T07:50:35.800Z",
+      "kind": "worker",
+      "text": "the block closed: 4 acts over 80 of 100 seconds: walk to the greenhouse; walking to the internet cafe to look up color of pond; walking to the garden bed; walking to the internet cafe to look up color of pond",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -62490,21 +62490,21 @@
     "name": "Cog",
     "colour": "brass",
     "voice": "plain and blunt; says what it would look at next",
-    "place": "street",
+    "place": "sandbox",
     "spot": {
-      "key": "street",
-      "label": "the street",
-      "x": 28,
-      "z": -5,
-      "face": 0
+      "key": "sandbox",
+      "label": "the sandbox",
+      "x": -7.15,
+      "z": 9.1,
+      "face": -2.2
     },
-    "facing": 0,
-    "activity": "walking to the street",
-    "activityAt": "2026-12-31T07:48:47.580Z",
+    "facing": -2.2,
+    "activity": "walking to the sandbox",
+    "activityAt": "2026-12-31T07:50:35.809Z",
     "lastAction": "walk",
-    "lastResult": "I walked to the street.",
-    "thought": "I walked to the street. The weather is clear.",
-    "thoughtAt": "2026-12-31T07:48:47.580Z",
+    "lastResult": "I walked to the sandbox.",
+    "thought": "I walked to the sandbox. The sandbox has 0 mounds of sand and 3 holes.",
+    "thoughtAt": "2026-12-31T07:50:35.809Z",
     "shelves": {
       "DID": [
         {
@@ -62929,8 +62929,8 @@
       ]
     },
     "lastMeetingAt": "2026-12-31T07:46:53.777Z",
-    "lastActAt": "2026-12-31T07:48:47.580Z",
-    "lastMoveTo": "street",
+    "lastActAt": "2026-12-31T07:50:35.809Z",
+    "lastMoveTo": "sandbox",
     "metWith": [
       "Rivet",
       "Pip",
@@ -62938,10 +62938,6 @@
       "Ruby"
     ],
     "thoughts": [
-      {
-        "at": "2026-12-31T07:19:09.643Z",
-        "text": "Rivet told me what it read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\"."
-      },
       {
         "at": "2026-12-31T07:19:09.643Z",
         "text": "Rivet told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native people"
@@ -63097,6 +63093,10 @@
       {
         "at": "2026-12-31T07:48:47.580Z",
         "text": "I walked to the street. The weather is clear"
+      },
+      {
+        "at": "2026-12-31T07:50:35.809Z",
+        "text": "I walked to the sandbox. The sandbox has 0 mounds of sand and 3 holes"
       }
     ],
     "chat": [
@@ -63113,78 +63113,6 @@
     ]
   },
   "robotEvents": [
-    {
-      "id": "computer-1798702995723-rivet-ruby-16",
-      "at": "2026-12-31T07:43:15.723Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798702995723-rivet-ruby-17",
-      "at": "2026-12-31T07:43:15.723Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798702995723-rivet-ruby-18",
-      "at": "2026-12-31T07:43:15.723Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Paint\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Paint\": \"Paint is a material or mixture of colored liquid that, when applied to a solid material and allowed to dry, adds a film-like layer. As art, this is used to create an\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798702995723-rivet-ruby-19",
-      "at": "2026-12-31T07:43:15.723Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
     {
       "id": "computer-1798702995723-rivet-ruby-20",
       "at": "2026-12-31T07:43:15.723Z",
@@ -63856,6 +63784,50 @@
       "place": "street",
       "placeLabel": "the street",
       "title": "Cog walked to the street"
+    },
+    {
+      "id": "act-1798703435806-pip",
+      "at": "2026-12-31T07:50:35.806Z",
+      "kind": "act",
+      "who": [
+        "Pip"
+      ],
+      "place": "crossing",
+      "placeLabel": "the street crossing",
+      "title": "Pip walked to the street crossing"
+    },
+    {
+      "id": "act-1798703435807-moss",
+      "at": "2026-12-31T07:50:35.807Z",
+      "kind": "act",
+      "who": [
+        "Moss"
+      ],
+      "place": "sidewalk",
+      "placeLabel": "the sidewalk",
+      "title": "Moss walked to the sidewalk"
+    },
+    {
+      "id": "act-1798703435808-ruby",
+      "at": "2026-12-31T07:50:35.808Z",
+      "kind": "act",
+      "who": [
+        "Ruby"
+      ],
+      "place": "street",
+      "placeLabel": "the street",
+      "title": "Ruby walked to the street"
+    },
+    {
+      "id": "act-1798703435809-cog",
+      "at": "2026-12-31T07:50:35.809Z",
+      "kind": "act",
+      "who": [
+        "Cog"
+      ],
+      "place": "sandbox",
+      "placeLabel": "the sandbox",
+      "title": "Cog walked to the sandbox"
     }
   ],
   "neighbours": [
@@ -63865,21 +63837,21 @@
       "name": "Cog",
       "colour": "brass",
       "voice": "plain and blunt; says what it would look at next",
-      "place": "street",
+      "place": "sandbox",
       "spot": {
-        "key": "street",
-        "label": "the street",
-        "x": 28,
-        "z": -5,
-        "face": 0
+        "key": "sandbox",
+        "label": "the sandbox",
+        "x": -7.15,
+        "z": 9.1,
+        "face": -2.2
       },
-      "facing": 0,
-      "activity": "walking to the street",
-      "activityAt": "2026-12-31T07:48:47.580Z",
+      "facing": -2.2,
+      "activity": "walking to the sandbox",
+      "activityAt": "2026-12-31T07:50:35.809Z",
       "lastAction": "walk",
-      "lastResult": "I walked to the street.",
-      "thought": "I walked to the street. The weather is clear.",
-      "thoughtAt": "2026-12-31T07:48:47.580Z",
+      "lastResult": "I walked to the sandbox.",
+      "thought": "I walked to the sandbox. The sandbox has 0 mounds of sand and 3 holes.",
+      "thoughtAt": "2026-12-31T07:50:35.809Z",
       "shelves": {
         "DID": [
           {
@@ -64304,8 +64276,8 @@
         ]
       },
       "lastMeetingAt": "2026-12-31T07:46:53.777Z",
-      "lastActAt": "2026-12-31T07:48:47.580Z",
-      "lastMoveTo": "street",
+      "lastActAt": "2026-12-31T07:50:35.809Z",
+      "lastMoveTo": "sandbox",
       "metWith": [
         "Rivet",
         "Pip",
@@ -64313,10 +64285,6 @@
         "Ruby"
       ],
       "thoughts": [
-        {
-          "at": "2026-12-31T07:19:09.643Z",
-          "text": "Rivet told me what it read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\"."
-        },
         {
           "at": "2026-12-31T07:19:09.643Z",
           "text": "Rivet told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native people"
@@ -64472,6 +64440,10 @@
         {
           "at": "2026-12-31T07:48:47.580Z",
           "text": "I walked to the street. The weather is clear"
+        },
+        {
+          "at": "2026-12-31T07:50:35.809Z",
+          "text": "I walked to the sandbox. The sandbox has 0 mounds of sand and 3 holes"
         }
       ],
       "chat": [
@@ -64493,21 +64465,21 @@
       "name": "Pip",
       "colour": "blue",
       "voice": "quick and curious; asks about small growing things",
-      "place": "garden",
+      "place": "crossing",
       "spot": {
-        "key": "garden",
-        "label": "the garden bed",
-        "x": -12.1,
-        "z": 14,
-        "face": 3.141592653589793
+        "key": "crossing",
+        "label": "the street crossing",
+        "x": 28,
+        "z": 2.2,
+        "face": 0
       },
-      "facing": 3.141592653589793,
-      "activity": "working with Moss at the garden bed",
-      "activityAt": "2026-12-31T07:48:47.572Z",
-      "lastAction": "work",
-      "lastResult": "I checked the bean row with Moss at the garden bed.",
-      "thought": "I checked the bean row with Moss at the garden bed. The bean row is well grown.",
-      "thoughtAt": "2026-12-31T07:48:47.572Z",
+      "facing": 0,
+      "activity": "walking to the street crossing",
+      "activityAt": "2026-12-31T07:50:35.806Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the street crossing.",
+      "thought": "I walked to the street crossing. The weather is clear.",
+      "thoughtAt": "2026-12-31T07:50:35.806Z",
       "metWith": [
         "Moss",
         "Rivet",
@@ -64516,10 +64488,6 @@
       ],
       "shelves": {
         "DID": [
-          {
-            "at": "2026-12-31T07:12:21.085Z",
-            "text": "I answered Rivet's objection: I changed my mind and no longer hold the idea \"we should look after the greenhouse\" after Rivet objected: \"I would rather stick with my own idea: \"the pond looks best at night\".\"."
-          },
           {
             "at": "2026-12-31T07:12:21.085Z",
             "text": "Pip holds what \"Greenhouse\" says: \"I read on \"Greenhouse\" that \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"\"."
@@ -64835,6 +64803,10 @@
           {
             "at": "2026-12-31T07:48:47.572Z",
             "text": "I worked with Moss at the garden bed: checked the bean row."
+          },
+          {
+            "at": "2026-12-31T07:50:35.806Z",
+            "text": "I walked to the street crossing."
           }
         ],
         "LIKE": [
@@ -64942,13 +64914,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-31T07:48:37.426Z",
-      "lastActAt": "2026-12-31T07:48:47.572Z",
-      "lastMoveTo": "greenhouse",
+      "lastActAt": "2026-12-31T07:50:35.806Z",
+      "lastMoveTo": "crossing",
       "thoughts": [
-        {
-          "at": "2026-12-31T07:19:09.640Z",
-          "text": "I told Rivet what I read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\". It only partly answered"
-        },
         {
           "at": "2026-12-31T07:19:09.640Z",
           "text": "I passed on to Rivet what Ruby told me from \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
@@ -65104,6 +65072,10 @@
         {
           "at": "2026-12-31T07:48:47.572Z",
           "text": "I checked the bean row with Moss at the garden bed. The bean row is well grown"
+        },
+        {
+          "at": "2026-12-31T07:50:35.806Z",
+          "text": "I walked to the street crossing. The weather is clear"
         }
       ],
       "chat": []
@@ -65114,21 +65086,21 @@
       "name": "Moss",
       "colour": "green",
       "voice": "slow and steady; watches the garden",
-      "place": "garden",
+      "place": "sidewalk",
       "spot": {
-        "key": "garden",
-        "label": "the garden bed",
-        "x": -12.1,
-        "z": 14,
-        "face": 3.141592653589793
+        "key": "sidewalk",
+        "label": "the sidewalk",
+        "x": 25.45,
+        "z": 0.5,
+        "face": 0
       },
-      "facing": 3.141592653589793,
-      "activity": "working with Pip at the garden bed",
-      "activityAt": "2026-12-31T07:48:47.572Z",
-      "lastAction": "work",
-      "lastResult": "I checked the bean row with Pip at the garden bed.",
-      "thought": "I checked the bean row with Pip at the garden bed. The bean row is well grown.",
-      "thoughtAt": "2026-12-31T07:48:47.572Z",
+      "facing": 0,
+      "activity": "walking to the sidewalk",
+      "activityAt": "2026-12-31T07:50:35.807Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the sidewalk.",
+      "thought": "I walked to the sidewalk. The weather is clear.",
+      "thoughtAt": "2026-12-31T07:50:35.807Z",
       "metWith": [
         "Pip",
         "Ruby",
@@ -65137,10 +65109,6 @@
       ],
       "shelves": {
         "DID": [
-          {
-            "at": "2026-12-31T07:05:57.458Z",
-            "text": "Rivet told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
-          },
           {
             "at": "2026-12-31T07:05:57.458Z",
             "text": "Rivet told me what it read on \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing through it:\"."
@@ -65456,6 +65424,10 @@
           {
             "at": "2026-12-31T07:48:47.572Z",
             "text": "I worked with Pip at the garden bed: checked the bean row."
+          },
+          {
+            "at": "2026-12-31T07:50:35.807Z",
+            "text": "I walked to the sidewalk."
           }
         ],
         "LIKE": [
@@ -65567,13 +65539,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-31T07:48:37.426Z",
-      "lastActAt": "2026-12-31T07:48:47.572Z",
-      "lastMoveTo": "garden",
+      "lastActAt": "2026-12-31T07:50:35.807Z",
+      "lastMoveTo": "sidewalk",
       "thoughts": [
-        {
-          "at": "2026-12-31T07:19:09.640Z",
-          "text": "I passed on to Pip what Rivet told me from \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing thr"
-        },
         {
           "at": "2026-12-31T07:19:09.640Z",
           "text": "I passed on to Pip what Rivet told me from \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\"."
@@ -65729,6 +65697,10 @@
         {
           "at": "2026-12-31T07:48:47.572Z",
           "text": "I checked the bean row with Pip at the garden bed. The bean row is well grown"
+        },
+        {
+          "at": "2026-12-31T07:50:35.807Z",
+          "text": "I walked to the sidewalk. The weather is clear"
         }
       ],
       "chat": []
@@ -65739,21 +65711,21 @@
       "name": "Ruby",
       "colour": "red",
       "voice": "warm and firm; likes the water and the open path",
-      "place": "pond",
+      "place": "street",
       "spot": {
-        "key": "pond",
-        "label": "the pond",
-        "x": 8.5,
-        "z": 12.6,
+        "key": "street",
+        "label": "the street",
+        "x": 28,
+        "z": -5,
         "face": 0
       },
       "facing": 0,
-      "activity": "walking to the pond",
-      "activityAt": "2026-12-31T07:48:47.579Z",
+      "activity": "walking to the street",
+      "activityAt": "2026-12-31T07:50:35.808Z",
       "lastAction": "walk",
-      "lastResult": "I walked to the pond.",
-      "thought": "I walked to the pond. The yard has 0 sticks and 0 stones.",
-      "thoughtAt": "2026-12-31T07:48:47.579Z",
+      "lastResult": "I walked to the street.",
+      "thought": "I walked to the street. The weather is clear.",
+      "thoughtAt": "2026-12-31T07:50:35.808Z",
       "metWith": [
         "Rivet",
         "Moss",
@@ -66176,13 +66148,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-31T07:48:37.427Z",
-      "lastActAt": "2026-12-31T07:48:47.579Z",
-      "lastMoveTo": "pond",
+      "lastActAt": "2026-12-31T07:50:35.808Z",
+      "lastMoveTo": "street",
       "thoughts": [
-        {
-          "at": "2026-12-31T07:23:26.142Z",
-          "text": "Cog showed me \"the sandbox from the left\". I said: I see the sandbox from the left. I like it. I would paint the pond beside it."
-        },
         {
           "at": "2026-12-31T07:32:15.935Z",
           "text": "Ruby changed its mind: I kept the custom \"we look for sticks together at the pond\" with The Pond Circle -> I left the custom \"we look for sticks together at the pond\". I made my own copy after \"my garden bed, after Cog's"
@@ -66338,6 +66306,10 @@
         {
           "at": "2026-12-31T07:48:47.579Z",
           "text": "I walked to the pond. The yard has 0 sticks and 0 stones"
+        },
+        {
+          "at": "2026-12-31T07:50:35.808Z",
+          "text": "I walked to the street. The weather is clear"
         }
       ],
       "chat": []
@@ -83068,28 +83040,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we tend the bean row together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-computer-learning-session-1798687379644-rivet",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we look things up at the cafe computer and tell each other that \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\""
         },
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-job-garden-checked-the-bean-row",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we check the bean row together at the garden bed"
         },
@@ -83304,28 +83276,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we sit at the pond at night"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-follow-paint-netcafe-no-painting-after-dark",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-follow-paint-journalnook-no-painting-after-dark",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-follow-paint-street-no-painting-after-dark",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we follow the rule \"no painting after dark\" together"
         },
@@ -83524,28 +83496,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-circle-paint-artstudio",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we paint the same subject together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-journalnook-no-painting-after-dark",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-street-no-painting-after-dark",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2026-12-31T07:48:47.576Z",
+          "at": "2026-12-31T07:50:35.803Z",
           "day": 45,
           "text": "we break the rule \"no painting after dark\" together"
         },
@@ -193232,20 +193204,20 @@
     {
       "day": 45,
       "robot": "Rivet",
-      "turns": 21,
+      "turns": 22,
       "talks": 10,
       "objections": 1,
       "answers": 0,
       "labors": 0,
-      "modelCalls": 88,
-      "promptBytes": 2162650,
-      "tokensIn": 728190,
-      "tokensOut": 9184
+      "modelCalls": 90,
+      "promptBytes": 2314396,
+      "tokensIn": 780443,
+      "tokensOut": 9356
     },
     {
       "day": 45,
       "robot": "Cog",
-      "turns": 21,
+      "turns": 22,
       "talks": 6,
       "objections": 0,
       "answers": 0,
@@ -193258,7 +193230,7 @@
     {
       "day": 45,
       "robot": "Pip",
-      "turns": 21,
+      "turns": 22,
       "talks": 5,
       "objections": 0,
       "answers": 2,
@@ -193271,7 +193243,7 @@
     {
       "day": 45,
       "robot": "Moss",
-      "turns": 21,
+      "turns": 22,
       "talks": 5,
       "objections": 1,
       "answers": 0,
@@ -193284,7 +193256,7 @@
     {
       "day": 45,
       "robot": "Ruby",
-      "turns": 21,
+      "turns": 22,
       "talks": 4,
       "objections": 0,
       "answers": 0,
