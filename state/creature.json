@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 6.6,
+  "hour": 6.67,
   "localDate": "2027-01-19",
   "lastAction": "netcafe",
   "lastResult": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
@@ -161,8 +161,8 @@
   "thoughtAt": "2026-12-31T05:26:41.109Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2026-12-31T05:25:21.407Z",
-  "ticks": 14090,
+  "lastTick": "2026-12-31T05:27:02.748Z",
+  "ticks": 14091,
   "plan": {
     "goal": "I want to see what the picture on the easel shows",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "netcafe",
     "startedAt": "2026-12-31T05:25:40.285Z",
-    "endsAt": "2026-12-31T05:27:20.285Z",
-    "outcome": "running",
+    "endsAt": "2026-12-31T05:27:01.109Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "3 acts over 77 of 100 seconds: clear the old yard clutter; walk to the footbridge to cross the footbridge; walking to the internet cafe to look up color of pond. It stopped because the yard does not offer stand here. The goal was not done: try crossbridge. there was nothing to do at netcafe when he got there.",
     "acts": [
       {
         "at": "netcafe",
@@ -242,9 +242,9 @@
         "startHour": 8,
         "endHour": 11,
         "what": "I want to see what the picture on the easel shows",
-        "why": "I want to see a real result from my work",
+        "why": "Because yesterday I wrote: \"I paint a view.\"",
         "status": "changed",
-        "note": "I want to see a real result from my work",
+        "note": "",
         "key": "morning",
         "acts": [
           "paint",
@@ -528,7 +528,8 @@
         }
       ]
     },
-    "sideIntention": "try crossbridge"
+    "sideIntention": "try crossbridge",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -12959,7 +12960,7 @@
     }
   ],
   "picture": "painting-1798693274817",
-  "signalsSeenId": 35809,
+  "signalsSeenId": 35810,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13131,31 +13132,8 @@
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\"",
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\""
   ],
-  "worker": {
-    "run": "52907786265-b8",
-    "at": "2026-12-31T05:26:41.116Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2026-12-31T05:25:20.284Z",
-      "kind": "decide",
-      "text": "arrival: stand at netcafe"
-    },
-    {
-      "at": "2026-12-31T05:25:20.285Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-31T05:25:20.285Z",
-      "kind": "error",
-      "text": "the yard does not offer stand here"
-    },
-    {
-      "at": "2026-12-31T05:25:20.287Z",
-      "kind": "act",
-      "text": "stood quietly for a while, so the block is not nothing"
-    },
     {
       "at": "2026-12-31T05:25:21.715Z",
       "kind": "memory",
@@ -13338,6 +13316,26 @@
       "at": "2026-12-31T05:26:41.116Z",
       "kind": "memory",
       "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
+    },
+    {
+      "at": "2026-12-31T05:27:01.365Z",
+      "kind": "observe",
+      "text": "It is day 44, 06:40. The light is first grey light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only"
+    },
+    {
+      "at": "2026-12-31T05:27:01.365Z",
+      "kind": "decide",
+      "text": "arrival: stand at netcafe"
+    },
+    {
+      "at": "2026-12-31T05:27:01.366Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-31T05:27:01.366Z",
+      "kind": "error",
+      "text": "the yard does not offer stand here"
     }
   ],
   "lastCall": {
@@ -27631,14 +27629,16 @@
       "id": "a-1798694721715-483",
       "at": "2026-12-31T05:25:21.715Z",
       "words": "I want to keep making the greenhouse from the right in my own way, and let each day at the house show me what matters",
-      "alive": true
+      "alive": false,
+      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
       "id": "a-1798694718375-482",
       "at": "2026-12-31T05:25:18.375Z",
       "words": "I want to keep making the greenhouse from the right in my own way, and let each day at the house show me what matters",
       "alive": false,
-      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "replacedAt": "2026-12-31T05:25:21.715Z",
       "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
@@ -31285,7 +31285,7 @@
       "id": "a-1798626588278-26",
       "at": "2026-12-30T10:29:48.278Z",
       "words": "I paint what I see in the yard, and I walk the paths I walk.",
-      "alive": false,
+      "alive": true,
       "replacedAt": "2026-12-31T05:25:21.715Z",
       "whyChanged": "the day changed it: I made the greenhouse from the right"
     },
@@ -59620,18 +59620,6 @@
   ],
   "recentSay": [
     {
-      "at": "2026-12-31T05:26:41.109Z",
-      "sentence": "I want to look up what colour will the pond be in the morning light"
-    },
-    {
-      "at": "2026-12-31T05:26:20.868Z",
-      "sentence": "I walk to the footbridge"
-    },
-    {
-      "at": "2026-12-31T05:25:41.307Z",
-      "sentence": "I look at what is in front of me"
-    },
-    {
       "at": "2026-12-31T05:23:30.862Z",
       "sentence": "The garden is where I return because it is where the hands have something to do."
     },
@@ -59858,6 +59846,18 @@
     {
       "at": "2026-12-31T00:16:48.030Z",
       "sentence": "I make a sandbox from above."
+    },
+    {
+      "at": "2026-12-31T00:07:33.919Z",
+      "sentence": "I stand and look around at the netcafe."
+    },
+    {
+      "at": "2026-12-31T00:07:33.919Z",
+      "sentence": "I examine the garden bed and the bench, each in their place."
+    },
+    {
+      "at": "2026-12-31T00:07:33.919Z",
+      "sentence": "I make the sandbox from above, then write in my journal."
     }
   ],
   "existenceBeats": {
@@ -60681,12 +60681,6 @@
   },
   "internalEvents": [
     {
-      "at": "2026-12-31T04:15:14.581Z",
-      "kind": "worker",
-      "text": "the block closed: 3 acts over 60 of 100 seconds: look at the computer; walking to the house; walking to the internet cafe to look up color of pond",
-      "internal": true
-    },
-    {
       "at": "2026-12-31T04:15:38.483Z",
       "kind": "worker",
       "text": "the worker started a block of 100 seconds",
@@ -61159,6 +61153,12 @@
       "kind": "worker",
       "text": "the worker started a block of 100 seconds",
       "internal": true
+    },
+    {
+      "at": "2026-12-31T05:27:01.367Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 77 of 100 seconds: clear the old yard clutter; walk to the footbridge to cross the footbridge; walking to the internet cafe to look up color of pond",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -61527,21 +61527,21 @@
     "name": "Cog",
     "colour": "brass",
     "voice": "plain and blunt; says what it would look at next",
-    "place": "netcafe",
+    "place": "sandbox",
     "spot": {
-      "key": "netcafe",
-      "label": "the internet cafe",
-      "x": 5.8,
-      "z": -6.4,
-      "face": 1.5708
+      "key": "sandbox",
+      "label": "the sandbox",
+      "x": -7.15,
+      "z": 9.1,
+      "face": -2.2
     },
-    "facing": 1.5708,
-    "activity": "talking with Rivet at the internet cafe",
-    "activityAt": "2026-12-31T05:25:20.296Z",
-    "lastAction": "meet",
-    "lastResult": "I met Rivet at the internet cafe and we talked.",
-    "thought": "Rivet is at the internet cafe. I told Rivet what I think.",
-    "thoughtAt": "2026-12-31T05:25:20.296Z",
+    "facing": -2.2,
+    "activity": "walking to the sandbox",
+    "activityAt": "2026-12-31T05:27:01.376Z",
+    "lastAction": "walk",
+    "lastResult": "I walked to the sandbox.",
+    "thought": "I walked to the sandbox. The sandbox has 0 mounds of sand and 3 holes.",
+    "thoughtAt": "2026-12-31T05:27:01.376Z",
     "shelves": {
       "DID": [
         {
@@ -61966,8 +61966,8 @@
       ]
     },
     "lastMeetingAt": "2026-12-31T05:25:20.296Z",
-    "lastActAt": "2026-12-31T05:25:20.296Z",
-    "lastMoveTo": "street",
+    "lastActAt": "2026-12-31T05:27:01.376Z",
+    "lastMoveTo": "sandbox",
     "metWith": [
       "Rivet",
       "Pip",
@@ -61975,10 +61975,6 @@
       "Ruby"
     ],
     "thoughts": [
-      {
-        "at": "2026-12-31T05:18:47.022Z",
-        "text": "Rivet told me what it read on \"The Fallen Angel (painting)\": \"The Fallen Angel (French: L'Ange déchu) is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old\"."
-      },
       {
         "at": "2026-12-31T05:18:47.022Z",
         "text": "I told Ruby what I read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\". It only partl"
@@ -62134,6 +62130,10 @@
       {
         "at": "2026-12-31T05:25:20.296Z",
         "text": "Rivet told me what it read on \"The Fallen Angel (painting)\": \"The Fallen Angel (French: L'Ange déchu) is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old\"."
+      },
+      {
+        "at": "2026-12-31T05:27:01.376Z",
+        "text": "I walked to the sandbox. The sandbox has 0 mounds of sand and 3 holes"
       }
     ],
     "chat": [
@@ -62150,543 +62150,6 @@
     ]
   },
   "robotEvents": [
-    {
-      "id": "computer-1798694714339-pip-moss-3",
-      "at": "2026-12-31T05:25:14.339Z",
-      "kind": "computer",
-      "who": [
-        "Pip",
-        "Moss"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Pip told Moss what it read on \"Greenhouse\" (hop 1)",
-      "lines": [
-        {
-          "who": "Pip",
-          "text": "I told Moss what I read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714339-moss-pip",
-      "at": "2026-12-31T05:25:14.339Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"Phaseolus acutifolius\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714339-moss-pip-2",
-      "at": "2026-12-31T05:25:14.339Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"Harrington Park (homestead)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714339-moss-pip-3",
-      "at": "2026-12-31T05:25:14.339Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"Harrington Park (homestead)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714339-moss-pip-4",
-      "at": "2026-12-31T05:25:14.339Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"Phaseolus acutifolius\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714339-moss-pip-5",
-      "at": "2026-12-31T05:25:14.339Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"Harrington Park (homestead)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714339-moss-pip-6",
-      "at": "2026-12-31T05:25:14.339Z",
-      "kind": "computer",
-      "who": [
-        "Moss",
-        "Pip"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Moss told Pip what it read on \"Phaseolus acutifolius\" (hop 1)",
-      "lines": [
-        {
-          "who": "Moss",
-          "text": "I told Pip what I read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "meet-1798694714340-ruby-rivet",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "meeting",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet met Ruby at the internet cafe",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I walked to the internet cafe, in through its open door, and stopped inside at the computer desk."
-        },
-        {
-          "who": "Ruby",
-          "text": "I came over to the internet cafe. The yard has 0 sticks and 0 stones."
-        },
-        {
-          "who": "Rivet",
-          "text": "The bean row is well grown. I want to check the garden bed next."
-        },
-        {
-          "who": "Ruby",
-          "text": "The sandbox has 0 mounds of sand and 3 holes. No, I would rather look at the pond next."
-        },
-        {
-          "who": "Rivet",
-          "text": "The sand statue is finished."
-        },
-        {
-          "who": "Ruby",
-          "text": "The weather is clear. I like the pond."
-        },
-        {
-          "who": "Ruby",
-          "text": "I read \"the pot, carried to a new place at the internet cafe\" at the computer."
-        },
-        {
-          "who": "Rivet",
-          "text": "I saw \"the garden bed close up\" on the easel shelf."
-        },
-        {
-          "who": "Ruby",
-          "text": "I read \"Pip sat at the quiet desk and wrote: The bean row is well grown\" at the writing desk."
-        }
-      ]
-    },
-    {
-      "id": "idea-1798694714340-rivet-ruby",
-      "at": "2026-12-31T05:25:14.340Z",
-      "day": 44,
-      "kind": "idea",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby about the idea \"the pond looks best at night\" again.",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I still hold the idea \"the pond looks best at night\". Ruby, we talked about it again."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Lycurgus Cup\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing through it:\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-2",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Lycurgus Cup\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing through it:\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-3",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Plant nursery\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-4",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Lycurgus Cup\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing through it:\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-5",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-6",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-7",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-8",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Lycurgus Cup\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing through it:\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-9",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Sandbox game\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Ruby what Cog told me from \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-10",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-11",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-12",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Lycurgus Cup\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing through it:\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-13",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Plant nursery\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-14",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Lycurgus Cup\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing through it:\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-15",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Lycurgus Cup\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Lycurgus Cup\": \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour depending on whether or not light is passing through it:\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-16",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Sandbox game\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Ruby what Cog told me from \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-17",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Plant nursery\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-18",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798694714340-rivet-ruby-19",
-      "at": "2026-12-31T05:25:14.340Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
     {
       "id": "computer-1798694714340-rivet-ruby-20",
       "at": "2026-12-31T05:25:14.340Z",
@@ -63339,6 +62802,50 @@
           "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
         }
       ]
+    },
+    {
+      "id": "act-1798694821373-pip",
+      "at": "2026-12-31T05:27:01.373Z",
+      "kind": "act",
+      "who": [
+        "Pip"
+      ],
+      "place": "crossing",
+      "placeLabel": "the street crossing",
+      "title": "Pip walked to the street crossing"
+    },
+    {
+      "id": "act-1798694821374-moss",
+      "at": "2026-12-31T05:27:01.374Z",
+      "kind": "act",
+      "who": [
+        "Moss"
+      ],
+      "place": "sidewalk",
+      "placeLabel": "the sidewalk",
+      "title": "Moss walked to the sidewalk"
+    },
+    {
+      "id": "act-1798694821375-ruby",
+      "at": "2026-12-31T05:27:01.375Z",
+      "kind": "act",
+      "who": [
+        "Ruby"
+      ],
+      "place": "street",
+      "placeLabel": "the street",
+      "title": "Ruby walked to the street"
+    },
+    {
+      "id": "act-1798694821376-cog",
+      "at": "2026-12-31T05:27:01.376Z",
+      "kind": "act",
+      "who": [
+        "Cog"
+      ],
+      "place": "sandbox",
+      "placeLabel": "the sandbox",
+      "title": "Cog walked to the sandbox"
     }
   ],
   "neighbours": [
@@ -63348,21 +62855,21 @@
       "name": "Cog",
       "colour": "brass",
       "voice": "plain and blunt; says what it would look at next",
-      "place": "netcafe",
+      "place": "sandbox",
       "spot": {
-        "key": "netcafe",
-        "label": "the internet cafe",
-        "x": 5.8,
-        "z": -6.4,
-        "face": 1.5708
+        "key": "sandbox",
+        "label": "the sandbox",
+        "x": -7.15,
+        "z": 9.1,
+        "face": -2.2
       },
-      "facing": 1.5708,
-      "activity": "talking with Rivet at the internet cafe",
-      "activityAt": "2026-12-31T05:25:20.296Z",
-      "lastAction": "meet",
-      "lastResult": "I met Rivet at the internet cafe and we talked.",
-      "thought": "Rivet is at the internet cafe. I told Rivet what I think.",
-      "thoughtAt": "2026-12-31T05:25:20.296Z",
+      "facing": -2.2,
+      "activity": "walking to the sandbox",
+      "activityAt": "2026-12-31T05:27:01.376Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the sandbox.",
+      "thought": "I walked to the sandbox. The sandbox has 0 mounds of sand and 3 holes.",
+      "thoughtAt": "2026-12-31T05:27:01.376Z",
       "shelves": {
         "DID": [
           {
@@ -63787,8 +63294,8 @@
         ]
       },
       "lastMeetingAt": "2026-12-31T05:25:20.296Z",
-      "lastActAt": "2026-12-31T05:25:20.296Z",
-      "lastMoveTo": "street",
+      "lastActAt": "2026-12-31T05:27:01.376Z",
+      "lastMoveTo": "sandbox",
       "metWith": [
         "Rivet",
         "Pip",
@@ -63796,10 +63303,6 @@
         "Ruby"
       ],
       "thoughts": [
-        {
-          "at": "2026-12-31T05:18:47.022Z",
-          "text": "Rivet told me what it read on \"The Fallen Angel (painting)\": \"The Fallen Angel (French: L'Ange déchu) is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old\"."
-        },
         {
           "at": "2026-12-31T05:18:47.022Z",
           "text": "I told Ruby what I read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\". It only partl"
@@ -63955,6 +63458,10 @@
         {
           "at": "2026-12-31T05:25:20.296Z",
           "text": "Rivet told me what it read on \"The Fallen Angel (painting)\": \"The Fallen Angel (French: L'Ange déchu) is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old\"."
+        },
+        {
+          "at": "2026-12-31T05:27:01.376Z",
+          "text": "I walked to the sandbox. The sandbox has 0 mounds of sand and 3 holes"
         }
       ],
       "chat": [
@@ -63976,21 +63483,21 @@
       "name": "Pip",
       "colour": "blue",
       "voice": "quick and curious; asks about small growing things",
-      "place": "greenhouse",
+      "place": "crossing",
       "spot": {
-        "key": "greenhouse",
-        "label": "the greenhouse",
-        "x": -13.05,
-        "z": -6.4,
-        "face": 3.141592653589793
+        "key": "crossing",
+        "label": "the street crossing",
+        "x": 28,
+        "z": 2.2,
+        "face": 0
       },
-      "facing": 3.141592653589793,
-      "activity": "walking to the greenhouse",
-      "activityAt": "2026-12-31T05:25:20.293Z",
+      "facing": 0,
+      "activity": "walking to the street crossing",
+      "activityAt": "2026-12-31T05:27:01.373Z",
       "lastAction": "walk",
-      "lastResult": "I walked to the greenhouse.",
-      "thought": "I walked to the greenhouse. The bean pot has a full plant.",
-      "thoughtAt": "2026-12-31T05:25:20.293Z",
+      "lastResult": "I walked to the street crossing.",
+      "thought": "I walked to the street crossing. The weather is clear.",
+      "thoughtAt": "2026-12-31T05:27:01.373Z",
       "metWith": [
         "Moss",
         "Rivet",
@@ -64425,13 +63932,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-31T05:25:14.339Z",
-      "lastActAt": "2026-12-31T05:25:20.293Z",
-      "lastMoveTo": "greenhouse",
+      "lastActAt": "2026-12-31T05:27:01.373Z",
+      "lastMoveTo": "crossing",
       "thoughts": [
-        {
-          "at": "2026-12-31T05:20:19.730Z",
-          "text": "Moss told me what it read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after hi"
-        },
         {
           "at": "2026-12-31T05:20:19.730Z",
           "text": "Moss told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
@@ -64587,6 +64090,10 @@
         {
           "at": "2026-12-31T05:25:20.293Z",
           "text": "I walked to the greenhouse. The bean pot has a full plant"
+        },
+        {
+          "at": "2026-12-31T05:27:01.373Z",
+          "text": "I walked to the street crossing. The weather is clear"
         }
       ],
       "chat": []
@@ -64597,21 +64104,21 @@
       "name": "Moss",
       "colour": "green",
       "voice": "slow and steady; watches the garden",
-      "place": "garden",
+      "place": "sidewalk",
       "spot": {
-        "key": "garden",
-        "label": "the garden bed",
-        "x": -12.1,
-        "z": 14,
-        "face": 3.141592653589793
+        "key": "sidewalk",
+        "label": "the sidewalk",
+        "x": 25.45,
+        "z": 0.5,
+        "face": 0
       },
-      "facing": 3.141592653589793,
-      "activity": "walking to the garden bed",
-      "activityAt": "2026-12-31T05:25:20.294Z",
+      "facing": 0,
+      "activity": "walking to the sidewalk",
+      "activityAt": "2026-12-31T05:27:01.374Z",
       "lastAction": "walk",
-      "lastResult": "I walked to the garden bed.",
-      "thought": "I walked to the garden bed. The bean row is well grown.",
-      "thoughtAt": "2026-12-31T05:25:20.294Z",
+      "lastResult": "I walked to the sidewalk.",
+      "thought": "I walked to the sidewalk. The weather is clear.",
+      "thoughtAt": "2026-12-31T05:27:01.374Z",
       "metWith": [
         "Pip",
         "Ruby",
@@ -65050,13 +64557,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-31T05:25:14.339Z",
-      "lastActAt": "2026-12-31T05:25:20.294Z",
-      "lastMoveTo": "garden",
+      "lastActAt": "2026-12-31T05:27:01.374Z",
+      "lastMoveTo": "sidewalk",
       "thoughts": [
-        {
-          "at": "2026-12-31T05:20:19.730Z",
-          "text": "Pip answered my objection: I still hold the idea \"we should look after the greenhouse\" because I thought: \"Cog showed me \"the sandbox from the left\". I said: I see the sandbox from the left. I like it. I would paint t\"."
-        },
         {
           "at": "2026-12-31T05:20:19.733Z",
           "text": "Pip is at the internet cafe. I told Pip what I think"
@@ -65212,6 +64715,10 @@
         {
           "at": "2026-12-31T05:25:20.294Z",
           "text": "I walked to the garden bed. The bean row is well grown"
+        },
+        {
+          "at": "2026-12-31T05:27:01.374Z",
+          "text": "I walked to the sidewalk. The weather is clear"
         }
       ],
       "chat": []
@@ -65222,21 +64729,21 @@
       "name": "Ruby",
       "colour": "red",
       "voice": "warm and firm; likes the water and the open path",
-      "place": "pond",
+      "place": "street",
       "spot": {
-        "key": "pond",
-        "label": "the pond",
-        "x": 8.5,
-        "z": 12.6,
+        "key": "street",
+        "label": "the street",
+        "x": 28,
+        "z": -5,
         "face": 0
       },
       "facing": 0,
-      "activity": "walking to the pond",
-      "activityAt": "2026-12-31T05:25:20.295Z",
+      "activity": "walking to the street",
+      "activityAt": "2026-12-31T05:27:01.375Z",
       "lastAction": "walk",
-      "lastResult": "I walked to the pond.",
-      "thought": "I walked to the pond. The yard has 0 sticks and 0 stones.",
-      "thoughtAt": "2026-12-31T05:25:20.295Z",
+      "lastResult": "I walked to the street.",
+      "thought": "I walked to the street. The weather is clear.",
+      "thoughtAt": "2026-12-31T05:27:01.375Z",
       "metWith": [
         "Rivet",
         "Moss",
@@ -65659,13 +65166,9 @@
         ]
       },
       "lastMeetingAt": "2026-12-31T05:25:14.340Z",
-      "lastActAt": "2026-12-31T05:25:20.295Z",
-      "lastMoveTo": "pond",
+      "lastActAt": "2026-12-31T05:27:01.375Z",
+      "lastMoveTo": "street",
       "thoughts": [
-        {
-          "at": "2026-12-31T05:20:19.734Z",
-          "text": "I told Rivet what I read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\". It answered my question."
-        },
         {
           "at": "2026-12-31T05:20:19.734Z",
           "text": "I told Rivet what I read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\""
@@ -65821,6 +65324,10 @@
         {
           "at": "2026-12-31T05:25:20.295Z",
           "text": "I walked to the pond. The yard has 0 sticks and 0 stones"
+        },
+        {
+          "at": "2026-12-31T05:27:01.375Z",
+          "text": "I walked to the street. The weather is clear"
         }
       ],
       "chat": []
@@ -82446,28 +81953,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-computer-learning-session-1798678872999-rivet-lookup",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we look things up at the cafe computer and tell each other that \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we tend the bean row together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-rule-break-paint-studio-no-painting-after-dark",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we break the rule \"no painting after dark\" together"
         },
@@ -82684,28 +82191,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-follow-paint-netcafe-no-painting-after-dark",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we sit at the pond at night"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-computer-learning-session-1798678872999-rivet-lookup",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we look things up at the cafe computer and tell each other that \"The Lycurgus Cup is a Roman glass 4th-century cage cup made of a dichroic glass, which shows a different colour"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-break-paint-studio-no-painting-after-dark",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we break the rule \"no painting after dark\" together"
         },
@@ -82906,28 +82413,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-circle-paint-artstudio",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we paint the same subject together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-break-paint-studio-no-painting-after-dark",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-job-artstudio-painted-at-the-easel-and-looked-at-the-finished-canvases",
-          "at": "2026-12-31T05:25:20.290Z",
+          "at": "2026-12-31T05:27:01.370Z",
           "day": 44,
           "text": "we paint at the easel together at the art studio"
         },
@@ -192069,20 +191576,20 @@
     {
       "day": 44,
       "robot": "Rivet",
-      "turns": 17,
+      "turns": 18,
       "talks": 7,
       "objections": 0,
       "answers": 0,
       "labors": 0,
-      "modelCalls": 78,
-      "promptBytes": 1551969,
-      "tokensIn": 515082,
-      "tokensOut": 9705
+      "modelCalls": 79,
+      "promptBytes": 1566010,
+      "tokensIn": 519579,
+      "tokensOut": 9775
     },
     {
       "day": 44,
       "robot": "Cog",
-      "turns": 17,
+      "turns": 18,
       "talks": 4,
       "objections": 1,
       "answers": 0,
@@ -192095,7 +191602,7 @@
     {
       "day": 44,
       "robot": "Pip",
-      "turns": 17,
+      "turns": 18,
       "talks": 2,
       "objections": 0,
       "answers": 3,
@@ -192108,7 +191615,7 @@
     {
       "day": 44,
       "robot": "Moss",
-      "turns": 17,
+      "turns": 18,
       "talks": 3,
       "objections": 1,
       "answers": 0,
@@ -192121,7 +191628,7 @@
     {
       "day": 44,
       "robot": "Ruby",
-      "turns": 17,
+      "turns": 18,
       "talks": 2,
       "objections": 1,
       "answers": 0,
