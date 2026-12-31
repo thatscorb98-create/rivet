@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 51,
   "mood": 1,
-  "energy": 0.959,
+  "energy": 0.956,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.795,
+    "making": 0.81,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "walking to the footbridge",
-  "place": "footbridge",
+  "activity": "I walked to the internet cafe, in through its open door, and stopped inside at the computer desk",
+  "place": "netcafe",
   "spot": {
-    "x": 8.5,
-    "z": 13.6
+    "x": 5.8,
+    "z": -6.4
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -152,13 +152,13 @@
       "text": "You painted the bean seed from the left in the art studio. The judge said it does not read: the two big brown shapes look like eggs."
     }
   ],
-  "facing": -1.5707963267948966,
-  "hour": 13.2,
+  "facing": 1.5708,
+  "hour": 13.28,
   "localDate": "2027-01-26",
-  "lastAction": "footbridge",
-  "lastResult": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
+  "lastAction": "netcafe",
+  "lastResult": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
   "thought": "walking to the internet cafe to look up what colour will the pond be in the morning light",
-  "thoughtAt": "2026-12-31T19:58:39.851Z",
+  "thoughtAt": "2026-12-31T20:00:04.488Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2026-12-31T19:59:15.813Z",
@@ -167,7 +167,8 @@
     "goal": "find an answer or read what is here",
     "steps": [
       "rest quietly where he is",
-      "walk to the footbridge to cross the footbridge"
+      "walk to the footbridge to cross the footbridge",
+      "walking to the internet cafe to look up color of pond"
     ],
     "step": 0,
     "move": "netcafe",
@@ -196,9 +197,19 @@
         "look": "the footbridge",
         "startedAt": "2026-12-31T19:59:43.779Z",
         "endedAt": "2026-12-31T20:00:03.779Z"
+      },
+      {
+        "at": "netcafe",
+        "do": "walking to the internet cafe to look up color of pond",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the internet cafe",
+        "startedAt": "2026-12-31T20:00:04.488Z",
+        "endedAt": "2026-12-31T20:00:24.488Z"
       }
     ],
-    "decided": 2,
+    "decided": 3,
     "day": "2027-01-26",
     "parts": [
       {
@@ -279,7 +290,7 @@
           "sit",
           "walk"
         ],
-        "actsDone": 24,
+        "actsDone": 25,
         "blockedActs": []
       },
       {
@@ -357,7 +368,7 @@
     ],
     "part": 2,
     "droppedParts": [],
-    "partNote": "I walk to the footbridge",
+    "partNote": "I want to look up what colour will the pond be in the morning light",
     "daySource": "own",
     "carry": {
       "day": "2027-01-26",
@@ -528,7 +539,8 @@
         }
       ]
     },
-    "openTime": false
+    "openTime": false,
+    "sideIntention": "try crossbridge"
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -536,11 +548,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2026-12-31T19:57:16.509Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
     {
       "at": "2026-12-31T19:57:16.509Z",
       "kind": "heard",
@@ -615,6 +622,11 @@
       "at": "2026-12-31T19:59:43.779Z",
       "kind": "act",
       "text": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides."
+    },
+    {
+      "at": "2026-12-31T20:00:04.488Z",
+      "kind": "act",
+      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
     }
   ],
   "letters": [
@@ -822,12 +834,6 @@
   },
   "thoughts": [
     {
-      "at": "2026-12-31T19:48:29.002Z",
-      "day": 51,
-      "kind": "thought",
-      "text": "walking to the internet cafe to look up what colour will the pond be in the morning light"
-    },
-    {
       "at": "2026-12-31T19:49:32.777Z",
       "day": 51,
       "kind": "thought",
@@ -892,6 +898,12 @@
       "day": 51,
       "kind": "thought",
       "text": "walking to the internet cafe to look up what colour will the pond be in the morning light"
+    },
+    {
+      "at": "2026-12-31T20:00:04.488Z",
+      "day": 51,
+      "kind": "thought",
+      "text": "walking to the internet cafe to look up what colour will the pond be in the morning light"
     }
   ],
   "places": {
@@ -944,14 +956,19 @@
       "lastAt": "2026-12-31T19:59:43.779Z",
       "lastText": "walked to the footbridge",
       "count": 1
+    },
+    "netcafe": {
+      "lastAt": "2026-12-31T20:00:04.488Z",
+      "lastText": "walked to the internet cafe",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.833,
-    "energy": 0.959,
-    "wonder": 0.604,
+    "fullness": 0.829,
+    "energy": 0.956,
+    "wonder": 0.599,
     "joy": 0.9,
-    "calm": 0.46
+    "calm": 0.45
   },
   "frustration": 0,
   "project": {
@@ -994,7 +1011,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
+    "last": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1013,10 +1030,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 65.01287305555556,
+        "hoursGrown": 65.01862555555556,
         "waterings": 3,
         "lastWateredAt": "2026-12-30T22:28:47.115Z",
-        "at": "2026-12-31T19:59:43.779Z",
+        "at": "2026-12-31T20:00:04.488Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1212,10 +1229,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 53.230548611111246,
+        "hoursGrown": 53.236301111111246,
         "waterings": 2,
         "lastWateredAt": "2026-12-31T00:45:38.918Z",
-        "at": "2026-12-31T19:59:43.779Z",
+        "at": "2026-12-31T20:00:04.488Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1359,7 +1376,7 @@
         "picked": 15
       }
     ],
-    "at": "2026-12-31T19:59:43.779Z",
+    "at": "2026-12-31T20:00:04.488Z",
     "work": [
       {
         "at": "2026-12-30T09:12:54.448Z",
@@ -13804,7 +13821,7 @@
     }
   ],
   "picture": "painting-1798743646858",
-  "signalsSeenId": 37706,
+  "signalsSeenId": 37707,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13978,75 +13995,9 @@
   ],
   "worker": {
     "run": "53028830460-b5",
-    "at": "2026-12-31T19:59:43.786Z"
+    "at": "2026-12-31T20:00:04.499Z"
   },
   "events": [
-    {
-      "at": "2026-12-31T19:58:19.416Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-31T19:58:19.416Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-31T19:58:19.423Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
-    {
-      "at": "2026-12-31T19:58:19.423Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-31T19:58:19.423Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2026-12-31T19:58:19.423Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
-    {
-      "at": "2026-12-31T19:58:39.825Z",
-      "kind": "intention",
-      "text": "the making need is high, so the act is real work here: mend, shift, tidy"
-    },
-    {
-      "at": "2026-12-31T19:58:39.826Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: mend, shift, tidy"
-    },
-    {
-      "at": "2026-12-31T19:58:39.849Z",
-      "kind": "observe",
-      "text": "It is day 51, 13:00. The light is flat midday light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2026-12-31T19:58:39.849Z",
-      "kind": "recall",
-      "text": "walk: 8 words or fewer"
-    },
-    {
-      "at": "2026-12-31T19:58:39.850Z",
-      "kind": "decide",
-      "text": "arrival: tidy at house"
-    },
-    {
-      "at": "2026-12-31T19:58:39.850Z",
-      "kind": "decide",
-      "text": "question pull: what colour will the pond be in the morning light -> walk"
-    },
-    {
-      "at": "2026-12-31T19:58:39.850Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
     {
       "at": "2026-12-31T19:58:39.851Z",
       "kind": "decide",
@@ -14184,6 +14135,72 @@
       "at": "2026-12-31T19:59:43.785Z",
       "kind": "memory",
       "text": "kept: You walked to the footbridge. A plank footbridge over the pond, with rails on both sides."
+    },
+    {
+      "at": "2026-12-31T20:00:04.462Z",
+      "kind": "intention",
+      "text": "the making need is high, so the act is real work here: crossbridge, sweepbridge, mendbridge, shift"
+    },
+    {
+      "at": "2026-12-31T20:00:04.462Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: crossbridge, sweepbridge, mendbridge, shift"
+    },
+    {
+      "at": "2026-12-31T20:00:04.485Z",
+      "kind": "observe",
+      "text": "It is day 51, 13:16. The light is flat midday light. clear, the sea doing its one colour. — You are at the footbridge. A plank footbridge over the pond, with rails on both sides."
+    },
+    {
+      "at": "2026-12-31T20:00:04.486Z",
+      "kind": "intention",
+      "text": "the block has 58 seconds left and no goal, so he takes up \"try crossbridge\""
+    },
+    {
+      "at": "2026-12-31T20:00:04.486Z",
+      "kind": "decide",
+      "text": "arrival: crossbridge at footbridge"
+    },
+    {
+      "at": "2026-12-31T20:00:04.486Z",
+      "kind": "decide",
+      "text": "question pull: what colour will the pond be in the morning light -> walk"
+    },
+    {
+      "at": "2026-12-31T20:00:04.487Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-31T20:00:04.488Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-31T20:00:04.488Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-31T20:00:04.499Z",
+      "kind": "act",
+      "text": "walking to the internet cafe to look up color of pond (20 s)"
+    },
+    {
+      "at": "2026-12-31T20:00:04.499Z",
+      "kind": "result",
+      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
+    },
+    {
+      "at": "2026-12-31T20:00:04.499Z",
+      "kind": "observe",
+      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
+    },
+    {
+      "at": "2026-12-31T20:00:04.499Z",
+      "kind": "memory",
+      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
     }
   ],
   "lastCall": {
@@ -14197,68 +14214,26 @@
   "last": {
     "success": true,
     "action": "walk",
-    "message": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
+    "message": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
     "changes": {
-      "place": "footbridge"
+      "place": "netcafe",
+      "room": "the internet cafe",
+      "station": "the computer desk",
+      "indoors": true,
+      "entered": true,
+      "via": "door",
+      "question": "what colour will the pond be in the morning light",
+      "questionTopic": "color of pond",
+      "questionPull": "walk"
     },
     "observations": [
-      "Close by: the footbridge, wooden planks over the pond, with rails on both sides; the pond, still water, the sky lying in it."
+      "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
     ],
-    "timestamp": "2026-12-31T19:59:43.779Z",
+    "timestamp": "2026-12-31T20:00:04.488Z",
     "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-31T18:59:17.089Z",
-      "startedAt": "2026-12-31T18:59:17.089Z",
-      "endedAt": "2026-12-31T18:59:17.089Z",
-      "changes": {
-        "stood": "netcafe",
-        "place": "netcafe"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "stand",
-      "params": {},
-      "because": "I want to stand and look around at the netcafe",
-      "say": "I stand and look around at the netcafe",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You stood at the internet cafe and did nothing at all for a while.",
-      "learned": "The yard goes on around you.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I stand and look around at the netcafe",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "the post box",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        },
-        {
-          "kind": "memory",
-          "text": "stood and thought about the post box",
-          "why": "it is something I found in the yard",
-          "feeling": "wonder",
-          "source": "discovery"
-        },
-        {
-          "kind": "painting",
-          "text": "The black outlines are bold and steady.",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        }
-      ],
-      "secs": 22,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-31T18:59:43.451Z",
       "startedAt": "2026-12-31T18:59:43.451Z",
@@ -18632,6 +18607,65 @@
       ],
       "secs": 20,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2026-12-31T20:00:04.488Z",
+      "startedAt": "2026-12-31T20:00:04.488Z",
+      "endedAt": "2026-12-31T20:00:04.488Z",
+      "changes": {
+        "place": "netcafe",
+        "room": "the internet cafe",
+        "station": "the computer desk",
+        "indoors": true,
+        "entered": true,
+        "via": "door",
+        "question": "what colour will the pond be in the morning light",
+        "questionTopic": "color of pond",
+        "questionPull": "walk"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "looking up what colour will the pond be in the morning light",
+      "action": "walk",
+      "params": {
+        "to": "netcafe"
+      },
+      "because": "I want to walk to the netcafe",
+      "say": "I walk to the netcafe",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
+      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
+      "intention": "",
+      "planPart": "midday work: find an answer or read what is here — because I want to see what works for this",
+      "planChoice": "follow",
+      "planWhy": "I walk to the netcafe",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "walking to the internet cafe to look up color of pond",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "I paint the pond. I paint the pond from low down, iron grey below and sky blue above.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "the post box",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -19010,20 +19044,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-31T19:41:39.466Z",
-      "action": "walk",
-      "what": "walking to the internet cafe to look up color of pond",
-      "place": "netcafe",
-      "felt": {
-        "fullness": 84,
-        "energy": 89,
-        "wonder": 80,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": "walking to the internet cafe to look up what colour will the pond be in the morning light"
-    },
     {
       "at": "2026-12-31T19:42:27.616Z",
       "action": "walk",
@@ -19565,9 +19585,23 @@
         "calm": 46
       },
       "said": "walk to the footbridge to cross the footbridge"
+    },
+    {
+      "at": "2026-12-31T20:00:04.488Z",
+      "action": "walk",
+      "what": "walking to the internet cafe to look up color of pond",
+      "place": "netcafe",
+      "felt": {
+        "fullness": 83,
+        "energy": 96,
+        "wonder": 60,
+        "joy": 90,
+        "calm": 45
+      },
+      "said": "walking to the internet cafe to look up what colour will the pond be in the morning light"
     }
   ],
-  "lastLine": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
+  "lastLine": "walking to the internet cafe to look up what colour will the pond be in the morning light",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -20018,7 +20052,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-31T19:59:43.779Z",
+  "activityAt": "2026-12-31T20:00:04.488Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -20699,10 +20733,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 65.01287305555556,
+      "hoursGrown": 65.01862555555556,
       "waterings": 3,
       "lastWateredAt": "2026-12-30T22:28:47.115Z",
-      "at": "2026-12-31T19:59:43.779Z",
+      "at": "2026-12-31T20:00:04.488Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -20898,10 +20932,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 53.230548611111246,
+      "hoursGrown": 53.236301111111246,
       "waterings": 2,
       "lastWateredAt": "2026-12-31T00:45:38.918Z",
-      "at": "2026-12-31T19:59:43.779Z",
+      "at": "2026-12-31T20:00:04.488Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -21106,19 +21140,6 @@
     "scrapes": 343
   },
   "trace": [
-    {
-      "at": "2026-12-31T10:19:00.348Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "question": "what colour will the pond be in the morning light",
-      "questionTopic": "color of pond",
-      "questionPull": "walk",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-31T10:19:21.557Z",
       "action": "walk",
@@ -28131,10 +28152,23 @@
       "at": "2026-12-31T19:59:43.779Z",
       "action": "walk",
       "place": "footbridge"
+    },
+    {
+      "at": "2026-12-31T20:00:04.488Z",
+      "action": "walk",
+      "place": "netcafe",
+      "room": "the internet cafe",
+      "station": "the computer desk",
+      "via": "door",
+      "question": "what colour will the pond be in the morning light",
+      "questionTopic": "color of pond",
+      "questionPull": "walk",
+      "entered": true,
+      "indoors": true
     }
   ],
   "sitting": null,
-  "room": null,
+  "room": "the internet cafe",
   "interests": [
     {
       "thing": "the street bench",
@@ -64155,7 +64189,7 @@
     }
   ],
   "questionCarry": {
-    "at": "2026-12-31T19:58:39.850Z",
+    "at": "2026-12-31T20:00:04.486Z",
     "question": "what colour will the pond be in the morning light",
     "query": "what colour will the pond be in the morning light",
     "topic": "color of pond"
@@ -66290,6 +66324,10 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-31T20:00:04.488Z",
+      "sentence": "I want to look up what colour will the pond be in the morning light"
+    },
+    {
       "at": "2026-12-31T19:59:43.779Z",
       "sentence": "I walk to the footbridge"
     },
@@ -66524,10 +66562,6 @@
     {
       "at": "2026-12-31T10:41:44.151Z",
       "sentence": "I made the garden bed and the sandbox with sky over iron grey."
-    },
-    {
-      "at": "2026-12-31T10:32:37.190Z",
-      "sentence": "I walk to the internet cafe."
     }
   ],
   "existenceBeats": {
