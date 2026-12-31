@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 52,
   "mood": 1,
-  "energy": 0.848,
+  "energy": 0.874,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.665,
+    "making": 0.695,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "I walked to the internet cafe, in through its open door, and stopped inside at the computer desk",
-  "place": "netcafe",
+  "activity": "walking to the middle of the yard",
+  "place": "middle",
   "spot": {
-    "x": 5.8,
-    "z": -6.4
+    "x": -2,
+    "z": 6
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You painted the morning light in the art studio. The judge said it does not read: the flat bands of color."
     }
   ],
-  "facing": 1.5708,
-  "hour": 5.33,
+  "facing": 0.5,
+  "hour": 5.42,
   "localDate": "2027-01-27",
-  "lastAction": "netcafe",
-  "lastResult": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
+  "lastAction": "middle",
+  "lastResult": "You walked to the middle of the yard. Open ground in the middle of the yard.",
   "thought": "walking to the internet cafe to look up what colour will the pond be in the morning light",
   "thoughtAt": "2026-12-31T21:19:53.354Z",
   "resting": false,
@@ -165,16 +165,40 @@
   "ticks": 14501,
   "plan": {
     "goal": "walk to art studio and look at easel",
-    "steps": [],
+    "steps": [
+      "rest quietly where he is",
+      "walk to the middle of the yard"
+    ],
     "step": 0,
-    "move": "",
+    "move": "netcafe",
     "startedAt": "2026-12-31T21:20:23.549Z",
     "endsAt": "2026-12-31T21:22:03.549Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0,
+    "acts": [
+      {
+        "at": "netcafe",
+        "do": "rest quietly where he is",
+        "secs": 22,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2026-12-31T21:20:24.070Z",
+        "endedAt": "2026-12-31T21:20:46.070Z"
+      },
+      {
+        "at": "middle",
+        "do": "walk to the middle of the yard",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the middle of the yard",
+        "startedAt": "2026-12-31T21:20:48.744Z",
+        "endedAt": "2026-12-31T21:21:08.744Z"
+      }
+    ],
+    "decided": 2,
     "day": "2027-01-27",
     "parts": [
       {
@@ -208,7 +232,7 @@
         "startHour": 8,
         "endHour": 11,
         "what": "walk to art studio and look at easel",
-        "why": "Because yesterday I wrote: \"I paint a view.\"",
+        "why": "I want to see the art studio and look at easel up close",
         "status": "planned",
         "note": "I want to see the art studio and look at easel up close",
         "key": "morning",
@@ -331,7 +355,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I walk to the middle",
     "daySource": "own",
     "carry": {
       "day": "2027-01-27",
@@ -503,16 +527,6 @@
     {
       "at": "2026-12-31T21:18:50.304Z",
       "kind": "heard",
-      "text": "I met Cog at the internet cafe. Cog said: \"The sandbox has 0 mounds of sand and 3 holes. No, I would rather look at the sandbox next.\""
-    },
-    {
-      "at": "2026-12-31T21:18:50.304Z",
-      "kind": "heard",
-      "text": "I met Cog at the internet cafe. I said: \"The sand statue is finished.\""
-    },
-    {
-      "at": "2026-12-31T21:18:50.304Z",
-      "kind": "heard",
       "text": "I met Cog at the internet cafe. Cog said: \"The weather is clear. I like the sandbox.\""
     },
     {
@@ -579,6 +593,16 @@
       "at": "2026-12-31T21:19:53.354Z",
       "kind": "act",
       "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
+    },
+    {
+      "at": "2026-12-31T21:20:24.070Z",
+      "kind": "act",
+      "text": "You stood at the internet cafe and did nothing at all for a while."
+    },
+    {
+      "at": "2026-12-31T21:20:48.744Z",
+      "kind": "act",
+      "text": "You walked to the middle of the yard. Open ground in the middle of the yard."
     }
   ],
   "letters": [
@@ -844,9 +868,9 @@
       "count": 2179
     },
     "middle": {
-      "lastAt": "2026-12-31T13:42:15.455Z",
+      "lastAt": "2026-12-31T21:20:48.744Z",
       "lastText": "walked to the middle of the yard",
-      "count": 1654
+      "count": 1655
     },
     "seat": {
       "lastAt": "2026-12-31T18:39:48.900Z",
@@ -885,11 +909,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.804,
-    "energy": 0.848,
-    "wonder": 0.865,
+    "fullness": 0.811,
+    "energy": 0.874,
+    "wonder": 0.85,
     "joy": 0.9,
-    "calm": 0.45
+    "calm": 0.46
   },
   "frustration": 0,
   "project": {
@@ -930,7 +954,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
+    "last": "You walked to the middle of the yard. Open ground in the middle of the yard.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -949,10 +973,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 66.34886611111115,
+        "hoursGrown": 66.36425222222226,
         "waterings": 3,
         "lastWateredAt": "2026-12-30T22:28:47.115Z",
-        "at": "2026-12-31T21:19:53.354Z",
+        "at": "2026-12-31T21:20:48.744Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1148,10 +1172,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 54.56654166666682,
+        "hoursGrown": 54.581927777777935,
         "waterings": 2,
         "lastWateredAt": "2026-12-31T00:45:38.918Z",
-        "at": "2026-12-31T21:19:53.354Z",
+        "at": "2026-12-31T21:20:48.744Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1295,7 +1319,7 @@
         "picked": 15
       }
     ],
-    "at": "2026-12-31T21:19:53.354Z",
+    "at": "2026-12-31T21:20:48.744Z",
     "work": [
       {
         "at": "2026-12-30T09:12:54.448Z",
@@ -13474,7 +13498,7 @@
     }
   ],
   "picture": "painting-1798750922807",
-  "signalsSeenId": 37871,
+  "signalsSeenId": 37872,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13648,111 +13672,9 @@
   ],
   "worker": {
     "run": "53039452366-b4",
-    "at": "2026-12-31T21:20:23.629Z"
+    "at": "2026-12-31T21:20:48.760Z"
   },
   "events": [
-    {
-      "at": "2026-12-31T21:18:50.189Z",
-      "kind": "act",
-      "text": "walking to the internet cafe to look up color of pond (23 s)"
-    },
-    {
-      "at": "2026-12-31T21:18:50.189Z",
-      "kind": "result",
-      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
-    },
-    {
-      "at": "2026-12-31T21:18:50.189Z",
-      "kind": "observe",
-      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
-    },
-    {
-      "at": "2026-12-31T21:18:50.189Z",
-      "kind": "memory",
-      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
-    },
-    {
-      "at": "2026-12-31T21:19:10.365Z",
-      "kind": "observe",
-      "text": "It is day 52, 05:05. The light is first grey light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only"
-    },
-    {
-      "at": "2026-12-31T21:19:10.366Z",
-      "kind": "decide",
-      "text": "arrival: look at netcafe"
-    },
-    {
-      "at": "2026-12-31T21:19:10.370Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-31T21:19:10.371Z",
-      "kind": "decide",
-      "text": "look: my curiosity is up and I want to look closer",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-31T21:19:10.371Z",
-      "kind": "validate",
-      "text": "look is allowed now, 20 seconds"
-    },
-    {
-      "at": "2026-12-31T21:19:10.387Z",
-      "kind": "act",
-      "text": "look at the computer (20 s)"
-    },
-    {
-      "at": "2026-12-31T21:19:10.387Z",
-      "kind": "result",
-      "text": "You looked closely at the studio door pot. One clay pot beside the studio step."
-    },
-    {
-      "at": "2026-12-31T21:19:10.387Z",
-      "kind": "observe",
-      "text": "the studio door pot: one clay pot beside the studio step. You stood in front of it in the first light."
-    },
-    {
-      "at": "2026-12-31T21:19:10.387Z",
-      "kind": "memory",
-      "text": "kept: You looked closely at the studio door pot. One clay pot beside the studio step."
-    },
-    {
-      "at": "2026-12-31T21:19:32.265Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2026-12-31T21:19:33.127Z",
-      "kind": "observe",
-      "text": "It is day 52, 05:10. The light is first grey light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only"
-    },
-    {
-      "at": "2026-12-31T21:19:33.128Z",
-      "kind": "decide",
-      "text": "walk: the hour plan is known, no model call"
-    },
-    {
-      "at": "2026-12-31T21:19:33.151Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2026-12-31T21:19:33.152Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2026-12-31T21:19:33.153Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2026-12-31T21:19:33.153Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
     {
       "at": "2026-12-31T21:19:33.170Z",
       "kind": "act",
@@ -13853,6 +13775,108 @@
       "at": "2026-12-31T21:20:13.516Z",
       "kind": "decide",
       "text": "every act here is in cool-down"
+    },
+    {
+      "at": "2026-12-31T21:20:24.068Z",
+      "kind": "observe",
+      "text": "It is day 52, 05:20. The light is first grey light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only"
+    },
+    {
+      "at": "2026-12-31T21:20:24.069Z",
+      "kind": "decide",
+      "text": "arrival: stand at netcafe"
+    },
+    {
+      "at": "2026-12-31T21:20:24.069Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-31T21:20:24.070Z",
+      "kind": "decide",
+      "text": "stand: It is late and the yard is holding its breath.",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-31T21:20:24.070Z",
+      "kind": "validate",
+      "text": "stand is allowed now, 22 seconds"
+    },
+    {
+      "at": "2026-12-31T21:20:24.085Z",
+      "kind": "act",
+      "text": "rest quietly where he is (22 s)"
+    },
+    {
+      "at": "2026-12-31T21:20:24.085Z",
+      "kind": "result",
+      "text": "You stood at the internet cafe and did nothing at all for a while."
+    },
+    {
+      "at": "2026-12-31T21:20:24.086Z",
+      "kind": "observe",
+      "text": "The yard goes on around you."
+    },
+    {
+      "at": "2026-12-31T21:20:24.086Z",
+      "kind": "memory",
+      "text": "kept: You stood at the internet cafe and did nothing at all for a while."
+    },
+    {
+      "at": "2026-12-31T21:20:47.865Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2026-12-31T21:20:48.719Z",
+      "kind": "observe",
+      "text": "It is day 52, 05:25. The light is first grey light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only"
+    },
+    {
+      "at": "2026-12-31T21:20:48.719Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2026-12-31T21:20:48.742Z",
+      "kind": "decide",
+      "text": "wonder walk: middle"
+    },
+    {
+      "at": "2026-12-31T21:20:48.743Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2026-12-31T21:20:48.744Z",
+      "kind": "decide",
+      "text": "walk: I keep wondering about the morning light",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-31T21:20:48.744Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2026-12-31T21:20:48.760Z",
+      "kind": "act",
+      "text": "walk to the middle of the yard (20 s)"
+    },
+    {
+      "at": "2026-12-31T21:20:48.760Z",
+      "kind": "result",
+      "text": "You walked to the middle of the yard. Open ground in the middle of the yard."
+    },
+    {
+      "at": "2026-12-31T21:20:48.760Z",
+      "kind": "observe",
+      "text": "Close by: the lantern on the post, glass and a warm filament, off in the day; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
+    },
+    {
+      "at": "2026-12-31T21:20:48.760Z",
+      "kind": "memory",
+      "text": "kept: You walked to the middle of the yard. Open ground in the middle of the yard."
     }
   ],
   "lastCall": {
@@ -13866,140 +13890,18 @@
   "last": {
     "success": true,
     "action": "walk",
-    "message": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
+    "message": "You walked to the middle of the yard. Open ground in the middle of the yard.",
     "changes": {
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "indoors": true,
-      "entered": true,
-      "via": "door",
-      "question": "what colour will the pond be in the morning light",
-      "questionTopic": "color of pond",
-      "questionPull": "walk"
+      "place": "middle"
     },
     "observations": [
-      "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
+      "Close by: the lantern on the post, glass and a warm filament, off in the day; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
     ],
-    "timestamp": "2026-12-31T21:19:53.354Z",
+    "timestamp": "2026-12-31T21:20:48.744Z",
     "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2026-12-31T20:20:48.607Z",
-      "startedAt": "2026-12-31T20:20:48.607Z",
-      "endedAt": "2026-12-31T20:20:48.607Z",
-      "changes": {
-        "place": "garden",
-        "dream": "My servo sticks as memory files grow dark. I reboot in the yard. The bean row stretches into code.",
-        "pull": "walk"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "garden"
-      },
-      "because": "I want to walk to the garden",
-      "say": "I walk to the garden",
-      "think": "The light is good and I want to be out in it.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
-      "learned": "Close by: the garden bed, dark soil, beans on sticks, a row of greens; the garden pots, four clay pots in a row on the garden plot.",
-      "intention": "",
-      "planPart": "afternoon work: work with my hands and tend the yard — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I walk to the garden",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the garden bed from low down",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "walking to the internet cafe to look up color of pond",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "Cog sat at the quiet desk and wrote: The bean row is well grown.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        }
-      ],
-      "reasonKind": "dream",
-      "reasonWords": "My servo sticks as memory files grow dark. I reboot in the yard. The bean row stretches into code.",
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2026-12-31T20:21:08.858Z",
-      "startedAt": "2026-12-31T20:21:08.858Z",
-      "endedAt": "2026-12-31T20:21:08.858Z",
-      "changes": {
-        "place": "netcafe",
-        "room": "the internet cafe",
-        "station": "the computer desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "question": "what colour will the pond be in the morning light",
-        "questionTopic": "color of pond",
-        "questionPull": "walk"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "looking up what colour will the pond be in the morning light",
-      "action": "walk",
-      "params": {
-        "to": "netcafe"
-      },
-      "because": "I want to walk to the netcafe",
-      "say": "I walk to the netcafe",
-      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
-      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
-      "intention": "",
-      "planPart": "afternoon work: work with my hands and tend the yard — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I walk to the netcafe",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the garden bed from low down",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "walking to the internet cafe to look up color of pond",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "Cog sat at the quiet desk and wrote: The bean row is well grown.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2026-12-31T20:21:41.958Z",
       "startedAt": "2026-12-31T20:21:41.958Z",
@@ -18344,14 +18246,110 @@
       ],
       "secs": 20,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-31T21:20:24.070Z",
+      "startedAt": "2026-12-31T21:20:24.070Z",
+      "endedAt": "2026-12-31T21:20:24.070Z",
+      "changes": {
+        "stood": "netcafe",
+        "place": "netcafe"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "stand",
+      "params": {},
+      "because": "I want to stand and look around at the netcafe",
+      "say": "I stand and look around at the netcafe",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You stood at the internet cafe and did nothing at all for a while.",
+      "learned": "The yard goes on around you.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I stand and look around at the netcafe",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the sandbox from above",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "Ruby sat at the quiet desk and wrote: The bean row is well grown.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "wonder",
+          "text": "Why did I make the morning light?",
+          "why": "it is a curiosity I have not gone back to yet",
+          "feeling": "wonder",
+          "source": "wonder"
+        }
+      ],
+      "secs": 22,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2026-12-31T21:20:48.744Z",
+      "startedAt": "2026-12-31T21:20:48.744Z",
+      "endedAt": "2026-12-31T21:20:48.744Z",
+      "changes": {
+        "place": "middle"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "middle"
+      },
+      "because": "I want to walk to the middle",
+      "say": "I walk to the middle",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the middle of the yard. Open ground in the middle of the yard.",
+      "learned": "Close by: the lantern on the post, glass and a warm filament, off in the day; the bucket, a metal bucket sitting on the wooden edge of the sandbox.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the middle",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the sandbox from above",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "Ruby sat at the quiet desk and wrote: The bean row is well grown.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "wonder",
+          "text": "Why did I make the morning light?",
+          "why": "it is a curiosity I have not gone back to yet",
+          "feeling": "wonder",
+          "source": "wonder"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
-    {
-      "at": "2026-12-31T20:21:41.958Z",
-      "text": "stood at the internet cafe and did nothing",
-      "place": "netcafe"
-    },
     {
       "at": "2026-12-31T20:23:49.040Z",
       "text": "the pot, carried to a new place at the internet cafe.",
@@ -18445,6 +18443,11 @@
     {
       "at": "2026-12-31T21:19:10.371Z",
       "text": "the studio door pot — one clay pot beside the studio step.",
+      "place": "netcafe"
+    },
+    {
+      "at": "2026-12-31T21:20:24.070Z",
+      "text": "stood at the internet cafe and did nothing",
       "place": "netcafe"
     }
   ],
@@ -18736,34 +18739,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2026-12-31T20:50:55.696Z",
-      "action": "shift",
-      "what": "moving something to a new place",
-      "place": "netcafe",
-      "felt": {
-        "fullness": 81,
-        "energy": 86,
-        "wonder": 42,
-        "joy": 95,
-        "calm": 45
-      },
-      "said": "moving something to a new place"
-    },
-    {
-      "at": "2026-12-31T20:52:45.144Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 80,
-        "energy": 85,
-        "wonder": 41,
-        "joy": 94,
-        "calm": 45
-      },
-      "said": "I am walking to the art studio."
-    },
     {
       "at": "2026-12-31T20:53:06.298Z",
       "action": "walk",
@@ -19295,9 +19270,37 @@
         "calm": 45
       },
       "said": "walking to the internet cafe to look up what colour will the pond be in the morning light"
+    },
+    {
+      "at": "2026-12-31T21:20:24.070Z",
+      "action": "stand",
+      "what": "rest quietly where he is",
+      "place": "netcafe",
+      "felt": {
+        "fullness": 80,
+        "energy": 88,
+        "wonder": 86,
+        "joy": 90,
+        "calm": 47
+      },
+      "said": "rest quietly where he is"
+    },
+    {
+      "at": "2026-12-31T21:20:48.744Z",
+      "action": "walk",
+      "what": "walk to the middle of the yard",
+      "place": "middle",
+      "felt": {
+        "fullness": 81,
+        "energy": 87,
+        "wonder": 85,
+        "joy": 90,
+        "calm": 46
+      },
+      "said": "walk to the middle of the yard"
     }
   ],
-  "lastLine": "walking to the internet cafe to look up what colour will the pond be in the morning light",
+  "lastLine": "You walked to the middle of the yard. Open ground in the middle of the yard.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -19748,7 +19751,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2026-12-31T21:19:53.354Z",
+  "activityAt": "2026-12-31T21:20:48.744Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -20430,7 +20433,8 @@
       "text": "Why did I make the morning light?",
       "question": "Why did I make the morning light?",
       "fromDay": "I made the morning light (2026-12-31)",
-      "status": "open"
+      "status": "open",
+      "walkedAt": "2026-12-31T21:20:48.744Z"
     }
   ],
   "beds": [
@@ -20439,10 +20443,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 66.34886611111115,
+      "hoursGrown": 66.36425222222226,
       "waterings": 3,
       "lastWateredAt": "2026-12-30T22:28:47.115Z",
-      "at": "2026-12-31T21:19:53.354Z",
+      "at": "2026-12-31T21:20:48.744Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -20638,10 +20642,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 54.56654166666682,
+      "hoursGrown": 54.581927777777935,
       "waterings": 2,
       "lastWateredAt": "2026-12-31T00:45:38.918Z",
-      "at": "2026-12-31T21:19:53.354Z",
+      "at": "2026-12-31T21:20:48.744Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -20846,16 +20850,6 @@
     "scrapes": 343
   },
   "trace": [
-    {
-      "at": "2026-12-31T11:22:27.782Z",
-      "action": "shift",
-      "place": "netcafe"
-    },
-    {
-      "at": "2026-12-31T11:23:04.334Z",
-      "action": "walk",
-      "place": "garden"
-    },
     {
       "at": "2026-12-31T11:23:24.864Z",
       "action": "walk",
@@ -27848,10 +27842,20 @@
       "questionPull": "walk",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2026-12-31T21:20:24.070Z",
+      "action": "stand",
+      "place": "netcafe"
+    },
+    {
+      "at": "2026-12-31T21:20:48.744Z",
+      "action": "walk",
+      "place": "middle"
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -66475,6 +66479,14 @@
   ],
   "recentSay": [
     {
+      "at": "2026-12-31T21:20:48.744Z",
+      "sentence": "I walk to the middle"
+    },
+    {
+      "at": "2026-12-31T21:20:24.070Z",
+      "sentence": "I stand and look around at the netcafe this time"
+    },
+    {
       "at": "2026-12-31T20:40:28.875Z",
       "sentence": "I kept waiting on an answer."
     },
@@ -66705,14 +66717,6 @@
     {
       "at": "2026-12-31T11:04:18.174Z",
       "sentence": "No answer found, only the walk."
-    },
-    {
-      "at": "2026-12-31T11:04:18.174Z",
-      "sentence": "Each place held me while I was still."
-    },
-    {
-      "at": "2026-12-31T11:04:18.174Z",
-      "sentence": "I kept walking through the yard, pausing at the big tree, the greenhouse bench and the easel."
     }
   ],
   "existenceBeats": {
