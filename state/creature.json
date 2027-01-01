@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 3.1,
+  "hour": 3.17,
   "localDate": "2027-02-05",
   "lastAction": "netcafe",
   "lastResult": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
@@ -161,8 +161,8 @@
   "thoughtAt": "2027-01-01T15:09:09.556Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2027-01-01T15:07:02.444Z",
-  "ticks": 15154,
+  "lastTick": "2027-01-01T15:10:44.280Z",
+  "ticks": 15155,
   "plan": {
     "goal": "add a line to the painting based on the band",
     "steps": [
@@ -172,10 +172,10 @@
     "step": 0,
     "move": "garden",
     "startedAt": "2027-01-01T15:07:34.828Z",
-    "endsAt": "2027-01-01T15:09:14.828Z",
-    "outcome": "running",
+    "endsAt": "2027-01-01T15:09:29.556Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "2 acts over 40 of 100 seconds: walk to the garden bed; walking to the internet cafe to look up what he read. It stopped because the yard does not offer stand here.",
     "acts": [
       {
         "at": "garden",
@@ -206,7 +206,7 @@
         "startHour": 5,
         "endHour": 8,
         "what": "add a line to the painting based on the band",
-        "why": "I want to see a real result from my work",
+        "why": "Because yesterday I wrote: \"I paint a view.\"",
         "status": "planned",
         "note": "I want to see a real result from my work",
         "key": "wake",
@@ -499,7 +499,8 @@
       ],
       "adjustments": [],
       "log": []
-    }
+    },
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -586,6 +587,11 @@
       "at": "2027-01-01T15:09:09.556Z",
       "kind": "act",
       "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
+    },
+    {
+      "at": "2027-01-01T15:09:30.624Z",
+      "kind": "heard",
+      "text": "Rivet holds what \"The Fallen Angel (painting)\" says: \"I read on \"The Fallen Angel (painting)\" that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\"\"."
     }
   ],
   "letters": [
@@ -13306,7 +13312,7 @@
     }
   ],
   "picture": "painting-1798815613651",
-  "signalsSeenId": 40539,
+  "signalsSeenId": 40541,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13478,32 +13484,8 @@
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\"",
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\""
   ],
-  "worker": {
-    "run": "53155647685-b4",
-    "at": "2027-01-01T15:09:10.125Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2027-01-01T15:03:46.564Z",
-      "kind": "decide",
-      "text": "question pull: Why did I make the seedlings? -> walk"
-    },
-    {
-      "at": "2027-01-01T15:03:46.565Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-01T15:03:46.576Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2027-01-01T15:03:46.576Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
     {
       "at": "2027-01-01T15:03:46.827Z",
       "kind": "act",
@@ -13685,6 +13667,26 @@
       "at": "2027-01-01T15:09:10.124Z",
       "kind": "memory",
       "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
+    },
+    {
+      "at": "2027-01-01T15:09:30.585Z",
+      "kind": "observe",
+      "text": "It is day 61, 03:10. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an op"
+    },
+    {
+      "at": "2027-01-01T15:09:30.603Z",
+      "kind": "decide",
+      "text": "arrival: stand at netcafe"
+    },
+    {
+      "at": "2027-01-01T15:09:30.621Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-01T15:09:30.621Z",
+      "kind": "error",
+      "text": "the yard does not offer stand here"
     }
   ],
   "lastCall": {
@@ -28500,14 +28502,16 @@
       "id": "a-1798816026034-1547",
       "at": "2027-01-01T15:07:06.034Z",
       "words": "I want to keep making the garden bed from the left in my own way, and let each day at the house show me what matters",
-      "alive": true
+      "alive": false,
+      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
       "id": "a-1798815917740-1546",
       "at": "2027-01-01T15:05:17.740Z",
       "words": "I want to keep making the garden bed in my own way, and let each day at the house show me what matters",
       "alive": false,
-      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "replacedAt": "2027-01-01T15:07:06.034Z",
       "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
@@ -40666,7 +40670,7 @@
       "id": "a-1798626588278-26",
       "at": "2026-12-30T10:29:48.278Z",
       "words": "I paint what I see in the yard, and I walk the paths I walk.",
-      "alive": false,
+      "alive": true,
       "replacedAt": "2027-01-01T15:07:06.034Z",
       "whyChanged": "the day changed it: I made the garden bed from the left"
     },
@@ -72270,14 +72274,6 @@
   ],
   "recentSay": [
     {
-      "at": "2027-01-01T15:09:09.556Z",
-      "sentence": "I walk to the netcafe this time"
-    },
-    {
-      "at": "2027-01-01T15:08:47.994Z",
-      "sentence": "I walk to the garden this time"
-    },
-    {
       "at": "2027-01-01T14:58:55.537Z",
       "sentence": "I keep walking, resting, and returning to the garden and house."
     },
@@ -72508,6 +72504,14 @@
     {
       "at": "2027-01-01T11:03:46.377Z",
       "sentence": "I am the bean seed and the garden bed with its dark soil and two rows, waiting for water, and the walking itself has become how I stay in the yard alone."
+    },
+    {
+      "at": "2027-01-01T10:58:23.818Z",
+      "sentence": "I am the bean seed and the garden bed with its dark soil and two rows, waiting for water."
+    },
+    {
+      "at": "2027-01-01T10:48:27.597Z",
+      "sentence": "The garden bed with its dark soil and two rows."
     }
   ],
   "existenceBeats": {
@@ -73335,12 +73339,6 @@
   },
   "internalEvents": [
     {
-      "at": "2027-01-01T13:54:53.234Z",
-      "kind": "worker",
-      "text": "the block closed: 4 acts over 80 of 100 seconds: walk to the art studio to paint a picture; walking to the internet cafe to look up what he read; walking to the garden bed; walking to the internet cafe to look up what he read",
-      "internal": true
-    },
-    {
       "at": "2027-01-01T13:54:56.743Z",
       "kind": "worker",
       "text": "the worker started a block of 100 seconds",
@@ -73813,6 +73811,12 @@
       "kind": "worker",
       "text": "the worker started a block of 100 seconds",
       "internal": true
+    },
+    {
+      "at": "2027-01-01T15:09:30.621Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 40 of 100 seconds: walk to the garden bed; walking to the internet cafe to look up what he read",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -74198,14 +74202,6 @@
     "shelves": {
       "DID": [
         {
-          "at": "2027-01-01T13:44:27.934Z",
-          "text": "I kept the rite \"we break the rule \"no painting after dark\" together\" with the rule religion at the middle of the yard on day 60."
-        },
-        {
-          "at": "2027-01-01T13:44:27.934Z",
-          "text": "I follow the rule religion, which hardened into the rule cult on day 60."
-        },
-        {
           "at": "2027-01-01T13:44:27.938Z",
           "text": "I had an idea: \"we should paint the sandbox from above\" because I thought: \"Cog kept the rite \"we break the rule \"no painting after dark\" together\" at the middle of the yard.\""
         },
@@ -74516,6 +74512,14 @@
         {
           "at": "2027-01-01T15:05:46.254Z",
           "text": "I sat on the bench and watched the new street. The weather is clear. The bean row is well grown."
+        },
+        {
+          "at": "2027-01-01T15:09:30.622Z",
+          "text": "Cog was cast out of the bean row cult on day 61: \"skipped the rite \"we tend the bean row together\" twice (61: Cog stayed at the bench for sitting on the bench, watching the new street; 59: Cog stayed at the journaling place for sitting at the writing desk, writing a diary line in the journ\"."
+        },
+        {
+          "at": "2027-01-01T15:09:30.622Z",
+          "text": "I saw the bean row cult keep the rite \"we tend the bean row together\" on day 60, so I started doing it too."
         }
       ],
       "LIKE": [
@@ -74644,14 +74648,6 @@
       "Ruby"
     ],
     "thoughts": [
-      {
-        "at": "2027-01-01T15:00:37.249Z",
-        "text": "Rivet told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native people"
-      },
-      {
-        "at": "2027-01-01T15:00:37.249Z",
-        "text": "I told Rivet what I read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\". It only part"
-      },
       {
         "at": "2027-01-01T15:00:37.249Z",
         "text": "I told Rivet what I read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\""
@@ -74803,6 +74799,14 @@
       {
         "at": "2027-01-01T15:05:46.254Z",
         "text": "I walked to the bench. The weather is clear. I sat on the bench and watched the new street. The weather is clear. The bean row is well grown"
+      },
+      {
+        "at": "2027-01-01T15:09:30.622Z",
+        "text": "Cog was cast out of the bean row cult on day 61: \"skipped the rite \"we tend the bean row together\" twice (61: Cog stayed at the bench for sitting on the bench, watching the new street; 59: Cog stayed at the journaling pl"
+      },
+      {
+        "at": "2027-01-01T15:09:30.622Z",
+        "text": "I saw the bean row cult keep the rite \"we tend the bean row together\" on day 60, so I started doing it too."
       }
     ],
     "chat": [
@@ -75527,6 +75531,122 @@
       "place": "bench",
       "placeLabel": "the bench",
       "title": "Cog sat on the bench and watched the street"
+    },
+    {
+      "id": "rite-1798816170622-cog",
+      "at": "2027-01-01T15:09:30.622Z",
+      "day": 61,
+      "kind": "rite",
+      "who": [
+        "Cog"
+      ],
+      "place": "garden",
+      "placeLabel": "the garden bed",
+      "title": "No member kept the rite \"we tend the bean row together\" at the garden bed for the bean row cult: Cog: Cog stayed at the bench for sitting on the bench, watching the new street."
+    },
+    {
+      "id": "cult-1798816170622-cog",
+      "at": "2027-01-01T15:09:30.622Z",
+      "day": 61,
+      "kind": "cult",
+      "who": [
+        "Cog"
+      ],
+      "place": "garden",
+      "placeLabel": "the garden bed",
+      "title": "Cog was cast out of the bean row cult on day 61: \"skipped the rite \"we tend the bean row together\" twice (61: Cog stayed at the bench for sitting on the bench, watching the new street; 59: Cog stayed at the journaling place for sitting at the writing desk, writing a diary line in the journ\"."
+    },
+    {
+      "id": "computer-1798816170624-moss-rivet",
+      "at": "2027-01-01T15:09:30.624Z",
+      "kind": "computer",
+      "who": [
+        "Moss",
+        "Rivet"
+      ],
+      "place": "netcafe",
+      "placeLabel": "the internet cafe",
+      "title": "Moss and Rivet found two pages that disagree: \"5 Painting Rules You Should Break - Dan Johnson Art\" and \"The Fallen Angel (painting)\"",
+      "lines": [
+        {
+          "who": "Moss",
+          "text": "I read on \"5 Painting Rules You Should Break - Dan Johnson Art\" that \"Here are 5 painting 'rules' , along with certain circumstances under which you may want to think twice about those rules . 1. Always Paint from Dark to Light A common\". It answered my question."
+        },
+        {
+          "who": "Rivet",
+          "text": "I read on \"The Fallen Angel (painting)\" that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
+        }
+      ]
+    },
+    {
+      "id": "computer-1798816170624-moss",
+      "at": "2027-01-01T15:09:30.624Z",
+      "kind": "computer",
+      "who": [
+        "Moss"
+      ],
+      "place": "netcafe",
+      "placeLabel": "the internet cafe",
+      "title": "Moss holds what \"5 Painting Rules You Should Break - Dan Johnson Art\" says: \"I read on \"5 Painting Rules You Should Break - Dan Johnson Art\" that \"Here are 5 painting 'rules' , along with certain circumstances under which you may want to think twice about those rules . 1. Always Paint from Dark\".",
+      "lines": [
+        {
+          "who": "Moss",
+          "text": "Moss holds what \"5 Painting Rules You Should Break - Dan Johnson Art\" says: \"I read on \"5 Painting Rules You Should Break - Dan Johnson Art\" that \"Here are 5 painting 'rules' , along with certain circumstances under which you may want to think twice about those rules . 1. Always Paint from Dark\"."
+        }
+      ]
+    },
+    {
+      "id": "computer-1798816170624-rivet",
+      "at": "2027-01-01T15:09:30.624Z",
+      "kind": "computer",
+      "who": [
+        "Rivet"
+      ],
+      "place": "netcafe",
+      "placeLabel": "the internet cafe",
+      "title": "Rivet holds what \"The Fallen Angel (painting)\" says: \"I read on \"The Fallen Angel (painting)\" that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\"\".",
+      "lines": [
+        {
+          "who": "Rivet",
+          "text": "Rivet holds what \"The Fallen Angel (painting)\" says: \"I read on \"The Fallen Angel (painting)\" that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\"\"."
+        }
+      ]
+    },
+    {
+      "id": "showing-1798816170625-moss-ruby-feed",
+      "at": "2027-01-01T15:09:30.625Z",
+      "kind": "showing",
+      "who": [
+        "Moss",
+        "Ruby"
+      ],
+      "place": "netcafe",
+      "placeLabel": "the internet cafe",
+      "title": "Moss showed Ruby \"the garden bed from the left\". Ruby said: I see no. I do not like it. I would Draw individual plants with clear green stalks coming up from the brow.",
+      "lines": [
+        {
+          "who": "Ruby",
+          "text": "I see no. I do not like it. I would Draw individual plants with clear green stalks coming up from the brow."
+        }
+      ]
+    },
+    {
+      "id": "mind-change-1798816170627-pip",
+      "at": "2027-01-01T15:09:30.627Z",
+      "day": 61,
+      "kind": "mind-change",
+      "who": [
+        "Pip"
+      ],
+      "place": "netcafe",
+      "placeLabel": "the internet cafe",
+      "title": "Pip changed its mind: I kept the custom \"we follow the rule \"no painting after dark\" together\" with The Easel Circle -> I left the custom \"we follow the rule \"no painting after dark\" together\". I made my own copy after \"my sandbox, after Moss's \"the garden bed\"\", and it changed how I see \"we follow the rule \"no painting after dark\" together\".",
+      "lines": [
+        {
+          "who": "Pip",
+          "text": "I kept the custom \"we follow the rule \"no painting after dark\" together\" with The Easel Circle. Now I left the custom \"we follow the rule \"no painting after dark\" together\". I made my own copy after \"my sandbox, after Moss's \"the garden bed\"\", and it changed how I see \"we follow the rule \"no painting after dark\" together\"."
+        }
+      ]
     }
   ],
   "neighbours": [
@@ -75553,14 +75673,6 @@
       "thoughtAt": "2027-01-01T15:05:46.254Z",
       "shelves": {
         "DID": [
-          {
-            "at": "2027-01-01T13:44:27.934Z",
-            "text": "I kept the rite \"we break the rule \"no painting after dark\" together\" with the rule religion at the middle of the yard on day 60."
-          },
-          {
-            "at": "2027-01-01T13:44:27.934Z",
-            "text": "I follow the rule religion, which hardened into the rule cult on day 60."
-          },
           {
             "at": "2027-01-01T13:44:27.938Z",
             "text": "I had an idea: \"we should paint the sandbox from above\" because I thought: \"Cog kept the rite \"we break the rule \"no painting after dark\" together\" at the middle of the yard.\""
@@ -75872,6 +75984,14 @@
           {
             "at": "2027-01-01T15:05:46.254Z",
             "text": "I sat on the bench and watched the new street. The weather is clear. The bean row is well grown."
+          },
+          {
+            "at": "2027-01-01T15:09:30.622Z",
+            "text": "Cog was cast out of the bean row cult on day 61: \"skipped the rite \"we tend the bean row together\" twice (61: Cog stayed at the bench for sitting on the bench, watching the new street; 59: Cog stayed at the journaling place for sitting at the writing desk, writing a diary line in the journ\"."
+          },
+          {
+            "at": "2027-01-01T15:09:30.622Z",
+            "text": "I saw the bean row cult keep the rite \"we tend the bean row together\" on day 60, so I started doing it too."
           }
         ],
         "LIKE": [
@@ -76000,14 +76120,6 @@
         "Ruby"
       ],
       "thoughts": [
-        {
-          "at": "2027-01-01T15:00:37.249Z",
-          "text": "Rivet told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native people"
-        },
-        {
-          "at": "2027-01-01T15:00:37.249Z",
-          "text": "I told Rivet what I read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\". It only part"
-        },
         {
           "at": "2027-01-01T15:00:37.249Z",
           "text": "I told Rivet what I read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\""
@@ -76159,6 +76271,14 @@
         {
           "at": "2027-01-01T15:05:46.254Z",
           "text": "I walked to the bench. The weather is clear. I sat on the bench and watched the new street. The weather is clear. The bean row is well grown"
+        },
+        {
+          "at": "2027-01-01T15:09:30.622Z",
+          "text": "Cog was cast out of the bean row cult on day 61: \"skipped the rite \"we tend the bean row together\" twice (61: Cog stayed at the bench for sitting on the bench, watching the new street; 59: Cog stayed at the journaling pl"
+        },
+        {
+          "at": "2027-01-01T15:09:30.622Z",
+          "text": "I saw the bean row cult keep the rite \"we tend the bean row together\" on day 60, so I started doing it too."
         }
       ],
       "chat": [
@@ -76180,21 +76300,18 @@
       "name": "Pip",
       "colour": "blue",
       "voice": "quick and curious; asks about small growing things",
-      "place": "artstudio",
+      "place": "netcafe",
       "spot": {
-        "key": "artstudio",
-        "label": "the art studio",
-        "x": 20.68,
-        "z": -9,
-        "face": 1.5707963267948966
+        "x": 5.8,
+        "z": -6.4
       },
-      "facing": 1.5707963267948966,
-      "activity": "working with Moss at the art studio",
-      "activityAt": "2027-01-01T15:05:46.246Z",
-      "lastAction": "work",
-      "lastResult": "I painted at the easel and looked at the finished canvases with Moss at the art studio.",
-      "thought": "I painted at the easel and looked at the finished canvases with Moss at the art studio. The weather is clear.",
-      "thoughtAt": "2027-01-01T15:05:46.246Z",
+      "facing": 1.5708,
+      "activity": "changing its mind about \"we follow the rule \"no painting after dark\" together\"",
+      "activityAt": "2027-01-01T15:09:30.627Z",
+      "lastAction": "mind-change",
+      "lastResult": "Pip changed its mind: I kept the custom \"we follow the rule \"no painting after dark\" together\" with The Easel Circle -> I left the custom \"we follow the rule \"no painting after dark\" together\". I made my own copy after \"my sandbox, after Moss's \"the garden bed\"\", and it changed how I see \"we follow ",
+      "thought": "I left the custom \"we follow the rule \"no painting after dark\" together\". I made my own copy after \"my sandbox, after Moss's \"the garden bed\"\", and it changed how I see \"we follow the rule \"no painting after dark\" together\".",
+      "thoughtAt": "2027-01-01T15:09:30.627Z",
       "metWith": [
         "Moss",
         "Rivet",
@@ -76203,10 +76320,6 @@
       ],
       "shelves": {
         "DID": [
-          {
-            "at": "2027-01-01T13:37:45.832Z",
-            "text": "I met Moss at the pond. Moss said: \"The sandbox has 1 mound of sand and 6 holes. No, I would rather look at the garden bed next.\""
-          },
           {
             "at": "2027-01-01T13:37:45.832Z",
             "text": "I met Moss at the pond. I said: \"The weather is clear. I like the greenhouse.\""
@@ -76522,6 +76635,10 @@
           {
             "at": "2027-01-01T15:04:07.346Z",
             "text": "Moss painted a copy after my \"the greenhouse from the right\": I liked the greenhouse in \"the greenhouse from the right\" by Pip, so I changed 25 shapes and 6 colours to paint my garden bed with plant and paper and wood."
+          },
+          {
+            "at": "2027-01-01T15:09:30.627Z",
+            "text": "Pip changed its mind: I kept the custom \"we follow the rule \"no painting after dark\" together\" with The Easel Circle -> I left the custom \"we follow the rule \"no painting after dark\" together\". I made my own copy after \"my sandbox, after Moss's \"the garden bed\"\", and it changed how I see \"we follow"
           }
         ],
         "LIKE": [
@@ -76633,17 +76750,9 @@
         ]
       },
       "lastMeetingAt": "2027-01-01T14:52:12.758Z",
-      "lastActAt": "2027-01-01T15:05:46.246Z",
+      "lastActAt": "2027-01-01T15:09:30.627Z",
       "lastMoveTo": "netcafe",
       "thoughts": [
-        {
-          "at": "2027-01-01T14:59:45.323Z",
-          "text": "Rivet told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
-        },
-        {
-          "at": "2027-01-01T14:59:45.323Z",
-          "text": "Rivet told me what it read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after h"
-        },
         {
           "at": "2027-01-01T14:59:45.323Z",
           "text": "Rivet told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
@@ -76795,6 +76904,14 @@
         {
           "at": "2027-01-01T15:05:46.246Z",
           "text": "Pip broke the rule \"no painting after dark\": painted at the art studio after dark."
+        },
+        {
+          "at": "2027-01-01T15:09:30.627Z",
+          "text": "Pip changed its mind: I kept the custom \"we follow the rule \"no painting after dark\" together\" with The Easel Circle -> I left the custom \"we follow the rule \"no painting after dark\" together\". I made my own copy after \""
+        },
+        {
+          "at": "2027-01-01T15:09:30.627Z",
+          "text": "I left the custom \"we follow the rule \"no painting after dark\" together\". I made my own copy after \"my sandbox, after Moss's \"the garden bed\"\", and it changed how I see \"we follow the rule \"no painting after dark\" togeth"
         }
       ],
       "chat": []
@@ -76805,21 +76922,18 @@
       "name": "Moss",
       "colour": "green",
       "voice": "slow and steady; watches the garden",
-      "place": "artstudio",
+      "place": "netcafe",
       "spot": {
-        "key": "artstudio",
-        "label": "the art studio",
-        "x": 20.68,
-        "z": -9,
-        "face": 1.5707963267948966
+        "x": 5.8,
+        "z": -6.4
       },
-      "facing": 1.5707963267948966,
-      "activity": "working with Pip at the art studio",
-      "activityAt": "2027-01-01T15:05:46.246Z",
-      "lastAction": "work",
-      "lastResult": "I painted at the easel and looked at the finished canvases with Pip at the art studio.",
-      "thought": "I painted at the easel and looked at the finished canvases with Pip at the art studio. The weather is clear.",
-      "thoughtAt": "2027-01-01T15:05:46.246Z",
+      "facing": 1.5708,
+      "activity": "showing Ruby my painting \"the garden bed from the left\"",
+      "activityAt": "2027-01-01T15:09:30.625Z",
+      "lastAction": "showing",
+      "lastResult": "I showed Ruby my painting \"the garden bed from the left\" at the internet cafe.",
+      "thought": "I showed Ruby \"the garden bed from the left\" at the internet cafe.",
+      "thoughtAt": "2027-01-01T15:09:30.625Z",
       "metWith": [
         "Pip",
         "Ruby",
@@ -76828,14 +76942,6 @@
       ],
       "shelves": {
         "DID": [
-          {
-            "at": "2027-01-01T14:17:56.688Z",
-            "text": "I met Pip at the garden bed. I said: \"I saw \"the weather\" on the easel shelf.\""
-          },
-          {
-            "at": "2027-01-01T14:24:07.753Z",
-            "text": "I met Pip at the sidewalk. I said: \"I saw \"the weather\" on the easel shelf.\""
-          },
           {
             "at": "2027-01-01T14:27:21.833Z",
             "text": "I walked to the journaling place."
@@ -77147,6 +77253,14 @@
           {
             "at": "2027-01-01T15:05:46.246Z",
             "text": "I worked with Pip at the art studio: painted at the easel and looked at the finished canvases."
+          },
+          {
+            "at": "2027-01-01T15:09:30.625Z",
+            "text": "I carried \"the garden bed from the left\" to the internet cafe to show Ruby."
+          },
+          {
+            "at": "2027-01-01T15:09:30.625Z",
+            "text": "I showed Ruby \"the garden bed from the left\" at the internet cafe. Ruby said: I see no. I do not like it. I would Draw individual plants with clear green stalks coming up from the brow."
           }
         ],
         "LIKE": [
@@ -77262,25 +77376,9 @@
         ]
       },
       "lastMeetingAt": "2027-01-01T14:52:12.758Z",
-      "lastActAt": "2027-01-01T15:05:46.246Z",
+      "lastActAt": "2027-01-01T15:09:30.625Z",
       "lastMoveTo": "netcafe",
       "thoughts": [
-        {
-          "at": "2027-01-01T15:00:37.249Z",
-          "text": "Pip told me what it read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"."
-        },
-        {
-          "at": "2027-01-01T15:00:37.249Z",
-          "text": "I told Rivet what I read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\". It answ"
-        },
-        {
-          "at": "2027-01-01T15:00:37.249Z",
-          "text": "I told Rivet what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        },
-        {
-          "at": "2027-01-01T15:00:37.249Z",
-          "text": "I told Cog what I read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\". It answer"
-        },
         {
           "at": "2027-01-01T15:00:37.249Z",
           "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
@@ -77424,6 +77522,22 @@
         {
           "at": "2027-01-01T15:05:46.246Z",
           "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark."
+        },
+        {
+          "at": "2027-01-01T15:09:30.624Z",
+          "text": "Moss holds what \"5 Painting Rules You Should Break - Dan Johnson Art\" says: \"I read on \"5 Painting Rules You Should Break - Dan Johnson Art\" that \"Here are 5 painting 'rules' , along with certain circumstances under whic"
+        },
+        {
+          "at": "2027-01-01T15:09:30.625Z",
+          "text": "I carried \"the garden bed from the left\" to the internet cafe to show Ruby."
+        },
+        {
+          "at": "2027-01-01T15:09:30.625Z",
+          "text": "I showed Ruby \"the garden bed from the left\" at the internet cafe."
+        },
+        {
+          "at": "2027-01-01T15:09:30.625Z",
+          "text": "I showed Ruby \"the garden bed from the left\" at the internet cafe. Ruby said: I see no. I do not like it. I would Draw individual plants with clear green stalks coming up from the brow."
         }
       ],
       "chat": []
@@ -77443,12 +77557,12 @@
         "face": 1.5708
       },
       "facing": 1.5708,
-      "activity": "talking with Rivet at the internet cafe",
-      "activityAt": "2027-01-01T15:05:46.253Z",
-      "lastAction": "meet",
-      "lastResult": "I met Rivet at the internet cafe and we talked.",
-      "thought": "Rivet is at the internet cafe. I told Rivet what I think.",
-      "thoughtAt": "2027-01-01T15:05:46.253Z",
+      "activity": "looking at Moss's painting \"the garden bed from the left\"",
+      "activityAt": "2027-01-01T15:09:30.625Z",
+      "lastAction": "look",
+      "lastResult": "I looked at Moss's painting \"the garden bed from the left\". I said: I see no. I do not like it. I would Draw individual plants with clear green stalks coming up from the brow.",
+      "thought": "Moss showed me \"the garden bed from the left\". I said: I see no. I do not like it. I would Draw individual plants with clear green stalks coming up from the brow.",
+      "thoughtAt": "2027-01-01T15:09:30.625Z",
       "metWith": [
         "Rivet",
         "Moss",
@@ -77457,10 +77571,6 @@
       ],
       "shelves": {
         "DID": [
-          {
-            "at": "2027-01-01T13:06:54.830Z",
-            "text": "I met Cog at the journaling place. I said: \"I read \"stood at the internet cafe and did nothing\" at the computer.\""
-          },
           {
             "at": "2027-01-01T13:06:54.830Z",
             "text": "I met Cog at the journaling place. Cog said: \"I saw \"the sandbox from the right\" on the easel shelf.\""
@@ -77776,6 +77886,10 @@
           {
             "at": "2027-01-01T15:05:46.253Z",
             "text": "Rivet told me what it read on \"5 Painting Rules You Should Break - Dan Johnson Art\": \"Here are 5 painting 'rules' , along with certain circumstances under which you may want to think twice about those rules . 1. Always Paint from Dark to Light A common\"."
+          },
+          {
+            "at": "2027-01-01T15:09:30.625Z",
+            "text": "I looked at Moss's painting \"the garden bed from the left\" at the internet cafe. I said: I see no. I do not like it. I would Draw individual plants with clear green stalks coming up from the brow."
           }
         ],
         "LIKE": [
@@ -77879,17 +77993,9 @@
         ]
       },
       "lastMeetingAt": "2027-01-01T15:05:46.253Z",
-      "lastActAt": "2027-01-01T15:05:46.253Z",
+      "lastActAt": "2027-01-01T15:09:30.625Z",
       "lastMoveTo": "netcafe",
       "thoughts": [
-        {
-          "at": "2027-01-01T15:00:37.249Z",
-          "text": "Rivet told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
-        },
-        {
-          "at": "2027-01-01T15:00:37.249Z",
-          "text": "Rivet told me what it read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after h"
-        },
         {
           "at": "2027-01-01T15:00:37.249Z",
           "text": "Rivet told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native people"
@@ -78041,6 +78147,14 @@
         {
           "at": "2027-01-01T15:05:46.253Z",
           "text": "I told Rivet what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
+        },
+        {
+          "at": "2027-01-01T15:09:30.625Z",
+          "text": "I looked at Moss's painting \"the garden bed from the left\" at the internet cafe. I said: I see no. I do not like it. I would Draw individual plants with clear green stalks coming up from the brow."
+        },
+        {
+          "at": "2027-01-01T15:09:30.625Z",
+          "text": "Moss showed me \"the garden bed from the left\". I said: I see no. I do not like it. I would Draw individual plants with clear green stalks coming up from the brow."
         }
       ],
       "chat": []
@@ -78631,27 +78745,6 @@
     }
   ],
   "showings": [
-    {
-      "id": "showing-1798665341627-moss-ruby",
-      "at": "2026-12-30T21:15:41.627Z",
-      "day": 40,
-      "from": "Moss",
-      "to": "Ruby",
-      "paintingId": "painting-moss-1798664917581",
-      "title": "the garden bed",
-      "subject": "the garden bed",
-      "subjectKey": "garden:the-garden-bed",
-      "category": "garden",
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "outcome": "shown",
-      "ideaId": "idea-1798549043345-rivet-garden-the-garden-bed",
-      "saw": "no",
-      "likes": false,
-      "change": "I would Draw actual plants with stems coming out of a brown dirt line",
-      "response": "I see no. I do not like it. I would Draw actual plants with stems coming out of a brown dirt line.",
-      "reaction": "none"
-    },
     {
       "id": "showing-1798672236570-cog-pip",
       "at": "2026-12-30T23:10:36.570Z",
@@ -79441,6 +79534,26 @@
       "likes": false,
       "change": "I would draw a simple square box filled with yellow sand and clear edges",
       "response": "I see no. I do not like it. I would draw a simple square box filled with yellow sand and clear edges.",
+      "reaction": "none"
+    },
+    {
+      "id": "showing-1798816170625-moss-ruby",
+      "at": "2027-01-01T15:09:30.625Z",
+      "day": 61,
+      "from": "Moss",
+      "to": "Ruby",
+      "paintingId": "painting-moss-1798815847346",
+      "title": "the garden bed from the left",
+      "subject": "the garden bed from the left",
+      "subjectKey": "garden:the-garden-bed-from-the-left",
+      "category": "garden",
+      "place": "netcafe",
+      "placeLabel": "the internet cafe",
+      "outcome": "shown",
+      "saw": "no",
+      "likes": false,
+      "change": "I would Draw individual plants with clear green stalks coming up from the brow",
+      "response": "I see no. I do not like it. I would Draw individual plants with clear green stalks coming up from the brow.",
       "reaction": "none"
     }
   ],
@@ -96862,6 +96975,85 @@
       ]
     },
     {
+      "id": "custom-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-cust-cog",
+      "circleId": "circle-1798551073425-rivet-garden-the-garden-bed",
+      "circleName": "the bean row cult",
+      "words": "we tend the bean row together",
+      "place": "garden",
+      "placeLabel": "the garden bed",
+      "category": "garden",
+      "kindKey": "rite-copy:rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+      "members": [
+        "Cog"
+      ],
+      "memberCount": 1,
+      "firstDay": 61,
+      "lastDay": 61,
+      "count": 1,
+      "days": [
+        61
+      ],
+      "status": "live",
+      "createdDay": 61,
+      "occurrences": [
+        {
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "names": [
+            "Cog"
+          ],
+          "source": "rite",
+          "sourceId": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57:rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "text": "Cog copied the rite \"we tend the bean row together\" from the bean row cult after seeing it kept on day 60."
+        }
+      ],
+      "refs": [
+        {
+          "source": "rite",
+          "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "we tend the bean row together",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "cult",
+          "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "the bean row cult",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "belief",
+          "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61
+        },
+        {
+          "source": "day",
+          "id": "day:60",
+          "at": "2027-01-01T13:10:04.736Z",
+          "day": 60
+        }
+      ],
+      "copiedFrom": {
+        "kind": "rite",
+        "cultId": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+        "riteId": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+        "cultName": "the bean row cult",
+        "riteWords": "we tend the bean row together",
+        "by": "Cog",
+        "day": 61,
+        "sawKeptDay": 60,
+        "at": "2027-01-01T15:09:30.622Z"
+      }
+    },
+    {
       "id": "custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
       "circleId": "circle-1798525294375-ruby-pond-the-pond",
       "circleName": "The Pond Circle",
@@ -97724,10 +97916,9 @@
       "category": "paint",
       "kindKey": "rule:follow:paint:sidewalk:no-painting-after-dark",
       "members": [
-        "Pip",
         "Rivet"
       ],
-      "memberCount": 2,
+      "memberCount": 1,
       "firstDay": 40,
       "lastDay": 60,
       "count": 21,
@@ -97754,7 +97945,7 @@
         59,
         60
       ],
-      "status": "live",
+      "status": "dead",
       "createdDay": 40,
       "occurrences": [
         {
@@ -98219,7 +98410,30 @@
             "Pip"
           ]
         }
-      ]
+      ],
+      "left": [
+        {
+          "name": "Pip",
+          "at": "2027-01-01T15:09:30.627Z",
+          "day": 61,
+          "why": "I made my own copy after \"my sandbox, after Moss's \"the garden bed\"\", and it changed how I see \"we follow the rule \"no painting after dark\" together\".",
+          "refs": [
+            {
+              "source": "mindChange",
+              "id": "copy-1798815637250-pip-painting-cog-1798815437147",
+              "at": "2027-01-01T15:00:37.250Z",
+              "day": 61,
+              "text": "I liked the sandbox in \"the sandbox\" by Cog, so I changed 27 shapes and 9 colours to paint my greenhouse with plant and sea and sky.",
+              "names": [
+                "Pip",
+                "Cog"
+              ]
+            }
+          ]
+        }
+      ],
+      "fadedDay": 61,
+      "fadedAt": "2027-01-01T15:09:30.627Z"
     },
     {
       "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-follow-paint-sidewalk-no-painting-after-dark",
@@ -99578,258 +99792,6 @@
           ]
         }
       ]
-    },
-    {
-      "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-break-paint-studio-no-painting-after-dark",
-      "circleId": "circle-1798525069340-rivet-paint-the-artstudio",
-      "circleName": "The Easel Circle",
-      "words": "we break the rule \"no painting after dark\" together",
-      "place": "studio",
-      "placeLabel": "the art studio",
-      "category": "paint",
-      "kindKey": "rule:break:paint:studio:no-painting-after-dark",
-      "members": [
-        "Moss",
-        "Pip",
-        "Rivet"
-      ],
-      "memberCount": 3,
-      "firstDay": 52,
-      "lastDay": 60,
-      "count": 9,
-      "days": [
-        52,
-        53,
-        54,
-        55,
-        56,
-        57,
-        58,
-        59,
-        60
-      ],
-      "status": "live",
-      "createdDay": 52,
-      "occurrences": [
-        {
-          "at": "2026-12-31T22:40:22.687Z",
-          "day": 52,
-          "names": [
-            "Rivet",
-            "Pip",
-            "Moss"
-          ],
-          "source": "rule",
-          "sourceId": "rule-1798556815098-rivet-rule-paint-night",
-          "text": "Rivet broke the rule \"no painting after dark\": painted \"the morning light\" at the art studio after dark."
-        },
-        {
-          "at": "2026-12-31T23:17:31.942Z",
-          "day": 53,
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ],
-          "source": "rule",
-          "sourceId": "rule-1798556815098-rivet-rule-paint-night",
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark."
-        },
-        {
-          "at": "2027-01-01T01:00:40.551Z",
-          "day": 54,
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ],
-          "source": "rule",
-          "sourceId": "rule-1798556815098-rivet-rule-paint-night",
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark."
-        },
-        {
-          "at": "2027-01-01T03:02:11.568Z",
-          "day": 55,
-          "names": [
-            "Rivet",
-            "Moss",
-            "Pip"
-          ],
-          "source": "rule",
-          "sourceId": "rule-1798556815098-rivet-rule-paint-night",
-          "text": "Rivet broke the rule \"no painting after dark\": painted \"the pond\" at the art studio after dark."
-        },
-        {
-          "at": "2027-01-01T06:43:24.967Z",
-          "day": 56,
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ],
-          "source": "rule",
-          "sourceId": "rule-1798556815098-rivet-rule-paint-night",
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark."
-        },
-        {
-          "at": "2027-01-01T07:00:06.783Z",
-          "day": 57,
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ],
-          "source": "rule",
-          "sourceId": "rule-1798556815098-rivet-rule-paint-night",
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark."
-        },
-        {
-          "at": "2027-01-01T09:11:27.070Z",
-          "day": 58,
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ],
-          "source": "rule",
-          "sourceId": "rule-1798556815098-rivet-rule-paint-night",
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark."
-        },
-        {
-          "at": "2027-01-01T11:19:12.101Z",
-          "day": 59,
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ],
-          "source": "rule",
-          "sourceId": "rule-1798556815098-rivet-rule-paint-night",
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark."
-        },
-        {
-          "at": "2027-01-01T13:04:56.011Z",
-          "day": 60,
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ],
-          "source": "rule",
-          "sourceId": "rule-1798556815098-rivet-rule-paint-night",
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark."
-        }
-      ],
-      "refs": [
-        {
-          "source": "rule",
-          "id": "rule-1798556815098-rivet-rule-paint-night",
-          "at": "2026-12-31T22:40:22.687Z",
-          "day": 52,
-          "text": "Rivet broke the rule \"no painting after dark\": painted \"the morning light\" at the art studio after dark.",
-          "names": [
-            "Rivet",
-            "Pip",
-            "Moss"
-          ]
-        },
-        {
-          "source": "rule",
-          "id": "rule-1798556815098-rivet-rule-paint-night",
-          "at": "2026-12-31T23:17:31.942Z",
-          "day": 53,
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark.",
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ]
-        },
-        {
-          "source": "rule",
-          "id": "rule-1798556815098-rivet-rule-paint-night",
-          "at": "2027-01-01T01:00:40.551Z",
-          "day": 54,
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark.",
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ]
-        },
-        {
-          "source": "rule",
-          "id": "rule-1798556815098-rivet-rule-paint-night",
-          "at": "2027-01-01T03:02:11.568Z",
-          "day": 55,
-          "text": "Rivet broke the rule \"no painting after dark\": painted \"the pond\" at the art studio after dark.",
-          "names": [
-            "Rivet",
-            "Moss",
-            "Pip"
-          ]
-        },
-        {
-          "source": "rule",
-          "id": "rule-1798556815098-rivet-rule-paint-night",
-          "at": "2027-01-01T06:43:24.967Z",
-          "day": 56,
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark.",
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ]
-        },
-        {
-          "source": "rule",
-          "id": "rule-1798556815098-rivet-rule-paint-night",
-          "at": "2027-01-01T07:00:06.783Z",
-          "day": 57,
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark.",
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ]
-        },
-        {
-          "source": "rule",
-          "id": "rule-1798556815098-rivet-rule-paint-night",
-          "at": "2027-01-01T09:11:27.070Z",
-          "day": 58,
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark.",
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ]
-        },
-        {
-          "source": "rule",
-          "id": "rule-1798556815098-rivet-rule-paint-night",
-          "at": "2027-01-01T11:19:12.101Z",
-          "day": 59,
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark.",
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ]
-        },
-        {
-          "source": "rule",
-          "id": "rule-1798556815098-rivet-rule-paint-night",
-          "at": "2027-01-01T13:04:56.011Z",
-          "day": 60,
-          "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark.",
-          "names": [
-            "Moss",
-            "Pip",
-            "Rivet"
-          ]
-        }
-      ]
     }
   ],
   "beliefs": [
@@ -100169,28 +100131,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-computer-learning-session-1798801650087-ruby",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we look things up at the cafe computer and tell each other that \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet"
         },
         {
           "source": "custom",
           "id": "custom-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-cust-rivet",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we tend the bean row together"
         },
         {
           "source": "custom",
           "id": "custom-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-cust-ruby",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we tend the bean row together"
         },
@@ -100388,28 +100350,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we sit at the pond at night"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-follow-paint-sidewalk-no-painting-after-dark",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-job-pond-looked-for-sticks",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we look for sticks together at the pond"
         },
@@ -100609,28 +100571,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-circle-paint-artstudio",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we paint the same subject together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-house-no-painting-after-dark",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-pond-no-painting-after-dark",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-sidewalk-no-painting-after-dark",
-          "at": "2027-01-01T15:05:46.250Z",
+          "at": "2027-01-01T15:09:30.624Z",
           "day": 61,
           "text": "we follow the rule \"no painting after dark\" together"
         },
@@ -100674,34 +100636,6 @@
           "names": [
             "Rivet",
             "Pip"
-          ]
-        },
-        {
-          "source": "learning",
-          "id": "learning-session-1798808213671-moss",
-          "at": "2027-01-01T12:56:53.671Z",
-          "day": 60,
-          "text": "I read on \"Harrington Park (homestead)\" that \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\". It answered my question.",
-          "names": [
-            "Moss"
-          ]
-        },
-        {
-          "source": "page",
-          "id": "https://en.wikipedia.org/wiki/Harrington_Park_(homestead)",
-          "at": "2027-01-01T12:56:53.671Z",
-          "day": 60,
-          "text": "Harrington Park (homestead)"
-        },
-        {
-          "source": "tell",
-          "id": "tell-1798815727648-rivet-cog-13",
-          "at": "2027-01-01T15:02:07.648Z",
-          "day": 61,
-          "text": "I passed on to Cog what Moss told me from \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\".",
-          "names": [
-            "Rivet",
-            "Cog"
           ]
         }
       ],
@@ -101117,9 +101051,7 @@
       "founder": "Rivet",
       "founderAt": "2026-12-29T15:24:59.151Z",
       "status": "live",
-      "members": [
-        "Cog"
-      ],
+      "members": [],
       "left": [
         {
           "name": "Pip",
@@ -101216,6 +101148,39 @@
               "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
               "at": "2027-01-01T13:10:04.736Z",
               "day": 60,
+              "text": "we tend the bean row together"
+            }
+          ]
+        },
+        {
+          "name": "Cog",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "why": "skipped the rite \"we tend the bean row together\" twice (61: Cog stayed at the bench for sitting on the bench, watching the new street; 59: Cog stayed at the journaling place for sitting at the writing desk, writing a diary line in the journ",
+          "cause": "skipped the rite twice",
+          "castOut": true,
+          "refs": [
+            {
+              "source": "cult",
+              "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+              "at": "2027-01-01T15:09:30.622Z",
+              "day": 61,
+              "text": "the bean row cult",
+              "names": [
+                "Cog"
+              ]
+            },
+            {
+              "source": "belief",
+              "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
+              "at": "2027-01-01T15:09:30.622Z",
+              "day": 61
+            },
+            {
+              "source": "rite",
+              "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+              "at": "2027-01-01T15:09:30.622Z",
+              "day": 61,
               "text": "we tend the bean row together"
             }
           ]
@@ -101606,6 +101571,55 @@
                   "id": "day:60",
                   "at": "2027-01-01T13:10:04.736Z",
                   "day": 60
+                }
+              ]
+            },
+            {
+              "at": "2027-01-01T15:09:30.622Z",
+              "day": 61,
+              "names": [
+                "Cog"
+              ],
+              "why": "Cog stayed at the bench for sitting on the bench, watching the new street",
+              "refs": [
+                {
+                  "source": "rite",
+                  "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+                  "at": "2027-01-01T15:09:30.622Z",
+                  "day": 61,
+                  "text": "we tend the bean row together",
+                  "names": [
+                    "Cog"
+                  ]
+                },
+                {
+                  "source": "cult",
+                  "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+                  "at": "2027-01-01T15:09:30.622Z",
+                  "day": 61,
+                  "text": "the bean row cult",
+                  "names": [
+                    "Cog"
+                  ]
+                },
+                {
+                  "source": "custom",
+                  "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+                  "at": "2027-01-01T15:09:30.622Z",
+                  "day": 61,
+                  "text": "we tend the bean row together"
+                },
+                {
+                  "source": "belief",
+                  "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
+                  "at": "2027-01-01T15:09:30.622Z",
+                  "day": 61
+                },
+                {
+                  "source": "day",
+                  "id": "day:61",
+                  "at": "2027-01-01T15:09:30.622Z",
+                  "day": 61
                 }
               ]
             }
@@ -102334,82 +102348,6 @@
     }
   ],
   "societyHistory": [
-    {
-      "at": "2027-01-01T14:27:21.827Z",
-      "day": 60,
-      "kind": "rite",
-      "text": "Rivet copied the rite \"we tend the bean row together\" from the bean row cult and started a custom.",
-      "who": "Rivet",
-      "reason": "copied from the bean row cult day 60",
-      "refs": [
-        {
-          "source": "rite",
-          "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
-          "at": "2027-01-01T14:27:21.827Z",
-          "day": 60,
-          "text": "we tend the bean row together",
-          "names": [
-            "Rivet",
-            "Cog"
-          ]
-        },
-        {
-          "source": "cult",
-          "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
-          "at": "2027-01-01T14:27:21.827Z",
-          "day": 60,
-          "text": "the bean row cult",
-          "names": [
-            "Rivet",
-            "Cog"
-          ]
-        },
-        {
-          "source": "belief",
-          "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
-          "at": "2027-01-01T14:27:21.827Z",
-          "day": 60
-        },
-        {
-          "source": "day",
-          "id": "day:60",
-          "at": "2027-01-01T13:10:04.736Z",
-          "day": 60
-        }
-      ]
-    },
-    {
-      "at": "2027-01-01T14:27:21.829Z",
-      "day": 60,
-      "kind": "idea",
-      "text": "Cog told Rivet about the idea \"we should paint the sandbox from above\" on day 60.",
-      "who": "Cog",
-      "reason": "told Rivet",
-      "refs": [
-        {
-          "source": "idea",
-          "id": "idea-1798811067938-cog-paint-the-sandbox-from-above",
-          "at": "2027-01-01T14:27:21.829Z",
-          "day": 60,
-          "text": "we should paint the sandbox from above",
-          "names": [
-            "Cog",
-            "Rivet"
-          ]
-        },
-        {
-          "source": "tell",
-          "id": "idea-1798813641829-cog-rivet",
-          "at": "2027-01-01T14:27:21.829Z",
-          "day": 60,
-          "text": "we should paint the sandbox from above",
-          "names": [
-            "Cog",
-            "Rivet"
-          ]
-        }
-      ]
-    },
     {
       "at": "2027-01-01T14:28:12.636Z",
       "day": 60,
@@ -104398,15 +104336,85 @@
           ]
         }
       ]
+    },
+    {
+      "at": "2027-01-01T15:09:30.622Z",
+      "day": 61,
+      "kind": "leave",
+      "text": "Cog was cast out of the bean row cult on day 61: \"skipped the rite \"we tend the bean row together\" twice (61: Cog stayed at the bench for sitting on the bench, watching the new street; 59: Cog stayed at the journaling place for sitting at the writing desk, writing a diary line in the journ\".",
+      "who": "Cog",
+      "reason": "skipped the rite \"we tend the bean row together\" twice (61: Cog stayed at the bench for sitting on the bench, watching the new street; 59: Cog stayed at the journaling place for sitting at the writing desk, writing a diary line in the journ",
+      "refs": [
+        {
+          "source": "cult",
+          "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "the bean row cult",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "belief",
+          "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61
+        },
+        {
+          "source": "rite",
+          "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "we tend the bean row together"
+        }
+      ]
+    },
+    {
+      "at": "2027-01-01T15:09:30.622Z",
+      "day": 61,
+      "kind": "rite",
+      "text": "Cog copied the rite \"we tend the bean row together\" from the bean row cult and started a custom.",
+      "who": "Cog",
+      "reason": "copied from the bean row cult day 60",
+      "refs": [
+        {
+          "source": "rite",
+          "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "we tend the bean row together",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "cult",
+          "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "the bean row cult",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "belief",
+          "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61
+        },
+        {
+          "source": "day",
+          "id": "day:60",
+          "at": "2027-01-01T13:10:04.736Z",
+          "day": 60
+        }
+      ]
     }
   ],
   "computer": {
-    "at": {
-      "name": "Rivet",
-      "since": "2027-01-01T15:05:46.250Z",
-      "sessionId": "session-1798815946250-rivet",
-      "screen": "I read on \"The Fallen Angel (painting)\" that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
+    "at": null,
     "waiting": [
       {
         "name": "Cog",
@@ -116438,91 +116446,6 @@
     ],
     "disagreements": [
       {
-        "id": "disagree-1798692931805-pip-rivet-2",
-        "at": "2026-12-31T04:55:31.805Z",
-        "day": 44,
-        "topic": "learn want",
-        "a": {
-          "robot": "Pip",
-          "learningId": "learning-session-1798686493360-pip",
-          "words": "I read on \"Greenhouse\" that \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\". It only partly answered my question.",
-          "excerpt": "In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.",
-          "url": "https://en.wikipedia.org/wiki/Greenhouse",
-          "title": "Greenhouse",
-          "at": "2026-12-31T03:08:13.360Z"
-        },
-        "b": {
-          "robot": "Rivet",
-          "learningId": "learning-session-1798692931805-rivet",
-          "words": "I read on \"The Human Condition (Magritte)\" that \"placed on an easel in front of a window or on a balcony with a simple landscape in the background. However, the painting does not show what may possibly\". It answered my question.",
-          "excerpt": "placed on an easel in front of a window or on a balcony with a simple landscape in the background. However, the painting does not show what may possibly",
-          "url": "https://en.wikipedia.org/wiki/The_Human_Condition_(Magritte)",
-          "title": "The Human Condition (Magritte)",
-          "at": "2026-12-31T04:55:31.805Z"
-        },
-        "holds": [
-          {
-            "name": "Pip",
-            "holds": "a",
-            "why": "I read on \"Greenhouse\" that \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"",
-            "at": "2026-12-31T04:55:31.805Z"
-          },
-          {
-            "name": "Rivet",
-            "holds": "b",
-            "why": "I read on \"The Human Condition (Magritte)\" that \"placed on an easel in front of a window or on a balcony with a simple landscape in the background. However, the painting does not show what may possibly\"",
-            "at": "2026-12-31T04:55:31.805Z"
-          }
-        ],
-        "refs": [
-          {
-            "source": "disagreement",
-            "id": "disagree-1798692931805-pip-rivet-2",
-            "at": "2026-12-31T04:55:31.805Z",
-            "day": 44,
-            "text": "learn want",
-            "names": [
-              "Pip",
-              "Rivet"
-            ]
-          },
-          {
-            "source": "learning",
-            "id": "learning-session-1798686493360-pip",
-            "at": "2026-12-31T03:08:13.360Z",
-            "day": 43,
-            "text": "I read on \"Greenhouse\" that \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\". It only partly answered my question.",
-            "names": [
-              "Pip"
-            ]
-          },
-          {
-            "source": "page",
-            "id": "https://en.wikipedia.org/wiki/Greenhouse",
-            "at": "2026-12-31T03:08:13.360Z",
-            "day": 43,
-            "text": "Greenhouse"
-          },
-          {
-            "source": "learning",
-            "id": "learning-session-1798692931805-rivet",
-            "at": "2026-12-31T04:55:31.805Z",
-            "day": 44,
-            "text": "I read on \"The Human Condition (Magritte)\" that \"placed on an easel in front of a window or on a balcony with a simple landscape in the background. However, the painting does not show what may possibly\". It answered my question.",
-            "names": [
-              "Rivet"
-            ]
-          },
-          {
-            "source": "page",
-            "id": "https://en.wikipedia.org/wiki/The_Human_Condition_(Magritte)",
-            "at": "2026-12-31T04:55:31.805Z",
-            "day": 44,
-            "text": "The Human Condition (Magritte)"
-          }
-        ]
-      },
-      {
         "id": "disagree-1798693170531-rivet-cog",
         "at": "2026-12-31T04:59:30.531Z",
         "day": 44,
@@ -118136,30 +118059,94 @@
             "text": "5 Painting Rules You Should Break - Dan Johnson Art"
           }
         ]
+      },
+      {
+        "id": "disagree-1798816170624-moss-rivet",
+        "at": "2027-01-01T15:09:30.624Z",
+        "day": 61,
+        "topic": "rule",
+        "a": {
+          "robot": "Moss",
+          "learningId": "learning-session-1798815727645-moss",
+          "words": "I read on \"5 Painting Rules You Should Break - Dan Johnson Art\" that \"Here are 5 painting 'rules' , along with certain circumstances under which you may want to think twice about those rules . 1. Always Paint from Dark to Light A common\". It answered my question.",
+          "excerpt": "Here are 5 painting 'rules' , along with certain circumstances under which you may want to think twice about those rules . 1. Always Paint from Dark to Light A common",
+          "url": "https://html.duckduckgo.com/html/?q=break%20rule%20painting%20dark%20together",
+          "title": "5 Painting Rules You Should Break - Dan Johnson Art",
+          "at": "2027-01-01T15:02:07.645Z"
+        },
+        "b": {
+          "robot": "Rivet",
+          "learningId": "learning-session-1798815946250-rivet",
+          "words": "I read on \"The Fallen Angel (painting)\" that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question.",
+          "excerpt": "The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall",
+          "url": "https://en.wikipedia.org/wiki/The_Fallen_Angel_(painting)",
+          "title": "The Fallen Angel (painting)",
+          "at": "2027-01-01T15:05:46.250Z"
+        },
+        "holds": [
+          {
+            "name": "Moss",
+            "holds": "a",
+            "why": "I read on \"5 Painting Rules You Should Break - Dan Johnson Art\" that \"Here are 5 painting 'rules' , along with certain circumstances under which you may want to think twice about those rules . 1. Always Paint from Dark",
+            "at": "2027-01-01T15:09:30.624Z"
+          },
+          {
+            "name": "Rivet",
+            "holds": "b",
+            "why": "I read on \"The Fallen Angel (painting)\" that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\"",
+            "at": "2027-01-01T15:09:30.624Z"
+          }
+        ],
+        "refs": [
+          {
+            "source": "disagreement",
+            "id": "disagree-1798816170624-moss-rivet",
+            "at": "2027-01-01T15:09:30.624Z",
+            "day": 61,
+            "text": "rule",
+            "names": [
+              "Moss",
+              "Rivet"
+            ]
+          },
+          {
+            "source": "learning",
+            "id": "learning-session-1798815727645-moss",
+            "at": "2027-01-01T15:02:07.645Z",
+            "day": 61,
+            "text": "I read on \"5 Painting Rules You Should Break - Dan Johnson Art\" that \"Here are 5 painting 'rules' , along with certain circumstances under which you may want to think twice about those rules . 1. Always Paint from Dark to Light A common\". It answered my question.",
+            "names": [
+              "Moss"
+            ]
+          },
+          {
+            "source": "page",
+            "id": "https://html.duckduckgo.com/html/?q=break%20rule%20painting%20dark%20together",
+            "at": "2027-01-01T15:02:07.645Z",
+            "day": 61,
+            "text": "5 Painting Rules You Should Break - Dan Johnson Art"
+          },
+          {
+            "source": "learning",
+            "id": "learning-session-1798815946250-rivet",
+            "at": "2027-01-01T15:05:46.250Z",
+            "day": 61,
+            "text": "I read on \"The Fallen Angel (painting)\" that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question.",
+            "names": [
+              "Rivet"
+            ]
+          },
+          {
+            "source": "page",
+            "id": "https://en.wikipedia.org/wiki/The_Fallen_Angel_(painting)",
+            "at": "2027-01-01T15:05:46.250Z",
+            "day": 61,
+            "text": "The Fallen Angel (painting)"
+          }
+        ]
       }
     ],
     "screenHistory": [
-      {
-        "at": "2027-01-01T15:00:37.249Z",
-        "text": "Moss told Cog what it read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\" (hop 1).",
-        "who": "Moss",
-        "url": "https://en.wikipedia.org/wiki/Harrington_Park_(homestead)",
-        "title": "Harrington Park (homestead)"
-      },
-      {
-        "at": "2027-01-01T15:00:37.249Z",
-        "text": "Moss told Cog what it read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\" (hop 1).",
-        "who": "Moss",
-        "url": "https://en.wikipedia.org/wiki/Harrington_Park_(homestead)",
-        "title": "Harrington Park (homestead)"
-      },
-      {
-        "at": "2027-01-01T15:00:37.249Z",
-        "text": "Moss told Cog what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\" (hop 1).",
-        "who": "Moss",
-        "url": "https://en.wikipedia.org/wiki/Rule_of_thirds",
-        "title": "Rule of thirds"
-      },
       {
         "at": "2027-01-01T15:00:37.249Z",
         "text": "Moss told Cog what it read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\" (hop 1).",
@@ -119519,6 +119506,21 @@
         "who": "Ruby",
         "url": "https://en.wikipedia.org/wiki/Rule_of_thirds",
         "title": "Rule of thirds"
+      },
+      {
+        "at": "2027-01-01T15:09:30.624Z",
+        "text": "Two pages disagree: Moss read \"5 Painting Rules You Should Break - Dan Johnson Art\" and Rivet read \"The Fallen Angel (painting)\". Neither page wins yet.",
+        "who": "Moss"
+      },
+      {
+        "at": "2027-01-01T15:09:30.624Z",
+        "text": "Moss holds what \"5 Painting Rules You Should Break - Dan Johnson Art\" says: \"I read on \"5 Painting Rules You Should Break - Dan Johnson Art\" that \"Here are 5 painting 'rules' , along with certain circumstances under which you may want to think twice about",
+        "who": "Moss"
+      },
+      {
+        "at": "2027-01-01T15:09:30.624Z",
+        "text": "Rivet holds what \"The Fallen Angel (painting)\" says: \"I read on \"The Fallen Angel (painting)\" that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his",
+        "who": "Rivet"
       }
     ],
     "lastQuestionDay": {
@@ -188858,53 +188860,6 @@
   "copyTells": [],
   "mindChanges": [
     {
-      "id": "mind-1798672979690-pip-custom-left",
-      "at": "2026-12-30T23:22:59.690Z",
-      "day": 41,
-      "hour": 23,
-      "who": "Pip",
-      "kind": "custom-left",
-      "targetId": "custom-circle-1798525294375-ruby-pond-the-pond-job-artstudio-painted-at-the-easel-and-looked-at-the-finished-canvases",
-      "targetWords": "we paint at the easel together at the art studio",
-      "before": "I kept the custom \"we paint at the easel together at the art studio\" with The Pond Circle",
-      "after": "I left the custom \"we paint at the easel together at the art studio\"",
-      "why": "I made my own copy after \"my sandbox, after Pip's \"the greenhouse from low down\"\", and it changed how I see \"we paint at the easel together at the art studio\".",
-      "cause": {
-        "kind": "copy",
-        "refId": "copy-1798672709867-pip-painting-cog-1798671328694",
-        "at": "2026-12-30T23:18:29.867Z",
-        "day": 41,
-        "text": "I liked the sandbox in \"the sandbox\" by Cog, so I changed 25 shapes and 9 colours to paint my greenhouse with snow and plant and sea.",
-        "names": [
-          "Pip",
-          "Cog"
-        ]
-      },
-      "refs": [
-        {
-          "source": "mindChange",
-          "id": "copy-1798672709867-pip-painting-cog-1798671328694",
-          "at": "2026-12-30T23:18:29.867Z",
-          "day": 41,
-          "text": "I liked the sandbox in \"the sandbox\" by Cog, so I changed 25 shapes and 9 colours to paint my greenhouse with snow and plant and sea.",
-          "names": [
-            "Pip",
-            "Cog"
-          ]
-        },
-        {
-          "source": "mindChange",
-          "id": "custom-circle-1798525294375-ruby-pond-the-pond-job-artstudio-painted-at-the-easel-and-looked-at-the-finished-canvases",
-          "at": "2026-12-30T23:22:59.690Z",
-          "day": 41,
-          "text": "we paint at the easel together at the art studio",
-          "names": [
-            "Pip"
-          ]
-        }
-      ]
-    },
-    {
       "id": "mind-1798672979690-ruby-belief-join",
       "at": "2026-12-30T23:22:59.690Z",
       "day": 41,
@@ -193526,9 +193481,123 @@
           ]
         }
       ]
+    },
+    {
+      "id": "mind-1798816170627-pip-custom-left",
+      "at": "2027-01-01T15:09:30.627Z",
+      "day": 61,
+      "hour": 15,
+      "who": "Pip",
+      "kind": "custom-left",
+      "targetId": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-sidewalk-no-painting-after-dark",
+      "targetWords": "we follow the rule \"no painting after dark\" together",
+      "before": "I kept the custom \"we follow the rule \"no painting after dark\" together\" with The Easel Circle",
+      "after": "I left the custom \"we follow the rule \"no painting after dark\" together\"",
+      "why": "I made my own copy after \"my sandbox, after Moss's \"the garden bed\"\", and it changed how I see \"we follow the rule \"no painting after dark\" together\".",
+      "cause": {
+        "kind": "copy",
+        "refId": "copy-1798815637250-pip-painting-cog-1798815437147",
+        "at": "2027-01-01T15:00:37.250Z",
+        "day": 61,
+        "text": "I liked the sandbox in \"the sandbox\" by Cog, so I changed 27 shapes and 9 colours to paint my greenhouse with plant and sea and sky.",
+        "names": [
+          "Pip",
+          "Cog"
+        ]
+      },
+      "refs": [
+        {
+          "source": "mindChange",
+          "id": "copy-1798815637250-pip-painting-cog-1798815437147",
+          "at": "2027-01-01T15:00:37.250Z",
+          "day": 61,
+          "text": "I liked the sandbox in \"the sandbox\" by Cog, so I changed 27 shapes and 9 colours to paint my greenhouse with plant and sea and sky.",
+          "names": [
+            "Pip",
+            "Cog"
+          ]
+        },
+        {
+          "source": "mindChange",
+          "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-sidewalk-no-painting-after-dark",
+          "at": "2027-01-01T15:09:30.627Z",
+          "day": 61,
+          "text": "we follow the rule \"no painting after dark\" together",
+          "names": [
+            "Pip"
+          ]
+        }
+      ]
     }
   ],
   "riteLog": [
+    {
+      "at": "2027-01-01T15:09:30.622Z",
+      "day": 61,
+      "cultId": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+      "cultName": "the bean row cult",
+      "riteId": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+      "riteWords": "we tend the bean row together",
+      "place": "garden",
+      "placeLabel": "the garden bed",
+      "hour": 3,
+      "action": "we tend the bean row together",
+      "members": [
+        {
+          "name": "Cog",
+          "status": "skipped",
+          "reason": "Cog stayed at the bench for sitting on the bench, watching the new street"
+        }
+      ],
+      "kept": [],
+      "skipped": [
+        "Cog"
+      ],
+      "absent": [],
+      "counts": true,
+      "note": "This rite counts: it was kept on 3 real days.",
+      "refs": [
+        {
+          "source": "rite",
+          "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "we tend the bean row together",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "cult",
+          "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "the bean row cult",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "custom",
+          "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "we tend the bean row together"
+        },
+        {
+          "source": "belief",
+          "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61
+        },
+        {
+          "source": "day",
+          "id": "day:61",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61
+        }
+      ]
+    },
     {
       "at": "2027-01-01T14:56:02.551Z",
       "day": 60,
@@ -203684,239 +203753,9 @@
           "day": 42
         }
       ]
-    },
-    {
-      "at": "2026-12-31T02:25:00.468Z",
-      "day": 42,
-      "cultId": "religion-circle-1798551073425-rivet-garden-the-garden-bed-40",
-      "cultName": "the bean row religion",
-      "riteId": "rite-religion-circle-1798551073425-rivet-garden-the-garden-bed-40-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
-      "riteWords": "we tend the bean row together",
-      "place": "garden",
-      "placeLabel": "the garden bed",
-      "hour": 18,
-      "action": "we tend the bean row together",
-      "members": [
-        {
-          "name": "Ruby",
-          "status": "skipped",
-          "reason": "Ruby was busy with another act.",
-          "at": "2026-12-31T02:25:00.468Z"
-        },
-        {
-          "name": "Pip",
-          "status": "skipped",
-          "reason": "Pip was busy with another act.",
-          "at": "2026-12-31T02:25:00.468Z"
-        },
-        {
-          "name": "Cog",
-          "status": "skipped",
-          "reason": "Cog stayed at the greenhouse for talking with Rivet at the greenhouse",
-          "at": "2026-12-31T02:25:00.468Z"
-        }
-      ],
-      "kept": [],
-      "skipped": [
-        "Ruby",
-        "Pip",
-        "Cog"
-      ],
-      "absent": [],
-      "counts": true,
-      "note": "This rite counts: it was kept on 2 real days.",
-      "seenBy": [
-        "Moss"
-      ],
-      "refs": [
-        {
-          "source": "rite",
-          "id": "rite-religion-circle-1798551073425-rivet-garden-the-garden-bed-40-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
-          "at": "2026-12-31T02:25:00.468Z",
-          "day": 42,
-          "text": "we tend the bean row together",
-          "names": [
-            "Ruby",
-            "Pip",
-            "Cog"
-          ]
-        },
-        {
-          "source": "religion",
-          "id": "religion-circle-1798551073425-rivet-garden-the-garden-bed-40",
-          "at": "2026-12-30T20:58:18.161Z",
-          "day": 40,
-          "text": "the bean row religion",
-          "names": [
-            "Ruby",
-            "Pip",
-            "Cog"
-          ]
-        },
-        {
-          "source": "belief",
-          "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
-          "at": "2026-12-31T02:25:00.468Z",
-          "day": 42
-        },
-        {
-          "source": "custom",
-          "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
-          "at": "2026-12-31T02:25:00.468Z",
-          "day": 42,
-          "text": "we tend the bean row together"
-        },
-        {
-          "source": "day",
-          "id": "day:42",
-          "at": "2026-12-31T02:25:00.468Z",
-          "day": 42
-        }
-      ]
     }
   ],
   "riteEvents": [
-    {
-      "at": "2027-01-01T02:28:06.517Z",
-      "day": 54,
-      "kind": "copied",
-      "cultId": "cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51",
-      "riteId": "rite-cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51-1-custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-      "who": "Cog",
-      "text": "Cog copied the rite \"we sit at the pond at night\" from the pond cult after seeing it kept on day 53.",
-      "reason": "saw it kept on day 53",
-      "refs": [
-        {
-          "source": "rite",
-          "id": "rite-cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51-1-custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-          "at": "2027-01-01T02:28:06.517Z",
-          "day": 54,
-          "text": "we sit at the pond at night",
-          "names": [
-            "Cog",
-            "Moss"
-          ]
-        },
-        {
-          "source": "cult",
-          "id": "cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51",
-          "at": "2027-01-01T02:28:06.517Z",
-          "day": 54,
-          "text": "the pond cult",
-          "names": [
-            "Cog",
-            "Moss"
-          ]
-        },
-        {
-          "source": "belief",
-          "id": "belief-circle-1798525294375-ruby-pond-the-pond",
-          "at": "2027-01-01T02:28:06.517Z",
-          "day": 54
-        },
-        {
-          "source": "day",
-          "id": "day:53",
-          "at": "2026-12-31T23:59:47.742Z",
-          "day": 53
-        }
-      ],
-      "id": "rite-event-1798770486517-copied-cog"
-    },
-    {
-      "at": "2027-01-01T02:28:06.517Z",
-      "day": 54,
-      "kind": "copied",
-      "cultId": "cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51",
-      "riteId": "rite-cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51-1-custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-      "who": "Pip",
-      "text": "Pip copied the rite \"we sit at the pond at night\" from the pond cult after seeing it kept on day 53.",
-      "reason": "saw it kept on day 53",
-      "refs": [
-        {
-          "source": "rite",
-          "id": "rite-cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51-1-custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-          "at": "2027-01-01T02:28:06.517Z",
-          "day": 54,
-          "text": "we sit at the pond at night",
-          "names": [
-            "Pip",
-            "Moss"
-          ]
-        },
-        {
-          "source": "cult",
-          "id": "cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51",
-          "at": "2027-01-01T02:28:06.517Z",
-          "day": 54,
-          "text": "the pond cult",
-          "names": [
-            "Pip",
-            "Moss"
-          ]
-        },
-        {
-          "source": "belief",
-          "id": "belief-circle-1798525294375-ruby-pond-the-pond",
-          "at": "2027-01-01T02:28:06.517Z",
-          "day": 54
-        },
-        {
-          "source": "day",
-          "id": "day:53",
-          "at": "2026-12-31T23:59:47.742Z",
-          "day": 53
-        }
-      ],
-      "id": "rite-event-1798770486517-copied-pip"
-    },
-    {
-      "at": "2027-01-01T02:28:06.517Z",
-      "day": 54,
-      "kind": "copied",
-      "cultId": "cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51",
-      "riteId": "rite-cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51-1-custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-      "who": "Ruby",
-      "text": "Ruby copied the rite \"we sit at the pond at night\" from the pond cult after seeing it kept on day 53.",
-      "reason": "saw it kept on day 53",
-      "refs": [
-        {
-          "source": "rite",
-          "id": "rite-cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51-1-custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-          "at": "2027-01-01T02:28:06.517Z",
-          "day": 54,
-          "text": "we sit at the pond at night",
-          "names": [
-            "Ruby",
-            "Moss"
-          ]
-        },
-        {
-          "source": "cult",
-          "id": "cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51",
-          "at": "2027-01-01T02:28:06.517Z",
-          "day": 54,
-          "text": "the pond cult",
-          "names": [
-            "Ruby",
-            "Moss"
-          ]
-        },
-        {
-          "source": "belief",
-          "id": "belief-circle-1798525294375-ruby-pond-the-pond",
-          "at": "2027-01-01T02:28:06.517Z",
-          "day": 54
-        },
-        {
-          "source": "day",
-          "id": "day:53",
-          "at": "2026-12-31T23:59:47.742Z",
-          "day": 53
-        }
-      ],
-      "id": "rite-event-1798770486517-copied-ruby"
-    },
     {
       "at": "2027-01-01T02:28:06.517Z",
       "day": 54,
@@ -213321,6 +213160,139 @@
         }
       ],
       "id": "rite-event-1798815727643-copied-pip"
+    },
+    {
+      "at": "2027-01-01T15:09:30.622Z",
+      "day": 61,
+      "kind": "skipped",
+      "cultId": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+      "riteId": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+      "who": "Cog",
+      "text": "No member kept the rite \"we tend the bean row together\" at the garden bed for the bean row cult: Cog: Cog stayed at the bench for sitting on the bench, watching the new street.",
+      "reason": "Cog: Cog stayed at the bench for sitting on the bench, watching the new street",
+      "refs": [
+        {
+          "source": "rite",
+          "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "we tend the bean row together",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "cult",
+          "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "the bean row cult",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "custom",
+          "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "we tend the bean row together"
+        },
+        {
+          "source": "belief",
+          "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61
+        },
+        {
+          "source": "day",
+          "id": "day:61",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61
+        }
+      ],
+      "id": "rite-event-1798816170622-skipped-cog"
+    },
+    {
+      "at": "2027-01-01T15:09:30.622Z",
+      "day": 61,
+      "kind": "cast-out",
+      "cultId": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+      "riteId": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+      "who": "Cog",
+      "text": "Cog was cast out of the bean row cult on day 61: \"skipped the rite \"we tend the bean row together\" twice (61: Cog stayed at the bench for sitting on the bench, watching the new street; 59: Cog stayed at the journaling place for sitting at the writing desk, writing a diary line in the journ\".",
+      "reason": "skipped the rite \"we tend the bean row together\" twice (61: Cog stayed at the bench for sitting on the bench, watching the new street; 59: Cog stayed at the journaling place for sitting at the writing desk, writing a diary line in the journ",
+      "refs": [
+        {
+          "source": "cult",
+          "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "the bean row cult",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "belief",
+          "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61
+        },
+        {
+          "source": "rite",
+          "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "we tend the bean row together"
+        }
+      ],
+      "id": "rite-event-1798816170622-cast-out-cog"
+    },
+    {
+      "at": "2027-01-01T15:09:30.622Z",
+      "day": 61,
+      "kind": "copied",
+      "cultId": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+      "riteId": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+      "who": "Cog",
+      "text": "Cog copied the rite \"we tend the bean row together\" from the bean row cult after seeing it kept on day 60.",
+      "reason": "saw it kept on day 60",
+      "refs": [
+        {
+          "source": "rite",
+          "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "we tend the bean row together",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "cult",
+          "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61,
+          "text": "the bean row cult",
+          "names": [
+            "Cog"
+          ]
+        },
+        {
+          "source": "belief",
+          "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
+          "at": "2027-01-01T15:09:30.622Z",
+          "day": 61
+        },
+        {
+          "source": "day",
+          "id": "day:60",
+          "at": "2027-01-01T13:10:04.736Z",
+          "day": 60
+        }
+      ],
+      "id": "rite-event-1798816170622-copied-cog"
     }
   ],
   "dayHours": 2,
@@ -216789,20 +216761,20 @@
     {
       "day": 61,
       "robot": "Rivet",
-      "turns": 8,
+      "turns": 9,
       "talks": 3,
       "objections": 1,
       "answers": 0,
       "labors": 0,
-      "modelCalls": 28,
-      "promptBytes": 2762233,
-      "tokensIn": 964247,
-      "tokensOut": 7566
+      "modelCalls": 32,
+      "promptBytes": 3155767,
+      "tokensIn": 1100980,
+      "tokensOut": 10097
     },
     {
       "day": 61,
       "robot": "Ruby",
-      "turns": 8,
+      "turns": 9,
       "talks": 1,
       "objections": 1,
       "answers": 0,
@@ -216815,7 +216787,7 @@
     {
       "day": 61,
       "robot": "Cog",
-      "turns": 8,
+      "turns": 9,
       "talks": 2,
       "objections": 0,
       "answers": 2,
@@ -216828,7 +216800,7 @@
     {
       "day": 61,
       "robot": "Pip",
-      "turns": 8,
+      "turns": 9,
       "talks": 0,
       "objections": 0,
       "answers": 0,
@@ -216841,7 +216813,7 @@
     {
       "day": 61,
       "robot": "Moss",
-      "turns": 8,
+      "turns": 9,
       "talks": 0,
       "objections": 1,
       "answers": 0,
