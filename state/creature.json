@@ -4,7 +4,7 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 58,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
@@ -13,13 +13,13 @@
     "quiet": 0.02
   },
   "wearing": "scarf",
-  "activity": "standing still",
-  "place": "netcafe",
+  "activity": "walking to the garden bed",
+  "place": "garden",
   "spot": {
-    "x": 5.8,
-    "z": -6.4
+    "x": -12.1,
+    "z": 14
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -148,11 +148,11 @@
       "text": "You painted the bean row in the art studio. The judge said it does not read: The stacked horizontal lines look like a cage or a grid instead of dirt."
     }
   ],
-  "facing": 1.5708,
-  "hour": 4.9,
+  "facing": 3.141592653589793,
+  "hour": 5.38,
   "localDate": "2027-02-02",
-  "lastAction": "netcafe",
-  "lastResult": "You stood at the internet cafe and did nothing at all for a while.",
+  "lastAction": "garden",
+  "lastResult": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
   "thought": "walking to the internet cafe to look up Why did I make the seedlings?",
   "thoughtAt": "2027-01-01T09:12:53.119Z",
   "resting": false,
@@ -162,25 +162,25 @@
   "plan": {
     "goal": "wake gently and look at the yard",
     "steps": [
-      "standing quietly"
+      "walk to the garden bed"
     ],
     "step": 0,
-    "move": "",
-    "startedAt": "2027-01-01T09:18:10.568Z",
-    "endsAt": "2027-01-01T09:19:53.571Z",
-    "outcome": "done",
+    "move": "garden",
+    "startedAt": "2027-01-01T09:19:42.902Z",
+    "endsAt": "2027-01-01T09:21:22.902Z",
+    "outcome": "running",
     "after": "",
-    "note": "1 acts over 100 of 100 seconds: standing quietly. It stopped because the yard does not offer stand here.",
+    "note": "",
     "acts": [
       {
-        "at": "netcafe",
-        "do": "standing quietly",
-        "secs": 100,
-        "anim": "stand",
+        "at": "garden",
+        "do": "walk to the garden bed",
+        "secs": 20,
+        "anim": "walk",
         "tool": "",
-        "look": "the yard",
-        "startedAt": "2027-01-01T09:18:13.571Z",
-        "endedAt": "2027-01-01T09:19:53.571Z"
+        "look": "the garden bed",
+        "startedAt": "2027-01-01T09:20:36.931Z",
+        "endedAt": "2027-01-01T09:20:56.931Z"
       }
     ],
     "decided": 1,
@@ -192,8 +192,8 @@
         "endHour": 8,
         "what": "wake gently and look at the yard",
         "why": "I want to see a real result from my work",
-        "status": "planned",
-        "note": "I want to see a real result from my work",
+        "status": "done",
+        "note": "I did wake gently and look at the yard, done.",
         "key": "wake",
         "acts": [
           "sit",
@@ -203,8 +203,13 @@
           "write",
           "readboard"
         ],
-        "actsDone": 0,
-        "blockedActs": []
+        "actsDone": 1,
+        "blockedActs": [],
+        "goalReachedAt": "2027-01-01T09:20:36.931Z",
+        "outcome": "done",
+        "closedBy": "goal",
+        "closedAt": "2027-01-01T09:20:36.993Z",
+        "resultLine": "I did wake gently and look at the yard, done."
       },
       {
         "at": "morning work",
@@ -332,9 +337,8 @@
       }
     ],
     "part": null,
-    "openTime": true,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I walk to the garden this time",
     "daySource": "own",
     "carry": {
       "day": "2027-02-02",
@@ -482,8 +486,20 @@
         }
       ],
       "adjustments": [],
-      "log": []
-    }
+      "log": [
+        {
+          "day": "2027-02-02",
+          "key": "wake",
+          "at": "wake",
+          "status": "done",
+          "line": "I did wake gently and look at the yard, done.",
+          "actsDone": 1,
+          "closedBy": "goal",
+          "atHour": 5.38
+        }
+      ]
+    },
+    "openTime": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -492,204 +508,84 @@
   },
   "memory": [
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "I met Cog at the internet cafe. I said: \"The sand statue is finished.\""
+      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "I met Cog at the internet cafe. Cog said: \"The weather is clear. I like the sandbox.\""
+      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "I met Cog at the internet cafe. Cog said: \"I read \"stood at the internet cafe and did nothing\" at the computer.\""
+      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "I met Cog at the internet cafe. I said: \"I saw \"the greenhouse from above\" on the easel shelf.\""
+      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "I met Cog at the internet cafe. Cog said: \"I read \"Pip sat at the quiet desk and wrote: The bean row is well grown\" at the writing desk.\""
+      "text": "I told Cog what I read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "I talked with Cog about the idea \"the pond looks best at night\" again."
+      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "I passed on to Cog what Ruby told me from \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
+      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "I passed on to Cog what Ruby told me from \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
+      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "I passed on to Cog what Ruby told me from \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
+      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "I passed on to Cog what Ruby told me from \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
+      "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "Cog told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
+      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "Cog told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
+      "text": "I told Cog what I read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "Cog told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
+      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "Cog told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
+      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:16:44.699Z",
+      "at": "2027-01-01T09:18:13.606Z",
       "kind": "heard",
-      "text": "Cog told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
+      "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:18:13.571Z",
+      "at": "2027-01-01T09:20:36.931Z",
       "kind": "act",
-      "text": "You stood at the internet cafe and did nothing at all for a while."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Carrier generation and recombination\": \"diodes and transistors. When light with sufficient energy hits a semiconductor, it can excite electrons across the band gap. This generates additional\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Paint\": \"Paint is a material or mixture of colored liquid that, when applied to a solid material and allowed to dry, adds a film-like layer. As art, this is used to create an\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:18:13.606Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
+      "text": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
     }
   ],
   "letters": [
@@ -760,7 +656,7 @@
         "hoursGrown": 33.987093611111064,
         "waterings": 1,
         "lastWateredAt": "2026-12-28T13:06:06.547Z",
-        "at": "2027-01-01T09:17:50.525Z",
+        "at": "2027-01-01T09:19:20.224Z",
         "dead": true,
         "lastPrunedAt": "2026-12-30T22:20:47.681Z",
         "pruned": 5
@@ -986,14 +882,19 @@
       "lastAt": "2027-01-01T08:46:20.647Z",
       "lastText": "walked to the street bench",
       "count": 428
+    },
+    "garden": {
+      "lastAt": "2027-01-01T09:20:36.931Z",
+      "lastText": "walked to the garden bed",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.798,
-    "energy": 1,
-    "wonder": 0.819,
+    "fullness": 0.808,
+    "energy": 0.98,
+    "wonder": 0.814,
     "joy": 0.9,
-    "calm": 0.523
+    "calm": 0.513
   },
   "frustration": 0,
   "project": {
@@ -1034,7 +935,7 @@
         "place": "middle"
       }
     ],
-    "last": "You stood at the internet cafe and did nothing at all for a while.",
+    "last": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1053,10 +954,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 78.31554777777764,
+        "hoursGrown": 78.35536999999987,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-01T09:18:13.571Z",
+        "at": "2027-01-01T09:20:36.931Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1252,10 +1153,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 66.53317194444466,
+        "hoursGrown": 66.57299416666689,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-01T09:18:13.571Z",
+        "at": "2027-01-01T09:20:36.931Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1399,7 +1300,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-01T09:18:13.571Z",
+    "at": "2027-01-01T09:20:36.931Z",
     "work": [
       {
         "at": "2026-12-31T01:10:59.872Z",
@@ -11457,7 +11358,7 @@
     },
     {
       "id": "bag-row",
-      "at": "2027-01-01T09:17:50.525Z",
+      "at": "2027-01-01T09:19:20.224Z",
       "kind": "bag",
       "title": "my bag",
       "text": "my bag holds a seed pot you can plant in, a stone monument with your mark on it and a carving of the person",
@@ -11466,13 +11367,13 @@
         {
           "id": "bag-1-a-seed-pot-you-can-plant",
           "name": "a seed pot you can plant in",
-          "at": "2027-01-01T09:17:50.525Z",
+          "at": "2027-01-01T09:19:20.224Z",
           "kind": "made"
         },
         {
           "id": "bag-2-a-stone-monument-with-yo",
           "name": "a stone monument with your mark on it",
-          "at": "2027-01-01T09:17:50.525Z",
+          "at": "2027-01-01T09:19:20.224Z",
           "kind": "made"
         },
         {
@@ -13770,7 +13671,7 @@
     }
   ],
   "picture": "painting-1798794100170",
-  "signalsSeenId": 39594,
+  "signalsSeenId": 39595,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13944,59 +13845,9 @@
   ],
   "worker": {
     "run": "53117862237-b4",
-    "at": "2027-01-01T09:19:20.224Z"
+    "at": "2027-01-01T09:20:37.504Z"
   },
   "events": [
-    {
-      "at": "2027-01-01T09:13:13.437Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-01T09:13:13.437Z",
-      "kind": "error",
-      "text": "the yard does not offer stand here"
-    },
-    {
-      "at": "2027-01-01T09:14:27.355Z",
-      "kind": "observe",
-      "text": "It is day 58, 04:09. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an op"
-    },
-    {
-      "at": "2027-01-01T09:14:27.357Z",
-      "kind": "decide",
-      "text": "arrival: stand at netcafe"
-    },
-    {
-      "at": "2027-01-01T09:14:27.364Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-01T09:14:27.364Z",
-      "kind": "error",
-      "text": "the yard does not offer stand here"
-    },
-    {
-      "at": "2027-01-01T09:14:27.380Z",
-      "kind": "act",
-      "text": "stood quietly for a while, so the block is not nothing"
-    },
-    {
-      "at": "2027-01-01T09:15:54.184Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2027-01-01T09:16:03.008Z",
-      "kind": "observe",
-      "text": "It is day 58, 04:25. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an op"
-    },
-    {
-      "at": "2027-01-01T09:16:03.010Z",
-      "kind": "decide",
-      "text": "walk: the hour plan is known, no model call"
-    },
     {
       "at": "2027-01-01T09:16:03.285Z",
       "kind": "decide",
@@ -14148,6 +13999,57 @@
       "at": "2027-01-01T09:18:13.603Z",
       "kind": "act",
       "text": "stood quietly for a while, so the block is not nothing"
+    },
+    {
+      "at": "2027-01-01T09:20:20.246Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2027-01-01T09:20:36.277Z",
+      "kind": "observe",
+      "text": "It is day 58, 05:16. The light is first grey light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only"
+    },
+    {
+      "at": "2027-01-01T09:20:36.278Z",
+      "kind": "decide",
+      "text": "walk: the world needs it, no model call"
+    },
+    {
+      "at": "2027-01-01T09:20:36.914Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-01T09:20:36.931Z",
+      "kind": "decide",
+      "text": "walk: I keep wondering about the bean row",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-01T09:20:36.931Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-01T09:20:37.487Z",
+      "kind": "act",
+      "text": "walk to the garden bed (20 s)"
+    },
+    {
+      "at": "2027-01-01T09:20:37.487Z",
+      "kind": "result",
+      "text": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
+    },
+    {
+      "at": "2027-01-01T09:20:37.487Z",
+      "kind": "observe",
+      "text": "Close by: the garden bed, dark soil, beans on sticks, a row of greens; the garden pots, four clay pots in a row on the garden plot."
+    },
+    {
+      "at": "2027-01-01T09:20:37.487Z",
+      "kind": "memory",
+      "text": "kept: You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
     }
   ],
   "lastCall": {
@@ -14160,67 +14062,19 @@
   },
   "last": {
     "success": true,
-    "action": "stand",
-    "message": "You stood at the internet cafe and did nothing at all for a while.",
+    "action": "walk",
+    "message": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
     "changes": {
-      "stood": "netcafe"
+      "place": "garden"
     },
     "observations": [
-      "The yard goes on around you."
+      "Close by: the garden bed, dark soil, beans on sticks, a row of greens; the garden pots, four clay pots in a row on the garden plot."
     ],
-    "timestamp": "2027-01-01T09:18:13.571Z",
-    "secs": 100
+    "timestamp": "2027-01-01T09:20:36.931Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-01T08:18:47.696Z",
-      "startedAt": "2027-01-01T08:18:47.696Z",
-      "endedAt": "2027-01-01T08:18:47.696Z",
-      "changes": {
-        "stood": "netcafe",
-        "place": "netcafe"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "stand",
-      "params": {},
-      "because": "I want to stand and look around at the netcafe",
-      "say": "I stand and look around at the netcafe",
-      "think": "",
-      "next": "",
-      "ok": true,
-      "result": "You stood at the internet cafe and did nothing at all for a while.",
-      "planPart": "afternoon work: work with my hands and tend the yard — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I stand and look around at the netcafe",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "The green crayon laid down solid color for the vertical stalks.",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "walking to the internet cafe to look up what he read",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "Cog sat at the quiet desk and wrote: The bean row is well grown.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        }
-      ],
-      "secs": 100,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2027-01-01T08:19:10.264Z",
       "startedAt": "2027-01-01T08:19:10.264Z",
@@ -18574,6 +18428,57 @@
       ],
       "secs": 100,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-01T09:20:36.931Z",
+      "startedAt": "2027-01-01T09:20:36.931Z",
+      "endedAt": "2027-01-01T09:20:36.931Z",
+      "changes": {
+        "place": "garden"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "garden"
+      },
+      "because": "I want to walk to the garden",
+      "say": "I walk to the garden",
+      "think": "It is late and the yard is holding its breath.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
+      "learned": "Close by: the garden bed, dark soil, beans on sticks, a row of greens; the garden pots, four clay pots in a row on the garden plot.",
+      "intention": "",
+      "planPart": "wake: wake gently and look at the yard — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I walk to the garden",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "stood at the internet cafe and did nothing",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "You stood at the internet cafe and did nothing at all for a while.",
+          "why": "it went well before and sits close now",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "I tried to look up Why did I make the seedlings? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -18689,8 +18594,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 77763,
-  "actionsAt": "2027-01-01T09:16:23.899Z",
+  "actions": 77764,
+  "actionsAt": "2027-01-01T09:18:13.571Z",
   "thoughtLog": [
     {
       "at": "2026-12-29T05:19:11.579Z",
@@ -18944,20 +18849,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-01T08:32:36.475Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "workbench",
-      "felt": {
-        "fullness": 81,
-        "energy": 98,
-        "wonder": 42,
-        "joy": 90,
-        "calm": 48
-      },
-      "said": ""
-    },
     {
       "at": "2027-01-01T08:32:57.132Z",
       "action": "walk",
@@ -19498,9 +19389,23 @@
         "calm": 50
       },
       "said": ""
+    },
+    {
+      "at": "2027-01-01T09:20:36.931Z",
+      "action": "walk",
+      "what": "walk to the garden bed",
+      "place": "garden",
+      "felt": {
+        "fullness": 81,
+        "energy": 98,
+        "wonder": 81,
+        "joy": 90,
+        "calm": 51
+      },
+      "said": "walk to the garden bed"
     }
   ],
-  "lastLine": "walking to the internet cafe to look up Why did I make the seedlings?",
+  "lastLine": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -19951,7 +19856,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-01T09:18:13.571Z",
+  "activityAt": "2027-01-01T09:20:36.931Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -20639,7 +20544,7 @@
       "question": "Why did I paint the bean row sea blue and iron grey?",
       "fromDay": "I made the bean row from the left",
       "status": "open",
-      "walkedAt": "2027-01-01T09:12:32.868Z",
+      "walkedAt": "2027-01-01T09:20:36.931Z",
       "lookedAt": "2027-01-01T09:12:53.117Z",
       "lookedPlace": "garden"
     }
@@ -20650,10 +20555,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 78.31554777777764,
+      "hoursGrown": 78.35536999999987,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-01T09:18:13.571Z",
+      "at": "2027-01-01T09:20:36.931Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -20849,10 +20754,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 66.53317194444466,
+      "hoursGrown": 66.57299416666689,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-01T09:18:13.571Z",
+      "at": "2027-01-01T09:20:36.931Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -21057,13 +20962,6 @@
     "scrapes": 346
   },
   "trace": [
-    {
-      "at": "2027-01-01T00:35:17.671Z",
-      "action": "answer",
-      "place": "netcafe",
-      "words": "I made the bean seed today at the internet cafe.",
-      "datedAt": "2027-01-01T00:35:17.671Z"
-    },
     {
       "at": "2027-01-01T00:35:20.650Z",
       "action": "stand",
@@ -27611,10 +27509,15 @@
       "at": "2027-01-01T09:18:13.571Z",
       "action": "stand",
       "place": "netcafe"
+    },
+    {
+      "at": "2027-01-01T09:20:36.931Z",
+      "action": "walk",
+      "place": "garden"
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -27674,7 +27577,7 @@
       "likeCount": 120,
       "firstLikeAt": "2026-12-16T01:43:17.869Z",
       "lastLikeAt": "2026-12-31T18:48:22.121Z",
-      "lastSeenAt": "2027-01-01T09:12:32.868Z",
+      "lastSeenAt": "2027-01-01T09:20:36.931Z",
       "formedAt": "2026-12-16T03:53:32.070Z",
       "likes": [
         {
@@ -70014,6 +69917,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-01T09:20:36.931Z",
+      "sentence": "I walk to the garden this time"
+    },
+    {
       "at": "2027-01-01T09:14:23.585Z",
       "sentence": "The beans drink and I sat."
     },
@@ -70248,10 +70155,6 @@
     {
       "at": "2027-01-01T03:03:19.396Z",
       "sentence": "I was at the garden bed which waited without soil."
-    },
-    {
-      "at": "2027-01-01T02:43:26.300Z",
-      "sentence": "The garden bed waits without soil."
     }
   ],
   "existenceBeats": {
@@ -71079,12 +70982,6 @@
   },
   "internalEvents": [
     {
-      "at": "2027-01-01T08:18:51.174Z",
-      "kind": "worker",
-      "text": "the worker started a block of 100 seconds",
-      "internal": true
-    },
-    {
       "at": "2027-01-01T08:20:31.007Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 80 of 100 seconds: walk to the loose stones to add a stone to the cairn; walking to the internet cafe to look up what he read; walking to the garden bed; walking to the internet cafe to look up what he read",
@@ -71557,6 +71454,12 @@
       "kind": "worker",
       "text": "the block closed: 1 acts over 100 of 100 seconds: standing quietly",
       "internal": true
+    },
+    {
+      "at": "2027-01-01T09:19:44.540Z",
+      "kind": "worker",
+      "text": "the worker started a block of 100 seconds",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -71565,13 +71468,13 @@
       {
         "id": "bag-1-a-seed-pot-you-can-plant",
         "name": "a seed pot you can plant in",
-        "at": "2027-01-01T09:17:50.525Z",
+        "at": "2027-01-01T09:19:20.224Z",
         "kind": "made"
       },
       {
         "id": "bag-2-a-stone-monument-with-yo",
         "name": "a stone monument with your mark on it",
-        "at": "2027-01-01T09:17:50.525Z",
+        "at": "2027-01-01T09:19:20.224Z",
         "kind": "made"
       },
       {
@@ -71581,7 +71484,7 @@
         "kind": "made"
       }
     ],
-    "at": "2027-01-01T09:17:50.525Z"
+    "at": "2027-01-01T09:19:20.224Z"
   },
   "paintStops": [
     {
