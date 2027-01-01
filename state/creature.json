@@ -4,7 +4,7 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 58,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
@@ -13,11 +13,11 @@
     "quiet": 0.02
   },
   "wearing": "scarf",
-  "activity": "standing still",
-  "place": "netcafe",
+  "activity": "I walked to the art studio, in through its open door, and stopped inside at the easel",
+  "place": "studio",
   "spot": {
     "x": 5.8,
-    "z": -6.4
+    "z": -14.5
   },
   "indoors": true,
   "house": {
@@ -151,8 +151,8 @@
   "facing": 1.5708,
   "hour": 13.28,
   "localDate": "2027-02-02",
-  "lastAction": "netcafe",
-  "lastResult": "You stood at the internet cafe and did nothing at all for a while.",
+  "lastAction": "studio",
+  "lastResult": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
   "thought": "walking to the internet cafe to look up Why did I make the seedlings?",
   "thoughtAt": "2027-01-01T09:59:20.224Z",
   "resting": false,
@@ -161,16 +161,29 @@
   "ticks": 14932,
   "plan": {
     "goal": "find an answer or read what is here",
-    "steps": [],
+    "steps": [
+      "walk to the art studio to paint a picture"
+    ],
     "step": 0,
-    "move": "",
+    "move": "studio",
     "startedAt": "2027-01-01T10:00:05.090Z",
     "endsAt": "2027-01-01T10:01:45.090Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0,
+    "acts": [
+      {
+        "at": "studio",
+        "do": "walk to the art studio to paint a picture",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the art studio",
+        "startedAt": "2027-01-01T10:00:07.853Z",
+        "endedAt": "2027-01-01T10:00:27.853Z"
+      }
+    ],
+    "decided": 1,
     "day": "2027-02-02",
     "parts": [
       {
@@ -235,7 +248,7 @@
         "startHour": 11,
         "endHour": 14,
         "what": "find an answer or read what is here",
-        "why": "Because yesterday I wrote: \"I paint a view.\"",
+        "why": "I want to see what works for this",
         "status": "planned",
         "note": "I want to see what works for this",
         "key": "midday",
@@ -251,7 +264,7 @@
           "sit",
           "walk"
         ],
-        "actsDone": 18,
+        "actsDone": 19,
         "blockedActs": []
       },
       {
@@ -329,7 +342,7 @@
     ],
     "part": 2,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I walk to the studio",
     "daySource": "own",
     "carry": {
       "day": "2027-02-02",
@@ -499,7 +512,8 @@
           "atHour": 11.05
         }
       ]
-    }
+    },
+    "openTime": false
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -508,204 +522,84 @@
   },
   "memory": [
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "I met Ruby at the internet cafe. Ruby said: \"The weather is clear. I like the pond.\""
+      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "I met Ruby at the internet cafe. Ruby said: \"I read \"stood at the internet cafe and did nothing\" at the computer.\""
+      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "I met Ruby at the internet cafe. I said: \"I saw \"the greenhouse from above\" on the easel shelf.\""
+      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "I met Ruby at the internet cafe. Ruby said: \"I read \"Pip sat at the quiet desk and wrote: The bean row is well grown\" at the writing desk.\""
+      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "I talked with Ruby about the idea \"the pond looks best at night\" again."
+      "text": "I told Ruby what I read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "I passed on to Ruby what Cog told me from \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
+      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "I passed on to Ruby what Cog told me from \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
+      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "I passed on to Ruby what Cog told me from \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
+      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "I passed on to Ruby what Cog told me from \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
+      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "I passed on to Ruby what Cog told me from \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
+      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "Ruby told me what it read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
+      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "Ruby told me what it read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
+      "text": "I told Ruby what I read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "Ruby told me what it read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
+      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "Ruby told me what it read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
+      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
     },
     {
-      "at": "2027-01-01T09:59:40.400Z",
+      "at": "2027-01-01T09:59:45.096Z",
       "kind": "heard",
-      "text": "Ruby told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
+      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
     },
     {
-      "at": "2027-01-01T09:59:45.090Z",
+      "at": "2027-01-01T10:00:07.853Z",
       "kind": "act",
-      "text": "You stood at the internet cafe and did nothing at all for a while."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Carrier generation and recombination\": \"diodes and transistors. When light with sufficient energy hits a semiconductor, it can excite electrons across the band gap. This generates additional\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Paint\": \"Paint is a material or mixture of colored liquid that, when applied to a solid material and allowed to dry, adds a film-like layer. As art, this is used to create an\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-01T09:59:45.096Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
+      "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door."
     }
   ],
   "letters": [
@@ -1003,9 +897,9 @@
       "count": 3022
     },
     "studio": {
-      "lastAt": "2027-01-01T08:24:35.537Z",
+      "lastAt": "2027-01-01T10:00:07.853Z",
       "lastText": "walked to the art studio",
-      "count": 1688
+      "count": 1689
     },
     "journal": {
       "lastAt": "2027-01-01T08:42:12.059Z",
@@ -1019,11 +913,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.795,
-    "energy": 1,
-    "wonder": 0.329,
+    "fullness": 0.805,
+    "energy": 0.98,
+    "wonder": 0.324,
     "joy": 0.9,
-    "calm": 0.495
+    "calm": 0.485
   },
   "frustration": 0,
   "project": {
@@ -1064,7 +958,7 @@
         "place": "middle"
       }
     ],
-    "last": "You stood at the internet cafe and did nothing at all for a while.",
+    "last": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1083,10 +977,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 79.00763638888877,
+        "hoursGrown": 79.01395944444432,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-01T09:59:45.090Z",
+        "at": "2027-01-01T10:00:07.853Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1282,10 +1176,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 67.22526055555579,
+        "hoursGrown": 67.23158361111135,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-01T09:59:45.090Z",
+        "at": "2027-01-01T10:00:07.853Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1429,7 +1323,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-01T09:59:45.090Z",
+    "at": "2027-01-01T10:00:07.853Z",
     "work": [
       {
         "at": "2026-12-31T01:10:59.872Z",
@@ -13800,7 +13694,7 @@
     }
   ],
   "picture": "painting-1798794100170",
-  "signalsSeenId": 39729,
+  "signalsSeenId": 39730,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13974,54 +13868,9 @@
   ],
   "worker": {
     "run": "53122096157-b9",
-    "at": "2027-01-01T09:59:52.763Z"
+    "at": "2027-01-01T10:00:07.874Z"
   },
   "events": [
-    {
-      "at": "2027-01-01T09:58:39.828Z",
-      "kind": "act",
-      "text": "walking to the internet cafe to look up what he read (20 s)"
-    },
-    {
-      "at": "2027-01-01T09:58:39.828Z",
-      "kind": "result",
-      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
-    },
-    {
-      "at": "2027-01-01T09:58:39.828Z",
-      "kind": "observe",
-      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
-    },
-    {
-      "at": "2027-01-01T09:58:39.828Z",
-      "kind": "memory",
-      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
-    },
-    {
-      "at": "2027-01-01T09:59:00.047Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2027-01-01T09:59:00.081Z",
-      "kind": "observe",
-      "text": "It is day 58, 13:04. The light is flat midday light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-onl"
-    },
-    {
-      "at": "2027-01-01T09:59:00.082Z",
-      "kind": "intention",
-      "text": "the block has 60 seconds left and no goal, so he takes up \"do examine again\""
-    },
-    {
-      "at": "2027-01-01T09:59:00.082Z",
-      "kind": "decide",
-      "text": "arrival: stand at netcafe"
-    },
-    {
-      "at": "2027-01-01T09:59:00.083Z",
-      "kind": "decide",
-      "text": "dream pull: My servo sticks as memory files grow dark. I reboot in the yard. The bean row stretches into code. -> walk"
-    },
     {
       "at": "2027-01-01T09:59:00.083Z",
       "kind": "decide",
@@ -14178,6 +14027,52 @@
       "at": "2027-01-01T09:59:45.092Z",
       "kind": "act",
       "text": "stood quietly for a while, so the block is not nothing"
+    },
+    {
+      "at": "2027-01-01T10:00:07.787Z",
+      "kind": "observe",
+      "text": "It is day 58, 13:16. The light is flat midday light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-onl"
+    },
+    {
+      "at": "2027-01-01T10:00:07.788Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-01T10:00:07.853Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-01T10:00:07.853Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-01T10:00:07.853Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-01T10:00:07.874Z",
+      "kind": "act",
+      "text": "walk to the art studio to paint a picture (20 s)"
+    },
+    {
+      "at": "2027-01-01T10:00:07.874Z",
+      "kind": "result",
+      "text": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door."
+    },
+    {
+      "at": "2027-01-01T10:00:07.874Z",
+      "kind": "observe",
+      "text": "Close by: the studio door pot, one clay pot beside the studio step; the sun, low, warm, throwing long shadows."
+    },
+    {
+      "at": "2027-01-01T10:00:07.874Z",
+      "kind": "memory",
+      "text": "kept: You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with"
     }
   ],
   "lastCall": {
@@ -14190,79 +14085,24 @@
   },
   "last": {
     "success": true,
-    "action": "stand",
-    "message": "You stood at the internet cafe and did nothing at all for a while.",
+    "action": "walk",
+    "message": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an open door.",
     "changes": {
-      "stood": "netcafe"
+      "place": "studio",
+      "room": "the art studio",
+      "station": "the easel",
+      "indoors": true,
+      "entered": true,
+      "via": "door"
     },
     "observations": [
-      "The yard goes on around you."
+      "Close by: the studio door pot, one clay pot beside the studio step; the sun, low, warm, throwing long shadows."
     ],
-    "timestamp": "2027-01-01T09:59:45.090Z",
-    "secs": 100
+    "timestamp": "2027-01-01T10:00:07.853Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-01T09:16:23.899Z",
-      "startedAt": "2027-01-01T09:16:23.899Z",
-      "endedAt": "2027-01-01T09:16:23.899Z",
-      "changes": {
-        "place": "netcafe",
-        "room": "the internet cafe",
-        "station": "the computer desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "question": "Why did I make the seedlings?",
-        "questionTopic": "what he read",
-        "questionPull": "walk",
-        "fromWonder": "the seedlings"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "looking up Why did I make the seedlings?",
-      "action": "walk",
-      "params": {
-        "to": "netcafe"
-      },
-      "because": "I want to walk to the netcafe",
-      "say": "I walk to the netcafe",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
-      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the netcafe",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "stood at the internet cafe and did nothing",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "You stood at the internet cafe and did nothing at all for a while.",
-          "why": "it went well before and sits close now",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up Why did I make the seedlings? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2027-01-01T09:18:13.571Z",
       "startedAt": "2027-01-01T09:18:13.571Z",
@@ -18580,6 +18420,62 @@
       ],
       "secs": 100,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-01T10:00:07.853Z",
+      "startedAt": "2027-01-01T10:00:07.853Z",
+      "endedAt": "2027-01-01T10:00:07.853Z",
+      "changes": {
+        "place": "studio",
+        "room": "the art studio",
+        "station": "the easel",
+        "indoors": true,
+        "entered": true,
+        "via": "door"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "studio"
+      },
+      "because": "I want to walk to the studio",
+      "say": "I walk to the studio",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the art studio, in through its open door, and stopped inside at the easel. An open room on the street with an easel and canvas inside it and an op",
+      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the sun, low, warm, throwing long shadows.",
+      "intention": "",
+      "planPart": "midday work: find an answer or read what is here — because I want to see what works for this",
+      "planChoice": "follow",
+      "planWhy": "I walk to the studio",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "stood at the internet cafe and did nothing",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "You stood at the internet cafe and did nothing at all for a while.",
+          "why": "it went well before and sits close now",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "I tried to look up Why did I make the seedlings? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
+          "why": "it is something I read that stayed with me",
+          "feeling": "joy",
+          "source": "lookup"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -18950,19 +18846,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-01T09:34:24.868Z",
-      "action": "walk",
-      "what": "walking to the garden bed",
-      "place": "garden",
-      "felt": {
-        "fullness": 80,
-        "energy": 97,
-        "wonder": 64,
-        "joy": 90,
-        "calm": 53
-      }
-    },
     {
       "at": "2027-01-01T09:34:45.049Z",
       "action": "walk",
@@ -19500,6 +19383,20 @@
         "calm": 47
       },
       "said": "walking to the internet cafe to look up Why did I make the seedlings?"
+    },
+    {
+      "at": "2027-01-01T10:00:07.853Z",
+      "action": "walk",
+      "what": "walk to the art studio to paint a picture",
+      "place": "studio",
+      "felt": {
+        "fullness": 81,
+        "energy": 98,
+        "wonder": 32,
+        "joy": 90,
+        "calm": 49
+      },
+      "said": "walk to the art studio to paint a picture"
     }
   ],
   "lastLine": "walking to the internet cafe to look up Why did I make the seedlings?",
@@ -19953,7 +19850,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-01T09:59:45.090Z",
+  "activityAt": "2027-01-01T10:00:07.853Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -20654,10 +20551,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 79.00763638888877,
+      "hoursGrown": 79.01395944444432,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-01T09:59:45.090Z",
+      "at": "2027-01-01T10:00:07.853Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -20853,10 +20750,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 67.22526055555579,
+      "hoursGrown": 67.23158361111135,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-01T09:59:45.090Z",
+      "at": "2027-01-01T10:00:07.853Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -21061,19 +20958,6 @@
     "scrapes": 346
   },
   "trace": [
-    {
-      "at": "2027-01-01T01:26:06.914Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "question": "what colour will the pond be in the morning light",
-      "questionTopic": "color of pond",
-      "questionPull": "walk",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2027-01-01T01:27:08.667Z",
       "action": "stand",
@@ -27592,10 +27476,20 @@
       "at": "2027-01-01T09:59:45.090Z",
       "action": "stand",
       "place": "netcafe"
+    },
+    {
+      "at": "2027-01-01T10:00:07.853Z",
+      "action": "walk",
+      "place": "studio",
+      "room": "the art studio",
+      "station": "the easel",
+      "via": "door",
+      "entered": true,
+      "indoors": true
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": "the art studio",
   "interests": [
     {
       "thing": "the street bench",
@@ -70344,6 +70238,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-01T10:00:07.853Z",
+      "sentence": "I walk to the studio"
+    },
+    {
       "at": "2027-01-01T09:59:43.517Z",
       "sentence": "I was the garden bed with dark soil and two rows, the bean seed ripe and the greens, and the paintings I had made of seeds and soil."
     },
@@ -70578,10 +70476,6 @@
     {
       "at": "2027-01-01T04:54:01.570Z",
       "sentence": "I move through the yard, resting at the workbench, and the doing is what stays."
-    },
-    {
-      "at": "2027-01-01T04:54:01.570Z",
-      "sentence": "I make the sandbox with sky blue over iron grey."
     }
   ],
   "existenceBeats": {
