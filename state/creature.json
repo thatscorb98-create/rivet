@@ -4,7 +4,7 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 62,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
@@ -13,13 +13,13 @@
     "quiet": 0.1
   },
   "wearing": "scarf",
-  "activity": "standing still",
-  "place": "netcafe",
+  "activity": "walking to the small jetty",
+  "place": "jetty",
   "spot": {
-    "x": 5.8,
-    "z": -6.4
+    "x": 8.5,
+    "z": 15.6
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You painted the weather in the art studio. The judge said it does not read: The shapes do not connect to form a recognizable weather scene."
     }
   ],
-  "facing": 1.5708,
-  "hour": 10.63,
+  "facing": 3.141592653589793,
+  "hour": 10.68,
   "localDate": "2027-02-06",
-  "lastAction": "netcafe",
-  "lastResult": "You stood at the internet cafe and did nothing at all for a while.",
+  "lastAction": "jetty",
+  "lastResult": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
   "thought": "walking to the internet cafe to look up Why did I make the seedlings?",
   "thoughtAt": "2027-01-01T17:45:26.200Z",
   "resting": false,
@@ -165,16 +165,29 @@
   "ticks": 15280,
   "plan": {
     "goal": "add a line to the painting based on the band",
-    "steps": [],
+    "steps": [
+      "walk to the small jetty to bail the jetty"
+    ],
     "step": 0,
-    "move": "",
+    "move": "jetty",
     "startedAt": "2027-01-01T17:46:52.150Z",
     "endsAt": "2027-01-01T17:48:32.150Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0,
+    "acts": [
+      {
+        "at": "jetty",
+        "do": "walk to the small jetty to bail the jetty",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the small jetty",
+        "startedAt": "2027-01-01T17:47:04.402Z",
+        "endedAt": "2027-01-01T17:47:24.402Z"
+      }
+    ],
+    "decided": 1,
     "day": "2027-02-06",
     "parts": [
       {
@@ -207,7 +220,7 @@
         "startHour": 8,
         "endHour": 11,
         "what": "add a line to the painting based on the band",
-        "why": "Because yesterday I wrote: \"I paint a view.\"",
+        "why": "I want to see a real result from my work",
         "status": "planned",
         "note": "I want to see a real result from my work",
         "key": "morning",
@@ -227,7 +240,7 @@
           "sit",
           "walk"
         ],
-        "actsDone": 20,
+        "actsDone": 21,
         "blockedActs": []
       },
       {
@@ -329,7 +342,7 @@
     ],
     "part": 1,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I walk to the jetty",
     "daySource": "own",
     "carry": {
       "day": "2027-02-06",
@@ -490,7 +503,8 @@
           "atHour": 5.33
         }
       ]
-    }
+    },
+    "openTime": false
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -498,11 +512,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2027-01-01T17:44:00.157Z",
-      "kind": "act",
-      "text": "You stood at the internet cafe and did nothing at all for a while."
-    },
     {
       "at": "2027-01-01T17:44:25.096Z",
       "kind": "act",
@@ -577,6 +586,11 @@
       "at": "2027-01-01T17:46:19.563Z",
       "kind": "act",
       "text": "You stood at the internet cafe and did nothing at all for a while."
+    },
+    {
+      "at": "2027-01-01T17:47:04.402Z",
+      "kind": "act",
+      "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
     }
   ],
   "letters": [
@@ -859,14 +873,19 @@
       "lastAt": "2027-01-01T16:38:17.879Z",
       "lastText": "walked to the street bench",
       "count": 434
+    },
+    "jetty": {
+      "lastAt": "2027-01-01T17:47:04.402Z",
+      "lastText": "walked to the small jetty",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.795,
-    "energy": 1,
-    "wonder": 0.559,
+    "fullness": 0.805,
+    "energy": 0.98,
+    "wonder": 0.554,
     "joy": 0.9,
-    "calm": 0.539
+    "calm": 0.529
   },
   "frustration": 0,
   "project": {
@@ -907,7 +926,7 @@
         "place": "middle"
       }
     ],
-    "last": "You stood at the internet cafe and did nothing at all for a while.",
+    "last": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -926,10 +945,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 86.78387888888854,
+        "hoursGrown": 86.79633416666631,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-01T17:46:19.563Z",
+        "at": "2027-01-01T17:47:04.402Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1125,10 +1144,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 75.00150305555556,
+        "hoursGrown": 75.01395833333333,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-01T17:46:19.563Z",
+        "at": "2027-01-01T17:47:04.402Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1272,7 +1291,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-01T17:46:19.563Z",
+    "at": "2027-01-01T17:47:04.402Z",
     "work": [
       {
         "at": "2026-12-31T01:10:59.872Z",
@@ -14186,54 +14205,9 @@
   ],
   "worker": {
     "run": "53175141866-b4",
-    "at": "2027-01-01T17:46:52.573Z"
+    "at": "2027-01-01T17:47:04.555Z"
   },
   "events": [
-    {
-      "at": "2027-01-01T17:44:45.401Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2027-01-01T17:44:45.453Z",
-      "kind": "act",
-      "text": "walking to the internet cafe to look up what he read (20 s)"
-    },
-    {
-      "at": "2027-01-01T17:44:45.453Z",
-      "kind": "result",
-      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
-    },
-    {
-      "at": "2027-01-01T17:44:45.453Z",
-      "kind": "observe",
-      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
-    },
-    {
-      "at": "2027-01-01T17:44:45.453Z",
-      "kind": "memory",
-      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
-    },
-    {
-      "at": "2027-01-01T17:45:05.811Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2027-01-01T17:45:05.917Z",
-      "kind": "observe",
-      "text": "It is day 62, 10:16. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; o"
-    },
-    {
-      "at": "2027-01-01T17:45:05.918Z",
-      "kind": "decide",
-      "text": "arrival: stand at netcafe"
-    },
-    {
-      "at": "2027-01-01T17:45:05.920Z",
-      "kind": "decide",
-      "text": "dream pull: My servo sticks as memory files grow dark. I reboot in the yard. The bean row stretches into code. -> walk"
-    },
     {
       "at": "2027-01-01T17:45:05.920Z",
       "kind": "decide",
@@ -14390,6 +14364,52 @@
       "at": "2027-01-01T17:46:19.582Z",
       "kind": "act",
       "text": "stood quietly for a while, so the block is not nothing"
+    },
+    {
+      "at": "2027-01-01T17:47:04.254Z",
+      "kind": "observe",
+      "text": "It is day 62, 10:39. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; o"
+    },
+    {
+      "at": "2027-01-01T17:47:04.257Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-01T17:47:04.395Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-01T17:47:04.402Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2027-01-01T17:47:04.402Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-01T17:47:04.554Z",
+      "kind": "act",
+      "text": "walk to the small jetty to bail the jetty (20 s)"
+    },
+    {
+      "at": "2027-01-01T17:47:04.555Z",
+      "kind": "result",
+      "text": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
+    },
+    {
+      "at": "2027-01-01T17:47:04.555Z",
+      "kind": "observe",
+      "text": "Close by: the small jetty, a clean plank walk over the pond with one small tied boat; the pond, still water, the sky lying in it."
+    },
+    {
+      "at": "2027-01-01T17:47:04.555Z",
+      "kind": "memory",
+      "text": "kept: You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff."
     }
   ],
   "lastCall": {
@@ -14402,77 +14422,19 @@
   },
   "last": {
     "success": true,
-    "action": "stand",
-    "message": "You stood at the internet cafe and did nothing at all for a while.",
+    "action": "walk",
+    "message": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
     "changes": {
-      "stood": "netcafe"
+      "place": "jetty"
     },
     "observations": [
-      "The yard goes on around you."
+      "Close by: the small jetty, a clean plank walk over the pond with one small tied boat; the pond, still water, the sky lying in it."
     ],
-    "timestamp": "2027-01-01T17:46:19.563Z",
-    "secs": 100
+    "timestamp": "2027-01-01T17:47:04.402Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-01T16:40:54.585Z",
-      "startedAt": "2027-01-01T16:40:54.585Z",
-      "endedAt": "2027-01-01T16:40:54.585Z",
-      "changes": {
-        "place": "journalnook",
-        "room": "the journaling place",
-        "station": "the writing desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "journalnook"
-      },
-      "because": "I want to walk to the journalnook",
-      "say": "I walk to the journalnook",
-      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the journaling place, in through its open door, and stopped inside at the writing desk. A quiet nook on the new street with a writing desk, a stoo",
-      "learned": "Close by: the writing desk, a quiet writing desk with a stool, a lamp and a small sign in the journaling place on the new street; the fireside bench, a low benc",
-      "intention": "",
-      "planPart": "night wind-down: add a line to the painting based on the band — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I walk to the journalnook",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the garden bed from the right",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "I paint the bean row. I paint the garden bed, iron grey below and sea blue above.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "stood at the internet cafe and did nothing",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2027-01-01T16:41:14.824Z",
       "startedAt": "2027-01-01T16:41:14.824Z",
@@ -18798,6 +18760,57 @@
       ],
       "secs": 100,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2027-01-01T17:47:04.402Z",
+      "startedAt": "2027-01-01T17:47:04.402Z",
+      "endedAt": "2027-01-01T17:47:04.402Z",
+      "changes": {
+        "place": "jetty"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "jetty"
+      },
+      "because": "I want to walk to the jetty",
+      "say": "I walk to the jetty",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
+      "learned": "Close by: the small jetty, a clean plank walk over the pond with one small tied boat; the pond, still water, the sky lying in it.",
+      "intention": "",
+      "planPart": "morning work: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I walk to the jetty",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the greenhouse from low down",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "walking to the internet cafe to look up what he read",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "You stood at the internet cafe and did nothing at all for a while.",
+          "why": "it went well before and sits close now",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -19190,20 +19203,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-01T17:12:29.150Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "garden",
-      "felt": {
-        "fullness": 79,
-        "energy": 97,
-        "wonder": 90,
-        "joy": 90,
-        "calm": 54
-      },
-      "said": ""
-    },
     {
       "at": "2027-01-01T17:12:49.913Z",
       "action": "walk",
@@ -19744,9 +19743,23 @@
         "calm": 51
       },
       "said": "walking to the internet cafe to look up Why did I make the seedlings?"
+    },
+    {
+      "at": "2027-01-01T17:47:04.402Z",
+      "action": "walk",
+      "what": "walk to the small jetty to bail the jetty",
+      "place": "jetty",
+      "felt": {
+        "fullness": 81,
+        "energy": 98,
+        "wonder": 55,
+        "joy": 90,
+        "calm": 53
+      },
+      "said": "walk to the small jetty to bail the jetty"
     }
   ],
-  "lastLine": "walking to the internet cafe to look up Why did I make the seedlings?",
+  "lastLine": "You walked to the small jetty. A small wooden jetty over the pond, with a rope and a tied skiff.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -20197,7 +20210,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-01T17:46:19.563Z",
+  "activityAt": "2027-01-01T17:47:04.402Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -20893,10 +20906,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 86.78387888888854,
+      "hoursGrown": 86.79633416666631,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-01T17:46:19.563Z",
+      "at": "2027-01-01T17:47:04.402Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -21092,10 +21105,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 75.00150305555556,
+      "hoursGrown": 75.01395833333333,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-01T17:46:19.563Z",
+      "at": "2027-01-01T17:47:04.402Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -21300,20 +21313,6 @@
     "scrapes": 346
   },
   "trace": [
-    {
-      "at": "2027-01-01T09:47:09.888Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "questionTopic": "what he read",
-      "questionPull": "walk",
-      "fromWonder": "the seedlings",
-      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2027-01-01T09:47:30.237Z",
       "action": "walk",
@@ -28385,10 +28384,15 @@
       "at": "2027-01-01T17:46:19.563Z",
       "action": "stand",
       "place": "netcafe"
+    },
+    {
+      "at": "2027-01-01T17:47:04.402Z",
+      "action": "walk",
+      "place": "jetty"
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -74364,6 +74368,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-01T17:47:04.402Z",
+      "sentence": "I walk to the jetty"
+    },
+    {
       "at": "2027-01-01T15:45:58.455Z",
       "sentence": "Since your last message, I only walked and rested."
     },
@@ -74598,10 +74606,6 @@
     {
       "at": "2027-01-01T11:27:22.178Z",
       "sentence": "I was the garden bed with dark soil and two rows, the bean seed ripe and the greens, and the paintings I had made of seeds and soil."
-    },
-    {
-      "at": "2027-01-01T11:20:44.404Z",
-      "sentence": "I stand and look around at the netcafe."
     }
   ],
   "existenceBeats": {
