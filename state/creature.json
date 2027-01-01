@@ -4,7 +4,7 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 59,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
@@ -13,13 +13,13 @@
     "quiet": 0.05
   },
   "wearing": "scarf",
-  "activity": "standing still",
-  "place": "netcafe",
+  "activity": "walking to the flat stone path",
+  "place": "path",
   "spot": {
-    "x": 5.8,
-    "z": -6.4
+    "x": -6,
+    "z": 1.2
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You painted the seedlings in the art studio. The judge said it does not read: The black lines look like broken sticks instead of stems or roots."
     }
   ],
-  "facing": 1.5708,
+  "facing": 0,
   "hour": 20.48,
   "localDate": "2027-02-03",
-  "lastAction": "netcafe",
-  "lastResult": "You stood at the internet cafe and did nothing at all for a while.",
+  "lastAction": "path",
+  "lastResult": "You walked to the flat stone path. Flat flags worn from the door to the seat.",
   "thought": "walking to the internet cafe to look up Why did I make the seedlings?",
   "thoughtAt": "2027-01-01T12:35:15.721Z",
   "resting": false,
@@ -165,16 +165,29 @@
   "ticks": 15046,
   "plan": {
     "goal": "add a line to the painting based on the band",
-    "steps": [],
+    "steps": [
+      "walk to the flat stone path to sweep the flat stone path"
+    ],
     "step": 0,
-    "move": "",
+    "move": "path",
     "startedAt": "2027-01-01T12:36:04.672Z",
     "endsAt": "2027-01-01T12:37:44.672Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0,
+    "acts": [
+      {
+        "at": "path",
+        "do": "walk to the flat stone path to sweep the flat stone path",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the flat stone path",
+        "startedAt": "2027-01-01T12:36:08.093Z",
+        "endedAt": "2027-01-01T12:36:28.093Z"
+      }
+    ],
+    "decided": 1,
     "day": "2027-02-03",
     "parts": [
       {
@@ -205,7 +218,7 @@
       {
         "at": "morning work",
         "startHour": 8,
-        "endHour": 10.5,
+        "endHour": 11,
         "what": "add a line to the painting based on the band",
         "why": "I want to see a real result from my work",
         "status": "done",
@@ -236,8 +249,8 @@
       },
       {
         "at": "midday work",
-        "startHour": 10.5,
-        "endHour": 13.5,
+        "startHour": 11,
+        "endHour": 14,
         "what": "add a line to the painting based on the band",
         "why": "I want to see a real result from my work",
         "status": "done",
@@ -264,8 +277,8 @@
       },
       {
         "at": "afternoon work",
-        "startHour": 13.5,
-        "endHour": 17.5,
+        "startHour": 14,
+        "endHour": 18,
         "what": "add a line to the painting based on the band",
         "why": "I want to see a real result from my work",
         "status": "done",
@@ -297,10 +310,10 @@
       },
       {
         "at": "evening",
-        "startHour": 17.5,
-        "endHour": 20.5,
+        "startHour": 18,
+        "endHour": 21,
         "what": "add a line to the painting based on the band",
-        "why": "Because yesterday I wrote: \"I paint a view.\"",
+        "why": "I want to see a real result from my work",
         "status": "planned",
         "note": "I want to see a real result from my work",
         "key": "evening",
@@ -315,13 +328,13 @@
           "write",
           "readboard"
         ],
-        "actsDone": 20,
+        "actsDone": 21,
         "blockedActs": []
       },
       {
         "at": "night wind-down",
-        "startHour": 20.5,
-        "endHour": 23,
+        "startHour": 21,
+        "endHour": 23.5,
         "what": "wind down and rest for the night",
         "why": "I want to rest and be ready for tomorrow",
         "status": "planned",
@@ -341,7 +354,7 @@
     ],
     "part": 4,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I walk to the path",
     "daySource": "own",
     "carry": {
       "day": "2027-02-03",
@@ -618,7 +631,8 @@
           "atHour": 17.5
         }
       ]
-    }
+    },
+    "openTime": false
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -626,11 +640,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2027-01-01T12:35:36.159Z",
-      "kind": "heard",
-      "text": "I met Ruby at the internet cafe. Ruby said: \"The weather is clear. I like the pond.\""
-    },
     {
       "at": "2027-01-01T12:35:36.159Z",
       "kind": "heard",
@@ -705,6 +714,11 @@
       "at": "2027-01-01T12:35:44.672Z",
       "kind": "act",
       "text": "You stood at the internet cafe and did nothing at all for a while."
+    },
+    {
+      "at": "2027-01-01T12:36:08.093Z",
+      "kind": "act",
+      "text": "You walked to the flat stone path. Flat flags worn from the door to the seat."
     }
   ],
   "letters": [
@@ -1015,14 +1029,19 @@
       "lastAt": "2027-01-01T11:48:45.589Z",
       "lastText": "walked to the street bench",
       "count": 430
+    },
+    "path": {
+      "lastAt": "2027-01-01T12:36:08.093Z",
+      "lastText": "walked to the flat stone path",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.795,
-    "energy": 1,
-    "wonder": 0.168,
+    "fullness": 0.805,
+    "energy": 0.98,
+    "wonder": 0.163,
     "joy": 0.9,
-    "calm": 0.512
+    "calm": 0.502
   },
   "frustration": 0,
   "project": {
@@ -1063,7 +1082,7 @@
         "place": "middle"
       }
     ],
-    "last": "You stood at the internet cafe and did nothing at all for a while.",
+    "last": "You walked to the flat stone path. Flat flags worn from the door to the seat.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1082,10 +1101,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 81.60752027777757,
+        "hoursGrown": 81.6140261111109,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-01T12:35:44.672Z",
+        "at": "2027-01-01T12:36:08.093Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1281,10 +1300,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 69.82514444444459,
+        "hoursGrown": 69.83165027777792,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-01T12:35:44.672Z",
+        "at": "2027-01-01T12:36:08.093Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1428,7 +1447,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-01T12:35:44.672Z",
+    "at": "2027-01-01T12:36:08.093Z",
     "work": [
       {
         "at": "2026-12-31T01:10:59.872Z",
@@ -12615,7 +12634,7 @@
     }
   ],
   "picture": "painting-1798804905499",
-  "signalsSeenId": 40151,
+  "signalsSeenId": 40152,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12789,60 +12808,9 @@
   ],
   "worker": {
     "run": "53139066920-b3",
-    "at": "2027-01-01T12:35:51.833Z"
+    "at": "2027-01-01T12:36:08.115Z"
   },
   "events": [
-    {
-      "at": "2027-01-01T12:34:35.039Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-01T12:34:35.039Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2027-01-01T12:34:35.105Z",
-      "kind": "act",
-      "text": "walking to the internet cafe to look up what he read (20 s)"
-    },
-    {
-      "at": "2027-01-01T12:34:35.105Z",
-      "kind": "result",
-      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
-    },
-    {
-      "at": "2027-01-01T12:34:35.106Z",
-      "kind": "observe",
-      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
-    },
-    {
-      "at": "2027-01-01T12:34:35.106Z",
-      "kind": "memory",
-      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
-    },
-    {
-      "at": "2027-01-01T12:34:55.268Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2027-01-01T12:34:55.388Z",
-      "kind": "observe",
-      "text": "It is day 59, 20:15. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one r"
-    },
-    {
-      "at": "2027-01-01T12:34:55.393Z",
-      "kind": "decide",
-      "text": "arrival: stand at netcafe"
-    },
-    {
-      "at": "2027-01-01T12:34:55.394Z",
-      "kind": "decide",
-      "text": "dream pull: My servo sticks as memory files grow dark. I reboot in the yard. The bean row stretches into code. -> walk"
-    },
     {
       "at": "2027-01-01T12:34:55.394Z",
       "kind": "decide",
@@ -12994,6 +12962,57 @@
       "at": "2027-01-01T12:35:44.695Z",
       "kind": "act",
       "text": "stood quietly for a while, so the block is not nothing"
+    },
+    {
+      "at": "2027-01-01T12:36:08.070Z",
+      "kind": "observe",
+      "text": "It is day 59, 20:28. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one r"
+    },
+    {
+      "at": "2027-01-01T12:36:08.070Z",
+      "kind": "recall",
+      "text": "i stood at the garden bed, looking at the dark soil and the named rows, waiting on an answer. then i walked to the green row, watered the beans until the can was empty, and looked at the garden bed ag: liked it"
+    },
+    {
+      "at": "2027-01-01T12:36:08.071Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-01T12:36:08.092Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-01T12:36:08.093Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-01T12:36:08.093Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-01T12:36:08.114Z",
+      "kind": "act",
+      "text": "walk to the flat stone path to sweep the flat stone path (20 s)"
+    },
+    {
+      "at": "2027-01-01T12:36:08.114Z",
+      "kind": "result",
+      "text": "You walked to the flat stone path. Flat flags worn from the door to the seat."
+    },
+    {
+      "at": "2027-01-01T12:36:08.114Z",
+      "kind": "observe",
+      "text": "Close by: the flat stone path, one clear flagstone walk from the street to the greenhouse and the pond; the grass tufts, coarse clumps, green gone pale at the tips."
+    },
+    {
+      "at": "2027-01-01T12:36:08.114Z",
+      "kind": "memory",
+      "text": "kept: You walked to the flat stone path. Flat flags worn from the door to the seat."
     }
   ],
   "lastCall": {
@@ -13006,79 +13025,19 @@
   },
   "last": {
     "success": true,
-    "action": "stand",
-    "message": "You stood at the internet cafe and did nothing at all for a while.",
+    "action": "walk",
+    "message": "You walked to the flat stone path. Flat flags worn from the door to the seat.",
     "changes": {
-      "stood": "netcafe"
+      "place": "path"
     },
     "observations": [
-      "The yard goes on around you."
+      "Close by: the flat stone path, one clear flagstone walk from the street to the greenhouse and the pond; the grass tufts, coarse clumps, green gone pale at the tips."
     ],
-    "timestamp": "2027-01-01T12:35:44.672Z",
-    "secs": 100
+    "timestamp": "2027-01-01T12:36:08.093Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-01T11:44:50.274Z",
-      "startedAt": "2027-01-01T11:44:50.274Z",
-      "endedAt": "2027-01-01T11:44:50.274Z",
-      "changes": {
-        "place": "netcafe",
-        "room": "the internet cafe",
-        "station": "the computer desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "question": "Why did I make the seedlings?",
-        "questionTopic": "what he read",
-        "questionPull": "walk",
-        "fromWonder": "the seedlings"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "looking up Why did I make the seedlings?",
-      "action": "walk",
-      "params": {
-        "to": "netcafe"
-      },
-      "because": "I want to walk to the netcafe",
-      "say": "I walk to the netcafe",
-      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
-      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
-      "intention": "",
-      "planPart": "morning work: add a line to the painting based on the band — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I walk to the netcafe",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "stood at the internet cafe and did nothing",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "You stood at the internet cafe and did nothing at all for a while.",
-          "why": "it went well before and sits close now",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up Why did I make the seedlings? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read that stayed with me",
-          "feeling": "joy",
-          "source": "lookup"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2027-01-01T11:45:10.925Z",
       "startedAt": "2027-01-01T11:45:10.925Z",
@@ -17450,6 +17409,57 @@
       ],
       "secs": 100,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-01T12:36:08.093Z",
+      "startedAt": "2027-01-01T12:36:08.093Z",
+      "endedAt": "2027-01-01T12:36:08.093Z",
+      "changes": {
+        "place": "path"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "path"
+      },
+      "because": "I want to walk to the path",
+      "say": "I walk to the path",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the flat stone path. Flat flags worn from the door to the seat.",
+      "learned": "Close by: the flat stone path, one clear flagstone walk from the street to the greenhouse and the pond; the grass tufts, coarse clumps, green gone pale at the t",
+      "intention": "",
+      "planPart": "evening: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I walk to the path",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I paint the greenhouse from above. I paint the seedlings, sea blue above and pale wall below.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "stood at the internet cafe and did nothing",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "You stood at the internet cafe and did nothing at all for a while.",
+          "why": "it went well before and sits close now",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -17820,20 +17830,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-01T12:00:44.682Z",
-      "action": "walk",
-      "what": "walking to the internet cafe to look up what he read",
-      "place": "netcafe",
-      "felt": {
-        "fullness": 80,
-        "energy": 97,
-        "wonder": 39,
-        "joy": 90,
-        "calm": 47
-      },
-      "said": "walking to the internet cafe to look up Why did I make the seedlings?"
-    },
     {
       "at": "2027-01-01T12:01:48.479Z",
       "action": "walk",
@@ -18370,9 +18366,23 @@
         "calm": 48
       },
       "said": "walking to the internet cafe to look up Why did I make the seedlings?"
+    },
+    {
+      "at": "2027-01-01T12:36:08.093Z",
+      "action": "walk",
+      "what": "walk to the flat stone path to sweep the flat stone path",
+      "place": "path",
+      "felt": {
+        "fullness": 81,
+        "energy": 98,
+        "wonder": 16,
+        "joy": 90,
+        "calm": 50
+      },
+      "said": "walk to the flat stone path to sweep the flat stone path"
     }
   ],
-  "lastLine": "walking to the internet cafe to look up Why did I make the seedlings?",
+  "lastLine": "You walked to the flat stone path. Flat flags worn from the door to the seat.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18823,7 +18833,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-01T12:35:44.672Z",
+  "activityAt": "2027-01-01T12:36:08.093Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -19524,10 +19534,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 81.60752027777757,
+      "hoursGrown": 81.6140261111109,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-01T12:35:44.672Z",
+      "at": "2027-01-01T12:36:08.093Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -19723,10 +19733,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 69.82514444444459,
+      "hoursGrown": 69.83165027777792,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-01T12:35:44.672Z",
+      "at": "2027-01-01T12:36:08.093Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -19931,11 +19941,6 @@
     "scrapes": 346
   },
   "trace": [
-    {
-      "at": "2027-01-01T04:22:55.875Z",
-      "action": "stand",
-      "place": "netcafe"
-    },
     {
       "at": "2027-01-01T04:23:23.735Z",
       "action": "walk",
@@ -26628,10 +26633,15 @@
       "at": "2027-01-01T12:35:44.672Z",
       "action": "stand",
       "place": "netcafe"
+    },
+    {
+      "at": "2027-01-01T12:36:08.093Z",
+      "action": "walk",
+      "place": "path"
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -70401,6 +70411,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-01T12:36:08.093Z",
+      "sentence": "I walk to the path"
+    },
+    {
       "at": "2027-01-01T12:32:44.934Z",
       "sentence": "then i walked to the green row, watered the beans until the can be empty, and looked at the garden bed again."
     },
@@ -70635,10 +70649,6 @@
     {
       "at": "2027-01-01T08:31:41.092Z",
       "sentence": "I stand and look around at the netcafe."
-    },
-    {
-      "at": "2027-01-01T08:26:19.700Z",
-      "sentence": "I walked to the garden bed."
     }
   ],
   "existenceBeats": {
