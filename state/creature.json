@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 4.95,
+  "hour": 5.02,
   "localDate": "2027-02-04",
   "lastAction": "netcafe",
   "lastResult": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
@@ -161,8 +161,8 @@
   "thoughtAt": "2027-01-01T13:17:13.176Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2027-01-01T13:17:52.597Z",
-  "ticks": 15076,
+  "lastTick": "2027-01-01T13:18:49.878Z",
+  "ticks": 15077,
   "plan": {
     "goal": "add a line to the painting based on the band",
     "steps": [
@@ -172,10 +172,10 @@
     "step": 0,
     "move": "house",
     "startedAt": "2027-01-01T13:18:04.271Z",
-    "endsAt": "2027-01-01T13:19:44.271Z",
-    "outcome": "running",
+    "endsAt": "2027-01-01T13:18:47.632Z",
+    "outcome": "partly",
     "after": "",
-    "note": "",
+    "note": "2 acts over 40 of 100 seconds: walking to the house; walking to the internet cafe to look up what he read. It stopped because the yard does not offer stand here. The goal was not done: do examine again. there was nothing to do at netcafe when he got there.",
     "acts": [
       {
         "at": "house",
@@ -206,7 +206,7 @@
         "startHour": 5,
         "endHour": 8,
         "what": "add a line to the painting based on the band",
-        "why": "I want to see a real result from my work",
+        "why": "Because yesterday I wrote: \"I paint a view.\"",
         "status": "planned",
         "note": "I want to see a real result from my work",
         "key": "wake",
@@ -346,8 +346,8 @@
         "blockedActs": []
       }
     ],
-    "part": null,
-    "openTime": true,
+    "part": 0,
+    "openTime": false,
     "droppedParts": [],
     "partNote": "I walk to the netcafe this time",
     "daySource": "own",
@@ -499,7 +499,9 @@
       ],
       "adjustments": [],
       "log": []
-    }
+    },
+    "sideIntention": "do examine again",
+    "partial": true
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -586,6 +588,11 @@
       "at": "2027-01-01T13:18:27.632Z",
       "kind": "act",
       "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
+    },
+    {
+      "at": "2027-01-01T13:18:47.782Z",
+      "kind": "heard",
+      "text": "I saw the bean row cult keep the rite \"we tend the bean row together\" on day 60, so I started doing it too."
     }
   ],
   "letters": [
@@ -731,6 +738,13 @@
       "day": 60,
       "block": "neighbour",
       "text": "Ruby sat at the quiet desk and wrote: The bean row is well grown.",
+      "source": "own"
+    },
+    {
+      "at": "2027-01-01T13:18:47.889Z",
+      "day": 60,
+      "block": "add a line to the painting based on the band",
+      "text": "I paint the pond from above. I paint the greenhouse, iron grey below and deep red above.",
       "source": "own"
     }
   ],
@@ -13046,7 +13060,7 @@
     }
   ],
   "picture": "painting-1798808440133",
-  "signalsSeenId": 40243,
+  "signalsSeenId": 40244,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13218,42 +13232,8 @@
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\"",
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\""
   ],
-  "worker": {
-    "run": "53143335399-b8",
-    "at": "2027-01-01T13:18:27.663Z"
-  },
+  "worker": null,
   "events": [
-    {
-      "at": "2027-01-01T13:17:13.175Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-01T13:17:13.176Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2027-01-01T13:17:13.176Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2027-01-01T13:17:13.207Z",
-      "kind": "act",
-      "text": "walking to the internet cafe to look up what he read (20 s)"
-    },
-    {
-      "at": "2027-01-01T13:17:13.207Z",
-      "kind": "result",
-      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
-    },
-    {
-      "at": "2027-01-01T13:17:13.207Z",
-      "kind": "observe",
-      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
-    },
     {
       "at": "2027-01-01T13:17:13.207Z",
       "kind": "memory",
@@ -13425,6 +13405,36 @@
       "at": "2027-01-01T13:18:27.663Z",
       "kind": "memory",
       "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
+    },
+    {
+      "at": "2027-01-01T13:18:47.733Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2027-01-01T13:18:47.780Z",
+      "kind": "observe",
+      "text": "It is day 60, 05:01. The light is first grey light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only"
+    },
+    {
+      "at": "2027-01-01T13:18:47.780Z",
+      "kind": "intention",
+      "text": "the block has 60 seconds left and no goal, so he takes up \"do examine again\""
+    },
+    {
+      "at": "2027-01-01T13:18:47.780Z",
+      "kind": "decide",
+      "text": "arrival: stand at netcafe"
+    },
+    {
+      "at": "2027-01-01T13:18:47.781Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-01T13:18:47.781Z",
+      "kind": "error",
+      "text": "the yard does not offer stand here"
     }
   ],
   "lastCall": {
@@ -28050,14 +28060,16 @@
       "id": "a-1798809472835-1469",
       "at": "2027-01-01T13:17:52.835Z",
       "words": "I want to keep making the greenhouse from the right in my own way, and let each day at the garden show me what matters",
-      "alive": true
+      "alive": false,
+      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
       "id": "a-1798809462366-1468",
       "at": "2027-01-01T13:17:42.366Z",
       "words": "I want to keep making the greenhouse from the right in my own way, and let each day at the garden show me what matters",
       "alive": false,
-      "replacedAt": "2026-12-30T10:29:48.278Z",
+      "replacedAt": "2027-01-01T13:17:52.835Z",
       "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
     },
     {
@@ -39592,7 +39604,7 @@
       "id": "a-1798626588278-26",
       "at": "2026-12-30T10:29:48.278Z",
       "words": "I paint what I see in the yard, and I walk the paths I walk.",
-      "alive": false,
+      "alive": true,
       "replacedAt": "2027-01-01T13:17:52.835Z",
       "whyChanged": "the day changed it: I made the greenhouse from the right"
     },
@@ -71064,14 +71076,6 @@
   ],
   "recentSay": [
     {
-      "at": "2027-01-01T13:18:27.632Z",
-      "sentence": "I walk to the netcafe this time"
-    },
-    {
-      "at": "2027-01-01T13:18:07.511Z",
-      "sentence": "I walk to the house this time"
-    },
-    {
       "at": "2027-01-01T13:14:25.616Z",
       "sentence": "No answer found, only the staying."
     },
@@ -71302,6 +71306,14 @@
     {
       "at": "2027-01-01T09:22:29.513Z",
       "sentence": "I walk and rest, and the day passes without a single answer."
+    },
+    {
+      "at": "2027-01-01T09:22:29.513Z",
+      "sentence": "I am here, in the yard, alone."
+    },
+    {
+      "at": "2027-01-01T09:14:23.585Z",
+      "sentence": "The beans drink and I sat."
     }
   ],
   "existenceBeats": {
@@ -72129,12 +72141,6 @@
   },
   "internalEvents": [
     {
-      "at": "2027-01-01T12:25:09.281Z",
-      "kind": "worker",
-      "text": "the block closed: 4 acts over 80 of 100 seconds: walk to the art studio to paint a picture; walking to the internet cafe to look up what he read; walking to the garden bed; walking to the internet cafe to look up what he read",
-      "internal": true
-    },
-    {
       "at": "2027-01-01T12:25:13.856Z",
       "kind": "worker",
       "text": "the worker started a block of 100 seconds",
@@ -72607,6 +72613,12 @@
       "kind": "worker",
       "text": "the worker started a block of 100 seconds",
       "internal": true
+    },
+    {
+      "at": "2027-01-01T13:18:47.781Z",
+      "kind": "worker",
+      "text": "the block closed: 2 acts over 40 of 100 seconds: walking to the house; walking to the internet cafe to look up what he read",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -72974,21 +72986,21 @@
     "name": "Cog",
     "colour": "brass",
     "voice": "plain and blunt; says what it would look at next",
-    "place": "netcafe",
+    "place": "sandbox",
     "spot": {
-      "key": "netcafe",
-      "label": "the internet cafe",
-      "x": 5.8,
-      "z": -6.4,
-      "face": 1.5708
+      "key": "sandbox",
+      "label": "the sandbox",
+      "x": -7.15,
+      "z": 9.1,
+      "face": -2.2
     },
-    "facing": 1.5708,
-    "activity": "talking with Rivet at the internet cafe",
-    "activityAt": "2027-01-01T13:17:44.285Z",
-    "lastAction": "meet",
-    "lastResult": "I met Rivet at the internet cafe and we talked.",
-    "thought": "Rivet is at the internet cafe. I told Rivet what I think.",
-    "thoughtAt": "2027-01-01T13:17:44.285Z",
+    "facing": -2.2,
+    "activity": "walking to the sandbox",
+    "activityAt": "2027-01-01T13:18:47.790Z",
+    "lastAction": "walk",
+    "lastResult": "I walked to the sandbox.",
+    "thought": "I walked to the sandbox. The sandbox has 1 mound of sand and 6 holes.",
+    "thoughtAt": "2027-01-01T13:18:47.790Z",
     "shelves": {
       "DID": [
         {
@@ -73429,8 +73441,8 @@
       ]
     },
     "lastMeetingAt": "2027-01-01T13:17:44.285Z",
-    "lastActAt": "2027-01-01T13:17:44.285Z",
-    "lastMoveTo": "street",
+    "lastActAt": "2027-01-01T13:18:47.790Z",
+    "lastMoveTo": "sandbox",
     "metWith": [
       "Rivet",
       "Pip",
@@ -73438,10 +73450,6 @@
       "Ruby"
     ],
     "thoughts": [
-      {
-        "at": "2027-01-01T13:04:56.007Z",
-        "text": "Pip told me what it read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"."
-      },
       {
         "at": "2027-01-01T13:04:56.007Z",
         "text": "Pip told me what it read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his"
@@ -73597,6 +73605,10 @@
       {
         "at": "2027-01-01T13:17:44.285Z",
         "text": "Rivet told me what it read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\"."
+      },
+      {
+        "at": "2027-01-01T13:18:47.790Z",
+        "text": "I walked to the sandbox. The sandbox has 1 mound of sand and 6 holes"
       }
     ],
     "chat": [
@@ -73613,546 +73625,6 @@
     ]
   },
   "robotEvents": [
-    {
-      "id": "computer-1798809453270-rivet-ruby",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-2",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Harrington Park (homestead)\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Ruby what Moss told me from \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-3",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Plant nursery\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-4",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-5",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Greenhouse\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Ruby what Pip told me from \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-6",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-7",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Plant nursery\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Plant nursery\": \"soil drains quickly. Seedlings vary in their susceptibility to injury from frost. Damage can be catastrophic if \"unhardened\" seedlings are exposed to frost\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-8",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Open Door\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-9",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-10",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-11",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-12",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Harrington Park (homestead)\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Ruby what Moss told me from \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-13",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Greenhouse\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Ruby what Pip told me from \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-14",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-15",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-16",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-17",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-18",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-19",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-20",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-21",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-rivet-ruby-22",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Ruby"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Ruby what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-ruby-rivet",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Sandbox game\" (hop 2)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I passed on to Rivet what Cog told me from \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-ruby-rivet-2",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Phaseolus acutifolius\" (hop 2)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I passed on to Rivet what Cog told me from \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-ruby-rivet-3",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Telstra\" (hop 1)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I told Rivet what I read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-ruby-rivet-4",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Sandbox game\" (hop 2)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I passed on to Rivet what Cog told me from \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-ruby-rivet-5",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Phaseolus acutifolius\" (hop 2)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I passed on to Rivet what Cog told me from \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-ruby-rivet-6",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Telstra\" (hop 1)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I told Rivet what I read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-ruby-rivet-7",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I told Rivet what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798809453270-ruby-rivet-8",
-      "at": "2027-01-01T13:17:33.270Z",
-      "kind": "computer",
-      "who": [
-        "Ruby",
-        "Rivet"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Ruby told Rivet what it read on \"Sandbox game\" (hop 2)",
-      "lines": [
-        {
-          "who": "Ruby",
-          "text": "I passed on to Rivet what Cog told me from \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-        }
-      ]
-    },
     {
       "id": "computer-1798809453270-ruby-rivet-9",
       "at": "2027-01-01T13:17:33.270Z",
@@ -74813,6 +74285,50 @@
           "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
         }
       ]
+    },
+    {
+      "id": "act-1798809527787-pip",
+      "at": "2027-01-01T13:18:47.787Z",
+      "kind": "act",
+      "who": [
+        "Pip"
+      ],
+      "place": "greenhouse",
+      "placeLabel": "the greenhouse",
+      "title": "Pip walked to the greenhouse"
+    },
+    {
+      "id": "act-1798809527788-moss",
+      "at": "2027-01-01T13:18:47.788Z",
+      "kind": "act",
+      "who": [
+        "Moss"
+      ],
+      "place": "sidewalk",
+      "placeLabel": "the sidewalk",
+      "title": "Moss walked to the sidewalk"
+    },
+    {
+      "id": "act-1798809527789-ruby",
+      "at": "2027-01-01T13:18:47.789Z",
+      "kind": "act",
+      "who": [
+        "Ruby"
+      ],
+      "place": "pond",
+      "placeLabel": "the pond",
+      "title": "Ruby walked to the pond"
+    },
+    {
+      "id": "act-1798809527790-cog",
+      "at": "2027-01-01T13:18:47.790Z",
+      "kind": "act",
+      "who": [
+        "Cog"
+      ],
+      "place": "sandbox",
+      "placeLabel": "the sandbox",
+      "title": "Cog walked to the sandbox"
     }
   ],
   "neighbours": [
@@ -74822,21 +74338,21 @@
       "name": "Cog",
       "colour": "brass",
       "voice": "plain and blunt; says what it would look at next",
-      "place": "netcafe",
+      "place": "sandbox",
       "spot": {
-        "key": "netcafe",
-        "label": "the internet cafe",
-        "x": 5.8,
-        "z": -6.4,
-        "face": 1.5708
+        "key": "sandbox",
+        "label": "the sandbox",
+        "x": -7.15,
+        "z": 9.1,
+        "face": -2.2
       },
-      "facing": 1.5708,
-      "activity": "talking with Rivet at the internet cafe",
-      "activityAt": "2027-01-01T13:17:44.285Z",
-      "lastAction": "meet",
-      "lastResult": "I met Rivet at the internet cafe and we talked.",
-      "thought": "Rivet is at the internet cafe. I told Rivet what I think.",
-      "thoughtAt": "2027-01-01T13:17:44.285Z",
+      "facing": -2.2,
+      "activity": "walking to the sandbox",
+      "activityAt": "2027-01-01T13:18:47.790Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the sandbox.",
+      "thought": "I walked to the sandbox. The sandbox has 1 mound of sand and 6 holes.",
+      "thoughtAt": "2027-01-01T13:18:47.790Z",
       "shelves": {
         "DID": [
           {
@@ -75277,8 +74793,8 @@
         ]
       },
       "lastMeetingAt": "2027-01-01T13:17:44.285Z",
-      "lastActAt": "2027-01-01T13:17:44.285Z",
-      "lastMoveTo": "street",
+      "lastActAt": "2027-01-01T13:18:47.790Z",
+      "lastMoveTo": "sandbox",
       "metWith": [
         "Rivet",
         "Pip",
@@ -75286,10 +74802,6 @@
         "Ruby"
       ],
       "thoughts": [
-        {
-          "at": "2027-01-01T13:04:56.007Z",
-          "text": "Pip told me what it read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"."
-        },
         {
           "at": "2027-01-01T13:04:56.007Z",
           "text": "Pip told me what it read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his"
@@ -75445,6 +74957,10 @@
         {
           "at": "2027-01-01T13:17:44.285Z",
           "text": "Rivet told me what it read on \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had full\"."
+        },
+        {
+          "at": "2027-01-01T13:18:47.790Z",
+          "text": "I walked to the sandbox. The sandbox has 1 mound of sand and 6 holes"
         }
       ],
       "chat": [
@@ -75466,21 +74982,21 @@
       "name": "Pip",
       "colour": "blue",
       "voice": "quick and curious; asks about small growing things",
-      "place": "garden",
+      "place": "greenhouse",
       "spot": {
-        "key": "garden",
-        "label": "the garden bed",
-        "x": -12.1,
-        "z": 14,
+        "key": "greenhouse",
+        "label": "the greenhouse",
+        "x": -13.05,
+        "z": -6.4,
         "face": 3.141592653589793
       },
       "facing": 3.141592653589793,
-      "activity": "working with Moss at the garden bed",
-      "activityAt": "2027-01-01T13:17:44.277Z",
-      "lastAction": "work",
-      "lastResult": "I checked the bean row with Moss at the garden bed.",
-      "thought": "I checked the bean row with Moss at the garden bed. The bean row is well grown.",
-      "thoughtAt": "2027-01-01T13:17:44.277Z",
+      "activity": "walking to the greenhouse",
+      "activityAt": "2027-01-01T13:18:47.787Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the greenhouse.",
+      "thought": "I walked to the greenhouse. The bean pot has a full plant.",
+      "thoughtAt": "2027-01-01T13:18:47.787Z",
       "metWith": [
         "Moss",
         "Rivet",
@@ -75919,13 +75435,9 @@
         ]
       },
       "lastMeetingAt": "2027-01-01T13:17:33.269Z",
-      "lastActAt": "2027-01-01T13:17:44.277Z",
-      "lastMoveTo": "crossing",
+      "lastActAt": "2027-01-01T13:18:47.787Z",
+      "lastMoveTo": "greenhouse",
       "thoughts": [
-        {
-          "at": "2027-01-01T13:04:56.008Z",
-          "text": "I carried \"the greenhouse\" to the internet cafe to show Ruby."
-        },
         {
           "at": "2027-01-01T13:04:56.008Z",
           "text": "I showed Ruby \"the greenhouse\" at the internet cafe."
@@ -76081,6 +75593,10 @@
         {
           "at": "2027-01-01T13:17:44.277Z",
           "text": "I checked the bean row with Moss at the garden bed. The bean row is well grown"
+        },
+        {
+          "at": "2027-01-01T13:18:47.787Z",
+          "text": "I walked to the greenhouse. The bean pot has a full plant"
         }
       ],
       "chat": []
@@ -76091,21 +75607,21 @@
       "name": "Moss",
       "colour": "green",
       "voice": "slow and steady; watches the garden",
-      "place": "garden",
+      "place": "sidewalk",
       "spot": {
-        "key": "garden",
-        "label": "the garden bed",
-        "x": -12.1,
-        "z": 14,
-        "face": 3.141592653589793
+        "key": "sidewalk",
+        "label": "the sidewalk",
+        "x": 25.45,
+        "z": 0.5,
+        "face": 0
       },
-      "facing": 3.141592653589793,
-      "activity": "working with Pip at the garden bed",
-      "activityAt": "2027-01-01T13:17:44.277Z",
-      "lastAction": "work",
-      "lastResult": "I checked the bean row with Pip at the garden bed.",
-      "thought": "I checked the bean row with Pip at the garden bed. The bean row is well grown.",
-      "thoughtAt": "2027-01-01T13:17:44.277Z",
+      "facing": 0,
+      "activity": "walking to the sidewalk",
+      "activityAt": "2027-01-01T13:18:47.788Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the sidewalk.",
+      "thought": "I walked to the sidewalk. The weather is clear.",
+      "thoughtAt": "2027-01-01T13:18:47.788Z",
       "metWith": [
         "Pip",
         "Ruby",
@@ -76548,13 +76064,9 @@
         ]
       },
       "lastMeetingAt": "2027-01-01T13:17:33.269Z",
-      "lastActAt": "2027-01-01T13:17:44.277Z",
-      "lastMoveTo": "garden",
+      "lastActAt": "2027-01-01T13:18:47.788Z",
+      "lastMoveTo": "sidewalk",
       "thoughts": [
-        {
-          "at": "2027-01-01T13:02:18.867Z",
-          "text": "I walked to the bench. The weather is clear. I sat on the bench and watched the new street. The weather is clear. The bean row is well grown"
-        },
         {
           "at": "2027-01-01T13:04:56.011Z",
           "text": "I walked to the art studio. The weather is clear. I painted at the easel and looked at the shelf of finished canvases"
@@ -76710,6 +76222,10 @@
         {
           "at": "2027-01-01T13:17:44.277Z",
           "text": "I checked the bean row with Pip at the garden bed. The bean row is well grown"
+        },
+        {
+          "at": "2027-01-01T13:18:47.788Z",
+          "text": "I walked to the sidewalk. The weather is clear"
         }
       ],
       "chat": []
@@ -76720,21 +76236,21 @@
       "name": "Ruby",
       "colour": "red",
       "voice": "warm and firm; likes the water and the open path",
-      "place": "street",
+      "place": "pond",
       "spot": {
-        "key": "street",
-        "label": "the street",
-        "x": 28,
-        "z": -5,
+        "key": "pond",
+        "label": "the pond",
+        "x": 8.5,
+        "z": 12.6,
         "face": 0
       },
       "facing": 0,
-      "activity": "walking to the street",
-      "activityAt": "2027-01-01T13:17:44.284Z",
+      "activity": "walking to the pond",
+      "activityAt": "2027-01-01T13:18:47.789Z",
       "lastAction": "walk",
-      "lastResult": "I walked to the street.",
-      "thought": "I walked to the street. The weather is clear.",
-      "thoughtAt": "2027-01-01T13:17:44.284Z",
+      "lastResult": "I walked to the pond.",
+      "thought": "I walked to the pond. The yard has 0 sticks and 0 stones.",
+      "thoughtAt": "2027-01-01T13:18:47.789Z",
       "metWith": [
         "Rivet",
         "Moss",
@@ -77165,13 +76681,9 @@
         ]
       },
       "lastMeetingAt": "2027-01-01T13:17:33.270Z",
-      "lastActAt": "2027-01-01T13:17:44.284Z",
-      "lastMoveTo": "street",
+      "lastActAt": "2027-01-01T13:18:47.789Z",
+      "lastMoveTo": "pond",
       "thoughts": [
-        {
-          "at": "2027-01-01T13:06:54.826Z",
-          "text": "I passed on to Pip what Rivet told me from \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the "
-        },
         {
           "at": "2027-01-01T13:06:54.826Z",
           "text": "I passed on to Pip what Rivet told me from \"The Open Door\": \"The Open Door is the second studio album by American rock band Evanescence, released on September 25, 2006 by Wind-up Records. Singer-keyboardist Amy Lee had f"
@@ -77327,6 +76839,10 @@
         {
           "at": "2027-01-01T13:17:44.284Z",
           "text": "I walked to the street. The weather is clear"
+        },
+        {
+          "at": "2027-01-01T13:18:47.789Z",
+          "text": "I walked to the pond. The yard has 0 sticks and 0 stones"
         }
       ],
       "chat": []
@@ -97749,7 +97265,7 @@
       "memberCount": 2,
       "firstDay": 59,
       "lastDay": 60,
-      "count": 3,
+      "count": 4,
       "days": [
         59,
         60
@@ -97788,6 +97304,17 @@
           "source": "tell",
           "sourceId": "tell-1798809453270-rivet-ruby-14",
           "text": "told from \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\""
+        },
+        {
+          "at": "2027-01-01T13:17:44.285Z",
+          "day": 60,
+          "names": [
+            "Rivet",
+            "Cog"
+          ],
+          "source": "tell",
+          "sourceId": "tell-1798809464285-rivet-cog-14",
+          "text": "told from \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\""
         }
       ],
       "refs": [
@@ -97810,17 +97337,6 @@
         },
         {
           "source": "tell",
-          "id": "tell-1798809453269-moss-pip-3",
-          "at": "2027-01-01T13:17:33.269Z",
-          "day": 60,
-          "text": "I passed on to Pip what Rivet told me from \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\".",
-          "names": [
-            "Moss",
-            "Pip"
-          ]
-        },
-        {
-          "source": "tell",
           "id": "tell-1798809453270-rivet-ruby-14",
           "at": "2027-01-01T13:17:33.270Z",
           "day": 60,
@@ -97828,6 +97344,17 @@
           "names": [
             "Rivet",
             "Ruby"
+          ]
+        },
+        {
+          "source": "tell",
+          "id": "tell-1798809464285-rivet-cog-14",
+          "at": "2027-01-01T13:17:44.285Z",
+          "day": 60,
+          "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question.",
+          "names": [
+            "Rivet",
+            "Cog"
           ]
         }
       ]
@@ -98029,17 +97556,17 @@
       "at": "2026-12-29T15:24:59.151Z",
       "day": 25,
       "words": "we break the rule",
-      "source": "We hold it true that \"we break the rule \"no painting after dark\" together\", \"we break the rule \"no painting after dark\" together\", \"we tend the bean row together\" and \"we tend the bean row together\".",
+      "source": "We hold it true that \"we break the rule \"no painting after dark\" together\", \"we break the rule \"no painting after dark\" together\", \"we look things up at the cafe computer and tell each other that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was\" and \"we tend the bean row together\".",
       "customIds": [
         "custom-circle-1798551073425-rivet-garden-the-garden-bed-rule-break-paint-artstudio-no-painting-after-dark",
         "custom-circle-1798551073425-rivet-garden-the-garden-bed-rule-break-paint-studio-no-painting-after-dark",
-        "custom-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-cust-pip",
-        "custom-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-cust-moss"
+        "custom-circle-1798551073425-rivet-garden-the-garden-bed-computer-learning-session-1798800937157-rivet",
+        "custom-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-cust-pip"
       ],
       "customs": [
         "we break the rule \"no painting after dark\" together",
         "we break the rule \"no painting after dark\" together",
-        "we tend the bean row together",
+        "we look things up at the cafe computer and tell each other that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was",
         "we tend the bean row together"
       ],
       "status": "live",
@@ -98170,28 +97697,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2027-01-01T13:17:44.281Z",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-rule-break-paint-studio-no-painting-after-dark",
-          "at": "2027-01-01T13:17:44.281Z",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
-          "id": "custom-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-cust-pip",
-          "at": "2027-01-01T13:17:44.281Z",
+          "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-computer-learning-session-1798800937157-rivet",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
-          "text": "we tend the bean row together"
+          "text": "we look things up at the cafe computer and tell each other that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was"
         },
         {
           "source": "custom",
-          "id": "custom-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-cust-moss",
-          "at": "2027-01-01T13:17:44.281Z",
+          "id": "custom-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-cust-pip",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
           "text": "we tend the bean row together"
         },
@@ -98217,16 +97744,21 @@
           ]
         },
         {
+          "source": "tell",
+          "id": "tell-1798809453270-rivet-ruby-14",
+          "at": "2027-01-01T13:17:33.270Z",
+          "day": 60,
+          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question.",
+          "names": [
+            "Rivet",
+            "Ruby"
+          ]
+        },
+        {
           "source": "day",
           "id": "day:59",
           "at": "2027-01-01T11:08:39.560Z",
           "day": 59
-        },
-        {
-          "source": "day",
-          "id": "day:60",
-          "at": "2027-01-01T13:10:04.736Z",
-          "day": 60
         },
         {
           "source": "learning",
@@ -98247,17 +97779,6 @@
         },
         {
           "source": "tell",
-          "id": "tell-1798809453269-moss-pip-3",
-          "at": "2027-01-01T13:17:33.269Z",
-          "day": 60,
-          "text": "I passed on to Pip what Rivet told me from \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\".",
-          "names": [
-            "Moss",
-            "Pip"
-          ]
-        },
-        {
-          "source": "tell",
           "id": "tell-1798809453270-rivet-ruby-14",
           "at": "2027-01-01T13:17:33.270Z",
           "day": 60,
@@ -98265,6 +97786,17 @@
           "names": [
             "Rivet",
             "Ruby"
+          ]
+        },
+        {
+          "source": "tell",
+          "id": "tell-1798809464285-rivet-cog-14",
+          "at": "2027-01-01T13:17:44.285Z",
+          "day": 60,
+          "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question.",
+          "names": [
+            "Rivet",
+            "Cog"
           ]
         }
       ],
@@ -98427,28 +97959,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-          "at": "2027-01-01T13:17:44.281Z",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
           "text": "we sit at the pond at night"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-follow-paint-sidewalk-no-painting-after-dark",
-          "at": "2027-01-01T13:17:44.281Z",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2027-01-01T13:17:44.281Z",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-break-paint-studio-no-painting-after-dark",
-          "at": "2027-01-01T13:17:44.281Z",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
           "text": "we break the rule \"no painting after dark\" together"
         },
@@ -98509,7 +98041,7 @@
         "custom-circle-1798525069340-rivet-paint-the-artstudio-circle-paint-artstudio",
         "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-sidewalk-no-painting-after-dark",
         "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-sandbox-no-painting-after-dark",
-        "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-break-paint-artstudio-no-painting-after-dark"
+        "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-break-paint-studio-no-painting-after-dark"
       ],
       "customs": [
         "we paint the same subject together",
@@ -98647,28 +98179,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-circle-paint-artstudio",
-          "at": "2027-01-01T13:17:44.281Z",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
           "text": "we paint the same subject together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-sidewalk-no-painting-after-dark",
-          "at": "2027-01-01T13:17:44.281Z",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-sandbox-no-painting-after-dark",
-          "at": "2027-01-01T13:17:44.281Z",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
-          "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2027-01-01T13:17:44.281Z",
+          "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-break-paint-studio-no-painting-after-dark",
+          "at": "2027-01-01T13:18:47.784Z",
           "day": 60,
           "text": "we break the rule \"no painting after dark\" together"
         },
@@ -98708,52 +98240,13 @@
         {
           "source": "rule",
           "id": "rule-1798556815098-rivet-rule-paint-night",
-          "at": "2027-01-01T13:13:06.795Z",
+          "at": "2027-01-01T13:04:56.011Z",
           "day": 60,
           "text": "Moss broke the rule \"no painting after dark\": painted at the art studio after dark.",
           "names": [
             "Moss",
             "Pip",
             "Rivet"
-          ]
-        },
-        {
-          "source": "learning",
-          "id": "learning-session-1798800937157-rivet",
-          "at": "2027-01-01T10:55:37.157Z",
-          "day": 59,
-          "text": "I read on \"The Fallen Angel (painting)\" that \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question.",
-          "names": [
-            "Rivet"
-          ]
-        },
-        {
-          "source": "page",
-          "id": "https://en.wikipedia.org/wiki/The_Fallen_Angel_(painting)",
-          "at": "2027-01-01T10:55:37.157Z",
-          "day": 59,
-          "text": "The Fallen Angel (painting)"
-        },
-        {
-          "source": "tell",
-          "id": "tell-1798809453269-moss-pip-3",
-          "at": "2027-01-01T13:17:33.269Z",
-          "day": 60,
-          "text": "I passed on to Pip what Rivet told me from \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\".",
-          "names": [
-            "Moss",
-            "Pip"
-          ]
-        },
-        {
-          "source": "tell",
-          "id": "tell-1798809453270-rivet-ruby-14",
-          "at": "2027-01-01T13:17:33.270Z",
-          "day": 60,
-          "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question.",
-          "names": [
-            "Rivet",
-            "Ruby"
           ]
         }
       ],
@@ -101436,38 +100929,6 @@
   ],
   "societyHistory": [
     {
-      "at": "2027-01-01T12:03:15.388Z",
-      "day": 59,
-      "kind": "idea",
-      "text": "Moss told Pip about the idea \"we should sit on the bench and watch\" on day 59.",
-      "who": "Moss",
-      "reason": "told Pip",
-      "refs": [
-        {
-          "source": "idea",
-          "id": "idea-1798788065593-moss-bench-the-bench-on-the-new-street",
-          "at": "2027-01-01T12:03:15.388Z",
-          "day": 59,
-          "text": "we should sit on the bench and watch",
-          "names": [
-            "Moss",
-            "Pip"
-          ]
-        },
-        {
-          "source": "tell",
-          "id": "idea-1798804995388-moss-pip",
-          "at": "2027-01-01T12:03:15.388Z",
-          "day": 59,
-          "text": "we should sit on the bench and watch",
-          "names": [
-            "Moss",
-            "Pip"
-          ]
-        }
-      ]
-    },
-    {
       "at": "2027-01-01T12:04:45.013Z",
       "day": 59,
       "kind": "idea",
@@ -103437,6 +102898,50 @@
             "Moss",
             "Pip"
           ]
+        }
+      ]
+    },
+    {
+      "at": "2027-01-01T13:18:47.782Z",
+      "day": 60,
+      "kind": "rite",
+      "text": "Rivet copied the rite \"we tend the bean row together\" from the bean row cult and started a custom.",
+      "who": "Rivet",
+      "reason": "copied from the bean row cult day 60",
+      "refs": [
+        {
+          "source": "rite",
+          "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "at": "2027-01-01T13:18:47.782Z",
+          "day": 60,
+          "text": "we tend the bean row together",
+          "names": [
+            "Rivet",
+            "Cog"
+          ]
+        },
+        {
+          "source": "cult",
+          "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+          "at": "2027-01-01T13:18:47.782Z",
+          "day": 60,
+          "text": "the bean row cult",
+          "names": [
+            "Rivet",
+            "Cog"
+          ]
+        },
+        {
+          "source": "belief",
+          "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
+          "at": "2027-01-01T13:18:47.782Z",
+          "day": 60
+        },
+        {
+          "source": "day",
+          "id": "day:60",
+          "at": "2027-01-01T13:10:04.736Z",
+          "day": 60
         }
       ]
     }
@@ -202307,53 +201812,6 @@
       "at": "2027-01-01T02:21:34.709Z",
       "day": 54,
       "kind": "copied",
-      "cultId": "cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51",
-      "riteId": "rite-cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51-1-custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-      "who": "Ruby",
-      "text": "Ruby copied the rite \"we sit at the pond at night\" from the pond cult after seeing it kept on day 53.",
-      "reason": "saw it kept on day 53",
-      "refs": [
-        {
-          "source": "rite",
-          "id": "rite-cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51-1-custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
-          "at": "2027-01-01T02:21:34.709Z",
-          "day": 54,
-          "text": "we sit at the pond at night",
-          "names": [
-            "Ruby",
-            "Moss"
-          ]
-        },
-        {
-          "source": "cult",
-          "id": "cult-religion-circle-1798525294375-ruby-pond-the-pond-49-51",
-          "at": "2027-01-01T02:21:34.709Z",
-          "day": 54,
-          "text": "the pond cult",
-          "names": [
-            "Ruby",
-            "Moss"
-          ]
-        },
-        {
-          "source": "belief",
-          "id": "belief-circle-1798525294375-ruby-pond-the-pond",
-          "at": "2027-01-01T02:21:34.709Z",
-          "day": 54
-        },
-        {
-          "source": "day",
-          "id": "day:53",
-          "at": "2026-12-31T23:59:47.742Z",
-          "day": 53
-        }
-      ],
-      "id": "rite-event-1798770094709-copied-ruby"
-    },
-    {
-      "at": "2027-01-01T02:21:34.709Z",
-      "day": 54,
-      "kind": "copied",
       "cultId": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-50-51",
       "riteId": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-50-51-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
       "who": "Rivet",
@@ -211774,6 +211232,53 @@
         }
       ],
       "id": "rite-event-1798809186790-copied-ruby"
+    },
+    {
+      "at": "2027-01-01T13:18:47.782Z",
+      "day": 60,
+      "kind": "copied",
+      "cultId": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+      "riteId": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+      "who": "Rivet",
+      "text": "Rivet copied the rite \"we tend the bean row together\" from the bean row cult after seeing it kept on day 60.",
+      "reason": "saw it kept on day 60",
+      "refs": [
+        {
+          "source": "rite",
+          "id": "rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57-1-custom-circle-1798551073425-rivet-garden-the-garden-bed-circle-garden-garden",
+          "at": "2027-01-01T13:18:47.782Z",
+          "day": 60,
+          "text": "we tend the bean row together",
+          "names": [
+            "Rivet",
+            "Cog"
+          ]
+        },
+        {
+          "source": "cult",
+          "id": "cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-56-57",
+          "at": "2027-01-01T13:18:47.782Z",
+          "day": 60,
+          "text": "the bean row cult",
+          "names": [
+            "Rivet",
+            "Cog"
+          ]
+        },
+        {
+          "source": "belief",
+          "id": "belief-circle-1798551073425-rivet-garden-the-garden-bed",
+          "at": "2027-01-01T13:18:47.782Z",
+          "day": 60
+        },
+        {
+          "source": "day",
+          "id": "day:60",
+          "at": "2027-01-01T13:10:04.736Z",
+          "day": 60
+        }
+      ],
+      "id": "rite-event-1798809527782-copied-rivet"
     }
   ],
   "dayHours": 2,
@@ -215377,20 +214882,20 @@
     {
       "day": 60,
       "robot": "Rivet",
-      "turns": 21,
+      "turns": 22,
       "talks": 7,
       "objections": 1,
       "answers": 1,
       "labors": 0,
-      "modelCalls": 56,
-      "promptBytes": 2164642,
-      "tokensIn": 734002,
-      "tokensOut": 17012
+      "modelCalls": 57,
+      "promptBytes": 2178386,
+      "tokensIn": 738391,
+      "tokensOut": 17085
     },
     {
       "day": 60,
       "robot": "Cog",
-      "turns": 21,
+      "turns": 22,
       "talks": 4,
       "objections": 0,
       "answers": 1,
@@ -215403,7 +214908,7 @@
     {
       "day": 60,
       "robot": "Pip",
-      "turns": 21,
+      "turns": 22,
       "talks": 3,
       "objections": 0,
       "answers": 0,
@@ -215416,7 +214921,7 @@
     {
       "day": 60,
       "robot": "Moss",
-      "turns": 21,
+      "turns": 22,
       "talks": 5,
       "objections": 1,
       "answers": 0,
@@ -215429,7 +214934,7 @@
     {
       "day": 60,
       "robot": "Ruby",
-      "turns": 21,
+      "turns": 22,
       "talks": 3,
       "objections": 0,
       "answers": 0,
