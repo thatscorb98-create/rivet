@@ -5,31 +5,6 @@
     "log": [
       {
         "at": "",
-        "did": "walk: You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "weed: You weeded the garden bed. The dark soil is clean around the rows.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "walk: You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "digsand: You dug a hole in the sand. There are now 6 holes in the sandbox.",
-        "liked": null
-      },
-      {
-        "at": "",
-        "did": "dropped a place nothing reads: garden",
-        "liked": null
-      },
-      {
-        "at": "",
         "did": "dropped a place nothing reads: sandbox",
         "liked": null
       },
@@ -201,6 +176,31 @@
       {
         "at": "",
         "did": "weed: You weeded the garden bed. The dark soil is clean around the rows.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "dropped a place nothing reads: garden",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "sit: You sat at the porch of the house and looked out over the yard in the morning.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "walk: You walked to the notice board. A notice board where you pin a line for the person.",
+        "liked": null
+      },
+      {
+        "at": "",
+        "did": "pinmark: You pinned a card with the person on the notice board, in its one slot. The old one came down first.",
         "liked": null
       }
     ],
@@ -2160,9 +2160,9 @@
           "id": "a-1798626588278-26",
           "at": "2026-12-30T10:29:48.278Z",
           "words": "I paint what I see in the yard, and I walk the paths I walk.",
-          "alive": true,
-          "replacedAt": "2027-01-01T07:26:36.652Z",
-          "whyChanged": "the day changed it: I made the house close up"
+          "alive": false,
+          "replacedAt": "2027-01-01T07:30:24.595Z",
+          "whyChanged": "the day changed it: I made the board close up"
         },
         {
           "id": "a-1798626707860-27",
@@ -11681,8 +11681,22 @@
           "at": "2027-01-01T07:26:36.652Z",
           "words": "I want to keep making the house close up in my own way, and let each day at the house show me what matters",
           "alive": false,
+          "replacedAt": "2027-01-01T07:28:56.588Z",
+          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
+        },
+        {
+          "id": "a-1798788536588-1217",
+          "at": "2027-01-01T07:28:56.588Z",
+          "words": "I want to keep making the garden close up in my own way, and let each day at the garden show me what matters",
+          "alive": false,
           "replacedAt": "2026-12-30T10:29:48.278Z",
           "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
+        },
+        {
+          "id": "a-1798788624595-1218",
+          "at": "2027-01-01T07:30:24.595Z",
+          "words": "I want to keep making the board close up in my own way, and let each day at the board show me what matters",
+          "alive": true
         }
       ],
       "answers": [
@@ -25617,14 +25631,6 @@
       "sourceAt": "2026-12-25T01:59:52.957Z",
       "history": [
         {
-          "words": "I want to keep making the greenhouse in my own way, and let each day at the garden show me what matters.",
-          "day": 26,
-          "at": "2027-01-01T07:18:27.443Z",
-          "endedDay": 26,
-          "endedAt": "2027-01-01T07:19:43.554Z",
-          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
-        },
-        {
           "words": "I want to keep making the house in my own way, and let each day at the house show me what matters.",
           "day": 26,
           "at": "2027-01-01T07:19:43.554Z",
@@ -25654,6 +25660,14 @@
           "at": "2027-01-01T07:24:17.326Z",
           "endedDay": 26,
           "endedAt": "2027-01-01T07:26:36.652Z",
+          "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
+        },
+        {
+          "words": "I want to keep making the house close up in my own way, and let each day at the house show me what matters.",
+          "day": 26,
+          "at": "2027-01-01T07:26:36.652Z",
+          "endedDay": 26,
+          "endedAt": "2027-01-01T07:28:56.588Z",
           "whyChanged": "It changed after \"I paint the sandbox with sky blue over iron grey (2026-12-30)\" on day 34."
         }
       ]
@@ -25828,10 +25842,10 @@
     ]
   },
   "runs": {
-    "cycles": 66572,
+    "cycles": 66576,
     "failures": 219,
-    "tokensIn": 125569818,
-    "tokensOut": 14845476,
+    "tokensIn": 125678292,
+    "tokensOut": 14845689,
     "lastCycleAt": "2027-01-01T06:51:57.572Z",
     "lastError": null,
     "lastModel": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
