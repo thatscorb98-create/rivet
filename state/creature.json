@@ -4,7 +4,7 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 62,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
@@ -13,13 +13,13 @@
     "quiet": 0.1
   },
   "wearing": "scarf",
-  "activity": "standing still",
-  "place": "netcafe",
+  "activity": "walking to the fire pit",
+  "place": "firepit",
   "spot": {
-    "x": 5.8,
-    "z": -6.4
+    "x": 13.55,
+    "z": 4
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You painted the weather in the art studio. The judge said it does not read: The shapes do not connect to form a recognizable weather scene."
     }
   ],
-  "facing": 1.5708,
+  "facing": 3.141592653589793,
   "hour": 11.07,
   "localDate": "2027-02-06",
-  "lastAction": "netcafe",
-  "lastResult": "You stood at the internet cafe and did nothing at all for a while.",
+  "lastAction": "firepit",
+  "lastResult": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
   "thought": "walking to the internet cafe to look up Why did I make the seedlings?",
   "thoughtAt": "2027-01-01T17:48:05.366Z",
   "resting": false,
@@ -165,16 +165,29 @@
   "ticks": 15282,
   "plan": {
     "goal": "add a line to the painting based on the band",
-    "steps": [],
+    "steps": [
+      "walk to the fire pit to gather kindling for the fire pit"
+    ],
     "step": 0,
-    "move": "",
+    "move": "firepit",
     "startedAt": "2027-01-01T17:49:00.960Z",
     "endsAt": "2027-01-01T17:50:40.960Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0,
+    "acts": [
+      {
+        "at": "firepit",
+        "do": "walk to the fire pit to gather kindling for the fire pit",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the fire pit",
+        "startedAt": "2027-01-01T17:49:03.802Z",
+        "endedAt": "2027-01-01T17:49:23.802Z"
+      }
+    ],
+    "decided": 1,
     "day": "2027-02-06",
     "parts": [
       {
@@ -239,7 +252,7 @@
         "startHour": 11,
         "endHour": 14,
         "what": "add a line to the painting based on the band",
-        "why": "Because yesterday I wrote: \"I paint a view.\"",
+        "why": "I want to see a real result from my work",
         "status": "planned",
         "note": "I want to see a real result from my work",
         "key": "midday",
@@ -255,7 +268,7 @@
           "sit",
           "walk"
         ],
-        "actsDone": 0,
+        "actsDone": 1,
         "blockedActs": []
       },
       {
@@ -333,7 +346,7 @@
     ],
     "part": 2,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I walk to the firepit",
     "daySource": "own",
     "carry": {
       "day": "2027-02-06",
@@ -504,7 +517,8 @@
           "atHour": 11
         }
       ]
-    }
+    },
+    "openTime": false
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -512,11 +526,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2027-01-01T17:46:19.563Z",
-      "kind": "act",
-      "text": "You stood at the internet cafe and did nothing at all for a while."
-    },
     {
       "at": "2027-01-01T17:47:04.402Z",
       "kind": "act",
@@ -591,6 +600,11 @@
       "at": "2027-01-01T17:48:40.960Z",
       "kind": "act",
       "text": "You stood at the internet cafe and did nothing at all for a while."
+    },
+    {
+      "at": "2027-01-01T17:49:03.802Z",
+      "kind": "act",
+      "text": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire."
     }
   ],
   "letters": [
@@ -880,14 +894,19 @@
       "lastAt": "2027-01-01T16:38:17.879Z",
       "lastText": "walked to the street bench",
       "count": 434
+    },
+    "firepit": {
+      "lastAt": "2027-01-01T17:49:03.802Z",
+      "lastText": "walked to the fire pit",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.795,
-    "energy": 1,
-    "wonder": 0.529,
+    "fullness": 0.805,
+    "energy": 0.98,
+    "wonder": 0.524,
     "joy": 0.9,
-    "calm": 0.539
+    "calm": 0.529
   },
   "frustration": 0,
   "project": {
@@ -928,7 +947,7 @@
         "place": "middle"
       }
     ],
-    "last": "You stood at the internet cafe and did nothing at all for a while.",
+    "last": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -947,10 +966,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 86.82315583333298,
+        "hoursGrown": 86.82950083333297,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-01T17:48:40.960Z",
+        "at": "2027-01-01T17:49:03.802Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1146,10 +1165,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 75.04078,
+        "hoursGrown": 75.047125,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-01T17:48:40.960Z",
+        "at": "2027-01-01T17:49:03.802Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1293,7 +1312,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-01T17:48:40.960Z",
+    "at": "2027-01-01T17:49:03.802Z",
     "work": [
       {
         "at": "2026-12-31T01:10:59.872Z",
@@ -14227,7 +14246,7 @@
     }
   ],
   "picture": "painting-1798822861353",
-  "signalsSeenId": 40971,
+  "signalsSeenId": 40972,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -14401,54 +14420,9 @@
   ],
   "worker": {
     "run": "53175141866-b6",
-    "at": "2027-01-01T17:48:51.414Z"
+    "at": "2027-01-01T17:49:03.835Z"
   },
   "events": [
-    {
-      "at": "2027-01-01T17:47:25.065Z",
-      "kind": "act",
-      "text": "walking to the internet cafe to look up what he read (20 s)"
-    },
-    {
-      "at": "2027-01-01T17:47:25.065Z",
-      "kind": "result",
-      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
-    },
-    {
-      "at": "2027-01-01T17:47:25.065Z",
-      "kind": "observe",
-      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
-    },
-    {
-      "at": "2027-01-01T17:47:25.065Z",
-      "kind": "memory",
-      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
-    },
-    {
-      "at": "2027-01-01T17:47:45.149Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2027-01-01T17:47:45.209Z",
-      "kind": "observe",
-      "text": "It is day 62, 10:49. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; o"
-    },
-    {
-      "at": "2027-01-01T17:47:45.209Z",
-      "kind": "recall",
-      "text": "i stood at the garden bed, looking at the dark soil and the named rows, waiting on an answer. then i walked to the green row, watered the beans until the can was empty, and looked at the garden bed ag: liked it"
-    },
-    {
-      "at": "2027-01-01T17:47:45.209Z",
-      "kind": "intention",
-      "text": "the block has 60 seconds left and no goal, so he takes up \"do examine again\""
-    },
-    {
-      "at": "2027-01-01T17:47:45.209Z",
-      "kind": "decide",
-      "text": "arrival: stand at netcafe"
-    },
     {
       "at": "2027-01-01T17:47:45.210Z",
       "kind": "decide",
@@ -14605,6 +14579,52 @@
       "at": "2027-01-01T17:48:40.966Z",
       "kind": "act",
       "text": "stood quietly for a while, so the block is not nothing"
+    },
+    {
+      "at": "2027-01-01T17:49:03.773Z",
+      "kind": "observe",
+      "text": "It is day 62, 11:04. The light is flat midday light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-onl"
+    },
+    {
+      "at": "2027-01-01T17:49:03.774Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-01T17:49:03.801Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-01T17:49:03.802Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2027-01-01T17:49:03.802Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-01T17:49:03.835Z",
+      "kind": "act",
+      "text": "walk to the fire pit to gather kindling for the fire pit (20 s)"
+    },
+    {
+      "at": "2027-01-01T17:49:03.835Z",
+      "kind": "result",
+      "text": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire."
+    },
+    {
+      "at": "2027-01-01T17:49:03.835Z",
+      "kind": "observe",
+      "text": "Close by: the fire pit, a ring of stones, crossed logs and a small warm fire; the fireside bench, a low bench with the fire in front of it."
+    },
+    {
+      "at": "2027-01-01T17:49:03.835Z",
+      "kind": "memory",
+      "text": "kept: You walked to the fire pit. A ring of stones with crossed logs and a small warm fire."
     }
   ],
   "lastCall": {
@@ -14617,70 +14637,19 @@
   },
   "last": {
     "success": true,
-    "action": "stand",
-    "message": "You stood at the internet cafe and did nothing at all for a while.",
+    "action": "walk",
+    "message": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
     "changes": {
-      "stood": "netcafe"
+      "place": "firepit"
     },
     "observations": [
-      "The yard goes on around you."
+      "Close by: the fire pit, a ring of stones, crossed logs and a small warm fire; the fireside bench, a low bench with the fire in front of it."
     ],
-    "timestamp": "2027-01-01T17:48:40.960Z",
-    "secs": 100
+    "timestamp": "2027-01-01T17:49:03.802Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-01T16:43:09.384Z",
-      "startedAt": "2027-01-01T16:43:09.384Z",
-      "endedAt": "2027-01-01T16:43:09.384Z",
-      "changes": {
-        "place": "greenhouse"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "greenhouse"
-      },
-      "because": "I want to walk to the greenhouse",
-      "say": "I walk to the greenhouse",
-      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
-      "learned": "Close by: the greenhouse, a glass roof, seed trays and green shoots inside; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
-      "intention": "",
-      "planPart": "night wind-down: add a line to the painting based on the band — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I walk to the greenhouse",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the garden bed from the right",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "I paint the bean row. I paint the garden bed, iron grey below and sea blue above.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "stood at the internet cafe and did nothing",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2027-01-01T16:43:29.511Z",
       "startedAt": "2027-01-01T16:43:29.511Z",
@@ -19006,6 +18975,57 @@
       ],
       "secs": 100,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2027-01-01T17:49:03.802Z",
+      "startedAt": "2027-01-01T17:49:03.802Z",
+      "endedAt": "2027-01-01T17:49:03.802Z",
+      "changes": {
+        "place": "firepit"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "firepit"
+      },
+      "because": "I want to walk to the firepit",
+      "say": "I walk to the firepit",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
+      "learned": "Close by: the fire pit, a ring of stones, crossed logs and a small warm fire; the fireside bench, a low bench with the fire in front of it.",
+      "intention": "",
+      "planPart": "midday work: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I walk to the firepit",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "walking to the internet cafe to look up what he read",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "I paint the sandbox from low down. I paint the greenhouse from low down, sky blue above and iron grey below.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "You stood at the internet cafe and did nothing at all for a while.",
+          "why": "it went well before and sits close now",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -19398,20 +19418,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-01T17:20:22.732Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "garden",
-      "felt": {
-        "fullness": 81,
-        "energy": 98,
-        "wonder": 86,
-        "joy": 90,
-        "calm": 55
-      },
-      "said": ""
-    },
     {
       "at": "2027-01-01T17:20:43.601Z",
       "action": "walk",
@@ -19951,9 +19957,23 @@
         "calm": 51
       },
       "said": "walking to the internet cafe to look up Why did I make the seedlings?"
+    },
+    {
+      "at": "2027-01-01T17:49:03.802Z",
+      "action": "walk",
+      "what": "walk to the fire pit to gather kindling for the fire pit",
+      "place": "firepit",
+      "felt": {
+        "fullness": 81,
+        "energy": 98,
+        "wonder": 52,
+        "joy": 90,
+        "calm": 53
+      },
+      "said": "walk to the fire pit to gather kindling for the fire pit"
     }
   ],
-  "lastLine": "walking to the internet cafe to look up Why did I make the seedlings?",
+  "lastLine": "You walked to the fire pit. A ring of stones with crossed logs and a small warm fire.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -20404,7 +20424,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-01T17:48:40.960Z",
+  "activityAt": "2027-01-01T17:49:03.802Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -21100,10 +21120,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 86.82315583333298,
+      "hoursGrown": 86.82950083333297,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-01T17:48:40.960Z",
+      "at": "2027-01-01T17:49:03.802Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -21299,10 +21319,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 75.04078,
+      "hoursGrown": 75.047125,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-01T17:48:40.960Z",
+      "at": "2027-01-01T17:49:03.802Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -21507,11 +21527,6 @@
     "scrapes": 346
   },
   "trace": [
-    {
-      "at": "2027-01-01T09:49:08.406Z",
-      "action": "walk",
-      "place": "board"
-    },
     {
       "at": "2027-01-01T09:49:29.022Z",
       "action": "walk",
@@ -28589,10 +28604,15 @@
       "at": "2027-01-01T17:48:40.960Z",
       "action": "stand",
       "place": "netcafe"
+    },
+    {
+      "at": "2027-01-01T17:49:03.802Z",
+      "action": "walk",
+      "place": "firepit"
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -29028,7 +29048,7 @@
       "likeCount": 46,
       "firstLikeAt": "2026-12-15T22:47:29.363Z",
       "lastLikeAt": "2026-12-28T04:38:24.939Z",
-      "lastSeenAt": "2027-01-01T17:44:25.096Z",
+      "lastSeenAt": "2027-01-01T17:49:03.802Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
@@ -74584,6 +74604,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-01T17:49:03.802Z",
+      "sentence": "I walk to the firepit"
+    },
+    {
       "at": "2027-01-01T15:45:58.455Z",
       "sentence": "Since your last message, I only walked and rested."
     },
@@ -74818,10 +74842,6 @@
     {
       "at": "2027-01-01T11:27:22.178Z",
       "sentence": "I was the garden bed with dark soil and two rows, the bean seed ripe and the greens, and the paintings I had made of seeds and soil."
-    },
-    {
-      "at": "2027-01-01T11:20:44.404Z",
-      "sentence": "I stand and look around at the netcafe."
     }
   ],
   "existenceBeats": {
