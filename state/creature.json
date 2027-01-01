@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 55,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.675,
+    "making": 0.69,
     "quiet": 0.01
   },
   "wearing": "scarf",
-  "activity": "standing still",
-  "place": "netcafe",
+  "activity": "walking to the notice board",
+  "place": "board",
   "spot": {
-    "x": 5.8,
-    "z": -6.4
+    "x": 9.6,
+    "z": 3.4
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You painted the servo in the art studio. The judge said it does not read: The random collection of disconnected shapes does not add up to a cohesive object."
     }
   ],
-  "facing": 1.5708,
-  "hour": 20.32,
+  "facing": 3.141592653589793,
+  "hour": 20.33,
   "localDate": "2027-01-30",
-  "lastAction": "netcafe",
-  "lastResult": "You stood at the internet cafe and did nothing at all for a while.",
+  "lastAction": "board",
+  "lastResult": "You walked to the notice board. A notice board where you pin a line for the person.",
   "thought": "walking to the internet cafe to look up Why did I make the seedlings?",
   "thoughtAt": "2027-01-01T04:34:25.460Z",
   "resting": false,
@@ -165,16 +165,29 @@
   "ticks": 14752,
   "plan": {
     "goal": "add a line to the painting based on the band",
-    "steps": [],
+    "steps": [
+      "walk to the notice board to pin a card on the notice board"
+    ],
     "step": 0,
-    "move": "",
+    "move": "board",
     "startedAt": "2027-01-01T04:35:18.465Z",
     "endsAt": "2027-01-01T04:36:58.465Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0,
+    "acts": [
+      {
+        "at": "board",
+        "do": "walk to the notice board to pin a card on the notice board",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the notice board",
+        "startedAt": "2027-01-01T04:35:22.028Z",
+        "endedAt": "2027-01-01T04:35:42.028Z"
+      }
+    ],
+    "decided": 1,
     "day": "2027-01-30",
     "parts": [
       {
@@ -205,7 +218,7 @@
       {
         "at": "morning work",
         "startHour": 8,
-        "endHour": 10,
+        "endHour": 11,
         "what": "add a line to the painting based on the band",
         "why": "I want to see a real result from my work",
         "status": "done",
@@ -237,8 +250,8 @@
       },
       {
         "at": "midday work",
-        "startHour": 10,
-        "endHour": 13,
+        "startHour": 11,
+        "endHour": 14,
         "what": "add a line to the painting based on the band",
         "why": "I want to see a real result from my work",
         "status": "done",
@@ -265,8 +278,8 @@
       },
       {
         "at": "afternoon work",
-        "startHour": 13,
-        "endHour": 17,
+        "startHour": 14,
+        "endHour": 18,
         "what": "add a line to the painting based on the band",
         "why": "I want to see a real result from my work",
         "status": "done",
@@ -298,8 +311,8 @@
       },
       {
         "at": "evening",
-        "startHour": 17,
-        "endHour": 20,
+        "startHour": 18,
+        "endHour": 21,
         "what": "add a line to the painting based on the band",
         "why": "I want to see a real result from my work",
         "status": "done",
@@ -325,12 +338,12 @@
       },
       {
         "at": "night wind-down",
-        "startHour": 20,
-        "endHour": 23,
+        "startHour": 21,
+        "endHour": 23.5,
         "what": "add a line to the painting based on the band",
-        "why": "Because yesterday I wrote: \"I paint a view.\"",
+        "why": "I want to see a real result from my work",
         "status": "planned",
-        "note": "want: see what the band reads in this light",
+        "note": "I want to see a real result from my work",
         "key": "night",
         "acts": [
           "rest",
@@ -346,7 +359,7 @@
     ],
     "part": 5,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I walk to the board",
     "daySource": "model",
     "dayMadeAt": "2027-01-01T03:00:37.144Z",
     "carry": {
@@ -710,7 +723,8 @@
           "atHour": 20.02
         }
       ]
-    }
+    },
+    "openTime": false
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -718,11 +732,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2027-01-01T04:32:51.187Z",
-      "kind": "act",
-      "text": "You stood at the internet cafe and did nothing at all for a while."
-    },
     {
       "at": "2027-01-01T04:33:24.974Z",
       "kind": "act",
@@ -797,6 +806,11 @@
       "at": "2027-01-01T04:34:58.465Z",
       "kind": "act",
       "text": "You stood at the internet cafe and did nothing at all for a while."
+    },
+    {
+      "at": "2027-01-01T04:35:22.028Z",
+      "kind": "act",
+      "text": "You walked to the notice board. A notice board where you pin a line for the person."
     }
   ],
   "letters": [
@@ -1096,9 +1110,9 @@
       "count": 7458
     },
     "board": {
-      "lastAt": "2027-01-01T03:10:34.337Z",
+      "lastAt": "2027-01-01T04:35:22.028Z",
       "lastText": "walked to the notice board",
-      "count": 3017
+      "count": 3018
     },
     "studio": {
       "lastAt": "2027-01-01T03:06:37.771Z",
@@ -1117,11 +1131,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.863,
-    "energy": 1,
-    "wonder": 0.614,
+    "fullness": 0.873,
+    "energy": 0.98,
+    "wonder": 0.609,
     "joy": 0.9,
-    "calm": 0.49
+    "calm": 0.48
   },
   "frustration": 0,
   "project": {
@@ -1165,7 +1179,7 @@
         "place": "middle"
       }
     ],
-    "last": "You stood at the internet cafe and did nothing at all for a while.",
+    "last": "You walked to the notice board. A notice board where you pin a line for the person.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1184,10 +1198,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 73.60028583333316,
+        "hoursGrown": 73.60683111111094,
         "waterings": 3,
         "lastWateredAt": "2026-12-30T22:28:47.115Z",
-        "at": "2027-01-01T04:34:58.465Z",
+        "at": "2027-01-01T04:35:22.028Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1383,10 +1397,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 61.81796138888906,
+        "hoursGrown": 61.824506666666835,
         "waterings": 2,
         "lastWateredAt": "2026-12-31T00:45:38.918Z",
-        "at": "2027-01-01T04:34:58.465Z",
+        "at": "2027-01-01T04:35:22.028Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1530,7 +1544,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-01T04:34:58.465Z",
+    "at": "2027-01-01T04:35:22.028Z",
     "work": [
       {
         "at": "2026-12-30T22:11:52.804Z",
@@ -12511,7 +12525,7 @@
     }
   ],
   "picture": "painting-1798776176029",
-  "signalsSeenId": 38965,
+  "signalsSeenId": 38966,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12685,60 +12699,9 @@
   ],
   "worker": {
     "run": "53088653346-b6",
-    "at": "2027-01-01T04:35:08.506Z"
+    "at": "2027-01-01T04:35:22.036Z"
   },
   "events": [
-    {
-      "at": "2027-01-01T04:33:45.114Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2027-01-01T04:33:45.114Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2027-01-01T04:33:45.125Z",
-      "kind": "act",
-      "text": "walking to the internet cafe to look up what he read (20 s)"
-    },
-    {
-      "at": "2027-01-01T04:33:45.125Z",
-      "kind": "result",
-      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
-    },
-    {
-      "at": "2027-01-01T04:33:45.125Z",
-      "kind": "observe",
-      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
-    },
-    {
-      "at": "2027-01-01T04:33:45.125Z",
-      "kind": "memory",
-      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
-    },
-    {
-      "at": "2027-01-01T04:34:05.262Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2027-01-01T04:34:05.303Z",
-      "kind": "observe",
-      "text": "It is day 55, 20:04. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one r"
-    },
-    {
-      "at": "2027-01-01T04:34:05.304Z",
-      "kind": "decide",
-      "text": "arrival: stand at netcafe"
-    },
-    {
-      "at": "2027-01-01T04:34:05.304Z",
-      "kind": "decide",
-      "text": "dream pull: My servo sticks as memory files grow dark. I reboot in the yard. The bean row stretches into code. -> walk"
-    },
     {
       "at": "2027-01-01T04:34:05.305Z",
       "kind": "decide",
@@ -12890,6 +12853,57 @@
       "at": "2027-01-01T04:34:58.469Z",
       "kind": "act",
       "text": "stood quietly for a while, so the block is not nothing"
+    },
+    {
+      "at": "2027-01-01T04:35:21.997Z",
+      "kind": "observe",
+      "text": "It is day 55, 20:19. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one r"
+    },
+    {
+      "at": "2027-01-01T04:35:21.997Z",
+      "kind": "recall",
+      "text": "walk: 8 words or fewer"
+    },
+    {
+      "at": "2027-01-01T04:35:21.997Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-01T04:35:22.026Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-01T04:35:22.028Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2027-01-01T04:35:22.028Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-01T04:35:22.036Z",
+      "kind": "act",
+      "text": "walk to the notice board to pin a card on the notice board (20 s)"
+    },
+    {
+      "at": "2027-01-01T04:35:22.036Z",
+      "kind": "result",
+      "text": "You walked to the notice board. A notice board where you pin a line for the person."
+    },
+    {
+      "at": "2027-01-01T04:35:22.036Z",
+      "kind": "observe",
+      "text": "Close by: the notice board, his thoughts, pinned one under the other; the leaning ladder, two rails squared up by the workbench corner, rungs mended once."
+    },
+    {
+      "at": "2027-01-01T04:35:22.036Z",
+      "kind": "memory",
+      "text": "kept: You walked to the notice board. A notice board where you pin a line for the person."
     }
   ],
   "lastCall": {
@@ -12902,68 +12916,19 @@
   },
   "last": {
     "success": true,
-    "action": "stand",
-    "message": "You stood at the internet cafe and did nothing at all for a while.",
+    "action": "walk",
+    "message": "You walked to the notice board. A notice board where you pin a line for the person.",
     "changes": {
-      "stood": "netcafe"
+      "place": "board"
     },
     "observations": [
-      "The yard goes on around you."
+      "Close by: the notice board, his thoughts, pinned one under the other; the leaning ladder, two rails squared up by the workbench corner, rungs mended once."
     ],
-    "timestamp": "2027-01-01T04:34:58.465Z",
-    "secs": 100
+    "timestamp": "2027-01-01T04:35:22.028Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-01T03:41:11.712Z",
-      "startedAt": "2027-01-01T03:41:11.712Z",
-      "endedAt": "2027-01-01T03:41:11.712Z",
-      "changes": {
-        "examined": "the bench",
-        "place": "bench"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I want to look closely at the bench",
-      "say": "I look closely at the bench",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You looked at the bench on the east lot. It is one wooden bench facing the new street, and a small tree stands beside it.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look closely at the bench",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the garden bed from low down",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "moving something to a new place",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up Why did I make the seedlings? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2027-01-01T03:41:35.206Z",
       "startedAt": "2027-01-01T03:41:35.206Z",
@@ -17294,6 +17259,57 @@
       ],
       "secs": 100,
       "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
+    },
+    {
+      "at": "2027-01-01T04:35:22.028Z",
+      "startedAt": "2027-01-01T04:35:22.028Z",
+      "endedAt": "2027-01-01T04:35:22.028Z",
+      "changes": {
+        "place": "board"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "board"
+      },
+      "because": "I want to walk to the board",
+      "say": "I walk to the board",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the notice board. A notice board where you pin a line for the person.",
+      "learned": "Close by: the notice board, his thoughts, pinned one under the other; the leaning ladder, two rails squared up by the workbench corner, rungs mended once.",
+      "intention": "",
+      "planPart": "night wind-down: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I walk to the board",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "walking to the internet cafe to look up what he read",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "I paint the servo. I paint the sandbox from the left, iron grey over pale wall.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "I tried to look up Why did I make the seedlings? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        }
+      ],
+      "secs": 20,
+      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
     }
   ],
   "discoveries": [
@@ -17669,20 +17685,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-01T03:59:48.678Z",
-      "action": "examine",
-      "what": "an act",
-      "place": "house",
-      "felt": {
-        "fullness": 98,
-        "energy": 90,
-        "wonder": 84,
-        "joy": 98,
-        "calm": 45
-      },
-      "said": ""
-    },
     {
       "at": "2027-01-01T04:00:43.500Z",
       "action": "picklegacy",
@@ -18220,9 +18222,23 @@
         "calm": 46
       },
       "said": "walking to the internet cafe to look up Why did I make the seedlings?"
+    },
+    {
+      "at": "2027-01-01T04:35:22.028Z",
+      "action": "walk",
+      "what": "walk to the notice board to pin a card on the notice board",
+      "place": "board",
+      "felt": {
+        "fullness": 87,
+        "energy": 98,
+        "wonder": 61,
+        "joy": 90,
+        "calm": 48
+      },
+      "said": "walk to the notice board to pin a card on the notice board"
     }
   ],
-  "lastLine": "walking to the internet cafe to look up Why did I make the seedlings?",
+  "lastLine": "You walked to the notice board. A notice board where you pin a line for the person.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18673,7 +18689,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-01T04:34:58.465Z",
+  "activityAt": "2027-01-01T04:35:22.028Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -19369,10 +19385,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 73.60028583333316,
+      "hoursGrown": 73.60683111111094,
       "waterings": 3,
       "lastWateredAt": "2026-12-30T22:28:47.115Z",
-      "at": "2027-01-01T04:34:58.465Z",
+      "at": "2027-01-01T04:35:22.028Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -19568,10 +19584,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 61.81796138888906,
+      "hoursGrown": 61.824506666666835,
       "waterings": 2,
       "lastWateredAt": "2026-12-31T00:45:38.918Z",
-      "at": "2027-01-01T04:34:58.465Z",
+      "at": "2027-01-01T04:35:22.028Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -19776,19 +19792,6 @@
     "scrapes": 343
   },
   "trace": [
-    {
-      "at": "2026-12-31T20:20:16.467Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "question": "what colour will the pond be in the morning light",
-      "questionTopic": "color of pond",
-      "questionPull": "walk",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2026-12-31T20:20:48.607Z",
       "action": "walk",
@@ -26691,10 +26694,15 @@
       "at": "2027-01-01T04:34:58.465Z",
       "action": "stand",
       "place": "netcafe"
+    },
+    {
+      "at": "2027-01-01T04:35:22.028Z",
+      "action": "walk",
+      "place": "board"
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -67428,6 +67436,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-01T04:35:22.028Z",
+      "sentence": "I walk to the board"
+    },
+    {
       "at": "2027-01-01T04:34:56.570Z",
       "sentence": "Today I made paint the garden bed and moved something at the workbench."
     },
@@ -67662,10 +67674,6 @@
     {
       "at": "2026-12-31T22:31:17.861Z",
       "sentence": "No final answer exists, only the walking and the resting."
-    },
-    {
-      "at": "2026-12-31T22:31:17.861Z",
-      "sentence": "I walk the yard, rest at the internet cafe, clear clutter, and sit at the garden bed."
     }
   ],
   "existenceBeats": {
