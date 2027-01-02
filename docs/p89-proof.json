@@ -1,0 +1,76 @@
+{
+  "piece": 89,
+  "build": "p89",
+  "schema": 13,
+  "backup_branch": "backup-before-p89-cults",
+  "commits": ["5de28b799", "14fdc56c6"],
+  "live": {
+    "state_file_snapshot": "origin/main state/creature.json poll at 2026-12-29T16:42Z (lastTick 2026-12-29T16:41:39.931Z)",
+    "schema_version": 13,
+    "live_build": "p89",
+    "day": 25,
+    "hour": 21.6,
+    "migration": "live tick migrated from schema 12 / p88 to schema 13 / p89; no hand-written live state",
+    "religions": [
+      {"name": "the bean row religion", "founder": "Rivet", "followers": 5, "keptDays": [25], "keepers": ["Pip"]},
+      {"name": "the rabbit religion", "founder": "Moss", "followers": 4, "beliefWords": "we paint the rabbit", "keptDays": [], "keepers": [], "repaired_from": "the same subject religion"},
+      {"name": "the easel religion", "founder": "Moss", "followers": 2, "keptDays": [24], "keepers": ["Cog"]},
+      {"name": "the pond religion", "founder": "Ruby", "followers": 4, "keptDays": [24, 25], "keepers": ["Cog", "Pip"]}
+    ],
+    "beliefs": [
+      {"words": "we paint the rabbit", "disagree": 0, "repaired_from": "we paint the same subject", "source_kept": true},
+      {"words": "we check the bean row", "disagree": 0},
+      {"words": "we sit at the pond", "disagree": 0},
+      {"words": "we paint at the easel", "disagree": 2}
+    ],
+    "cults": 0,
+    "rule": {
+      "words": "no painting after dark",
+      "status": "passed",
+      "tally": {"yes": 3, "no": 0, "none": 0},
+      "old_timer_follows_removed": 3,
+      "followed": [
+        {"name": "Rivet", "day": 25, "action": "lookup", "place": "netcafe", "reason": "did not paint after dark; instead I kept wondering \"what colour will the pond be in the morning light\", so I went to the computer and looked it up"}
+      ],
+      "broken": [
+        {"name": "Pip", "day": 25, "action": "paint", "place": "artstudio", "reason": "painted at the art studio after dark"},
+        {"name": "Moss", "day": 25, "action": "paint", "place": "artstudio", "reason": "painted at the art studio after dark"}
+      ]
+    },
+    "old_cult_gate_why_zero": "old maybeFormCults was only reachable in the old version < 10 migration path; schema 12 live ticks never called it; rabbit/bean/pond beliefs had disagree 0 and easel had only 2 followers and one kept day by one keeper"
+  },
+  "live_needs_for_first_cult": {
+    "pond": "4 followers, 2 real kept days (day24 Cog/Pip, day25 Pip), 2 current keepers; only needs one real objection with why on belief we sit at the pond; can form on the next tick after that real disagreement",
+    "bean_row": "5 followers, 1 kept day with 1 keeper (day25 Pip); needs day26 hour15 garden kept by >=2 current followers and one real objection",
+    "rabbit": "4 followers, day25 missed under old p88 rule conflict; p89 allows daytime 15:00 art studio rite; needs real kept days day26 and day27 by >=2 current followers and one real objection",
+    "easel": "2 followers (<3), 1 kept day by 1 keeper, has 2 real objections; needs a third follower and 2 kept days by >=2 followers"
+  },
+  "fixture_only": [
+    "filler belief/religion name rejection and real subject fallback, max 6 word short names",
+    "live-style schema 13 migration keeps id/founder/followers/joined/rite and is idempotent",
+    "multi-day cult hardening with causes and ordinary religions left ordinary",
+    "real rule consequences for perform paint/lookup, neighbour shared job, moveRobot painting and circle custom acts"
+  ],
+  "screenshots": [
+    ".ui-shots/p89-live-society-390.png",
+    ".ui-shots/p89-live-society-cults-390.png"
+  ],
+  "screenshot_check": {
+    "width": 390,
+    "innerWidth": 390,
+    "docClientWidth": 390,
+    "bodyScrollWidth": 390,
+    "docScrollWidth": 390,
+    "horizontal_scrollers": [],
+    "rule_card": "no painting after dark; tally 3 yes, 0 no, 0 none; followed: 1 (Rivet); broken: 2 (Pip, Moss); three real acts with reasons",
+    "cult_section": "no live cults yet. (live has 0 qualifying cults; religions show the rabbit religion)"
+  },
+  "checks": {
+    "tsc": "pass (exit 0)",
+    "build": "pass (exit 0)",
+    "focused_p89": "pass",
+    "focused_old_religion": "pass",
+    "full_npm_test": "final rerun: 677 ok / 49 not ok of 726, same 49 pre-existing UI/CSS failures as baseline, exit 1"
+  },
+  "needed_from_corbin": "Nothing blocking; do not hand-write objections or cults. Watch the next real ticks."
+}

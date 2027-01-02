@@ -17,13 +17,13 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { finishRun, runCommand, withTimeout } from './deadline'
 import { dirname, relative, resolve } from 'node:path'
-import type { CreatureState } from '../shared/types'
+import type { CreatureState, Neighbour } from '../shared/types'
 import { isSelfPicture, type Made } from '../shared/zoo'
 import { logLine, type Soul } from '../shared/soul'
-import { askNvidia, clearStopForLine, lineStopped, stopForLine } from './mind/model'
+import { askNvidia, clearStopForLine, drainModelUse, lineStopped, stopForLine } from './mind/model'
 import { applyRest } from './mind/step'
 import { syncWorld } from '../shared/world'
-import { applyReply } from './mind/apply'
+import { applyReply, ensurePiece85, recordTickTime } from './mind/apply'
 import { cleanReply, replyPrompt } from './mind/prompt'
 import { parseIntent } from './mind/intent'
 import { fixPaintLine, isActLabel, plainLastLine, plainNotes, plainThought, sameThing } from './mind/act'
@@ -64,7 +64,13 @@ import { ensureWorkflow } from './mind/workflow'
 import { mirrorInnerLife } from './mind/inner-sync'
 import { runExistenceBeat } from './mind/existence'
 import { ensureNeighbours, runYardRobotsBlock } from './mind/neighbour'
-import { fillCafePictureImage, runRivetAmenityStep } from './mind/amenity'
+import { fillCafePictureImage, runRivetAmenityStep, talkAboutPainting } from './mind/amenity'
+import { ensurePiece78, ensurePiece88, ensurePiece90, formIdeaFromRobot } from './mind/ideas'
+import { ensurePiece91, recordModelUse } from './mind/usage'
+import { ensurePiece79 } from './mind/politics'
+import { ensurePiece80, ensurePiece84, ensurePiece86, ensurePiece87, ensurePiece89 } from './mind/belief'
+import { ensurePiece81, ensurePiece82 } from './mind/computer'
+import { ensurePiece83 } from './mind/copies'
 import { repairRecentTailRows, seedRecentSay } from '../shared/recent-say'
 import { dedupeAnswerRows, sortAnswersNewest, sortAnswersOldest } from '../shared/inner-life'
 import { repairDuplicatePaintTitles, repairOldPaintings, repairStoredPaintTitles } from '../shared/paint-repair'
@@ -77,7 +83,7 @@ import { repairProjectDoneLines, syncProject } from '../shared/projects'
 import { repairWantWhys } from '../shared/wants'
 import { repairRequestAnswerLeaks, repairSelfAnsweredRequests } from '../shared/requests'
 import { repairStaleState } from '../shared/stale-state'
-import { SaveQueue, gitFileSha, publishStateGit, stateFileProblem, writeStateJson } from './mind/save'
+import { SaveQueue, publishStateGit, writeStateJson } from './mind/save'
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(`--${name}`)
@@ -121,7 +127,9 @@ const now = new Date(process.env.NOW ? process.env.NOW : Date.now())
 const RUN_ID = process.env.GITHUB_RUN_ID ?? `local-${now.getTime()}`
 
 /** Seconds in one block. One clock, one length. */
-const BLOCK_SECS = Number(process.env.BLOCK_SECS ?? 300)
+// Piece 91: the live runner (GITHUB_ACTIONS) uses 100 second blocks, about 3 to
+// 4 times the old rate inside the same 2 real hour day. Local defaults stay 300.
+const BLOCK_SECS = Number(process.env.BLOCK_SECS ?? (process.env.GITHUB_ACTIONS ? 100 : 300))
 /**
  * The wall-clock budget for the WHOLE run, not for one block.
  *
@@ -138,7 +146,7 @@ const BLOCK_SECS = Number(process.env.BLOCK_SECS ?? 300)
  */
 const RUN_BUDGET_MS = Math.min(Number(process.env.LOOP_BUDGET_MS ?? 2_400_000), 2_400_000)
 /** How long one block may take on the wall clock, so the critic and the save fit. */
-const BLOCK_BUDGET_MS = Number(process.env.BLOCK_BUDGET_MS ?? 360_000)
+const BLOCK_BUDGET_MS = Number(process.env.BLOCK_BUDGET_MS ?? (process.env.GITHUB_ACTIONS ? 150_000 : 360_000))
 /** A block is not started unless this much of the run is left. */
 const START_MARGIN_MS = 90_000
 /**
@@ -186,7 +194,26 @@ const lineWaiting = (): Promise<'line'> =>
     }, 500)
   })
 
-const read = (): CreatureState => JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
+const read = (): CreatureState => {
+  const state = JSON.parse(readFileSync(statePath, 'utf8')) as CreatureState
+  // Load each neighbour robot's own state file so Pip, Moss and Ruby keep their
+  // shelves, wants and last act across restarts. Cog is kept in neighbour.json.
+  const stateDir = dirname(statePath)
+  for (const id of ['pip', 'moss', 'ruby']) {
+    try {
+      const robot = JSON.parse(readFileSync(resolve(stateDir, `${id}.json`), 'utf8')) as Neighbour
+      if (robot && robot.id === id) {
+        state.neighbours = state.neighbours ?? []
+        const idx = state.neighbours.findIndex((r) => r && r.id === id)
+        if (idx >= 0) state.neighbours[idx] = robot
+        else state.neighbours.push(robot)
+      }
+    } catch {
+      // no robot file yet: the blank neighbour will be created by ensureNeighbours
+    }
+  }
+  return state
+}
 
 /** One read of the person's lines, timed and said out loud. */
 async function readSignalsTimed(after: number) {
@@ -200,15 +227,33 @@ async function readSignalsTimed(after: number) {
   return rows.value
 }
 const write = (state: CreatureState): void => {
+  // Piece 91: every real model call made since the last write goes into the
+  // cheap per-robot per-day counter before the state is saved.
+  const used = drainModelUse()
+  if (used.length) {
+    for (const one of used) recordModelUse(state, state.name || 'Rivet', one)
+  }
   // The trace and decisions are always oldest to newest on disk.
   normalizeActLog(state)
   writeStateJson(statePath, state)
+  const stateDir = dirname(statePath)
   // Cog's own file holds his own shelves, apart from Rivet's soul.
   if (state.neighbour?.version === 1) {
     try {
-      writeFileSync(resolve(dirname(statePath), 'neighbour.json'), `${JSON.stringify(state.neighbour, null, 2)}\n`, 'utf8')
+      writeFileSync(resolve(stateDir, 'neighbour.json'), `${JSON.stringify(state.neighbour, null, 2)}\n`, 'utf8')
     } catch {
       // the next write tries again
+    }
+  }
+  // Each neighbour robot keeps its own file: Pip, Moss, Ruby.
+  if (Array.isArray(state.neighbours)) {
+    for (const n of state.neighbours) {
+      if (!n || n.id === 'cog' || n.id === 'rivet') continue
+      try {
+        writeFileSync(resolve(stateDir, `${n.id}.json`), `${JSON.stringify(n, null, 2)}\n`, 'utf8')
+      } catch {
+        // the next write tries again
+      }
     }
   }
 }
@@ -368,6 +413,70 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     write(state)
     console.log('neighbours: Cog, Pip, Moss and Ruby are in the yard, each with own memory shelves')
   }
+  // Piece 78: save schema version 2 adds showings, ideas and circles. Old files
+  // get safe empty lists and a version bump, with no crash on the live state.
+  if (ensurePiece78(state, now)) {
+    write(state)
+    console.log('ideas: showings, ideas and circles are ready in the state (schema version 2)')
+  }
+  // Piece 79: version 3 adds the yard's rules and votes. Old version 2 files
+  // get a safe empty rules list and keep all their showings, ideas and circles.
+  if (ensurePiece79(state, now)) {
+    write(state)
+    console.log('politics: rules and votes are ready in the state (schema version 3)')
+  }
+  // Piece 80: version 4 adds customs, beliefs and cults. Old version 3 files
+  // get safe empty lists and keep all their rules, circles, ideas and fields.
+  if (ensurePiece80(state, now)) {
+    write(state)
+    console.log('society: customs, beliefs and cults are ready in the state (schema version 4)')
+  }
+  if (ensurePiece81(state, now)) {
+    write(state)
+    console.log('computer: the shared computer, its questions and learnings are ready in the state (schema version 5)')
+  }
+  if (ensurePiece82(state, now)) {
+    write(state)
+    console.log('computer: short asked phrases, fetch attempts and the schema 6 fields are ready in the state (schema version 6)')
+  }
+  if (ensurePiece83(state, now)) {
+    write(state)
+    console.log('gallery: kept pictures, copies and mind changes are ready in the state (schema version 7)')
+  }
+  if (ensurePiece84(state, now)) {
+    write(state)
+    console.log('society: one real rite per cult, the rite log and schema version 8 are ready in the state (schema version 8)')
+  }
+  if (ensurePiece85(state, now)) {
+    write(state)
+    console.log(`health: schema version 9, day length ${state.dayHours} real hours, live build ${state.liveBuild}`)
+  }
+  if (ensurePiece86(state, now)) {
+    write(state)
+    console.log(`society: religions are ready, schema version ${state.version}, live build ${state.liveBuild}`)
+  }
+  if (ensurePiece87(state, now)) {
+    write(state)
+    console.log(`society: short belief names and full sources are ready, schema version ${state.version}, live build ${state.liveBuild}`)
+  }
+  if (ensurePiece88(state, now)) {
+    write(state)
+    console.log(`society: idea positions, shared ideas and today feed are ready, schema version ${state.version}, live build ${state.liveBuild}`)
+  }
+  if (ensurePiece89(state, now)) {
+    write(state)
+    console.log(`society: real cult hardening, real names and real rule acts are ready, schema version ${state.version}, live build ${state.liveBuild}`)
+  }
+  if (ensurePiece90(state, now)) {
+    write(state)
+    console.log(`society: real idea objections, answers and argument threads are ready, schema version ${state.version}, live build ${state.liveBuild}`)
+  }
+  if (ensurePiece91(state, now)) {
+    write(state)
+    console.log(`density: dayUse and talkUse counters are ready, schema version ${state.version}, live build ${state.liveBuild}`)
+  }
+  recordTickTime(state, now)
+  write(state)
   // Saved state source of truth: state/soul.json owns soul.memory, including
   // soul.memory.ongoing. state/creature.json owns dayCloses/dayReflections and
   // chat/hisAsks. Never copy soul.memory.ongoing into creature.json; the page
@@ -914,13 +1023,22 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     void writeLive(state)
     console.log(`  amenity: Rivet ${amenityOut.step}`)
   }
-  const yardOut = runYardRobotsBlock(state, new Date())
+  const yardNow = new Date()
+  const yardOut = runYardRobotsBlock(state, yardNow)
+  const paintingTalk = talkAboutPainting(state, yardNow)
+  const rivetIdea = formIdeaFromRobot(state, state.name || 'Rivet', yardNow)
   if (yardOut.changed) {
     write(state)
     void writeLive(state)
     for (const one of yardOut.acts) {
       console.log(`  robot: ${one.act} ${one.event.placeLabel} (${one.event.title})`)
     }
+    if (rivetIdea) console.log(`  robot: idea "${rivetIdea.words}"`)
+  }
+  if (paintingTalk) {
+    write(state)
+    void writeLive(state)
+    console.log(`  amenity: ${paintingTalk.name} talked about the painting`)
   }
 
   // nothing was decided: his clock still moves, and the file says what happened.
@@ -1084,44 +1202,53 @@ async function oneBlock(block: number): Promise<'ran' | 'rested' | 'skipped'> {
     obsessions: liveObsessions(next, now).map((o) => `"${o.what}" (until ${o.until.slice(0, 10)})`),
   }
   if (workOf(next).length) return await closeForPerson('look at the picture')
-  const prompt = judgePrompt(soul, facts)
-  // deep reflection goes to Ultra, and only when enough has happened: one block
-  // in six, counted from the cycles that really ran
-  const deep = (soul.runs.cycles + 1) % 6 === 0
-  clearStopForLine()
-  const verdictCall = await askNvidia(prompt.system, prompt.user, deep ? 'big' : 'decision')
-  if (lineStopped() || verdictCall.error === 'dropped for a line') {
-    // nothing of this verdict is written: the next block judges again
-    console.log('the verdict was dropped: a line of the person arrived. The judgement is made next time.')
-    return await closeForPerson('verdict')
-  }
-  soul.runs.tokensIn += verdictCall.tokens?.in ?? 0
-  soul.runs.tokensOut += verdictCall.tokens?.out ?? 0
-  const judgement = parseJudgement(verdictCall.text)
+  let judgement: ReturnType<typeof parseJudgement> | null = null
+  // Piece 91: a block that used no model call had only small acts chosen by
+  // the known hour plan. It spends no verdict model call; the block still saves.
+  if (out.calls > 0) {
+    const prompt = judgePrompt(soul, facts)
+    // deep reflection goes to Ultra, and only when enough has happened: one block
+    // in six, counted from the cycles that really ran
+    const deep = (soul.runs.cycles + 1) % 6 === 0
+    clearStopForLine()
+    const verdictCall = await askNvidia(prompt.system, prompt.user, deep ? 'big' : 'decision')
+    if (lineStopped() || verdictCall.error === 'dropped for a line') {
+      // nothing of this verdict is written: the next block judges again
+      console.log('the verdict was dropped: a line of the person arrived. The judgement is made next time.')
+      return await closeForPerson('verdict')
+    }
+    soul.runs.tokensIn += verdictCall.tokens?.in ?? 0
+    soul.runs.tokensOut += verdictCall.tokens?.out ?? 0
+    judgement = parseJudgement(verdictCall.text)
 
-  if (judgement) {
-    // While the eyes are down no drawing rule is changed from this cycle.
-    if (eyesDown) judgement.ruleEdit = null
-    applyJudgement(next, soul, judgement, now, art, facts)
-    syncStateInterests(next, soul, now)
-    console.log(`judged: ${judgement.verdict} (${deep ? 'ultra' : (verdictCall.model ?? 'a model')}). ${judgement.look}`)
-    if (judgement.unhappy) console.log(`unhappy: ${judgement.unhappy}`)
-    console.log(`next attempt: ${judgement.next}`)
-    soul.runs.lastError = null
+    if (judgement) {
+      // While the eyes are down no drawing rule is changed from this cycle.
+      if (eyesDown) judgement.ruleEdit = null
+      applyJudgement(next, soul, judgement, now, art, facts)
+      syncStateInterests(next, soul, now)
+      console.log(`judged: ${judgement.verdict} (${deep ? 'ultra' : (verdictCall.model ?? 'a model')}). ${judgement.look}`)
+      if (judgement.unhappy) console.log(`unhappy: ${judgement.unhappy}`)
+      console.log(`next attempt: ${judgement.next}`)
+      soul.runs.lastError = null
+    } else {
+      // no verdict is a failure of this run, and it is counted, not filled in
+      soul.runs.failures += 1
+      soul.runs.lastError = verdictCall.error ?? 'no verdict'
+      console.log('::warning::no verdict came back. The block stands, the judgement does not.')
+    }
   } else {
-    // no verdict is a failure of this run, and it is counted, not filled in
-    soul.runs.failures += 1
-    soul.runs.lastError = verdictCall.error ?? 'no verdict'
-    console.log('::warning::no verdict came back. The block stands, the judgement does not.')
+    console.log('verdict skipped: the block used no model call and the known plan chose its small acts')
   }
 
   // ---- his journal, in prose, once per block -----------------------------
   if (workOf(next).length) return await closeForPerson('verdict')
   if (out.decisions >= 2) {
     clearStopForLine()
-    const prose = await journalWords(next, soul, results)
-    if (lineStopped()) return await closeForPerson('journal')
-    if (prose === null) console.log('journal: the model gave nothing for this block. No third model is asked.')
+    // Piece 91: no model prose call on a block that used no model call; the
+    // journal keeps his own stored words instead, with nothing faked.
+    const prose = out.calls > 0 ? await journalWords(next, soul, results) : null
+    if (out.calls > 0 && lineStopped()) return await closeForPerson('journal')
+    if (prose === null && out.calls > 0) console.log('journal: the model gave nothing for this block. No third model is asked.')
     type Entry = { at: string; day: number; block: string; text: string; source?: 'glm' | 'own' }
     const write = (text: string, source: 'glm' | 'own'): void => {
       const at = new Date().toISOString()
@@ -1299,115 +1426,25 @@ async function publishOnce(why: string): Promise<void> {
     runLine(`publish: refused the state (${sent.why.slice(0, 160)})`)
     return
   }
-  runLine(`publish: git said ${sent.why}. Trying the api.`)
   console.log(`::warning::could not push at once (${why}): ${sent.why}`)
-  // the api may only replace the exact remote state this commit was built on
-  const baseSha = await gitFileSha(process.cwd(), 'HEAD~1:state/creature.json')
-  await publishRest(why, baseSha)
+  runLine(`publish: git said ${sent.why}. The local state stays for the workflow save.`)
+  // Piece 85: do not write state over the API during a run. That makes a remote
+  // state commit that conflicts with the workflow's git pull --rebase. Undo the
+  // local commit too, so the workflow save step commits the real latest state on
+  // top of the current remote and pushes it cleanly.
+  if (sent.committed) {
+    const undone = await runCommand('git', ['reset', '--soft', 'HEAD~1'], 10_000)
+    if (!undone.ok) runLine(`publish: could not undo the local commit (${undone.why.slice(0, 120)})`)
+  }
 }
 
 /**
- * The same file, written over the contents api instead of git.
- *
- * A push can fail for ten reasons in a checkout that other steps also touch.
- * This path has the token the run already holds and nothing else, so an act of
- * his lands on the page even when git is busy. It refuses a broken file, and
- * it refuses to replace a remote state that changed since this commit was made.
+ * Piece 85: no API state fallback. The old fallback wrote state/creature.json
+ * and state/neighbour.json over main during a run, so the workflow's later
+ * git pull --rebase conflicted and every tick run failed. Now the save stays on
+ * git: a failed local commit is undone and the workflow save step commits and
+ * pushes the real latest state cleanly.
  */
-async function publishRest(why: string, baseSha: string): Promise<void> {
-  const token = process.env.GITHUB_TOKEN?.trim()
-  if (!token) return
-  if (!baseSha) {
-    runLine('publish: the api was skipped because the remote base is unknown')
-    return
-  }
-  const problem = stateFileProblem(statePath)
-  if (problem) {
-    runLine(`publish: the api refused the state (${problem.slice(0, 160)})`)
-    return
-  }
-  const repo = process.env.GITHUB_REPOSITORY ?? 'thatscorb98-create/rivet'
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    Accept: 'application/vnd.github+json',
-    'Content-Type': 'application/json',
-  }
-  try {
-    // Put every referenced made page in the repo before the state that links it.
-    const made = (read() as StateWithMade).made ?? []
-    for (const m of made) {
-      if (!m || m.kind !== 'page' || typeof m.href !== 'string' || !/^made\/[a-z0-9-]+\/index\.html$/.test(m.href)) continue
-      const local = resolve(madePath, m.href.replace(/^made\//, ''))
-      if (!existsSync(local)) continue
-      const pageUrl = `https://api.github.com/repos/${repo}/contents/public/${m.href}`
-      const pageHead = await fetch(pageUrl, { headers, signal: AbortSignal.timeout(10_000) })
-      if (pageHead.ok) continue
-      const pagePut = await fetch(pageUrl, {
-        method: 'PUT',
-        headers,
-        signal: AbortSignal.timeout(15_000),
-        body: JSON.stringify({
-          message: `page: ${m.title ?? 'a page'}`.slice(0, 60),
-          content: readFileSync(local).toString('base64'),
-          branch: 'main',
-        }),
-      })
-      if (!pagePut.ok) runLine(`publish: the api could not save ${m.href} (${pagePut.status})`)
-    }
-    const body = readFileSync(statePath)
-    const url = `https://api.github.com/repos/${repo}/contents/state/creature.json`
-    const head = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) })
-    if (!head.ok) {
-      runLine(`publish: the api could not read the remote state (${head.status})`)
-      return
-    }
-    const remote = (await head.json()) as { sha?: string }
-    const sha = remote.sha
-    if (!sha) {
-      runLine('publish: the api could not read the remote state sha')
-      return
-    }
-    if (sha !== baseSha) {
-      runLine(`publish: the api skipped an overwrite (remote ${sha.slice(0, 8)} is not base ${baseSha.slice(0, 8)})`)
-      return
-    }
-    const put = await fetch(url, {
-      method: 'PUT',
-      headers,
-      signal: AbortSignal.timeout(15_000),
-      body: JSON.stringify({
-        message: why.slice(0, 60),
-        content: body.toString('base64'),
-        sha,
-        branch: 'main',
-      }),
-    })
-    if (put.ok) {
-      console.log(`pushed over the api: ${why}`)
-      // Keep Cog's own file in step with the neighbour record the page reads.
-      const neighbourLocal = resolve(dirname(statePath), 'neighbour.json')
-      if (existsSync(neighbourLocal)) {
-        const neighbourUrl = `https://api.github.com/repos/${repo}/contents/state/neighbour.json`
-        const neighbourHead = await fetch(neighbourUrl, { headers, signal: AbortSignal.timeout(10_000) })
-        const neighbourRemote = neighbourHead.ok ? ((await neighbourHead.json()) as { sha?: string }) : {}
-        const neighbourPut = await fetch(neighbourUrl, {
-          method: 'PUT',
-          headers,
-          signal: AbortSignal.timeout(15_000),
-          body: JSON.stringify({
-            message: 'Cog shelves and place'.slice(0, 60),
-            content: readFileSync(neighbourLocal).toString('base64'),
-            ...(neighbourRemote.sha ? { sha: neighbourRemote.sha } : {}),
-            branch: 'main',
-          }),
-        })
-        if (!neighbourPut.ok) runLine(`publish: the api could not save neighbour.json (${neighbourPut.status})`)
-      }
-    } else runLine(`publish: the api said ${put.status}`)
-  } catch (e) {
-    runLine(`publish: the api failed (${fail(e)})`)
-  }
-}
 
 /**
  * A line from the person reaches his file within five seconds, whatever he is in

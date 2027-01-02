@@ -71,7 +71,7 @@ const placeRivet = (state: CreatureState, place: string, activity: string, resul
   state.facing = spot.face
   state.activity = activity
   state.activityAt = at
-  state.lastAction = place === 'studio' ? 'paint' : 'lookup'
+  state.lastAction = place === 'artstudio' || place === 'studio' ? 'paint' : 'lookup'
   state.lastResult = result
   state.thought = result
   state.thoughtAt = at
@@ -121,14 +121,14 @@ export function runRivetAmenityStep(state: CreatureState, now: Date = new Date()
       text: `I painted ${picture.title} after the internet cafe showed me a picture of it. ${seenLine(picture)}`,
       day: Number(yard.day ?? 0),
       subject: picture.subject,
-      place: 'studio',
+      place: 'artstudio',
       who: 'Rivet',
       cafeImageUrl: picture.imageUrl,
       cafeTitle: picture.wikiTitle || picture.title,
     }
     yard.made = [...(yard.made ?? []), painting].slice(-40)
     state.cafePicture = { ...picture, painted: true }
-    placeRivet(state, 'studio', `painting ${picture.title} at the art studio, from the cafe picture`, painting.text || '', at)
+    placeRivet(state, 'artstudio', `painting ${picture.title} at the art studio, from the cafe picture`, painting.text || '', at)
     state.memory = [...(state.memory ?? []), { at, kind: 'act' as const, text: `I painted ${picture.title} at the art studio.` }].slice(-80)
     return { changed: true, step: 'paint' }
   }
@@ -173,9 +173,9 @@ export function noticePainting(state: CreatureState, robot: Neighbour, now: Date
   robot.activityAt = now.toISOString()
   robot.lastAction = 'act'
   robot.lastResult = text
-  robot.place = 'studio'
-  robot.spot = spotOf('studio')
-  robot.facing = spotOf('studio').face
+  robot.place = 'artstudio'
+  robot.spot = spotOf('artstudio')
+  robot.facing = spotOf('artstudio').face
   return painting
 }
 

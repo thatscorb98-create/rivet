@@ -10,7 +10,7 @@ const sentencesOf = (text: string): string[] =>
   (text.match(/[^.!?]+[.!?]+/g) ?? [text]).map((s) => s.trim()).filter(Boolean)
 
 const ACTION_LOG =
-  /^(?:Today I\b|At \w+|I walked\b|I looked\b|I checked\b|I moved\b|I painted\b|I sat\b|I read\b|I pin\b|I wrote a diary line\b|Right now I am at\b|I am \w+, a small robot)/i
+  /^(?:Today I\b|At \w+|In the\b|I walked\b|I looked\b|I checked\b|I moved\b|I painted\b|I paint\b|I weed\b|I sat\b|I read\b|I pin\b|I wrote a diary line\b|Right now I am at\b|I am \w+, a small robot)/i
 
 const PERSONAL =
   /\b(?:what stays on my mind|on my mind|I want|I like|I feel|what I feel|what is ahead|I keep|I have not said|a secret|I hope|I miss)\b/i

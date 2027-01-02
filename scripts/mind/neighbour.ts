@@ -9,15 +9,44 @@
  * the yard. The two robots may disagree; no agreement is forced.
  */
 
+import { noteLabor, noteTalk, noteTurn } from './usage'
 import type { CreatureState, Drawing, Neighbour, NeighbourShelfLine, RobotEvent, RobotEventLine, Shape } from '../../shared/types'
 import { opinionOfPainting, paintingTalkLines } from '../../shared/painting-talk'
 import { spotOf, type Made, type Spot } from '../../shared/zoo'
+import {
+  doCircleCustom,
+  ensurePiece78,
+  exchangeIdeasAtMeeting,
+  formIdeaFromRobot,
+  liveCircles,
+  paintingToShow,
+  predictPaintingStance,
+  showPainting,
+  showingUsedToday,
+  type Stance,
+} from './ideas'
+import { checkRuleLapses, ensurePiece79, exchangePoliticsAtMeeting, maybeAutoPolitics, recordRuleConsequenceForRealAct } from './politics'
+import { ensurePiece80, ensurePiece84, runSocietyBlock } from './belief'
+import { exchangeReligionAtMeeting, runReligionBlock } from './religion'
+import { ensurePiece81, ensurePiece82, exchangeComputerAtMeeting, runComputerBlock, type ComputerFetch } from './computer'
+import { ensurePiece83, runCopyBlock, runMindChangesBlock } from './copies'
 
 export const COG_NAME = 'Cog'
 export const COG_COLOUR = 'brass'
 export const COG_VOICE = 'plain and blunt; says what it would look at next'
-/** How often a robot may start another meeting. Short enough that a tick keeps meeting and talking. */
-export const MEETING_GAP_MS = 7 * 60_000
+/** How often Cog may start another meeting. */
+/** Piece 91: a robot may start another real talk every 4 real minutes (was 15). */
+export const MEETING_GAP_MS = 4 * 60_000
+
+/** Keep recent talk and acts so a long feed does not drop the conversation the map is showing. */
+export function keepRobotEvents(list: RobotEvent[] | undefined): RobotEvent[] {
+  const all = (list ?? []).filter(Boolean)
+  const talk = all.filter((e) => e.kind === 'meeting' || e.kind === 'work')
+  const acts = all.filter((e) => e.kind === 'act')
+  const kept = [...talk.slice(-36), ...acts.slice(-36)]
+  kept.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || String(a.id).localeCompare(String(b.id)))
+  return kept
+}
 
 /** Real yard places Cog walks between, away from a meeting. */
 export const COG_PLACES = ['garden', 'sandbox', 'pond', 'greenhouse', 'workbench', 'seat', 'park'] as const
@@ -29,35 +58,20 @@ const clean = (value: unknown, max = 150): string =>
     .replace(/[\s.]+$/, '')
     .slice(0, max)
 
-/** Keep meetings and shared jobs after the short walk feed has moved on. */
-export function keepRobotEvents(list: RobotEvent[] | undefined): RobotEvent[] {
-  const all = (list ?? []).filter(Boolean)
-  const talk = all.filter((e) => e.kind === 'meeting' || e.kind === 'work')
-  const acts = all.filter((e) => e.kind === 'act')
-  const kept = [...talk.slice(-36), ...acts.slice(-36)]
-  kept.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || String(a.id).localeCompare(String(b.id)))
-  return kept
-}
-
-const pushRobotEvent = (state: CreatureState, event: RobotEvent): void => {
-  state.robotEvents = keepRobotEvents([...(state.robotEvents ?? []), event])
-}
-
-const lastOwnLine = (robot: Neighbour): string => {
-  const did = [...(robot.shelves?.DID ?? [])]
-    .reverse()
-    .find((x) => x && /^(I looked|I watched|I checked|I sorted|I sat|I painted|I wrote|I worked|I walked)/.test(String(x.text ?? '')))
-  const raw = clean(did?.text || robot.lastResult || robot.activity, 140)
-  const first = raw.match(/^(.+?[.!?])(?:\s|$)/)?.[1] ?? raw
-  return first ? sentence(first) : ''
-}
-
-const lastRivetMeetingAt = (state: CreatureState): number => {
-  const hit = [...(state.robotEvents ?? [])]
-    .reverse()
-    .find((e) => e && e.kind === 'meeting' && (e.who ?? []).includes(String(state.name || 'Rivet')))
-  const t = Date.parse(String(hit?.at ?? ''))
-  return Number.isFinite(t) ? t : 0
+const firstClause = (value: unknown, max = 100): string => {
+  let text = clean(value, 320)
+  text = text.split(/(?<=[.!?])\s+/)[0] ?? text
+  if (text.length > max) {
+    // stop at a real word or clause, never in the middle of a word
+    const comma = text.indexOf(', ')
+    if (comma > 12) text = text.slice(0, comma)
+    else {
+      const cut = text.slice(0, max)
+      const space = cut.lastIndexOf(' ')
+      text = space > 20 ? cut.slice(0, space) : cut
+    }
+  }
+  return text.replace(/[\s,.;:]+$/, '')
 }
 
 const sentence = (value: string, max = 180): string => {
@@ -104,6 +118,7 @@ export type YardFacts = {
   statueLine: string
   sandboxLine: string
   tidyLine: string
+  rivetLine: string
 }
 
 export function yardFacts(state: CreatureState): YardFacts {
@@ -137,7 +152,13 @@ export function yardFacts(state: CreatureState): YardFacts {
   const tidyLine = tidy
     ? `The yard has ${Number(tidy.sticks ?? 0)} sticks and ${Number(tidy.stones ?? 0)} stones.`
     : ''
-  return { weather, weatherLine: `The weather is ${weather}.`, potLine, gardenLine, statueLine, sandboxLine, tidyLine }
+  const rawAct = firstClause(state.activity || state.lastResult)
+  let rivetLine = ''
+  if (rawAct && !/^[a-z_]+"\s*:/i.test(rawAct)) {
+    const act = rawAct.replace(/^You\s+/, 'I ')
+    rivetLine = /^I\b/.test(act) ? act : /^\w+ing\b/i.test(act) ? `I am ${act}` : `I ${act}`
+  }
+  return { weather, weatherLine: `The weather is ${weather}.`, potLine, gardenLine, statueLine, sandboxLine, tidyLine, rivetLine }
 }
 
 export function blankNeighbour(now: Date = new Date()): Neighbour {
@@ -232,7 +253,21 @@ export function meetingReady(state: CreatureState, n: Neighbour, now: Date = new
  * refuses Rivet's next step and names a different one.
  */
 export function meetingLines(state: CreatureState, n: Neighbour, placeKey: string): RobotEventLine[] {
-  return meetingLinesWithRivet(state, n, placeKey, ROBOT_SPECS[0], placeOf(n.place) !== placeOf(placeKey))
+  const f = yardFacts(state)
+  const label = spotOfPlace(placeKey).label
+  const rivetLine = f.rivetLine || `I am at ${label}`
+  const rivetThing = f.gardenLine || f.potLine || f.weatherLine
+  const cogThing = f.sandboxLine
+  const rivetLast = f.statueLine || f.weatherLine
+  const raw: RobotEventLine[] = [
+    { who: 'Rivet', text: `${rivetLine}.` },
+    { who: n.name, text: `I came over to ${label}. ${f.tidyLine || f.potLine || f.weatherLine}` },
+    { who: 'Rivet', text: `${rivetThing} I want to check ${f.gardenLine ? 'the garden bed' : 'the bean pot'} next.` },
+    { who: n.name, text: `${cogThing} No, I would rather look at the sandbox next.` },
+    { who: 'Rivet', text: `${rivetLast}` },
+    { who: n.name, text: `${f.weatherLine} I like the sandbox.` },
+  ]
+  return raw.map((line) => ({ who: line.who, text: sentence(line.text) })).filter((line) => line.text.length > 0)
 }
 
 /** One meeting: both places agree, both memories hold every line, and the feed gets it. */
@@ -288,7 +323,8 @@ export function meetRivet(state: CreatureState, n: Neighbour, now: Date = new Da
     title: `${rivetName} met ${n.name} at ${spot.label}`,
     lines,
   }
-  pushRobotEvent(state, event)
+  state.robotEvents = [...(state.robotEvents ?? []), event].slice(-30)
+  noteTalk(state, event.who[0], event.who[1], event.lines?.length ?? 0)
   return event
 }
 
@@ -335,7 +371,7 @@ export function moveCog(state: CreatureState, n: Neighbour, now: Date = new Date
     placeLabel: spot.label,
     title: `${n.name} walked to ${spot.label}`,
   }
-  pushRobotEvent(state, event)
+  state.robotEvents = [...(state.robotEvents ?? []), event].slice(-30)
   return event
 }
 
@@ -353,7 +389,7 @@ export function runNeighbourBlock(
     const event = meetRivet(state, n, now)
     return { changed: true, act: 'meet', event }
   }
-  const event = moveRobot(state, n, now)
+  const event = moveCog(state, n, now)
   return { changed: true, act: 'walk', event }
 }
 
@@ -389,14 +425,14 @@ export const ROBOT_SPECS: RobotSpec[] = [
     dark: 0x6d4a2d,
     voice: COG_VOICE,
     homePlace: 'workbench',
-    places: ['street', ...COG_PLACES, 'artstudio', 'journalnook', 'bench', 'netcafe', 'studio', 'journal'],
+    places: ['street', ...COG_PLACES, 'artstudio', 'journalnook', 'bench'],
     likeThing: 'the sandbox',
     likeLine: 'I like the sandbox. The sandbox is level and dry.',
     wantThing: 'the sandbox',
     wantPlace: 'sandbox',
     wantText: 'to look at the sandbox next',
     me: 'I am Cog, a small brass robot in this yard. I say what I think and I like to look at the sandbox.',
-    partners: ['rivet', 'pip', 'moss', 'ruby'],
+    partners: ['rivet'],
   },
   {
     id: 'pip',
@@ -406,7 +442,7 @@ export const ROBOT_SPECS: RobotSpec[] = [
     dark: 0x2f5f8a,
     voice: 'quick and curious; asks about small growing things',
     homePlace: 'pond',
-    places: ['crossing', 'pond', 'greenhouse', 'garden', 'sandbox', 'seat', 'park', 'middle', 'street', 'sidewalk', 'artstudio', 'journalnook', 'bench', 'netcafe', 'studio', 'journal'],
+    places: ['crossing', 'pond', 'greenhouse', 'garden', 'sandbox', 'seat', 'park', 'middle', 'street', 'sidewalk', 'artstudio', 'journalnook', 'bench'],
     likeThing: 'the greenhouse',
     likeLine: 'I like the greenhouse. Its glass roof keeps the wind off the plants.',
     wantThing: 'the greenhouse',
@@ -423,7 +459,7 @@ export const ROBOT_SPECS: RobotSpec[] = [
     dark: 0x3f6234,
     voice: 'slow and steady; watches the garden',
     homePlace: 'greenhouse',
-    places: ['sidewalk', 'greenhouse', 'garden', 'pond', 'seat', 'park', 'sandbox', 'middle', 'street', 'crossing', 'artstudio', 'journalnook', 'bench', 'netcafe', 'studio', 'journal'],
+    places: ['sidewalk', 'greenhouse', 'garden', 'pond', 'seat', 'park', 'sandbox', 'middle', 'street', 'crossing', 'artstudio', 'journalnook', 'bench'],
     likeThing: 'the garden bed',
     likeLine: 'I like the garden bed. The bean row grows there in dark soil.',
     wantThing: 'the garden bed',
@@ -440,7 +476,7 @@ export const ROBOT_SPECS: RobotSpec[] = [
     dark: 0x8a3a2e,
     voice: 'warm and firm; likes the water and the open path',
     homePlace: 'sandbox',
-    places: ['street', 'sandbox', 'pond', 'seat', 'path', 'park', 'garden', 'middle', 'crossing', 'sidewalk', 'artstudio', 'journalnook', 'bench', 'netcafe', 'studio', 'journal'],
+    places: ['street', 'sandbox', 'pond', 'seat', 'path', 'park', 'garden', 'middle', 'crossing', 'sidewalk', 'artstudio', 'journalnook', 'bench'],
     likeThing: 'the pond',
     likeLine: 'I like the pond. The water is still and the seat is close.',
     wantThing: 'the pond',
@@ -543,21 +579,48 @@ export function ensureNeighbours(state: CreatureState, now: Date = new Date()): 
   return out
 }
 
-const factForPlace = (placeKey: string, f: YardFacts): string => {
-  if (placeKey === 'sandbox') return f.sandboxLine
-  if (placeKey === 'garden') return f.gardenLine || f.potLine
-  if (placeKey === 'greenhouse') return f.potLine || f.gardenLine
-  if (placeKey === 'pond' || placeKey === 'seat') return f.tidyLine || f.statueLine
-  if (placeKey === 'bench') return f.weatherLine
-  return f.weatherLine || f.tidyLine || f.sandboxLine || f.statueLine
+/** Gather recent shared discoveries, paintings and diary lines that robots can talk about. */
+function sharedInsights(state: CreatureState): {
+  discovery: string | null
+  painting: string | null
+  diary: string | null
+} {
+  const discovery = (state.discoveries ?? []).slice(-3).find((d) => d && d.text)
+  const painting = ((state as { made?: { id: string; at: string; kind: string; title?: string; subject?: string; place?: string }[] }).made ?? []).slice(-6).find((m) => m && m.kind === 'painting' && m.title)
+  const diary = (state.journaling ?? []).slice(-3).find((j) => j && j.text)
+  return {
+    discovery: discovery ? `"${clean(discovery.text, 120)}"` : null,
+    painting: painting ? `"${clean(painting.title, 120)}"` : null,
+    diary: diary ? `"${clean(diary.text, 120)}"` : null,
+  }
 }
 
-const ownDoing = (robot: Neighbour): string => {
-  const line = lastOwnLine(robot).replace(/^I\s+/i, '').replace(/[.!?]+$/, '')
-  return line || ''
+/** Read the latest bulletin board notice and turn it into a place suggestion. */
+function bulletinSuggestion(state: CreatureState): { place: string; text: string } | null {
+  const bulletin = (state.bulletin ?? []).slice(-1)[0]
+  if (!bulletin || !bulletin.text) return null
+  const t = bulletin.text.toLowerCase()
+  const places: [RegExp, string][] = [
+    [/garden|bean/, 'garden'],
+    [/sandbox|sand/, 'sandbox'],
+    [/art|paint|easel/, 'artstudio'],
+    [/journal|write|desk/, 'journalnook'],
+    [/computer|lookup|internet|read/, 'netcafe'],
+    [/bench|sit|watch/, 'bench'],
+    [/pond|water/, 'pond'],
+    [/greenhouse|pot|plant/, 'greenhouse'],
+    [/seat|rest/, 'seat'],
+    [/workbench|tool/, 'workbench'],
+    [/park|path/, 'park'],
+    [/street|walk/, 'street'],
+  ]
+  for (const [re, place] of places) {
+    if (re.test(t)) return { place, text: bulletin.text }
+  }
+  return null
 }
 
-/** Talk between one neighbour and Rivet: questions, answers, and a real disagreement. */
+/** Talk between one neighbour and Rivet, three lines each, about real yard things. */
 export function meetingLinesWithRivet(
   state: CreatureState,
   robot: Neighbour,
@@ -566,6 +629,7 @@ export function meetingLinesWithRivet(
   moved: boolean,
 ): RobotEventLine[] {
   const f = yardFacts(state)
+  const insights = sharedInsights(state)
   const label = spotOfPlace(placeKey).label
   if (robot.opinion) {
     const newest = [...((state as CreatureState & { made?: { id?: string; kind?: string }[] }).made ?? [])]
@@ -573,34 +637,30 @@ export function meetingLinesWithRivet(
       .find((m) => m && m.kind === 'painting')
     if (!robot.opinion.told || newest?.id === robot.opinion.paintingId) return paintingTalkLines(state, robot)
   }
+  const rivetLine = f.rivetLine || `I am at ${label}`
   const suggestion = spec.wantThing === 'the garden bed' ? 'the bean pot' : 'the garden bed'
-  const here = factForPlace(placeKey, f) || f.gardenLine || f.potLine || f.sandboxLine
-  const doing = ownDoing(robot)
-  const likeRaw = clean(robot.shelves?.LIKE?.slice(-1)[0]?.text, 120) || spec.likeLine
-  const like = /[.!?]$/.test(likeRaw) ? likeRaw : `${likeRaw}.`
-  const ask =
-    spec.id === 'pip'
-      ? `${robot.name}, ${here.replace(/[.!?]+$/, '')}? Did you see the bean pot?`
-      : spec.id === 'moss'
-        ? `${robot.name}, is the garden bed still small? ${here}`
-        : spec.id === 'ruby'
-          ? `${robot.name}, did you stop at the pond? ${here}`
-          : `${robot.name}, what did you make of ${label}? ${here}`
-  const reply = doing
-    ? `${moved ? `I came over to ${label}.` : `You found me at ${label}.`} I ${doing}. What are you checking?`
-    : `${moved ? `I came over to ${label}.` : `I was already at ${label}.`} ${here} What do you want to look at?`
   const raw: RobotEventLine[] = [
-    { who: 'Rivet', text: ask },
-    { who: robot.name, text: reply },
-    { who: 'Rivet', text: `I want to check ${suggestion} next. ${f.gardenLine || f.potLine || here}` },
-    { who: robot.name, text: `No, I would rather look at ${spec.wantThing} next. ${here}` },
-    { who: 'Rivet', text: `${f.statueLine || here} Does that change what you want to do?` },
-    { who: robot.name, text: `${like} That is why I keep going back to ${spec.likeThing}.` },
+    { who: 'Rivet', text: `${rivetLine}.` },
+    { who: robot.name, text: `${moved ? `I came over to ${label}` : `I am at ${label}`}. ${f.tidyLine || f.potLine || f.weatherLine}` },
+    { who: 'Rivet', text: `${f.gardenLine || f.potLine || f.weatherLine} I want to check ${suggestion} next.` },
+    { who: robot.name, text: `${f.sandboxLine} No, I would rather look at ${spec.wantThing} next.` },
+    { who: 'Rivet', text: `${f.statueLine || f.weatherLine}` },
+    { who: robot.name, text: `${f.weatherLine} I like ${spec.likeThing}.` },
   ]
+  // share what one robot found with the other
+  if (insights.discovery) {
+    raw.push({ who: robot.name, text: `I read ${insights.discovery} at the computer.` })
+  }
+  if (insights.painting) {
+    raw.push({ who: 'Rivet', text: `I saw ${insights.painting} on the easel shelf.` })
+  }
+  if (insights.diary) {
+    raw.push({ who: robot.name, text: `I read ${insights.diary} at the writing desk.` })
+  }
   return raw.map((line) => ({ who: line.who, text: sentence(line.text) })).filter((line) => line.text.length > 0)
 }
 
-/** Talk between two neighbours: each answers the other, and they may disagree. */
+/** Talk between two neighbours: three lines each, real facts, and a real disagreement. */
 export function meetingLinesBetween(
   state: CreatureState,
   a: Neighbour,
@@ -611,32 +671,26 @@ export function meetingLinesBetween(
   movedA: boolean,
 ): RobotEventLine[] {
   const f = yardFacts(state)
+  const insights = sharedInsights(state)
   const label = spotOfPlace(placeKey).label
-  const here = factForPlace(placeKey, f) || f.sandboxLine || f.gardenLine
-  const aDoing = ownDoing(a)
-  const bDoing = ownDoing(b)
-  const withStop = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`)
-  const aLike = withStop(clean(a.shelves?.LIKE?.slice(-1)[0]?.text, 120) || specA.likeLine)
-  const bLike = withStop(clean(b.shelves?.LIKE?.slice(-1)[0]?.text, 120) || specB.likeLine)
   const raw: RobotEventLine[] = [
-    {
-      who: a.name,
-      text: `${movedA ? `${b.name}, I came over to ${label}.` : `${b.name}, you are at ${label} too.`} ${here} Did you see it?`,
-    },
-    {
-      who: b.name,
-      text: bDoing ? `I ${bDoing}. ${here} What did you come to ask?` : `${here} I was looking at ${label}. What did you come to ask?`,
-    },
-    {
-      who: a.name,
-      text: aDoing
-        ? `I ${aDoing}. I want to look at ${specA.wantThing} next.`
-        : `I want to look at ${specA.wantThing} next. ${here}`,
-    },
-    { who: b.name, text: `No, I would rather look at ${specB.wantThing} next. ${here}` },
-    { who: a.name, text: `${aLike} Do you see ${specA.likeThing} the same way?` },
-    { who: b.name, text: `${bLike} I would still go to ${specB.likeThing} first.` },
+    { who: a.name, text: `${movedA ? `I came over to ${label}` : `I am at ${label}`}. ${f.tidyLine || f.weatherLine}` },
+    { who: b.name, text: `I am at ${label}. ${f.gardenLine || f.potLine || f.weatherLine}` },
+    { who: a.name, text: `${f.potLine || f.gardenLine || f.weatherLine} I want to look at ${specA.wantThing} next.` },
+    { who: b.name, text: `${f.sandboxLine} No, I would rather look at ${specB.wantThing} next.` },
+    { who: a.name, text: `${f.weatherLine} I like ${specA.likeThing}.` },
+    { who: b.name, text: `${f.statueLine || f.weatherLine} I like ${specB.likeThing}.` },
   ]
+  // share what one robot found with the other
+  if (insights.discovery) {
+    raw.push({ who: a.name, text: `I read ${insights.discovery} at the computer.` })
+  }
+  if (insights.painting) {
+    raw.push({ who: b.name, text: `I saw ${insights.painting} on the easel shelf.` })
+  }
+  if (insights.diary) {
+    raw.push({ who: a.name, text: `I read ${insights.diary} at the writing desk.` })
+  }
   return raw.map((line) => ({ who: line.who, text: sentence(line.text) })).filter((line) => line.text.length > 0)
 }
 
@@ -691,7 +745,8 @@ export function meetRivetRobot(state: CreatureState, robot: Neighbour, at: Date,
     title: `${rivetName} met ${robot.name} at ${spot.label}`,
     lines,
   }
-  pushRobotEvent(state, event)
+  state.robotEvents = [...(state.robotEvents ?? []), event].slice(-40)
+  noteTalk(state, event.who[0], event.who[1], event.lines?.length ?? 0)
   return event
 }
 
@@ -745,7 +800,8 @@ export function meetRobotPair(state: CreatureState, a: Neighbour, b: Neighbour, 
     title: `${a.name} met ${b.name} at ${spot.label}`,
     lines,
   }
-  pushRobotEvent(state, event)
+  state.robotEvents = [...(state.robotEvents ?? []), event].slice(-40)
+  noteTalk(state, event.who[0], event.who[1], event.lines?.length ?? 0)
   return event
 }
 
@@ -802,6 +858,7 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
   const shared = {
     id: `job-${at.getTime()}-${a.id}-${b.id}`,
     at: iso,
+    day: Number(state.day) || 0,
     place: placeKey,
     placeLabel: spot.label,
     task: job.task,
@@ -810,6 +867,7 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
     result,
   }
   state.sharedJobs = [...(state.sharedJobs ?? []), shared].slice(-20)
+  for (const robot of [a, b]) noteLabor(state, robot.name)
   const specA = specOf(a.id)
   const specB = specOf(b.id)
   const lines: RobotEventLine[] = [
@@ -818,16 +876,6 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
     { who: a.name, text: sentence(`Good. I want to look at ${specA.wantThing} next.`) },
     { who: b.name, text: sentence(`No, I would rather look at ${specB.wantThing} next.`) },
   ]
-  for (const line of lines) {
-    for (const robot of [a, b]) {
-      const other = robot === a ? b : a
-      const text =
-        line.who === robot.name
-          ? `I worked with ${other.name} at ${spot.label}. I said: "${line.text}"`
-          : `I worked with ${other.name} at ${spot.label}. ${line.who} said: "${line.text}"`
-      pushUnique(robot.shelves.DID, { at: iso, text }, 80)
-    }
-  }
   const event: RobotEvent = {
     id: `work-${at.getTime()}-${a.id}-${b.id}`,
     at: iso,
@@ -838,10 +886,21 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
     title: `${a.name} and ${b.name} ${job.task} at ${spot.label}`,
     lines,
   }
-  pushRobotEvent(state, event)
+  state.robotEvents = [...(state.robotEvents ?? []), event].slice(-40)
+  // Piece 89: this shared job was a real act, so passed rules see it now.
+  const jobAction =
+    placeKey === 'artstudio' ? 'paint'
+      : placeKey === 'bench' ? 'sit'
+        : placeKey === 'journalnook' ? 'write'
+          : placeKey === 'garden' || placeKey === 'greenhouse' ? 'check'
+            : 'look'
+  for (const robot of [a, b]) {
+    recordRuleConsequenceForRealAct(state, { name: robot.name, action: jobAction, place: placeKey, at: iso, text: result })
+  }
   return event
 }
 
+/** One plain walk for any neighbour to a different real place. No model call and no fake talk. */
 type YardMadeState = CreatureState & { made?: Made[]; day?: number }
 
 const clipWords = (value: unknown, max: number): string => {
@@ -852,6 +911,11 @@ const clipWords = (value: unknown, max: number): string => {
   const cut = text.slice(0, max)
   const space = cut.lastIndexOf(' ')
   return (space > 24 ? cut.slice(0, space) : cut).replace(/[,\s]+$/, '')
+}
+
+const ownDoing = (robot: Neighbour): string => {
+  const line = String(robot.lastResult || robot.activity || '').replace(/^I\s+/i, '').replace(/[.!?]+$/, '')
+  return line
 }
 
 const diaryNoteOf = (n: Neighbour, f: ReturnType<typeof yardFacts>, state?: CreatureState): string => {
@@ -1017,7 +1081,7 @@ const keepPainting = (state: YardMadeState, painting: Made): void => {
   state.made = [...list, painting].slice(-40)
 }
 
-/** One plain walk for any neighbour to a different real place. No model call and no fake talk. */
+
 export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Date()): RobotEvent {
   const at = now.toISOString()
   const spec = specOf(n.id)
@@ -1029,11 +1093,13 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
     artstudio: 'I painted at the easel',
     journalnook: 'I wrote a diary line',
     bench: 'I sat on the bench and watched',
+    netcafe: 'I went to the computer at the internet cafe',
   }
   const offsets: Record<string, number> = { cog: 0, pip: 1, moss: 2, ruby: 0 }
   const start = offsets[n.id] ?? 0
-  const rotated = [...['artstudio', 'journalnook', 'bench'].slice(start), ...['artstudio', 'journalnook', 'bench'].slice(0, start)]
+  const rotated = [...['artstudio', 'journalnook', 'bench', 'netcafe'].slice(start), ...['artstudio', 'journalnook', 'bench', 'netcafe'].slice(0, start)]
   const newPlace = rotated.find((p) => options.includes(p) && !n.shelves.DID.some((d) => d && d.text.includes(newMarks[p])))
+  const suggestion = bulletinSuggestion(state)
   const yardMade = state as YardMadeState
   const claimed = new Set((state.neighbours ?? []).filter((r) => r.id !== n.id && r.opinion?.paintingId).map((r) => r.opinion!.paintingId))
   const newestPaint = [...(yardMade.made ?? [])].reverse().find((m) => m && m.kind === 'painting' && m.drawing)
@@ -1045,12 +1111,12 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
       ? newestPaint
       : null
   const next =
-    (unseenPaint && options.includes('studio') ? 'studio' : '') ||
-    newPlace ||
-    (options.includes('netcafe') && !n.shelves.DID.some((d) => d && /internet cafe/.test(d.text)) && !(state.neighbours ?? []).some((r) => r.id !== n.id && r.place === 'netcafe') ? 'netcafe' : '') ||
-    options.find((p) => p === spec.wantPlace) ||
-    options[0] ||
-    spec.places.find((p) => p !== cur) ||
+    (unseenPaint && options.includes('artstudio') ? 'artstudio' : null) ??
+    newPlace ??
+    (suggestion && options.includes(suggestion.place) ? suggestion.place : null) ??
+    options.find((p) => p === spec.wantPlace) ??
+    options[0] ??
+    spec.places.find((p) => p !== cur) ??
     'middle'
   const spot = spotOfPlace(next)
   const f = yardFacts(state)
@@ -1064,28 +1130,22 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
           : next === 'pond'
             ? f.tidyLine || f.weatherLine
             : f.weatherLine
-  // After the walk the robot does a real thing at that place, so a life is more
-  // than a circuit of "walking to" labels. The three street places keep the
-  // piece 52b acts; every other place gets a short look or sit from real facts.
+  // piece 52b: a robot that walks to one of the three new places does a real act
+  // there, and writes the result on its own shelves (and a shared diary line at
+  // the journaling place).
   let didLine = `I walked to ${spot.label}.`
+  if (suggestion && suggestion.place === next) {
+    didLine = `I walked to ${spot.label} because ${suggestion.text}.`
+  }
   let actLine = ''
-  let activity = `looking at ${spot.label}`
+  let activity = `walking to ${spot.label}`
   let title = `${n.name} walked to ${spot.label}`
+  let paintSubject = ''
   if (next === 'artstudio') {
     const yard = state as YardMadeState
-    const seen = [...(yard.made ?? [])].reverse().find((m) => m && m.kind === 'painting' && m.drawing && m.who !== n.name)
-    const painting = paintingOf(n, at, Number(yard.day ?? 0), seen)
-    keepPainting(yard, painting)
-    actLine = painting.text || `I painted ${spec.likeThing}.`
-    activity = seen
-      ? `painting ${spec.likeThing} in the art studio, after looking at ${seen.who || 'Rivet'}'s picture`
-      : `painting ${spec.likeThing} in the art studio`
-    title = `${n.name} painted ${spec.likeThing} at the art studio`
-  } else if (next === 'studio') {
-    const yard = state as YardMadeState
-    const seen = [...(yard.made ?? [])].reverse().find((m) => m && m.kind === 'painting' && m.drawing)
+    const seen = [...(yard.made ?? [])].reverse().find((m) => m && m.kind === 'painting' && m.drawing && (m.who || 'Rivet') !== n.name)
     const claimedHere = new Set((state.neighbours ?? []).filter((r) => r.id !== n.id && r.opinion?.paintingId).map((r) => r.opinion!.paintingId))
-    if (seen && (seen.who || 'Rivet') !== n.name && n.opinion?.paintingId !== seen.id && !claimedHere.has(seen.id)) {
+    if (seen && n.opinion?.paintingId !== seen.id && !claimedHere.has(seen.id)) {
       const subject = clean(seen.title || seen.subject || 'the painting', 40)
       const opinion = opinionOfPainting(n, seen, state)
       n.opinion = { at, paintingId: seen.id, title: repairKeptTitle(seen.title) || seen.title, who: seen.who || 'Rivet', text: opinion, told: false }
@@ -1093,18 +1153,16 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
       activity = `looking at ${seen.who || 'Rivet'}'s painting of ${/^(the|a|an)\b/i.test(subject) ? subject : `the ${subject}`} in the art studio`
       title = `${n.name} looked at ${seen.who || 'Rivet'}'s painting at the art studio`
     } else {
-      actLine = `I looked at the shelf of finished canvases in the art studio.`
-      activity = 'looking at the paintings in the art studio'
-      title = `${n.name} looked at the paintings at the art studio`
+      const painting = paintingOf(n, at, Number(yard.day ?? 0), seen)
+      keepPainting(yard, painting)
+      paintSubject = spec.likeThing || painting.subject || 'the weather'
+      actLine = painting.text || `I painted ${spec.likeThing}.`
+      activity = seen
+        ? `painting ${spec.likeThing} in the art studio, after looking at ${seen.who || 'Rivet'}'s picture`
+        : `painting ${spec.likeThing} in the art studio`
+      title = `${n.name} painted ${spec.likeThing} at the art studio`
     }
-  } else if (next === 'netcafe') {
-    const picture = state.cafePicture
-    actLine = picture
-      ? `I looked at the cafe picture of ${picture.subject}.`
-      : `I used the computer at the internet cafe.`
-    activity = picture ? `looking at the cafe picture of ${picture.title || picture.subject}` : 'using the computer at the internet cafe'
-    title = `${n.name} used the internet cafe`
-  } else if (next === 'journal' || next === 'journalnook') {
+  } else if (next === 'journalnook') {
     const line = diaryNoteOf(n, f, state)
     if (Array.isArray(state.journaling)) state.journaling = [...state.journaling, { at, who: n.name, text: line }].slice(-60)
     else state.journaling = [{ at, who: n.name, text: line }]
@@ -1112,45 +1170,16 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
     activity = 'sitting at the writing desk, writing a diary note in the journaling place'
     title = `${n.name} wrote a diary note at the journaling place`
   } else if (next === 'bench') {
-    actLine = `I sat on the bench and watched the new street. ${f.weatherLine}`
+    actLine = `I sat on the bench and watched the new street. ${f.weatherLine} ${f.gardenLine || f.potLine || ''}`.trim()
     activity = 'sitting on the bench, watching the new street'
     title = `${n.name} sat on the bench and watched the street`
-  } else if (next === 'garden') {
-    actLine = `I checked the bean row. ${f.gardenLine || f.weatherLine}`
-    activity = 'checking the bean row in the garden bed'
-    title = `${n.name} checked the bean row at the garden bed`
-  } else if (next === 'sandbox') {
-    actLine = `I checked the sandbox edge. ${f.sandboxLine}`
-    activity = 'checking the sandbox edge'
-    title = `${n.name} checked the sandbox edge`
-  } else if (next === 'pond' || next === 'seat') {
-    actLine = `I watched the water. ${f.tidyLine || f.weatherLine}`
-    activity = next === 'seat' ? 'sitting by the water, watching the pond' : 'watching the water at the pond'
-    title = `${n.name} watched the water at ${spot.label}`
-  } else if (next === 'greenhouse') {
-    actLine = `I checked the pots. ${f.potLine || f.weatherLine}`
-    activity = 'checking the pots in the greenhouse'
-    title = `${n.name} checked the pots at the greenhouse`
-  } else if (next === 'workbench') {
-    actLine = `I sorted the tools. ${f.tidyLine || f.weatherLine}`
-    activity = 'sorting the tools at the workbench corner'
-    title = `${n.name} sorted the tools at the workbench corner`
-  } else if (next === 'street') {
-    actLine = `I checked the kerb on the street. ${f.tidyLine || f.weatherLine}`
-    activity = 'checking the kerb on the street'
-    title = `${n.name} checked the kerb on the street`
-  } else if (next === 'crossing') {
-    actLine = `I looked both ways at the crossing. ${f.weatherLine}`
-    activity = 'looking both ways at the crossing'
-    title = `${n.name} looked both ways at the crossing`
-  } else if (next === 'sidewalk') {
-    actLine = `I checked the sidewalk. ${f.weatherLine}`
-    activity = 'checking the sidewalk'
-    title = `${n.name} checked the sidewalk`
-  } else {
-    actLine = `I checked ${spot.label}. ${fact}`
-    activity = `checking ${spot.label}`
-    title = `${n.name} checked ${spot.label}`
+  } else if (next === 'netcafe') {
+    const picture = state.cafePicture
+    actLine = picture
+      ? `I looked at the cafe picture of ${picture.title || picture.subject}.`
+      : `I went to the computer at the internet cafe.`
+    activity = picture ? `looking at the cafe picture of ${picture.title || picture.subject}` : 'at the shared computer in the internet cafe'
+    title = picture ? `${n.name} looked at the cafe picture of ${picture.title || picture.subject}` : `${n.name} went to the computer at the internet cafe`
   }
   n.place = next
   n.spot = spot
@@ -1158,7 +1187,7 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
   n.lastMoveTo = next
   n.activity = activity
   n.activityAt = at
-  n.lastAction = 'act'
+  n.lastAction = next === 'artstudio' || next === 'journalnook' || next === 'bench' ? 'act' : 'walk'
   n.lastResult = actLine ? `${didLine} ${actLine}` : didLine
   n.lastActAt = at
   n.thought = `I walked to ${spot.label}. ${fact}${actLine ? ` ${actLine}` : ''}`.trim()
@@ -1167,17 +1196,11 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
   pushUnique(n.shelves.DID, { at, text: didLine }, 80)
   if (actLine) pushUnique(n.shelves.DID, { at, text: actLine }, 80)
   pushUnique(n.shelves.LEARNED, { at, text: `At ${spot.label}: ${fact}` }, 60)
-  if (actLine) pushUnique(n.shelves.LEARNED, { at, text: actLine }, 60)
+  if (next === 'artstudio' || next === 'journalnook' || next === 'bench') {
+    pushUnique(n.shelves.LEARNED, { at, text: actLine }, 60)
+  }
   if (!n.shelves.LIKE.length) {
     pushUnique(n.shelves.LIKE, { at, text: spec.likeLine, thing: spec.likeThing }, 24)
-  }
-  if (next === spec.wantPlace) {
-    for (const want of n.shelves.WANT) {
-      if (want && want.thing === spec.wantThing) want.done = true
-    }
-    const nextWant = spec.places.find((p) => p !== next && p !== spec.wantPlace) ?? spec.wantPlace
-    const nextLabel = spotOfPlace(nextWant).label
-    pushUnique(n.shelves.WANT, { at, text: `to look at ${nextLabel} next`, thing: nextLabel, done: false }, 16)
   }
   const event: RobotEvent = {
     id: `act-${Date.parse(at) || now.getTime()}-${n.id}`,
@@ -1188,7 +1211,23 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
     placeLabel: spot.label,
     title,
   }
-  pushRobotEvent(state, event)
+  state.robotEvents = [...(state.robotEvents ?? []), event].slice(-40)
+  // Piece 89: the real walk or act is done, so passed rules see it now.
+  const moveAction =
+    next === 'artstudio' ? 'paint'
+      : next === 'bench' ? 'sit'
+        : next === 'journalnook' ? 'write'
+          : next === 'garden' || next === 'greenhouse' ? 'check'
+            : next === 'pond' ? 'look'
+              : 'walk'
+  recordRuleConsequenceForRealAct(state, {
+    name: n.name,
+    action: moveAction,
+    place: next,
+    at,
+    text: actLine || didLine,
+    ...(paintSubject ? { subject: paintSubject } : {}),
+  })
   return event
 }
 
@@ -1218,7 +1257,7 @@ const partnerFor = (
   return null
 }
 
-export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work'; event: RobotEvent }[] }
+export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society' | 'computer' | 'copy' | 'mind-change'; event: RobotEvent }[] }
 
 /**
  * One block for all four neighbours, run inside Rivet's tick after his block.
@@ -1227,21 +1266,32 @@ export type YardBlockResult = { changed: boolean; acts: { act: 'meet' | 'walk' |
  * place, or a plain walk. No model call is made, so the cost stays under one
  * call per robot per block and a plain walk is free.
  */
-export function runYardRobotsBlock(state: CreatureState, now: Date = new Date()): YardBlockResult {
-  const robots = ensureNeighbours(state, now)
-  const yardMade = state as YardMadeState
-  if (Array.isArray(yardMade.made)) {
-    yardMade.made = yardMade.made.map((item) => {
+export function runYardRobotsBlock(
+  state: CreatureState,
+  now: Date = new Date(),
+  opts: { lookupText?: (url: string) => string | null; fetchPage?: ComputerFetch; autoGroupUse?: boolean } = {},
+): YardBlockResult {
+  ensurePiece78(state, now)
+  ensurePiece79(state, now)
+  ensurePiece80(state, now)
+  ensurePiece81(state, now)
+  ensurePiece82(state, now)
+  ensurePiece83(state, now)
+  ensurePiece84(state, now)
+  checkRuleLapses(state, now)
+  const yardRepair = state as YardMadeState
+  if (Array.isArray(yardRepair.made)) {
+    yardRepair.made = yardRepair.made.map((item) => {
       if (!item || item.kind !== 'painting') return item
       const title = repairKeptTitle(item.title)
       const text = String(item.text ?? '').replace(/\s+as I keep it/gi, '')
       return title === item.title && text === String(item.text ?? '') ? item : { ...item, title: title || item.title, text }
     })
   }
-  state.robotEvents = keepRobotEvents(state.robotEvents)
+  const robots = ensureNeighbours(state, now)
   const baseMs = now.getTime()
   const acted = new Set<string>()
-  const acts: { act: 'meet' | 'walk' | 'work'; event: RobotEvent }[] = []
+  const acts: { act: 'meet' | 'walk' | 'work' | 'show' | 'circle' | 'rule' | 'society' | 'computer' | 'copy' | 'mind-change'; event: RobotEvent }[] = []
   let rivetMet = false
   let tickOffset = 0
   const stamp = (): Date => new Date(baseMs + tickOffset++)
@@ -1266,57 +1316,174 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
     }
   }
 
+  // Piece 78: a live circle really does its custom together, once a day, when
+  // two of its members are free.
+  if (!state.sleeping) {
+    for (const circle of liveCircles(state)) {
+      if (circle.customs.some((c) => Number(c.day) === Number(state.day))) continue
+      const free = circle.members
+        .map((name) => robots.find((r) => r && r.name === name))
+        .filter((r): r is Neighbour => {
+          if (!r) return false
+          return !acted.has(r.name)
+        })
+      if (free.length < 2) continue
+      const at = stamp()
+      const event = doCircleCustom(state, circle.id, [free[0].name, free[1].name], at)
+      if (event) {
+        acted.add(free[0].name)
+        acted.add(free[1].name)
+        acts.push({ act: 'circle', event })
+        // Piece 89: the circle custom was a real act, so passed rules see it.
+        const circleAction =
+          circle.category === 'pond' || circle.category === 'bench' ? 'sit'
+            : circle.category === 'garden' || circle.category === 'greenhouse' ? 'tend'
+              : circle.category === 'sandbox' ? 'dig'
+                : 'paint'
+        for (const who of event.who ?? []) {
+          recordRuleConsequenceForRealAct(state, {
+            name: who,
+            action: circleAction,
+            place: event.place || 'middle',
+            at: event.at,
+            text: event.title,
+          })
+        }
+      }
+    }
+  }
+
+  // Piece 89: passed rules are not run on a timer here. Real acts in perform,
+  // shared jobs, circle customs and walks call recordRuleConsequenceForRealAct.
+
+  // Piece 79: one new rule proposal or repeal a day, in a free robot's block,
+  // only from a real idea or a real vote. No model call is made.
+  if (!state.sleeping) {
+    const politicsAt = stamp()
+    const politicsEvent = maybeAutoPolitics(
+      state,
+      politicsAt,
+      (name) => acted.has(name),
+      (name) => acted.add(name),
+    )
+    if (politicsEvent) acts.push({ act: 'rule', event: politicsEvent })
+  }
+
+  // Piece 80: real customs from shared acts, beliefs that quote them, a cult
+  // after two more days of majority support, and its real daily rites.
+  if (!state.sleeping) {
+    const societyAt = stamp()
+    const societyEvents = runSocietyBlock(state, societyAt, {
+      isBusy: (name) => acted.has(name),
+      onAct: (name) => acted.add(name),
+    })
+    for (const event of societyEvents) acts.push({ act: 'society', event })
+    // Piece 86: religions form at 3 holders, keep or skip each rite, and process real leaves.
+    const religionEvents = runReligionBlock(state, stamp(), {
+      isBusy: (name) => acted.has(name),
+      onAct: (name) => acted.add(name),
+    })
+    for (const event of religionEvents) acts.push({ act: 'society', event })
+  }
+
+  // Piece 81: the shared computer at the internet cafe. One robot at a time,
+  // real page fetches, real waiting, real tellings and the machine's questions.
+  if (!state.sleeping) {
+    const computerAt = stamp()
+    const computer = runComputerBlock(state, computerAt, {
+      isBusy: (name) => acted.has(name),
+      onAct: (name) => acted.add(name),
+      ...opts,
+    })
+    for (const a of computer.acts) acts.push(a)
+  }
+
+  // Piece 78: show and tell. Each robot may take part in one showing a day. Pick
+  // one pair that will take the idea up and one pair that will argue, when real
+  // state allows it, so both honest answers happen.
+  if (!state.sleeping) {
+    type Pair = { a: Neighbour; b: Neighbour; painting: NonNullable<ReturnType<typeof paintingToShow>>; stance: Stance }
+    const pairs: Pair[] = []
+    for (const a of robots) {
+      if (acted.has(a.name) || showingUsedToday(state, a.name)) continue
+      const painting = paintingToShow(state, a.name)
+      if (!painting) continue
+      for (const b of robots) {
+        if (b.id === a.id || acted.has(b.name) || showingUsedToday(state, b.name)) continue
+        pairs.push({ a, b, painting, stance: predictPaintingStance(state, b.name, painting) })
+      }
+    }
+    const scoreOf = (list: Pair[]): number => {
+      const st = new Set(list.map((p) => p.stance))
+      return (st.has('adopt') ? 2 : 0) + (st.has('argue') ? 1 : 0) + list.length * 0.1
+    }
+    let chosen: Pair[] = []
+    let best = -1
+    for (const p of pairs) {
+      if (scoreOf([p]) > best) {
+        best = scoreOf([p])
+        chosen = [p]
+      }
+    }
+    for (let i = 0; i < pairs.length; i++) {
+      for (let j = i + 1; j < pairs.length; j++) {
+        const p = pairs[i]
+        const q = pairs[j]
+        if (p.a.id === q.a.id || p.a.id === q.b.id || p.b.id === q.a.id || p.b.id === q.b.id) continue
+        const score = scoreOf([p, q])
+        if (score > best) {
+          best = score
+          chosen = [p, q]
+        }
+      }
+    }
+    for (const pair of chosen) {
+      const at = stamp()
+      const res = showPainting(state, { from: pair.a.name, to: pair.b.name, paintingId: pair.painting.id, at })
+      if (!res.showing) continue
+      acted.add(pair.a.name)
+      acted.add(pair.b.name)
+      const event =
+        [...(state.robotEvents ?? [])]
+          .reverse()
+          .find((e) => e && e.kind === 'showing' && e.at === res.showing!.at && e.who.includes(pair.a.name) && e.who.includes(pair.b.name)) ??
+        null
+      if (event) acts.push({ act: 'show', event })
+    }
+  }
+
+  // Piece 83: a copy after a seen painting or a real gallery look, then a real
+  // mind change when a robot has a real cause and something it holds can turn.
+  if (!state.sleeping) {
+    const copyAt = stamp()
+    const copyEvents = runCopyBlock(state, copyAt, {
+      isBusy: (name) => acted.has(name),
+      onAct: (name) => acted.add(name),
+    })
+    for (const event of copyEvents) acts.push({ act: 'copy', event })
+    const mindAt = stamp()
+    const mindEvents = runMindChangesBlock(state, mindAt, {
+      isBusy: (name) => acted.has(name),
+      onAct: (name) => acted.add(name),
+    })
+    for (const event of mindEvents) acts.push({ act: 'mind-change', event })
+  }
+
   // New robots act first, then Cog, so a meeting with Rivet can be with a new robot.
   const order = ['pip', 'moss', 'ruby', 'cog']
-  const rivetDue = !state.sleeping && baseMs - lastRivetMeetingAt(state) >= MEETING_GAP_MS
   for (const id of order) {
     const robot = robots.find((r) => r.id === id)
     if (!robot || acted.has(robot.name)) continue
     const at = stamp()
-    if (robot.opinion && !robot.opinion.told && !rivetMet && !state.sleeping) {
-      const spec = specOf(robot.id)
-      const event = meetRivetRobot(state, robot, at, spec)
-      robot.opinion.told = true
-      robot.activity = `talking with Rivet about the painting`
-      acted.add(robot.name)
-      rivetMet = true
-      acts.push({ act: 'meet', event })
-      continue
-    }
-    const yardMade = state as YardMadeState
-    const claimed = new Set(robots.filter((r) => r.id !== robot.id && r.opinion?.paintingId).map((r) => r.opinion!.paintingId))
-    const newestPaint = [...(yardMade.made ?? [])].reverse().find((m) => m && m.kind === 'painting' && m.drawing)
-    const unseenPaint =
-      newestPaint &&
-      (newestPaint.who || 'Rivet') !== robot.name &&
-      robot.opinion?.paintingId !== newestPaint.id &&
-      !claimed.has(newestPaint.id)
-        ? newestPaint
-        : null
-    const cafeBusy = robots.some((r) => r.id !== robot.id && r.place === 'netcafe')
-    const cafeDue = Boolean(robot.lastMeetingAt) && !cafeBusy && !robot.shelves.DID.some((d) => d && /internet cafe/.test(d.text))
-    // A new painting, or a first cafe visit, comes before an ordinary meeting.
-    if ((unseenPaint || cafeDue) && !state.sleeping) {
-      const event = moveRobot(state, robot, at)
-      acted.add(robot.name)
-      acts.push({ act: 'walk', event })
-      continue
-    }
     if (meetingReady(state, robot, at)) {
-      // Rivet is part of the yard too: if he has not met anyone for a gap, the
-      // next free robot walks over and talks with him before pairing off.
-      if (rivetDue && !rivetMet) {
-        const spec = specOf(robot.id)
-        const event = meetRivetRobot(state, robot, at, spec)
-        acted.add(robot.name)
-        rivetMet = true
-        acts.push({ act: 'meet', event })
-        continue
-      }
       const partner = partnerFor(state, robot, robots, acted, rivetMet)
       if (partner === 'rivet') {
         const spec = specOf(robot.id)
         const event = meetRivetRobot(state, robot, at, spec)
+        exchangeIdeasAtMeeting(state, event.who, at)
+        exchangePoliticsAtMeeting(state, event.who, at)
+        exchangeComputerAtMeeting(state, event.who, at)
+        exchangeReligionAtMeeting(state, event.who, at)
         acted.add(robot.name)
         rivetMet = true
         acts.push({ act: 'meet', event })
@@ -1324,6 +1491,10 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
       }
       if (partner) {
         const event = meetRobotPair(state, robot, partner, at)
+        exchangeIdeasAtMeeting(state, event.who, at)
+        exchangePoliticsAtMeeting(state, event.who, at)
+        exchangeComputerAtMeeting(state, event.who, at)
+        exchangeReligionAtMeeting(state, event.who, at)
         acted.add(robot.name)
         acted.add(partner.name)
         acts.push({ act: 'meet', event })
@@ -1335,17 +1506,17 @@ export function runYardRobotsBlock(state: CreatureState, now: Date = new Date())
     acts.push({ act: 'walk', event })
   }
 
+  // Piece 78: after a real thought, a robot can put one short idea into its own
+  // words. One new idea a robot a day, only from a real thought it already has.
+  if (!state.sleeping) {
+    for (const robot of robots) formIdeaFromRobot(state, robot.name, stamp())
+  }
+
+  // Piece 91: every robot gets one real turn in this block.
+  for (const robot of robots) noteTurn(state, robot.name)
   // keep the array pointing at the same records that were just changed
   state.neighbours = robots
   state.neighbour = robots.find((r) => r.id === 'cog') ?? robots[0]
-  const stillTalking = robots.find(
-    (r) => r.place === state.place && r.lastAction === 'meet' && /talking with Rivet/.test(String(r.activity ?? '')),
-  )
-  if (!stillTalking && /talking with/i.test(String(state.activity ?? ''))) {
-    const spot = spotOfPlace(placeOf(state.place))
-    state.activity = `standing at ${spot.label}`
-    state.activityAt = new Date(baseMs).toISOString()
-  }
   return { changed: true, acts }
 }
 

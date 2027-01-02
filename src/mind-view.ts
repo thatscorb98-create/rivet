@@ -73,6 +73,11 @@ const pulse = (s: Live): string => {
   const soulMem = (s as unknown as { soul?: { memory?: { ongoing?: string; purpose?: { words?: string; at?: string; day?: number; changedBy?: string } } } }).soul?.memory
   return [
     s.lastTick ?? '',
+    String(s.day ?? ''),
+    String(s.hour ?? ''),
+    String(s.dayHours ?? ''),
+    s.lastDeployAt ?? '',
+    (s.tickTimes ?? []).length,
     s.plan?.startedAt ?? '',
     s.plan?.acts?.length ?? 0,
     s.plan?.outcome ?? '',
@@ -139,6 +144,22 @@ const pulse = (s: Live): string => {
     (s.sharedJobs ?? []).slice(-2).map((j) => `${j.id}:${j.workers.join('+')}:${j.result}`).join(','),
     (s.robotEvents ?? []).map((e) => `${e.id}:${e.at}:${e.kind}:${e.title}:${(e.lines ?? []).map((l) => `${l.who}=${l.text}`).join(';')}`).join(','),
     s.cafePicture ? `${s.cafePicture.at}:${s.cafePicture.title}:${s.cafePicture.painted ? 1 : 0}:${s.cafePicture.imageUrl ?? ''}` : '',
+    // piece 78: showings, ideas, objections, circles and their real customs
+    (s.showings ?? []).map((x) => `${x.id}:${x.outcome}:${x.reaction ?? ''}:${x.response ?? ''}`).join(','),
+    (s.ideas ?? []).map((i) => `${i.id}:${i.active ? 1 : 0}:${i.words}:${i.holders.map((h) => `${h.name}=${h.words}`).join(';')}:${i.objections.map((o) => `${o.name}=${o.words}`).join(';')}:${i.circleId ?? ''}`).join(','),
+    (s.circles ?? []).map((c) => `${c.id}:${c.status}:${c.members.join('+')}:${c.custom}:${c.left.map((l) => `${l.name}=${l.why}`).join(';')}:${c.customs.length}`).join(','),
+    // piece 79: rules, votes, repeal votes and today's follows and breaks
+    (s.rules ?? []).map((r) => `${r.id}:${r.status}:${r.votes.map((v) => `${v.name}=${v.vote}:${v.why}`).join(';')}:${r.tally?.yes ?? 0}/${r.tally?.no ?? 0}/${r.tally?.none ?? 0}:${r.followed.length}/${r.broken.length}:${r.repeal ? `${r.repeal.result ?? 'open'}:${r.repeal.votes.map((v) => `${v.name}=${v.vote}:${v.why}`).join(';')}` : ''}`).join(','),
+    // piece 80: customs, beliefs, cults, rites and society history
+    (s.customs ?? []).map((c) => `${c.id}:${c.status}:${c.count}:${c.lastDay}`).join(','),
+    (s.beliefs ?? []).map((b) => `${b.id}:${b.status}:${b.support}/${b.memberCount}:${b.positions.map((p) => `${p.name}=${p.stance}`).join(';')}`).join(','),
+    (s.cults ?? []).map((c) => `${c.id}:${c.status}:${c.rites.map((r) => `${r.id}:${r.kept.length}/${r.missed.length}/${r.conflicts.length}`).join(';')}`).join(','),
+    (s.religions ?? []).map((r) => `${r.id}:${r.status}:${r.founder}:${r.followers.join('+')}:${r.joined.length}/${r.left.length}:${r.rites.map((x) => `${x.id}:${x.kept.length}/${x.missed.length}`).join(';')}`).join(','),
+    (s.societyHistory ?? []).length,
+    // piece 81: the shared computer, its current sitter, questions, learnings, tells and disagreements
+    s.computer
+      ? `${s.computer.at?.name ?? ''}:${s.computer.at?.sessionId ?? ''}:${s.computer.waiting?.length ?? 0}:${s.computer.questions?.length ?? 0}:${s.computer.sessions?.length ?? 0}:${s.computer.learnings?.length ?? 0}:${s.computer.tells?.length ?? 0}:${s.computer.disagreements?.length ?? 0}:${s.computer.screen?.text ?? ''}:${s.computer.screenHistory?.length ?? 0}`
+      : '',
   ].join('|')
 }
 

@@ -426,6 +426,28 @@ export function layoutLabels(items: LabelInput[], cssW: number, cssH: number, ma
   return placed
 }
 
+/** Short place names drawn on the map after the robot labels. */
+const MAP_PLACE_NAMES: [string, number, number][] = [
+  ['house', -8.5, -14.5],
+  ['internet cafe', 5.8, -6.4],
+  ['greenhouse', -13.05, -6.4],
+  ['art studio', 19.6, -9.0],
+  ['journaling place', 19.6, 7.5],
+  ['bench', 35.35, 0],
+  ['park board', -11.2, 5.45],
+  ['workbench', 4.5, 4.75],
+  ['notice board', 9.6, 4.05],
+  ['fire pit', 13.55, 5.05],
+  ['garden', -12.1, 14.0],
+  ['sandbox', -7.15, 11.45],
+  ['pond', 8.5, 14.2],
+  ['jetty', 8.5, 17.3],
+  ['footbridge', 10.6, 13.6],
+  ['street', 28, -13.4],
+  ['bench', -8.2, 5.55],
+  ['seat', 4.5, 15.65],
+]
+
 /* ------------------------------------------------------------- map shapes --- */
 
 export type BuildingShape = { key: string; label: string; room: string; x0: number; x1: number; z0: number; z1: number }
@@ -1023,41 +1045,6 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
       }
     }
 
-    // place names on the map: real short names, drawn small in a quiet pill
-    const placeFont = Math.max(7.5, Math.min(10.5, 6 + S * 0.18))
-    const named: [string, number, number][] = [
-      ['house', -8.5, -14.5],
-      ['art studio', 5.8, -14.5],
-      ['internet cafe', 5.8, -6.4],
-      ['journaling place', -6.25, -6.4],
-      ['greenhouse', -13.05, -6.4],
-      ['art studio', 19.6, -9.0],
-      ['journaling place', 19.6, 7.5],
-      ['bench', 35.35, 0],
-      ['park board', -11.2, 5.45],
-      ['workbench', 4.5, 4.75],
-      ['notice board', 9.6, 4.05],
-      ['fire pit', 13.55, 5.05],
-      ['garden', -12.1, 14.0],
-      ['sandbox', -7.15, 11.45],
-      ['pond', 8.5, 14.2],
-      ['jetty', 8.5, 17.3],
-      ['footbridge', 10.6, 13.6],
-      ['street', 28, -13.4],
-      ['bench', -8.2, 5.55],
-      ['seat', 4.5, 15.65],
-    ]
-    for (const [text, wx, wz] of named) {
-      const x = sx(wx)
-      const y = sy(wz)
-      if (x < L.x + 8 || x > L.x + L.w - 8 || y < L.y + 6 || y > L.y + L.h - 6) continue
-      // keep place names upright even when the portrait map is turned
-      c.save()
-      c.translate(x, y)
-      if (L.rot) c.rotate(-L.rot * Math.PI / 2)
-      textPill(c, text, 0, 0, placeFont, COL.inkDim, 600)
-      c.restore()
-    }
     c.restore()
   }
 
@@ -1298,6 +1285,20 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
       c.fillStyle = COL.ink
       const shownTask = r.labelText.slice(r.name.length + 2)
       c.fillText(shownTask, box.x + labelPadX + nw, baseY)
+    }
+
+    // place names stay readable: skip a name that would sit under a robot label
+    const placeFont = Math.max(7.5, Math.min(10.5, 6 + (L.baseW / 40) * 0.18))
+    for (const [text, wx, wz] of MAP_PLACE_NAMES) {
+      const [x, y] = L.screen(wx, wz)
+      if (x < L.x + 8 || x > L.x + L.w - 8 || y < L.y + 6 || y > L.y + L.h - 6) continue
+      c.font = `600 ${placeFont}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
+      const tw = c.measureText(text).width + 5
+      const th = placeFont + 4
+      const placeBox = { x: x - tw / 2, y: y - th / 2, w: tw, h: th }
+      const hitsRobot = drawn.some((r) => r.box && boxOverlap(placeBox, r.box))
+      if (hitsRobot) continue
+      textPill(c, text, x, y, placeFont, COL.inkDim, 600)
     }
 
     // speech bubbles: the real meeting or shared-job line this robot is saying

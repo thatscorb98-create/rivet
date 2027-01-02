@@ -130,11 +130,751 @@ export type Neighbour = {
 /** One line in a shared yard event, with the robot who said it. */
 export type RobotEventLine = { who: string; text: string }
 
+/** Piece 78: what kind of real thing an idea is about. */
+export type IdeaCategory = 'paint' | 'garden' | 'pond' | 'greenhouse' | 'sandbox' | 'bench' | 'netcafe'
+
+/** One robot holding an idea, in its own words, credited to who said it first. */
+export type IdeaHolder = {
+  name: string
+  at: string
+  words: string
+  creditedTo: string
+}
+
+/** Piece 90: one holder's real answer to a real objection. */
+export type IdeaObjectionAnswer = {
+  name: string
+  at: string
+  day: number
+  kind: 'hold' | 'change' | 'drop'
+  words: string
+  why: string
+  refs?: SocietyRef[]
+}
+
+/** One real objection kept on an idea. */
+export type IdeaObjection = {
+  name: string
+  at: string
+  day?: number
+  words: string
+  /** piece 90: plain reason from the objector's real cause */
+  why?: string
+  cause?: IdeaPositionCause
+  sourceId?: string
+  refs?: SocietyRef[]
+  /** piece 90: the holder's one answer in a real talk */
+  answer?: IdeaObjectionAnswer
+}
+
+/** Piece 78: one idea a robot formed from a real showing, painting or thought. */
+export type Idea = {
+  id: string
+  at: string
+  day: number
+  /** the robot who formed it first */
+  by: string
+  /** short idea in that robot's own words */
+  words: string
+  /** why it came up, from the real act, thought or showing */
+  why: string
+  /** stable key of the real subject, so two robots can hold the same idea */
+  subjectKey: string
+  /** the real subject in plain words */
+  subject: string
+  category: IdeaCategory
+  sourceKind: 'showing' | 'painting' | 'thought'
+  sourceId?: string
+  holders: IdeaHolder[]
+  objections: IdeaObjection[]
+  /** robots that saw or heard the idea and did not take it up */
+  ignored?: { name: string; at: string }[]
+  /** piece 88: real agree/disagree positions with a plain reason and cause */
+  positions?: IdeaPosition[]
+  /** piece 88: plain holder count (agree positions) and disagreement count */
+  support?: number
+  disagree?: number
+  memberCount?: number
+  /** piece 88: live shared idea formed when enough robots hold this idea */
+  sharedIdeaId?: string
+  active: boolean
+  endedAt?: string
+  circleId?: string
+  /** piece 83: robots that dropped an idea keep their old reason here */
+  dropped?: { name: string; at: string; day: number; why: string }[]
+}
+
+/** Piece 88: one robot's agree or disagree position on an idea, with its real reason. */
+export type IdeaPositionCause = 'held' | 'heard' | 'read' | 'saw' | 'argued' | 'migration'
+export type IdeaPosition = {
+  name: string
+  at: string
+  day: number
+  stance: 'agree' | 'disagree'
+  why: string
+  cause: IdeaPositionCause
+  sourceId?: string
+  refs: SocietyRef[]
+}
+
+/** Piece 88: an idea held by enough robots, with a plain name, founder and followers. */
+export type SharedIdeaJoin = {
+  name: string
+  at: string
+  day: number
+  why: string
+  cause?: string
+  refs: SocietyRef[]
+}
+
+export type SharedIdea = {
+  id: string
+  ideaId: string
+  name: string
+  at: string
+  day: number
+  startedDay: number
+  founder: string
+  founderAt: string
+  founderDay: number
+  status: 'live' | 'ended'
+  followers: string[]
+  joined: SharedIdeaJoin[]
+  left: { name: string; at: string; day: number; why: string; refs: SocietyRef[] }[]
+  endedDay?: number
+  endedAt?: string
+  endReason?: string
+  refs: SocietyRef[]
+}
+
+/** Piece 78: a named circle that forms when two or more robots hold one idea. */
+export type Circle = {
+  id: string
+  at: string
+  day: number
+  name: string
+  ideaId: string
+  ideaWords: string
+  members: string[]
+  /** the small custom the members really do together */
+  custom: string
+  category: IdeaCategory
+  subject: string
+  status: 'live' | 'ended'
+  endedAt?: string
+  left: { name: string; at: string; why: string }[]
+  customs: { id?: string; at: string; day: number; names: string[]; text: string; place?: string; category?: IdeaCategory }[]
+}
+
+/** Piece 78: one painting shown from one robot to another, with the real answer. */
+export type Showing = {
+  id: string
+  at: string
+  day: number
+  from: string
+  to: string
+  paintingId: string
+  title: string
+  subject: string
+  subjectKey: string
+  category: IdeaCategory
+  place: string
+  placeLabel: string
+  outcome: 'shown' | 'busy' | 'refused'
+  /** what the other robot saw in the painting */
+  saw?: string
+  likes?: boolean
+  /** one thing the other robot would change */
+  change?: string
+  response?: string
+  ideaId?: string
+  reaction?: 'adopt' | 'argue' | 'ignore' | 'none'
+  objection?: string
+}
+
+/** Piece 79: one robot's answer on a rule or repeal vote. */
+export type RuleVoteValue = 'yes' | 'no' | 'none'
+
+/** Piece 79: one vote with one short reason in the robot's own words. */
+export type RuleVote = {
+  name: string
+  vote: RuleVoteValue
+  why: string
+  at: string
+}
+
+/** Piece 79: the recorded tally of a vote. */
+export type RuleTally = {
+  yes: number
+  no: number
+  none: number
+  voted: number
+}
+
+/** Piece 79: one real follow or break of a live rule, only after the act happened. */
+export type RuleAct = {
+  at: string
+  day: number
+  name: string
+  text: string
+  /** real place where the act happened, when the act was made by a rule */
+  place?: string
+  /** piece 89: plain reason from the real act */
+  reason?: string
+  /** piece 89: real action name, e.g. paint */
+  action?: string
+}
+
+/** Piece 79: a second vote to repeal a passed rule. */
+export type RuleRepeal = {
+  at: string
+  day: number
+  by: string
+  why: string
+  votes: RuleVote[]
+  tally?: RuleTally
+  result?: 'passed' | 'failed'
+  decidedAt?: string
+  decidedDay?: number
+}
+
+/** Piece 79: a proposed yard rule, with its votes, outcome and real acts. */
+export type Rule = {
+  id: string
+  at: string
+  day: number
+  by: string
+  words: string
+  why: string
+  subjectKey: string
+  subject: string
+  category: IdeaCategory
+  ideaId?: string
+  status: 'open' | 'passed' | 'failed' | 'repealed' | 'lapsed'
+  votes: RuleVote[]
+  tally?: RuleTally
+  decidedAt?: string
+  decidedDay?: number
+  passedDay?: number
+  lastFollowedDay?: number
+  followed: RuleAct[]
+  broken: RuleAct[]
+  repeal?: RuleRepeal
+  repealedDay?: number
+  lapsedDay?: number
+  lapsedAt?: string
+  /** the live custom that fed this proposal, when a custom started it */
+  customId?: string
+}
+
+/** Piece 80: one real source behind a custom, belief, rite or history line. */
+export type SocietyRef = {
+  source:
+    | 'sharedJob'
+    | 'rule'
+    | 'circle'
+    | 'custom'
+    | 'belief'
+    | 'rite'
+    | 'cult'
+    | 'day'
+    | 'journal'
+    | 'wonder'
+    | 'computer'
+    | 'session'
+    | 'learning'
+    | 'tell'
+    | 'page'
+    | 'question'
+    | 'disagreement'
+    | 'gallery'
+    | 'copy'
+    | 'mindChange'
+    | 'religion'
+    | 'idea'
+    | 'sharedIdea'
+  id: string
+  at: string
+  day: number
+  text?: string
+  names?: string[]
+}
+
+/** One real time a circle did a custom together, with the events behind it. */
+export type CustomOccurrence = {
+  at: string
+  day: number
+  names: string[]
+  source: 'sharedJob' | 'rule' | 'circle' | 'computer' | 'tell' | 'rite'
+  sourceId: string
+  text: string
+}
+
+/** Piece 84: who copied a cult rite into a custom, and from what. */
+export type RiteCopySource = {
+  kind: 'rite'
+  cultId: string
+  riteId: string
+  cultName: string
+  riteWords: string
+  by: string
+  day: number
+  sawKeptDay: number
+  at: string
+}
+
+/** Piece 80: a repeated shared act at one place, by members, on separate days. */
+export type Custom = {
+  id: string
+  circleId: string
+  circleName: string
+  words: string
+  place: string
+  placeLabel: string
+  category: IdeaCategory
+  kindKey: string
+  members: string[]
+  memberCount: number
+  firstDay: number
+  lastDay: number
+  count: number
+  days: number[]
+  status: 'live' | 'dead'
+  createdDay: number
+  fadedDay?: number
+  fadedAt?: string
+  occurrences: CustomOccurrence[]
+  refs: SocietyRef[]
+  /** piece 83: members who left the custom, with their real reason */
+  left?: { name: string; at: string; day: number; why: string; refs: SocietyRef[] }[]
+  /** piece 84: a custom copied from a cult rite, with who copied it and from what */
+  copiedFrom?: RiteCopySource
+}
+
+export type BeliefPosition = {
+  name: string
+  at: string
+  day: number
+  stance: 'agree' | 'disagree'
+  why: string
+  refs: SocietyRef[]
+}
+
+/** Piece 80: what a circle holds true, resting on its live customs. */
+export type Belief = {
+  id: string
+  circleId: string
+  at: string
+  day: number
+  /** Piece 87: short plain phrase, at most about 6 words. */
+  words: string
+  /** Piece 87: full source wording kept so nothing from the long text is lost. */
+  source?: string
+  customIds: string[]
+  customs: string[]
+  status: 'live' | 'quiet'
+  support: number
+  disagree: number
+  memberCount: number
+  positions: BeliefPosition[]
+  formedDay: number
+  majoritySinceDay?: number
+  quietDay?: number
+  refs: SocietyRef[]
+}
+
+export type RiteKeep = { at: string; day: number; names: string[]; refs: SocietyRef[] }
+export type RiteMiss = { at: string; day: number; names: string[]; why: string; ruleId?: string; refs: SocietyRef[] }
+
+/** Piece 84: one member's real part in one day of a rite. */
+export type RiteMemberStatus = 'kept' | 'skipped' | 'absent'
+export type RiteMemberDay = {
+  name: string
+  status: RiteMemberStatus
+  reason: string
+  at?: string
+}
+
+/** Piece 84: one line in the per-day rite log, with every member's part. */
+export type RiteDayLog = {
+  at: string
+  day: number
+  cultId: string
+  cultName: string
+  riteId: string
+  riteWords: string
+  place: string
+  placeLabel: string
+  hour: number
+  action: string
+  members: RiteMemberDay[]
+  kept: string[]
+  skipped: string[]
+  absent: string[]
+  /** true only once this rite has been kept on 2 or more real days */
+  counts: boolean
+  note: string
+  seenBy?: string[]
+  refs: SocietyRef[]
+}
+
+/** Piece 84: real rite event kept under its own cap. */
+export type RiteEvent = {
+  id: string
+  at: string
+  day: number
+  kind: 'formed' | 'kept' | 'skipped' | 'absent' | 'cast-out' | 'left' | 'copied'
+  cultId: string
+  riteId: string
+  who?: string
+  text: string
+  reason?: string
+  refs: SocietyRef[]
+}
+export type RiteConflict = {
+  at: string
+  day: number
+  ruleId: string
+  ruleWords: string
+  riteId: string
+  member: string
+  choice: 'broke-rule' | 'missed-rite'
+  why: string
+  refs: SocietyRef[]
+}
+
+export type Rite = {
+  id: string
+  customId: string
+  words: string
+  place: string
+  placeLabel: string
+  category: IdeaCategory
+  status: 'live' | 'ended'
+  kept: RiteKeep[]
+  missed: RiteMiss[]
+  conflicts: RiteConflict[]
+  refs: SocietyRef[]
+  /** piece 83: members who broke the rite and said so */
+  breaks?: { at: string; day: number; names: string[]; why: string; refs: SocietyRef[] }[]
+  /** piece 84: the one rite names a real place, hour and action from its belief */
+  hour?: number
+  action?: string
+  beliefWords?: string
+  /** piece 84: real days this rite was kept, and whether it counts as a rite yet */
+  daysKept?: number[]
+  counts?: boolean
+  note?: string
+}
+
+/** Piece 80: a circle whose belief held majority for two more days. */
+export type Cult = {
+  id: string
+  circleId: string
+  beliefId: string
+  name: string
+  at: string
+  day: number
+  formedDay: number
+  status: 'live' | 'dissolved'
+  members: string[]
+  left: { name: string; at: string; day: number; why: string; refs: SocietyRef[]; cause?: string; castOut?: boolean }[]
+  rites: Rite[]
+  lastKeptDay?: number
+  checkedDay: number
+  dissolvedDay?: number
+  dissolvedAt?: string
+  dissolveReason?: string
+  /** piece 89: the religion this cult hardened from */
+  religionId?: string
+  founder?: string
+  founderAt?: string
+  startedDay?: number
+  causes?: CultCause
+  refs: SocietyRef[]
+}
+
+/** Piece 89: the real causes that hardened a religion into a cult. */
+export type CultCause = {
+  religionId?: string
+  religionName?: string
+  riteId?: string
+  riteWords?: string
+  riteDays: number[]
+  keepers: string[]
+  objections: { name: string; at?: string; day?: number; words?: string; why: string }[]
+}
+
+/** Piece 86: one robot's real join of a religion, with its cause and refs. */
+export type ReligionJoin = {
+  name: string
+  at: string
+  day: number
+  why: string
+  refs: SocietyRef[]
+  cause?: string
+}
+
+/** Piece 86: a real religion, started when three or more robots hold one belief. */
+export type Religion = {
+  id: string
+  beliefId: string
+  circleId?: string
+  name: string
+  at: string
+  startedDay: number
+  founder: string
+  founderAt: string
+  founderDay: number
+  status: 'live' | 'ended'
+  followers: string[]
+  joined: ReligionJoin[]
+  left: { name: string; at: string; day: number; why: string; cause?: string; refs: SocietyRef[] }[]
+  rites: Rite[]
+  lastKeptDay?: number
+  endedDay?: number
+  endedAt?: string
+  endReason?: string
+  /** piece 89: the live cult this religion hardened into, when one formed */
+  cultId?: string
+  refs: SocietyRef[]
+}
+
+export type SocietyHistoryLine = {
+  at: string
+  day: number
+  kind: 'join' | 'leave' | 'dissolve' | 'fade' | 'belief' | 'cult' | 'religion' | 'conflict' | 'rite' | 'idea'
+  text: string
+  who?: string
+  reason?: string
+  refs: SocietyRef[]
+}
+
+/** Piece 81: the real cause of a robot's question on the shared computer. */
+export type ComputerCauseKind = 'journal' | 'want' | 'custom' | 'belief-disagreement' | 'rule-doubt' | 'rite' | 'wonder'
+export type ComputerCause = {
+  kind: ComputerCauseKind
+  /** real id or time of the thing that caused the question */
+  ref: string
+  at: string
+  day: number
+  /** the real words of the cause, kept in the record */
+  text: string
+}
+
+/** Piece 81: one robot's own question, with the real cause behind it. */
+export type ComputerAttemptSource = 'wikipedia-summary' | 'wikipedia-search' | 'general-search'
+
+/** Piece 82: one real fetch attempt, kept on the session even when it failed. */
+export type ComputerAttempt = {
+  at: string
+  source: ComputerAttemptSource
+  url: string
+  status: number | null
+  bytes: number
+  ok: boolean
+  reason?: string
+  title?: string
+}
+
+export type ComputerQuestion = {
+  id: string
+  who: string
+  at: string
+  day: number
+  /** the question in the robot's own plain words */
+  words: string
+  /** the short search phrase sent to the computer, 2 to 6 words */
+  asked: string
+  /** the words handed to the safe lookup path (the short phrase for new questions) */
+  query: string
+  cause: ComputerCause
+  refs: SocietyRef[]
+}
+
+export type ComputerPage = {
+  url: string
+  title: string
+  fetchedAt: string
+  httpStatus?: number | null
+  bytes?: number
+  excerpt?: string
+  lines?: string[]
+  /** plain reason when the fetch or page gave nothing usable */
+  missReason?: string
+  /** which source gave the page that was used */
+  source?: ComputerAttemptSource
+}
+
+export type ComputerSession = {
+  id: string
+  robot: string
+  startedAt: string
+  endedAt?: string
+  day: number
+  status: 'active' | 'done' | 'miss'
+  questionId?: string
+  question?: string
+  /** exact short words sent to the computer */
+  asked?: string
+  cause?: ComputerCause
+  /** piece 82: every fetch attempt with source, HTTP status and bytes */
+  attempts?: ComputerAttempt[]
+  /** the time this robot first waited for the machine, when it had to wait */
+  waitedSince?: string
+  page?: ComputerPage
+  learningId?: string
+  outcome?: ComputerLearningOutcome | 'miss'
+  /** a circle, cult or passed rule using the machine together */
+  use?: ComputerUse
+  refs: SocietyRef[]
+}
+
+export type ComputerWaiting = {
+  name: string
+  since: string
+  questionId?: string
+}
+
+export type ComputerScreen = {
+  questionId: string
+  who: string
+  at: string
+  url?: string
+  title?: string
+  text: string
+  tone: 'question' | 'fetch' | 'learning' | 'miss' | 'tell' | 'rule' | 'circle' | 'cult'
+}
+
+export type ComputerLearningOutcome = 'answered' | 'partly' | 'unanswered'
+
+/** Piece 81: one real thing a robot took from one real page, in its own words. */
+export type ComputerLearning = {
+  id: string
+  robot: string
+  at: string
+  day: number
+  sessionId: string
+  questionId: string
+  question: string
+  /** exact short words sent to the computer */
+  asked?: string
+  /** source that gave the real excerpt */
+  source?: ComputerAttemptSource
+  /** one plain sentence in the robot's voice, quoting the real excerpt */
+  words: string
+  excerpt: string
+  url: string
+  title: string
+  fetchedAt: string
+  httpStatus?: number | null
+  outcome: ComputerLearningOutcome
+  refs: SocietyRef[]
+}
+
+/** One link in a telling chain: who told whom, when, from which page. */
+export type ComputerChainLink = {
+  hop: number
+  from: string
+  to: string
+  at: string
+  day: number
+  pageUrl: string
+  pageTitle: string
+  tellId: string
+}
+
+export type ComputerTell = {
+  id: string
+  at: string
+  day: number
+  from: string
+  to: string
+  /** 1 is the robot who read the page; 2 is the listener passing it on once */
+  hop: number
+  learningId: string
+  rootLearningId: string
+  originRobot: string
+  sessionId: string
+  questionId?: string
+  /** what the teller said, in its own words */
+  words: string
+  excerpt: string
+  url: string
+  title: string
+  chain: ComputerChainLink[]
+  refs: SocietyRef[]
+}
+
+export type ComputerDisagreementSide = {
+  robot: string
+  learningId: string
+  words: string
+  excerpt: string
+  url: string
+  title: string
+  at: string
+}
+
+export type ComputerDisagreementHold = {
+  name: string
+  holds: 'a' | 'b' | 'neither' | 'both'
+  why: string
+  at: string
+}
+
+export type ComputerDisagreement = {
+  id: string
+  at: string
+  day: number
+  topic: string
+  a: ComputerDisagreementSide
+  b: ComputerDisagreementSide
+  /** robots who have said which page they hold, with a reason */
+  holds: ComputerDisagreementHold[]
+  refs: SocietyRef[]
+}
+
+export type ComputerUse = {
+  kind: 'circle' | 'cult' | 'rule'
+  id: string
+  words: string
+  members: string[]
+}
+
+export type ComputerScreenLine = {
+  at: string
+  who?: string
+  sessionId?: string
+  url?: string
+  title?: string
+  text: string
+}
+
+/** Piece 81: the shared computer at the internet cafe. */
+export type ComputerState = {
+  /** who is sitting at it now, one robot at a time; null when nobody is */
+  at: { name: string; since: string; sessionId: string; screen: string } | null
+  /** robots waiting for a turn, with the time they started waiting */
+  waiting: ComputerWaiting[]
+  /** what is on the screen now */
+  screen: ComputerScreen | null
+  questions: ComputerQuestion[]
+  sessions: ComputerSession[]
+  learnings: ComputerLearning[]
+  tells: ComputerTell[]
+  disagreements: ComputerDisagreement[]
+  screenHistory: ComputerScreenLine[]
+  /** day each robot last had a question chosen, so it updates at most once a day */
+  lastQuestionDay?: Record<string, number>
+}
+
 /** One shared yard event on the page: a meeting with its lines, or a real act. */
 export type RobotEvent = {
   id: string
   at: string
-  kind: 'meeting' | 'act' | 'work'
+  day?: number
+  kind: 'meeting' | 'act' | 'work' | 'showing' | 'idea' | 'circle' | 'rule' | 'belief' | 'rite' | 'cult' | 'religion' | 'computer' | 'copy' | 'mind-change'
   who: string[]
   place: string
   placeLabel: string
@@ -146,6 +886,7 @@ export type RobotEvent = {
 export type SharedJob = {
   id: string
   at: string
+  day?: number
   place: string
   placeLabel: string
   task: string
@@ -845,8 +1586,161 @@ export type PendingChat = {
 /** His one open question, and the answer when it comes. */
 export type AskLine = { at: string; text: string; answer?: string; answeredAt?: string }
 
+/** Piece 83: one stored picture in the yard gallery, with its maker, day, hour, shapes and caption. */
+export type GalleryEntry = {
+  id: string
+  paintingId: string
+  by: string
+  byId?: string
+  at: string
+  day: number
+  hour: number
+  title: string
+  subject: string
+  caption: string
+  /** the stored drawing itself; the page draws these stored shapes and colours, never a new picture */
+  drawing: Drawing
+  shapeCount: number
+  shapeKinds: string[]
+  colors: PaletteKey[]
+  copyOf?: string
+  copyId?: string
+}
+
+/** Piece 83: a real gallery look by one robot. */
+export type GalleryLook = {
+  id: string
+  at: string
+  day: number
+  by: string
+  paintingId: string
+  caption: string
+  subject: string
+}
+
+/** Piece 83: how many shapes and colours differ between an original and a copy. */
+export type CopyDifference = {
+  shapesDiffer: number
+  colorsDiffer: number
+  originalShapes: number
+  copyShapes: number
+  originalColors: number
+  copyColors: number
+}
+
+export type CopySource = {
+  kind: 'showing' | 'gallery'
+  id: string
+  at: string
+  day: number
+  text: string
+}
+
+/** Piece 83: one robot's own version of another robot's seen painting. */
+export type PaintingCopy = {
+  id: string
+  at: string
+  day: number
+  hour: number
+  by: string
+  byId?: string
+  /** the new made painting id and the original it copied */
+  paintingId: string
+  originalPaintingId: string
+  originalBy: string
+  originalTitle: string
+  originalSubject: string
+  originalCaption: string
+  source: CopySource
+  title: string
+  subject: string
+  caption: string
+  drawing: Drawing
+  difference: CopyDifference
+  /** one plain sentence in the copier's own words, quoting the original */
+  takeLine: string
+  /** true when the first attempt was identical and the robot repainted it */
+  repainted: boolean
+  repaintedNote?: string
+  refs: SocietyRef[]
+}
+
+/** Piece 83: one telling of a copy take-line, under the piece 81 two-hop rule. */
+export type CopyChainLink = {
+  hop: number
+  from: string
+  to: string
+  at: string
+  day: number
+  copyId: string
+}
+
+export type CopyTell = {
+  id: string
+  at: string
+  day: number
+  copyId: string
+  rootCopyId: string
+  originRobot: string
+  from: string
+  to: string
+  hop: 1 | 2
+  words: string
+  chain: CopyChainLink[]
+  refs: SocietyRef[]
+}
+
+export type MindChangeKind =
+  | 'belief-flip'
+  | 'belief-join'
+  | 'idea-drop'
+  | 'idea-agree'
+  | 'idea-disagree'
+  | 'custom-left'
+  | 'disagreement-switch'
+  | 'cult-rite-break'
+  | 'cult-leave'
+  | 'religion-leave'
+
+export type MindChangeCauseKind =
+  | 'disagreement'
+  | 'telling'
+  | 'rule-passed'
+  | 'rule-broken'
+  | 'rule-vote'
+  | 'showing'
+  | 'copy'
+  | 'page-read'
+
+export type MindChangeCause = {
+  kind: MindChangeCauseKind
+  refId: string
+  at: string
+  day: number
+  text: string
+  names?: string[]
+}
+
+/** Piece 83: one real mind change, with before, after, reason, day and real cause. */
+export type MindChange = {
+  id: string
+  at: string
+  day: number
+  hour: number
+  who: string
+  kind: MindChangeKind
+  targetId: string
+  targetWords: string
+  before: string
+  after: string
+  why: string
+  cause: MindChangeCause
+  refs: SocietyRef[]
+}
+
 export type CreatureState = {
-  version: 1
+  /** save schema version: 1 is the old file, 2 adds showings/ideas/circles, 3 adds rules/votes, 4 adds customs/beliefs/cults, 8 adds real rites and their day log, 9 adds live health fields, 10 adds religions, 11 adds short belief phrases with full source, 12 adds idea positions, shared ideas and today feed, 13 adds real cult hardening and real rule consequences, 14 adds reasoned idea objections, answers and argument feed lines */
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15
   name: string
   born: string
   day: number
@@ -889,6 +1783,13 @@ export type CreatureState = {
   sleeping: boolean
   lastTick: string
   ticks: number
+  /** piece 85: real hours per world day, kept from the live workflow clock */
+  dayHours?: number
+  /** piece 85: real UTC timestamps of recent ticks, newest last, for the health row */
+  tickTimes?: string[]
+  /** piece 85: build marker and the first tick after that build deployed */
+  liveBuild?: string
+  lastDeployAt?: string
   /** what he last wore, so a change can be noticed */
   wornSince?: string
   plan: Plan | null
@@ -1045,6 +1946,8 @@ export type CreatureState = {
   /** the things he has changed in his yard, newest last */
   /** the chat with the person: his questions and Corbin's words, in order */
   chat?: ChatLine[]
+  /** the bulletin board notice Corbin left for the yard, newest last */
+  bulletin?: { text: string; at: string; by: string }[]
   /** person chat lines that still need a reply from Rivet */
   pendingChat?: PendingChat[]
   /** his one open question to the person, if he has one */
@@ -1072,8 +1975,62 @@ export type CreatureState = {
   neighbours?: Neighbour[]
   /** Shared jobs done by two robots together, with both names on each job */
   sharedJobs?: SharedJob[]
-  /** the shared yard event feed, newest last: meetings and real robot acts */
+  /** the shared yard event feed, newest last: meetings, real robot acts, showings, ideas and circles */
   robotEvents?: RobotEvent[]
+  /** piece 78: real show-and-tell visits, one per robot per day at most */
+  showings?: Showing[]
+  /** piece 78: live ideas held by robots, with credited holders and real objections */
+  ideas?: Idea[]
+  /** piece 78: named circles around shared ideas, with their real custom */
+  circles?: Circle[]
+  /** piece 88: live shared ideas formed by three or more holders of one idea */
+  sharedIdeas?: SharedIdea[]
+  /** piece 79: the yard's proposed, passed, failed, repealed and lapsed rules */
+  rules?: Rule[]
+  /** piece 80: repeated customs, beliefs, cults and their history */
+  customs?: Custom[]
+  beliefs?: Belief[]
+  cults?: Cult[]
+  /** piece 86: religions founded by three or more holders of one belief */
+  religions?: Religion[]
+  societyHistory?: SocietyHistoryLine[]
+  /** piece 84: one line per real rite day, newest first, with every member's part */
+  riteLog?: RiteDayLog[]
+  /** piece 84: real rite events, capped separately */
+  riteEvents?: RiteEvent[]
+  /** piece 81: the shared computer at the internet cafe, its questions, learnings, tellings and disagreements */
+  computer?: ComputerState
+  /** piece 83: the kept pictures, copies, gallery looks, copy tellings and mind changes */
+  gallery?: GalleryEntry[]
+  galleryLooks?: GalleryLook[]
+  copies?: PaintingCopy[]
+  copyTells?: CopyTell[]
+  mindChanges?: MindChange[]
+  /** piece 91: cheap per-world-day counters per robot; model calls start with p91 */
+  dayUse?: DayUse[]
+  /** piece 91: cheap per-world-day talks between pairs */
+  talkUse?: TalkUse[]
+}
+
+export type DayUse = {
+  day: number
+  robot: string
+  turns: number
+  talks: number
+  objections: number
+  answers: number
+  labors: number
+  modelCalls: number
+  promptBytes: number
+  tokensIn: number
+  tokensOut: number
+}
+
+export type TalkUse = {
+  day: number
+  pair: string
+  talks: number
+  lines: number
 }
 
 export type Decision = {

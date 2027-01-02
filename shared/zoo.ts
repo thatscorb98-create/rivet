@@ -44,6 +44,11 @@ export type Made = {
   subjectKey?: string
   /** where the subject came from, in his own words, and whether it was imagined */
   source?: PaintSource
+  /** piece 83: maker name, day hour and caption stored with a gallery picture */
+  by?: string
+  hour?: number
+  caption?: string
+  copyOf?: string
   /** the three things he carries in his bag, when this row is the bag row */
   bag?: { id: string; name: string; kind: 'found' | 'made'; at: string }[]
   /**
@@ -288,8 +293,11 @@ export function orderGallery(made: Made[]): Made[] {
   return [...made.filter(isPicture), ...made.filter((m) => !isPicture(m))]
 }
 
-/** Where he stands for a place. A key the yard does not have is the middle. */export const spotOf = (key: string): Spot =>
-  SPOTS.find((s) => s.key === key) ?? (SPOTS.find((s) => s.key === 'middle') as Spot)
+/** Where he stands for a place. A key the yard does not have is the middle. */export const spotOf = (key: string): Spot => {
+  // the older studio key and the street art studio are the same room
+  const want = key === 'studio' ? 'artstudio' : key
+  return SPOTS.find((s) => s.key === want) ?? (SPOTS.find((s) => s.key === 'middle') as Spot)
+}
 
 /** Where the yard ends, so the page and the mind agree on the size.
  *  It used to be 26 by 18. The sandbox stands outside that old edge. */

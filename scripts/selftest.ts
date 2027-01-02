@@ -34,6 +34,20 @@ import { run as q } from './test-q'
 import { run as r } from './test-r'
 import { run as s } from './test-s'
 import './test-t'
+import { run as ideas } from './test-ideas'
+import { run as politics } from './test-politics'
+import { run as belief } from './test-belief'
+import { run as computer } from './test-computer'
+import { run as question82 } from './test-question'
+import { run as copies83 } from './test-copies'
+import { run as rite84 } from './test-rite'
+import { run as live85 } from './test-live'
+import { run as religion86 } from './test-religion'
+import { run as beliefNames87 } from './test-p87'
+import { run as ideas88 } from './test-p88'
+import { run as real89 } from './test-p89'
+import { run as real90 } from './test-p90'
+import { run as real91 } from './test-p91'
 
 await a()
 await b()
@@ -54,4 +68,18 @@ p()
 await q()
 r()
 s()
+ideas()
+politics()
+belief()
+computer()
+question82()
+copies83()
+rite84()
+live85()
+religion86()
+beliefNames87()
+ideas88()
+real89()
+real90()
+await real91()
 summary()
