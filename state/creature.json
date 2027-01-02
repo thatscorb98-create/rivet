@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 72,
   "mood": 1,
-  "energy": 0.845,
+  "energy": 0.842,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.235,
+    "making": 0.25,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "moving the pot, carried to a new place",
-  "place": "house",
+  "activity": "walking to the bench",
+  "place": "bench",
   "spot": {
-    "x": -9.5,
-    "z": -13.45
+    "x": 35.32,
+    "z": 0
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You painted a fluorescent lamp in the art studio. The judge said it does not read: The shapes look like abstract blocks rather than a lighting fixture."
     }
   ],
-  "facing": 1.24,
-  "hour": 6.78,
+  "facing": 1.5707963267948966,
+  "hour": 6.93,
   "localDate": "2027-02-16",
-  "lastAction": "house",
-  "lastResult": "You moved the pot, carried to a new place at the house, because I am keeping to add a line to the painting based on the band. It stays there when you go.",
+  "lastAction": "bench",
+  "lastResult": "You walked to the bench. One crayon bench on the east lot of the new street, facing the road, with a small tree beside it.",
   "thought": "moving something to a new place",
   "thoughtAt": "2027-01-02T13:27:34.051Z",
   "resting": false,
@@ -166,7 +166,8 @@
   "plan": {
     "goal": "add a line to the painting based on the band",
     "steps": [
-      "moving something to a new place"
+      "moving something to a new place",
+      "walk to the bench"
     ],
     "step": 0,
     "move": "house",
@@ -185,9 +186,19 @@
         "look": "the thing you are moving",
         "startedAt": "2027-01-02T13:27:34.051Z",
         "endedAt": "2027-01-02T13:28:16.051Z"
+      },
+      {
+        "at": "bench",
+        "do": "walk to the bench",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the bench",
+        "startedAt": "2027-01-02T13:28:21.887Z",
+        "endedAt": "2027-01-02T13:28:41.887Z"
       }
     ],
-    "decided": 1,
+    "decided": 2,
     "day": "2027-02-16",
     "parts": [
       {
@@ -343,7 +354,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I move something to a new place this time",
+    "partNote": "I walk to the bench",
     "daySource": "own",
     "carry": {
       "day": "2027-02-16",
@@ -502,7 +513,8 @@
           "atHour": 5.03
         }
       ]
-    }
+    },
+    "sideIntention": "do examine again"
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -510,11 +522,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2027-01-02T13:26:49.384Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
     {
       "at": "2027-01-02T13:26:49.384Z",
       "kind": "heard",
@@ -589,6 +596,11 @@
       "at": "2027-01-02T13:27:34.051Z",
       "kind": "act",
       "text": "You moved the pot, carried to a new place at the house, because I am keeping to add a line to the painting based on the band. It stays there when you go."
+    },
+    {
+      "at": "2027-01-02T13:28:21.887Z",
+      "kind": "act",
+      "text": "You walked to the bench. One crayon bench on the east lot of the new street, facing the road, with a small tree beside it."
     }
   ],
   "letters": [
@@ -878,14 +890,19 @@
       "lastAt": "2027-01-02T12:04:34.260Z",
       "lastText": "walked to the street bench",
       "count": 446
+    },
+    "bench": {
+      "lastAt": "2027-01-02T13:28:21.887Z",
+      "lastText": "walked to the bench",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.894,
-    "energy": 0.845,
-    "wonder": 0.955,
-    "joy": 1,
-    "calm": 0.494
+    "fullness": 0.884,
+    "energy": 0.842,
+    "wonder": 0.95,
+    "joy": 0.99,
+    "calm": 0.484
   },
   "frustration": 0,
   "project": {
@@ -926,7 +943,7 @@
         "place": "middle"
       }
     ],
-    "last": "You moved the pot, carried to a new place at the house, because I am keeping to add a line to the painting based on the band. It stays there when you go.",
+    "last": "You walked to the bench. One crayon bench on the east lot of the new street, facing the road, with a small tree beside it.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -945,10 +962,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 106.46541888888893,
+        "hoursGrown": 106.47870666666671,
         "waterings": 5,
         "lastWateredAt": "2027-01-02T09:34:34.214Z",
-        "at": "2027-01-02T13:27:34.051Z",
+        "at": "2027-01-02T13:28:21.887Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1144,10 +1161,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 94.68886083333373,
+        "hoursGrown": 94.70214861111151,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-02T13:27:34.051Z",
+        "at": "2027-01-02T13:28:21.887Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1291,7 +1308,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T13:27:34.051Z",
+    "at": "2027-01-02T13:28:21.887Z",
     "work": [
       {
         "at": "2027-01-02T09:08:12.131Z",
@@ -13028,65 +13045,9 @@
   ],
   "worker": {
     "run": "53303503850-b2",
-    "at": "2027-01-02T13:27:34.135Z"
+    "at": "2027-01-02T13:28:22.087Z"
   },
   "events": [
-    {
-      "at": "2027-01-02T13:25:39.679Z",
-      "kind": "recall",
-      "text": "walked to the house, then to the internet cafe, and looked up why paint settles differently from above versus a small view: liked it"
-    },
-    {
-      "at": "2027-01-02T13:25:39.680Z",
-      "kind": "decide",
-      "text": "picklegacy: the yard is being cleaned, no model call"
-    },
-    {
-      "at": "2027-01-02T13:25:39.681Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T13:25:39.683Z",
-      "kind": "decide",
-      "text": "picklegacy: Something out there wants a closer look and I have the time.",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T13:25:39.683Z",
-      "kind": "validate",
-      "text": "picklegacy is allowed now, 37 seconds"
-    },
-    {
-      "at": "2027-01-02T13:25:39.778Z",
-      "kind": "act",
-      "text": "clear the old yard clutter (37 s)"
-    },
-    {
-      "at": "2027-01-02T13:25:39.778Z",
-      "kind": "result",
-      "text": "You cleared 2 old pieces of yard clutter (move, repair) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, a"
-    },
-    {
-      "at": "2027-01-02T13:25:39.778Z",
-      "kind": "observe",
-      "text": "The yard is clean, the path is swept, and nothing old stands out of place."
-    },
-    {
-      "at": "2027-01-02T13:25:39.778Z",
-      "kind": "memory",
-      "text": "kept: You cleared 2 old pieces of yard clutter (move, repair) from the paths and the open grass and put them away. The yard re"
-    },
-    {
-      "at": "2027-01-02T13:26:17.270Z",
-      "kind": "observe",
-      "text": "It is day 72, 06:31. The light is first grey light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world "
-    },
-    {
-      "at": "2027-01-02T13:26:17.271Z",
-      "kind": "intention",
-      "text": "the block has 43 seconds left and no goal, so he takes up \"do examine again\""
-    },
     {
       "at": "2027-01-02T13:26:17.271Z",
       "kind": "decide",
@@ -13234,6 +13195,62 @@
       "at": "2027-01-02T13:27:34.135Z",
       "kind": "memory",
       "text": "kept: You moved the pot, carried to a new place at the house, because I am keeping to add a line to the painting based on the"
+    },
+    {
+      "at": "2027-01-02T13:28:21.867Z",
+      "kind": "observe",
+      "text": "It is day 72, 06:55. The light is first grey light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world "
+    },
+    {
+      "at": "2027-01-02T13:28:21.867Z",
+      "kind": "recall",
+      "text": "walked to the house, then to the internet cafe, and looked up why paint settles differently from above versus a small view: liked it"
+    },
+    {
+      "at": "2027-01-02T13:28:21.870Z",
+      "kind": "intention",
+      "text": "the block has 58 seconds left and no goal, so he takes up \"do examine again\""
+    },
+    {
+      "at": "2027-01-02T13:28:21.871Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-02T13:28:21.872Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T13:28:21.887Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T13:28:21.887Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-02T13:28:22.087Z",
+      "kind": "act",
+      "text": "walk to the bench (20 s)"
+    },
+    {
+      "at": "2027-01-02T13:28:22.087Z",
+      "kind": "result",
+      "text": "You walked to the bench. One crayon bench on the east lot of the new street, facing the road, with a small tree beside it."
+    },
+    {
+      "at": "2027-01-02T13:28:22.087Z",
+      "kind": "observe",
+      "text": "Close by: the bench, one crayon bench facing the new street, with a small tree beside it; the small street, a straight hand-drawn road with a kerb, pale sidewalks, two lamps and two drain covers."
+    },
+    {
+      "at": "2027-01-02T13:28:22.087Z",
+      "kind": "memory",
+      "text": "kept: You walked to the bench. One crayon bench on the east lot of the new street, facing the road, with a small tree beside i"
     }
   ],
   "lastCall": {
@@ -13246,73 +13263,19 @@
   },
   "last": {
     "success": true,
-    "action": "shift",
-    "message": "You moved the pot, carried to a new place at the house, because I am keeping to add a line to the painting based on the band. It stays there when you go.",
+    "action": "walk",
+    "message": "You walked to the bench. One crayon bench on the east lot of the new street, facing the road, with a small tree beside it.",
     "changes": {
-      "changed": "the pot, carried to a new place",
-      "kind": "move",
-      "x": -7.81,
-      "z": -13.31
+      "place": "bench"
     },
     "observations": [
-      "the pot, carried to a new place at the house."
+      "Close by: the bench, one crayon bench facing the new street, with a small tree beside it; the small street, a straight hand-drawn road with a kerb, pale sidewalks, two lamps and two drain covers."
     ],
-    "timestamp": "2027-01-02T13:27:34.051Z",
-    "secs": 42
+    "timestamp": "2027-01-02T13:28:21.887Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T12:21:23.500Z",
-      "startedAt": "2027-01-02T12:21:23.500Z",
-      "endedAt": "2027-01-02T12:21:23.500Z",
-      "changes": {
-        "place": "pondtree"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "pondtree"
-      },
-      "because": "I want to walk to the pond tree",
-      "say": "I walk to the pond tree",
-      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface.",
-      "learned": "Close by: the tree by the pond, leaves that move above the water; the new reeds, one row of tall green reeds with brown seed heads on the dry north shore.",
-      "intention": "",
-      "planPart": "afternoon work: add a line to the painting based on the band — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I walk to the pond tree",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the pond from low down",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "I rake the garden bed smooth. I paint a fluorescent lamp, sea blue at the top and pale wall at the ground.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the garden pots",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2027-01-02T12:21:43.624Z",
       "startedAt": "2027-01-02T12:21:43.624Z",
@@ -17679,6 +17642,57 @@
       ],
       "secs": 42,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T13:28:21.887Z",
+      "startedAt": "2027-01-02T13:28:21.887Z",
+      "endedAt": "2027-01-02T13:28:21.887Z",
+      "changes": {
+        "place": "bench"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "bench"
+      },
+      "because": "I want to walk to the bench",
+      "say": "I walk to the bench",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the bench. One crayon bench on the east lot of the new street, facing the road, with a small tree beside it.",
+      "learned": "Close by: the bench, one crayon bench facing the new street, with a small tree beside it; the small street, a straight hand-drawn road with a kerb, pale sidewal",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the bench",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I kept wondering \"Why did the paint settle differently on the garden bed from above compared to a small view?\", so I went to the computer and looked it up. I read that can you paint a raised garden bed. It left me feeling wonder.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "Cog sat at the quiet desk and wrote: The bean row is well grown.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "walking to the house",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -18063,20 +18077,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T12:45:18.437Z",
-      "action": "walk",
-      "what": "walking to the house",
-      "place": "house",
-      "felt": {
-        "fullness": 87,
-        "energy": 96,
-        "wonder": 72,
-        "joy": 90,
-        "calm": 47
-      },
-      "said": "I am walking to the art studio."
-    },
     {
       "at": "2027-01-02T12:45:39.610Z",
       "action": "mend",
@@ -18622,9 +18622,23 @@
         "calm": 49
       },
       "said": "moving something to a new place"
+    },
+    {
+      "at": "2027-01-02T13:28:21.887Z",
+      "action": "walk",
+      "what": "walk to the bench",
+      "place": "bench",
+      "felt": {
+        "fullness": 88,
+        "energy": 84,
+        "wonder": 95,
+        "joy": 99,
+        "calm": 48
+      },
+      "said": "walk to the bench"
     }
   ],
-  "lastLine": "moving something to a new place",
+  "lastLine": "You walked to the bench. One crayon bench on the east lot of the new street, facing the road, with a small tree beside it.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -19075,7 +19089,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T13:27:34.051Z",
+  "activityAt": "2027-01-02T13:28:21.887Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -19765,10 +19779,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 106.46541888888893,
+      "hoursGrown": 106.47870666666671,
       "waterings": 5,
       "lastWateredAt": "2027-01-02T09:34:34.214Z",
-      "at": "2027-01-02T13:27:34.051Z",
+      "at": "2027-01-02T13:28:21.887Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -19964,10 +19978,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 94.68886083333373,
+      "hoursGrown": 94.70214861111151,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-02T13:27:34.051Z",
+      "at": "2027-01-02T13:28:21.887Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -20172,19 +20186,6 @@
     "scrapes": 349
   },
   "trace": [
-    {
-      "at": "2027-01-02T04:04:06.137Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "questionTopic": "what he read",
-      "questionPull": "walk",
-      "fromWonder": "the seedlings",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2027-01-02T04:04:44.411Z",
       "action": "stand",
@@ -26602,10 +26603,15 @@
       "at": "2027-01-02T13:27:34.051Z",
       "action": "shift",
       "place": "house"
+    },
+    {
+      "at": "2027-01-02T13:28:21.887Z",
+      "action": "walk",
+      "place": "bench"
     }
   ],
   "sitting": null,
-  "room": "the kitchen",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -77258,6 +77264,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T13:28:21.887Z",
+      "sentence": "I walk to the bench"
+    },
+    {
       "at": "2027-01-02T13:27:34.051Z",
       "sentence": "I move something to a new place this time"
     },
@@ -77492,10 +77502,6 @@
     {
       "at": "2027-01-02T03:04:48.056Z",
       "sentence": "I was the garden bed with dark soil and two rows, the bean seed ripe and the greens, and the paintings I had made of seeds and soil."
-    },
-    {
-      "at": "2027-01-02T02:34:19.389Z",
-      "sentence": "The walking is the staying."
     }
   ],
   "existenceBeats": {
