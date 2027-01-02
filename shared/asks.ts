@@ -234,6 +234,14 @@ const isAbout = (value: unknown): value is AskAbout =>
 
 const timeOf = (iso: string): number => Date.parse(iso)
 
+/** An answer belongs to an ask only when it arrived at or after the ask. */
+const answerFollowsAsk = (askAt: string, answeredAt: string): boolean => {
+  const asked = timeOf(askAt)
+  const answered = timeOf(answeredAt)
+  if (!Number.isFinite(asked) || !Number.isFinite(answered)) return true
+  return answered + 2000 >= asked
+}
+
 /**
  * Every real ask as rows, open group first then closed group.
  *
@@ -283,9 +291,10 @@ export function askRows(state: object): AskRow[] {
       if (!isAbout(found.about)) found.about = askAbout(text)
     }
     const answer = clean(raw.answer)
-    if (answer && answerFitsAsk(text, answer) && !found.answer) {
+    const answeredAt = clean(raw.answeredAt)
+    if (answer && answerFitsAsk(text, answer) && !found.answer && answerFollowsAsk(found.at || at, answeredAt || found.at || at)) {
       found.answer = answer
-      found.answeredAt = clean(raw.answeredAt)
+      found.answeredAt = answeredAt
       found.expired = false
     }
     return found
@@ -321,7 +330,7 @@ export function askRows(state: object): AskRow[] {
       const existing = rows.find((r) => sameAsk(r, text, at))
       const answer = clean(one.answer)
       if (existing) {
-        if (answer && answerFitsAsk(text, answer) && !existing.answer) {
+        if (answer && answerFitsAsk(text, answer) && !existing.answer && answerFollowsAsk(existing.at || at, clean(one.answeredAt) || existing.at || at)) {
           existing.answer = answer
           existing.answeredAt = clean(one.answeredAt)
           existing.expired = false
@@ -386,6 +395,17 @@ export function askRows(state: object): AskRow[] {
   const answered = out.filter((r) => r.status === 'answered').sort(byNewest)
   const closed = out.filter((r) => r.status === 'closed').sort(byNewest)
   return [...open, ...answered, ...closed]
+}
+
+/** Open asks for the page: one row per question, the oldest kept. */
+export function openAskRowsForPage(state: object): AskRow[] {
+  const open = openAskRows(state).slice().sort((a, b) => timeOf(a.at) - timeOf(b.at) || a.id.localeCompare(b.id))
+  const kept: AskRow[] = []
+  for (const row of open) {
+    if (kept.some((keep) => sameAskSubject(keep.text, row.text))) continue
+    kept.push(row)
+  }
+  return kept.sort((a, b) => timeOf(b.at) - timeOf(a.at) || b.id.localeCompare(a.id))
 }
 
 /** True while he has a real ask waiting on Corbin. */
@@ -787,10 +807,17 @@ export function reconcileAsks(state: object): number {
   const host = state as Host
   let changed = 0
   // A stored answer that does not answer its ask is not an answer: reopen it.
+  // An answer stamped before the ask is a leak from an older line of the same words.
   if (Array.isArray(host.hisAsks)) {
     for (const a of host.hisAsks) {
       if (!a) continue
       const said = clean(a.answer)
+      if (said && clean(a.answeredAt) && clean(a.at) && !answerFollowsAsk(clean(a.at), clean(a.answeredAt))) {
+        delete a.answer
+        delete a.answeredAt
+        changed += 1
+        continue
+      }
       if (said && /\b(?:tried to look up|found nothing useful to read|found nothing to read)\b/i.test(said)) {
         const when = clean(a.answeredAt) || clean(a.at) || new Date().toISOString()
         a.note = FAILED_LOOKUP_NOTE
@@ -811,7 +838,11 @@ export function reconcileAsks(state: object): number {
       }
     }
   }
-  if (host.ask && clean(host.ask.answer) && (/\b(?:tried to look up|found nothing useful to read|found nothing to read)\b/i.test(clean(host.ask.answer)) || !answerFitsAsk(clean(host.ask.text), clean(host.ask.answer)))) {
+  if (host.ask && clean(host.ask.answer) && clean(host.ask.answeredAt) && clean(host.ask.at) && !answerFollowsAsk(clean(host.ask.at), clean(host.ask.answeredAt))) {
+    delete host.ask.answer
+    delete host.ask.answeredAt
+    changed += 1
+  } else if (host.ask && clean(host.ask.answer) && (/\b(?:tried to look up|found nothing useful to read|found nothing to read)\b/i.test(clean(host.ask.answer)) || !answerFitsAsk(clean(host.ask.text), clean(host.ask.answer)))) {
     delete host.ask.answer
     delete host.ask.answeredAt
     changed += 1
@@ -827,6 +858,13 @@ export function reconcileAsks(state: object): number {
     for (const c of host.chat) {
       if (!c || c.from !== 'him' || typeof c.open !== 'boolean' || !clean(c.answer)) continue
       const said = clean(c.answer)
+      if (clean(c.answeredAt) && clean(c.at) && !answerFollowsAsk(clean(c.at), clean(c.answeredAt))) {
+        c.open = true
+        delete c.answer
+        delete c.answeredAt
+        changed += 1
+        continue
+      }
       if (/\b(?:tried to look up|found nothing useful to read|found nothing to read)\b/i.test(said) || !answerFitsAsk(clean(c.text), said)) {
         c.open = true
         delete c.answer
@@ -871,6 +909,7 @@ export function reconcileAsks(state: object): number {
       host.chat = host.chat.map((c) => {
         if (!c || c.from !== 'him' || typeof c.open !== 'boolean') return c
         if (plainAsk(clean(c.text)) === false || norm(c.text ?? '') !== norm(row.text)) return c
+        if (!sameMinute(c.at, row.at)) return c
         if (clean(c.answer) === row.answer && c.open === false && clean(c.answeredAt) === row.answeredAt) return c
         return { ...c, open: false, answer: row.answer, answeredAt: row.answeredAt }
       })
@@ -895,7 +934,7 @@ export function reconcileAsks(state: object): number {
   }
   host.hisAsks = list.slice(-60)
   if (host.ask && plainAsk(clean(host.ask.text)) && !clean(host.ask.answer)) {
-    const row = answered.find((r) => norm(r.text) === norm(host.ask?.text ?? ''))
+    const row = answered.find((r) => norm(r.text) === norm(host.ask?.text ?? '') && sameMinute(r.at, host.ask?.at) && answerFollowsAsk(clean(host.ask?.at), r.answeredAt || r.at))
     if (row) {
       host.ask.answer = row.answer
       host.ask.answeredAt = row.answeredAt

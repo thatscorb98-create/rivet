@@ -752,7 +752,7 @@ export function compose(
       ...chosen,
       horizon: 'high',
       sky: 'clear',
-      colors: ['sky', 'wall', 'paper'],
+      colors: ['sky', 'iron', 'paper'],
     }
   }
   // A bean row is a wide, low planting scene: a thin sky band across the top,

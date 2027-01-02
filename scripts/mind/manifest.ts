@@ -4,7 +4,7 @@ import { SPOTS, type Spot, type SpotKey } from '../../shared/zoo'
 import { SUBJECT_KEYS, SUBJECT_NOTES, type SubjectKey } from '../../shared/subjects'
 import { seenFrom, type YardThing } from '../../shared/yard'
 import { builtOf, buildOf, builtPlaceOf, wishesOf, type PotState } from '../../shared/mind'
-import { STATUE_STAGES, statueOf, statueWords } from '../../shared/statue'
+import { STATUE_STAGES, statueMayScrape, statueOf, statueReadyForNew, statueWords } from '../../shared/statue'
 import { CATALOGUE, type ChangeKind } from '../../shared/changes'
 import { LANDMARK_JOBS_AT, LANDMARK_JOB_NAMES } from '../../shared/landmarks'
 import { KEEPSAKE_JOBS_AT, keepsakesOf } from '../../shared/keepsakes'
@@ -857,6 +857,8 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
       if (!stone) return 'there is no statue in the sand yet, and the stone is waiting for its first cut'
       if (stone.stage < STATUE_STAGES)
         return `the statue of ${stone.subject} is at step ${stone.stage} of ${STATUE_STAGES}, and the next cut is waiting`
+      if (statueReadyForNew(stone, now))
+        return `the statue of ${stone.subject} has stood finished, and the sand is ready for a new one of his own choosing`
     }
     if (key === 'garden') {
       const beds = bedsOf(state)
@@ -1320,15 +1322,15 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   // not held back while the stone is unfinished.
   const statue = statueOf(state)
   if (at('sandbox')) {
-    if (statue && statue.stage >= STATUE_STAGES)
+    if (statue && statue.stage >= STATUE_STAGES && !statueReadyForNew(statue, now))
       cannot.push({
         name: 'sculpt',
         why: `the statue of ${statue.subject} is finished. It stands in the sand and does not need another hand`,
       })
-    else if (!statue)
+    else if (!statue || (statue.stage >= STATUE_STAGES && statueReadyForNew(statue, now)))
       can.push({
         name: 'sculpt',
-        label: 'beginning a statue in the sand',
+        label: statue ? 'beginning a new statue in the sand' : 'beginning a statue in the sand',
         line: 'begin a statue in the sand: "subject" is the one thing you choose to honour, in your own words, taken from what you really remember, like or have thought about. "because" is why you chose it, in your own words, one sentence. Nothing is suggested to you and nothing is filled in for you: with no words of your own there is no statue',
         secs: 40,
         needsParam: true,
@@ -1555,7 +1557,8 @@ export function offersOf(view: WorldView, now: Date = new Date()): Offers {
   if (carried) add('carry', 'set down what you carry', `set down ${carried.what} where you stand`, 15)
   else add('pickup', 'pick something up', 'pick up one real thing within reach and hold it', 20)
 
-  if (at('sandbox') && stone) add('scrape', 'scrape the stone', 'scrape the chisel along the side of the stone, a small mark that stays', 40)
+  if (at('sandbox') && stone && statueMayScrape(stone, now)) add('scrape', 'scrape the stone', 'scrape the chisel along the side of the stone, a small mark that stays', 40)
+  else if (at('sandbox') && stone) cannot.push({ name: 'scrape', why: 'you scraped the stone less than six hours ago. Leave the marks to settle' })
   else if (stone) cannot.push({ name: 'scrape', why: 'the stone is in the sandbox' })
   else cannot.push({ name: 'scrape', why: 'there is no stone in the sandbox yet' })
 

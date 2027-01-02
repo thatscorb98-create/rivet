@@ -2,7 +2,7 @@ import type { ActionResult, CreatureState } from '../../shared/types'
 import { spotOf, type SpotKey, type Made } from '../../shared/zoo'
 import { seenFrom } from '../../shared/yard'
 import { builtOf, buildOf } from '../../shared/mind'
-import { statueOf } from '../../shared/statue'
+import { statueMayScrape, statueOf } from '../../shared/statue'
 import { LANDMARK_JOBS, LANDMARK_JOB_NAMES, runLandmarkJob } from '../../shared/landmarks'
 import { KEEPSAKE_JOBS, runKeepsakeJob } from '../../shared/keepsakes'
 import { TIDY_JOBS, runTidyAct } from '../../shared/tidy'
@@ -220,6 +220,7 @@ function scrape(args: MoreArgs): MoreResult | string {
   const statue = statueOf(state)
   if (!statue) return 'There is no stone in the sand to scrape.'
   if (args.place !== 'sandbox') return 'The stone is in the sandbox, and you are not there.'
+  if (!statueMayScrape(statue, now)) return 'You scraped the stone less than six hours ago. Leave the marks to settle.'
   statue.log = [...statue.log, { at: now.toISOString(), stage: statue.stage, words: 'a scrape of the chisel along the side' }].slice(-12)
   statue.scrapes = (statue.scrapes ?? 0) + 1
   discovered(state, now.toISOString(), `scraped the stone, ${statue.scrapes} times now`, args.place)

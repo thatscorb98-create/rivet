@@ -189,10 +189,20 @@ export const legacyLeft = (t: TidyRecord | null | undefined): number => t?.legac
 export const tidyClean = (t: TidyRecord | null | undefined): boolean =>
   Boolean(t && t.after.sticks === 0 && t.after.stones === 0 && t.after.weeds === 0 && t.pathSwept && legacyLeft(t) === 0)
 
+/** A change he made in the last half day is his work, not clutter to clear. */
+export const YARD_WORK_KEEP_MS = 12 * 60 * 60 * 1000
+
+/** True when a yard change is old enough to count as clutter. */
+export function isOldYardChange(change: { at?: string } | null | undefined, now: Date = new Date()): boolean {
+  const at = Date.parse(String(change?.at ?? ''))
+  if (!Number.isFinite(at)) return true
+  return now.getTime() - at >= YARD_WORK_KEEP_MS
+}
+
 /** The old yard changes as counted clutter, with real positions. */
-export function legacyFromYard(changes: YardFile['changes'] | undefined): TidyLegacy[] {
+export function legacyFromYard(changes: YardFile['changes'] | undefined, now: Date = new Date()): TidyLegacy[] {
   return (changes ?? [])
-    .filter((c) => c && typeof c === 'object')
+    .filter((c) => c && typeof c === 'object' && isOldYardChange(c, now))
     .map((c) => ({
       id: String(c.id ?? ''),
       kind: String(c.kind ?? 'change'),
@@ -204,9 +214,9 @@ export function legacyFromYard(changes: YardFile['changes'] | undefined): TidyLe
 }
 
 /** Bring the tidy record in line with the real yard file: every old change is counted. */
-export function syncTidyWithYard(state: unknown, yard: YardFile | null | undefined): TidyRecord {
+export function syncTidyWithYard(state: unknown, yard: YardFile | null | undefined, now: Date = new Date()): TidyRecord {
   const t = ensureTidy(state)
-  const cur = legacyFromYard(yard?.changes)
+  const cur = legacyFromYard(yard?.changes, now)
   t.legacy = cur
   if (t.legacyBefore == null) t.legacyBefore = cur.length
   t.legacyCleared = Math.max(0, t.legacyBefore - cur.length)
@@ -324,23 +334,21 @@ export function runTidyAct(name: TidyActName, state: unknown, now: Date, yard?: 
     message = 'You swept the flat stone path clean from the porch step to the seat by the water. The flags show pale and clear, with no grit or leaves left on them.'
     observation = 'The flat stone path is swept clean and lighter underfoot.'
   } else if (name === 'picklegacy') {
-    if (!Array.isArray(t.legacy) && yard) syncTidyWithYard(state, yard)
+    if (!Array.isArray(t.legacy) && yard) syncTidyWithYard(state, yard, now)
     const legacy = t.legacy ?? []
     if (!legacy.length) return { ok: false, why: 'There is no old clutter left standing out of place in the yard.' }
     removed = legacy.length
     if (t.legacyBefore == null) t.legacyBefore = legacy.length
     const ids = new Set(legacy.map((l) => l.id))
     const host = state as { world?: { tidy?: TidyRecord } }
-    // remove the same real entries from the yard file, so the record and the map clear together
+    // remove only the old clutter, never a change he made today
     if (yard && Array.isArray(yard.changes)) {
-      const beforeLen = yard.changes.length
       yard.changes = yard.changes.filter((c) => !ids.has(String(c.id)))
-      if (host.world?.tidy) host.world.tidy.legacy = legacyFromYard(yard.changes)
-      if (yard.changes.length === beforeLen && Array.isArray(yard.changes)) yard.changes = []
+      if (host.world?.tidy) host.world.tidy.legacy = legacyFromYard(yard.changes, now)
     }
-    const left = Array.isArray(yard?.changes) ? yard.changes.length : 0
+    const left = yard ? legacyFromYard(yard.changes, now).length : 0
     if (!yard) t.legacy = []
-    else t.legacy = legacyFromYard(yard.changes)
+    else t.legacy = legacyFromYard(yard.changes, now)
     t.legacyCleared = Math.max(0, (t.legacyBefore ?? removed) - t.legacy.length)
     const kinds = [...new Set(legacy.map((l) => l.kind))].join(', ')
     message = `You cleared ${plural(removed, 'old piece', 'old pieces')} of yard clutter (${kinds}) from the paths and the open grass and put them away. The yard record was updated. ${plural(left, 'old piece', 'old pieces')} remain out of place.`

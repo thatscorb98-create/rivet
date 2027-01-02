@@ -398,6 +398,26 @@ const GENERIC = new Set([
   'here',
   'there',
   'something from',
+  'examine',
+  'follow',
+  'ponder',
+  'wonder',
+  'scrape',
+  'shift',
+  'mend',
+  'picklegacy',
+  'sweepash',
+  'pickgreens',
+  'walk',
+  'sit',
+  'write',
+  'tidy',
+  'carry',
+  'pickup',
+  'sculpt',
+  'lookup',
+  'readback',
+  'pots',
 ])
 
 /** Verb and doing words never belong in a paint subject, the same as a wonder name. */
@@ -578,6 +598,7 @@ const PAINT_TRAILING_VERBS = new Set([
   'shimmers', 'sparkle', 'sparkles', 'flow', 'flows', 'roll', 'rolls', 'spin', 'spins', 'play', 'plays',
   'sing', 'sings', 'hum', 'hums', 'wait', 'waits', 'grow', 'grows',
   'spread', 'spreads', 'straight', 'get', 'gets', 'got',
+  'give', 'gives', 'gave',
 ])
 
 const isGenericSubject = (raw: string): boolean => {
@@ -1393,7 +1414,9 @@ function candidatesFromMemory(state: CreatureState): Raw[] {
   list.forEach((m, i) => {
     const text = cleanLine(m.text)
     if (!text || isActLabel(text)) return
-    const subject = extractThing(text, state, { preferWorld: true, verbs: true })
+    const subject =
+      extractThing(text, state, { preferWorld: false, verbs: true }) ||
+      extractThing(text, state, { preferWorld: true, verbs: true })
     if (!subject || seen.has(flatWords(subject))) return
     seen.add(flatWords(subject))
     const raw = makeRaw(state, 'memory', subject, text, 'I remember it from what I really did', { at: m.at, rank: 18 - i })

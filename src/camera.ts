@@ -98,7 +98,7 @@ const MAP = (() => {
 /** The distance that fits the whole map inside the current aspect, with a margin. */
 function fitDistance(aspect: number): number {
   const tan = Math.tan((FOV * Math.PI) / 360)
-  const margin = 1.6
+  const margin = 2.4
   const byDepth = (MAP.halfD + margin) * Math.sin(OVERVIEW_PITCH) / tan
   const byWidth = (MAP.halfW + margin) / (tan * Math.max(0.2, aspect))
   return Math.max(byDepth, byWidth)
