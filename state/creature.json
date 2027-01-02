@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 70,
   "mood": 1,
-  "energy": 0.999,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0,
+    "making": 0.015,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "crossing the footbridge",
-  "place": "footbridge",
+  "activity": "I walked to the journaling place, in through its open door, and stopped inside at the desk",
+  "place": "journal",
   "spot": {
-    "x": 8.5,
-    "z": 13.6
+    "x": -6.25,
+    "z": -6.4
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You wrote a page called \"add a stone to the cairn\" and put it up where the person can open it."
     }
   ],
-  "facing": -1.5707963267948966,
-  "hour": 16.98,
+  "facing": -1.5708,
+  "hour": 17.2,
   "localDate": "2027-02-14",
-  "lastAction": "footbridge",
-  "lastResult": "You crossed the footbridge, one plank at a time, and listened to the pond below. That is 225 crossings.",
+  "lastAction": "journal",
+  "lastResult": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
   "thought": "cross the footbridge",
   "thoughtAt": "2027-01-02T10:18:38.581Z",
   "resting": false,
@@ -166,7 +166,8 @@
   "plan": {
     "goal": "add a line to the painting based on the band",
     "steps": [
-      "cross the footbridge"
+      "cross the footbridge",
+      "walk to the journaling place to writing a new page"
     ],
     "step": 0,
     "move": "footbridge",
@@ -185,9 +186,19 @@
         "look": "the planks of the footbridge",
         "startedAt": "2027-01-02T10:18:38.581Z",
         "endedAt": "2027-01-02T10:19:05.581Z"
+      },
+      {
+        "at": "journal",
+        "do": "walk to the journaling place to writing a new page",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the journaling place",
+        "startedAt": "2027-01-02T10:19:42.994Z",
+        "endedAt": "2027-01-02T10:20:02.994Z"
       }
     ],
-    "decided": 1,
+    "decided": 2,
     "day": "2027-02-14",
     "parts": [
       {
@@ -303,7 +314,7 @@
           "look",
           "examine"
         ],
-        "actsDone": 29,
+        "actsDone": 30,
         "blockedActs": []
       },
       {
@@ -352,7 +363,7 @@
     ],
     "part": 3,
     "droppedParts": [],
-    "partNote": "I cross the footbridge",
+    "partNote": "I walk to the journal this time",
     "daySource": "own",
     "carry": {
       "day": "2027-02-14",
@@ -543,11 +554,6 @@
     {
       "at": "2027-01-02T10:17:23.599Z",
       "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T10:17:23.599Z",
-      "kind": "heard",
       "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
     },
     {
@@ -619,6 +625,11 @@
       "at": "2027-01-02T10:18:38.581Z",
       "kind": "act",
       "text": "You crossed the footbridge, one plank at a time, and listened to the pond below. That is 225 crossings."
+    },
+    {
+      "at": "2027-01-02T10:19:42.994Z",
+      "kind": "act",
+      "text": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door."
     }
   ],
   "letters": [
@@ -907,9 +918,9 @@
       "count": 1706
     },
     "journal": {
-      "lastAt": "2027-01-02T10:07:52.953Z",
+      "lastAt": "2027-01-02T10:19:42.994Z",
       "lastText": "walked to the journaling place",
-      "count": 1491
+      "count": 1492
     },
     "streetbench": {
       "lastAt": "2027-01-02T08:28:30.331Z",
@@ -918,11 +929,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.99,
-    "energy": 0.999,
-    "wonder": 0.844,
+    "fullness": 1,
+    "energy": 0.98,
+    "wonder": 0.839,
     "joy": 0.9,
-    "calm": 0.48
+    "calm": 0.47
   },
   "frustration": 0,
   "project": {
@@ -963,7 +974,7 @@
         "place": "middle"
       }
     ],
-    "last": "You crossed the footbridge, one plank at a time, and listened to the pond below. That is 225 crossings.",
+    "last": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -982,10 +993,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 103.3166772222223,
+        "hoursGrown": 103.3345697222223,
         "waterings": 5,
         "lastWateredAt": "2027-01-02T09:34:34.214Z",
-        "at": "2027-01-02T10:18:38.581Z",
+        "at": "2027-01-02T10:19:42.994Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1181,10 +1192,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 91.5401191666671,
+        "hoursGrown": 91.5580116666671,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-02T10:18:38.581Z",
+        "at": "2027-01-02T10:19:42.994Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1328,7 +1339,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T10:18:38.581Z",
+    "at": "2027-01-02T10:19:42.994Z",
     "work": [
       {
         "at": "2027-01-01T05:32:05.599Z",
@@ -11762,7 +11773,7 @@
     }
   ],
   "picture": "painting-1798884005656",
-  "signalsSeenId": 43279,
+  "signalsSeenId": 43280,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11936,55 +11947,9 @@
   ],
   "worker": {
     "run": "53283052785-b3",
-    "at": "2027-01-02T10:18:39.191Z"
+    "at": "2027-01-02T10:19:43.578Z"
   },
   "events": [
-    {
-      "at": "2027-01-02T10:15:32.534Z",
-      "kind": "decide",
-      "text": "walk: the hour plan is known, no model call"
-    },
-    {
-      "at": "2027-01-02T10:15:32.534Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2027-01-02T10:15:32.535Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T10:15:32.562Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T10:15:32.562Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2027-01-02T10:15:32.972Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
-    {
-      "at": "2027-01-02T10:15:32.972Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2027-01-02T10:15:32.972Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2027-01-02T10:15:32.972Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
     {
       "at": "2027-01-02T10:15:53.761Z",
       "kind": "observe",
@@ -12142,6 +12107,52 @@
       "at": "2027-01-02T10:18:39.191Z",
       "kind": "memory",
       "text": "kept: You crossed the footbridge, one plank at a time, and listened to the pond below. That is 225 crossings."
+    },
+    {
+      "at": "2027-01-02T10:19:42.969Z",
+      "kind": "observe",
+      "text": "It is day 70, 17:08. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. "
+    },
+    {
+      "at": "2027-01-02T10:19:42.970Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-02T10:19:42.972Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T10:19:42.994Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T10:19:42.994Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-02T10:19:43.578Z",
+      "kind": "act",
+      "text": "walk to the journaling place to writing a new page (20 s)"
+    },
+    {
+      "at": "2027-01-02T10:19:43.578Z",
+      "kind": "result",
+      "text": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door."
+    },
+    {
+      "at": "2027-01-02T10:19:43.578Z",
+      "kind": "observe",
+      "text": "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall."
+    },
+    {
+      "at": "2027-01-02T10:19:43.578Z",
+      "kind": "memory",
+      "text": "kept: You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street"
     }
   ],
   "lastCall": {
@@ -12154,73 +12165,24 @@
   },
   "last": {
     "success": true,
-    "action": "crossbridge",
-    "message": "You crossed the footbridge, one plank at a time, and listened to the pond below. That is 225 crossings.",
+    "action": "walk",
+    "message": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an open door.",
     "changes": {
-      "crossed": 225,
-      "place": "footbridge",
-      "station": "the footbridge"
+      "place": "journal",
+      "room": "the journaling place",
+      "station": "the desk",
+      "indoors": true,
+      "entered": true,
+      "via": "door"
     },
     "observations": [
-      "The water sounds close under the planks and the rails hold on both sides."
+      "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall."
     ],
-    "timestamp": "2027-01-02T10:18:38.581Z",
-    "secs": 27
+    "timestamp": "2027-01-02T10:19:42.994Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T09:35:23.084Z",
-      "startedAt": "2027-01-02T09:35:23.084Z",
-      "endedAt": "2027-01-02T09:35:23.084Z",
-      "changes": {
-        "energy": 93,
-        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "place": "garden"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "sun",
-      "params": {},
-      "because": "I want to stand in the sun",
-      "say": "I stand in the sun",
-      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "next": "",
-      "ok": true,
-      "result": "I stood still in the sun at the garden bed until the cold went out of my hands.",
-      "learned": "The light is on your face and you do not have to do anything.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I stand in the sun",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the pond from above",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "an act",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up Why did the paint settle differently on the garden bed from above compared to a small view? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 48,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2027-01-02T09:36:59.930Z",
       "startedAt": "2027-01-02T09:36:59.930Z",
@@ -16548,6 +16510,62 @@
       ],
       "secs": 27,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T10:19:42.994Z",
+      "startedAt": "2027-01-02T10:19:42.994Z",
+      "endedAt": "2027-01-02T10:19:42.994Z",
+      "changes": {
+        "place": "journal",
+        "room": "the journaling place",
+        "station": "the desk",
+        "indoors": true,
+        "entered": true,
+        "via": "door"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "journal"
+      },
+      "because": "I want to walk to the journal",
+      "say": "I walk to the journal",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an",
+      "learned": "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
+      "intention": "",
+      "planPart": "afternoon work: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I walk to the journal",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "an act",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "At the jetty I bail water. At the stones I add a stone to the cairn.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "the house",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -16925,20 +16943,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T09:58:22.886Z",
-      "action": "shift",
-      "what": "moving something to a new place",
-      "place": "house",
-      "felt": {
-        "fullness": 91,
-        "energy": 76,
-        "wonder": 93,
-        "joy": 100,
-        "calm": 45
-      },
-      "said": ""
-    },
     {
       "at": "2027-01-02T09:59:07.561Z",
       "action": "walk",
@@ -17484,6 +17488,20 @@
         "calm": 48
       },
       "said": "cross the footbridge"
+    },
+    {
+      "at": "2027-01-02T10:19:42.994Z",
+      "action": "walk",
+      "what": "walk to the journaling place to writing a new page",
+      "place": "journal",
+      "felt": {
+        "fullness": 100,
+        "energy": 98,
+        "wonder": 84,
+        "joy": 90,
+        "calm": 47
+      },
+      "said": "walk to the journaling place to writing a new page"
     }
   ],
   "lastLine": "cross the footbridge",
@@ -17937,7 +17955,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T10:18:38.581Z",
+  "activityAt": "2027-01-02T10:19:42.994Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18627,10 +18645,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 103.3166772222223,
+      "hoursGrown": 103.3345697222223,
       "waterings": 5,
       "lastWateredAt": "2027-01-02T09:34:34.214Z",
-      "at": "2027-01-02T10:18:38.581Z",
+      "at": "2027-01-02T10:19:42.994Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -18826,10 +18844,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 91.5401191666671,
+      "hoursGrown": 91.5580116666671,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-02T10:18:38.581Z",
+      "at": "2027-01-02T10:19:42.994Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -19034,12 +19052,6 @@
     "scrapes": 348
   },
   "trace": [
-    {
-      "at": "2027-01-02T01:29:02.884Z",
-      "action": "look",
-      "place": "netcafe",
-      "looked": "the studio door pot"
-    },
     {
       "at": "2027-01-02T01:29:32.296Z",
       "action": "walk",
@@ -25747,10 +25759,20 @@
       "action": "crossbridge",
       "place": "footbridge",
       "station": "the footbridge"
+    },
+    {
+      "at": "2027-01-02T10:19:42.994Z",
+      "action": "walk",
+      "place": "journal",
+      "room": "the journaling place",
+      "station": "the desk",
+      "via": "door",
+      "entered": true,
+      "indoors": true
     }
   ],
   "sitting": null,
-  "room": null,
+  "room": "the journaling place",
   "interests": [
     {
       "thing": "the street bench",
@@ -76082,6 +76104,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T10:19:42.994Z",
+      "sentence": "I walk to the journal this time"
+    },
+    {
       "at": "2027-01-02T10:18:38.581Z",
       "sentence": "I cross the footbridge"
     },
@@ -76316,10 +76342,6 @@
     {
       "at": "2027-01-01T23:58:39.171Z",
       "sentence": "Today I walked to the garden bed, looked at the dark soil and the two named rows with a seed and a can, and waited."
-    },
-    {
-      "at": "2027-01-01T23:52:01.990Z",
-      "sentence": "The walking and resting are what I have today."
     }
   ],
   "existenceBeats": {
