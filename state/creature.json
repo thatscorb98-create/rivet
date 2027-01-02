@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 72,
   "mood": 1,
-  "energy": 0.926,
+  "energy": 0.942,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.015,
+    "making": 0,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "looking at the porch and the pot",
-  "place": "house",
+  "activity": "clearing the old clutter from the yard",
+  "place": "porch",
   "spot": {
-    "x": -9.5,
-    "z": -13.45
+    "x": -8.02,
+    "z": -13.65
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,29 +152,53 @@
       "text": "You wrote a page called \"paint the pond close up\" and put it up where the person can open it."
     }
   ],
-  "facing": 1.24,
-  "hour": 9.33,
+  "facing": 1.5707963267948966,
+  "hour": 9.48,
   "localDate": "2027-02-16",
-  "lastAction": "house",
-  "lastResult": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
-  "thought": "moving something to a new place",
-  "thoughtAt": "2027-01-02T13:39:16.893Z",
+  "lastAction": "porch",
+  "lastResult": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
+  "thought": "clear the old yard clutter",
+  "thoughtAt": "2027-01-02T13:41:05.817Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2027-01-02T13:40:09.505Z",
   "ticks": 15914,
   "plan": {
     "goal": "add a line to the painting based on the band",
-    "steps": [],
+    "steps": [
+      "walk to the porch of the house to clear the old yard clutter",
+      "clear the old yard clutter"
+    ],
     "step": 0,
-    "move": "",
+    "move": "porch",
     "startedAt": "2027-01-02T13:40:23.204Z",
     "endsAt": "2027-01-02T13:42:03.204Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0,
+    "acts": [
+      {
+        "at": "porch",
+        "do": "walk to the porch of the house to clear the old yard clutter",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the porch of the house",
+        "startedAt": "2027-01-02T13:40:44.964Z",
+        "endedAt": "2027-01-02T13:41:04.964Z"
+      },
+      {
+        "at": "porch",
+        "do": "clear the old yard clutter",
+        "secs": 37,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2027-01-02T13:41:05.817Z",
+        "endedAt": "2027-01-02T13:41:42.817Z"
+      }
+    ],
+    "decided": 2,
     "day": "2027-02-16",
     "parts": [
       {
@@ -240,7 +264,7 @@
         "startHour": 11,
         "endHour": 14,
         "what": "add a line to the painting based on the band",
-        "why": "Because yesterday I wrote: \"I paint a view.\"",
+        "why": "I want to see a real result from my work",
         "status": "planned",
         "note": "I want to see a real result from my work",
         "key": "midday",
@@ -335,7 +359,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I look at what is in front of me",
     "daySource": "own",
     "carry": {
       "day": "2027-02-16",
@@ -515,16 +539,6 @@
     {
       "at": "2027-01-02T13:38:20.160Z",
       "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-02T13:38:20.160Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T13:38:20.160Z",
-      "kind": "heard",
       "text": "I told Ruby what I read on \"The Tower House\": \"dispersed. Many items, including the Great Bookcase, the Zodiac settle , the Golden Bed and the Red Bed , are now in museums such as the Ashmolean in Oxford, the\". It answered my question."
     },
     {
@@ -591,6 +605,16 @@
       "at": "2027-01-02T13:40:03.204Z",
       "kind": "act",
       "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2027-01-02T13:40:44.964Z",
+      "kind": "act",
+      "text": "You walked to the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2027-01-02T13:41:05.817Z",
+      "kind": "act",
+      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left."
     }
   ],
   "letters": [
@@ -777,12 +801,6 @@
   },
   "thoughts": [
     {
-      "at": "2027-01-02T13:27:34.051Z",
-      "day": 72,
-      "kind": "thought",
-      "text": "moving something to a new place"
-    },
-    {
       "at": "2027-01-02T13:29:23.258Z",
       "day": 72,
       "kind": "thought",
@@ -847,6 +865,12 @@
       "day": 72,
       "kind": "thought",
       "text": "moving something to a new place"
+    },
+    {
+      "at": "2027-01-02T13:41:05.817Z",
+      "day": 72,
+      "kind": "thought",
+      "text": "clear the old yard clutter"
     }
   ],
   "places": {
@@ -894,14 +918,19 @@
       "lastAt": "2027-01-02T12:04:34.260Z",
       "lastText": "walked to the street bench",
       "count": 446
+    },
+    "porch": {
+      "lastAt": "2027-01-02T13:40:44.964Z",
+      "lastText": "walked to the porch of the house",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.997,
-    "energy": 0.926,
-    "wonder": 0.96,
-    "joy": 0.961,
-    "calm": 0.46
+    "fullness": 0.977,
+    "energy": 0.942,
+    "wonder": 0.945,
+    "joy": 0.941,
+    "calm": 0.45
   },
   "frustration": 0,
   "project": {
@@ -942,7 +971,7 @@
         "place": "middle"
       }
     ],
-    "last": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+    "last": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -961,10 +990,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 106.67351694444447,
+        "hoursGrown": 106.69090944444447,
         "waterings": 5,
         "lastWateredAt": "2027-01-02T09:34:34.214Z",
-        "at": "2027-01-02T13:40:03.204Z",
+        "at": "2027-01-02T13:41:05.817Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1160,10 +1189,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 94.8826511111115,
+        "hoursGrown": 94.9000436111115,
         "waterings": 4,
         "lastWateredAt": "2027-01-02T13:37:03.280Z",
-        "at": "2027-01-02T13:40:03.204Z",
+        "at": "2027-01-02T13:41:05.817Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1307,7 +1336,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T13:40:03.204Z",
+    "at": "2027-01-02T13:41:05.817Z",
     "work": [
       {
         "at": "2027-01-02T09:09:10.272Z",
@@ -1594,29 +1623,20 @@
       },
       "pathSwept": true,
       "sweptAt": "2026-12-15T19:18:53.824Z",
-      "lastAt": "2027-01-02T13:29:23.258Z",
+      "lastAt": "2027-01-02T13:41:05.817Z",
       "job": {
-        "active": true,
+        "active": false,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
         "startedAt": "2027-01-02T13:40:10.766Z",
-        "doneAt": null,
-        "acts": 0,
-        "blocks": 0,
-        "block": ""
+        "doneAt": "2027-01-02T13:41:05.817Z",
+        "acts": 1,
+        "blocks": 1,
+        "block": "2027-01-02T13:40:23.204Z"
       },
-      "legacy": [
-        {
-          "id": "c-1798897156893-1",
-          "kind": "move",
-          "what": "pot",
-          "label": "the pot, carried to a new place",
-          "x": -7.81,
-          "z": -13.31
-        }
-      ],
+      "legacy": [],
       "legacyBefore": 70,
-      "legacyCleared": 69
+      "legacyCleared": 70
     },
     "sandbox": {
       "holes": [
@@ -11979,7 +11999,7 @@
     }
   ],
   "picture": "painting-1798895088289",
-  "signalsSeenId": 43674,
+  "signalsSeenId": 43676,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12153,116 +12173,9 @@
   ],
   "worker": {
     "run": "53305018388-b2",
-    "at": "2027-01-02T13:40:18.268Z"
+    "at": "2027-01-02T13:41:06.101Z"
   },
   "events": [
-    {
-      "at": "2027-01-02T13:38:11.468Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (36/58 quiet, share 0.62, 16 real change), so the act is real work here: shift, weed, rake, stack"
-    },
-    {
-      "at": "2027-01-02T13:38:19.670Z",
-      "kind": "observe",
-      "text": "It is day 72, 08:54. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the garden bed. Dark soil with two named rows, a seed and a can by the bed."
-    },
-    {
-      "at": "2027-01-02T13:38:19.671Z",
-      "kind": "decide",
-      "text": "weed: the hour plan is known, no model call"
-    },
-    {
-      "at": "2027-01-02T13:38:19.682Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T13:38:19.686Z",
-      "kind": "decide",
-      "text": "weed: Something out there wants a closer look and I have the time.",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T13:38:19.686Z",
-      "kind": "validate",
-      "text": "weed is allowed now, 48 seconds"
-    },
-    {
-      "at": "2027-01-02T13:38:19.783Z",
-      "kind": "act",
-      "text": "weeding the garden bed (48 s)"
-    },
-    {
-      "at": "2027-01-02T13:38:19.783Z",
-      "kind": "result",
-      "text": "You weeded the garden bed. The dark soil is clean around the rows."
-    },
-    {
-      "at": "2027-01-02T13:38:19.783Z",
-      "kind": "observe",
-      "text": "the garden bed is weeded, the soil clean around the rows"
-    },
-    {
-      "at": "2027-01-02T13:38:19.783Z",
-      "kind": "memory",
-      "text": "kept: You weeded the garden bed. The dark soil is clean around the rows."
-    },
-    {
-      "at": "2027-01-02T13:38:56.349Z",
-      "kind": "observe",
-      "text": "It is day 72, 09:03. The light is morning light, low and clean. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it."
-    },
-    {
-      "at": "2027-01-02T13:38:56.349Z",
-      "kind": "recall",
-      "text": "walked to the house, then to the internet cafe, and looked up why paint settles differently from above versus a small view: liked it"
-    },
-    {
-      "at": "2027-01-02T13:38:56.350Z",
-      "kind": "decide",
-      "text": "walk: the hour plan is known, no model call"
-    },
-    {
-      "at": "2027-01-02T13:38:56.350Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2027-01-02T13:38:56.352Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T13:38:56.354Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T13:38:56.354Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2027-01-02T13:38:56.404Z",
-      "kind": "act",
-      "text": "walking to the house (20 s)"
-    },
-    {
-      "at": "2027-01-02T13:38:56.404Z",
-      "kind": "result",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2027-01-02T13:38:56.404Z",
-      "kind": "observe",
-      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
-    },
-    {
-      "at": "2027-01-02T13:38:56.404Z",
-      "kind": "memory",
-      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
-    },
     {
       "at": "2027-01-02T13:39:16.839Z",
       "kind": "intention",
@@ -12359,6 +12272,113 @@
       "at": "2027-01-02T13:40:03.314Z",
       "kind": "memory",
       "text": "kept: You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2027-01-02T13:40:30.599Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (38/62 quiet, share 0.61, 18 real change), so the act is real work here: mend"
+    },
+    {
+      "at": "2027-01-02T13:40:44.712Z",
+      "kind": "observe",
+      "text": "It is day 72, 09:22. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2027-01-02T13:40:44.713Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-02T13:40:44.960Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T13:40:44.964Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T13:40:44.964Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-02T13:40:45.177Z",
+      "kind": "act",
+      "text": "walk to the porch of the house to clear the old yard clutter (20 s)"
+    },
+    {
+      "at": "2027-01-02T13:40:45.177Z",
+      "kind": "result",
+      "text": "You walked to the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2027-01-02T13:40:45.177Z",
+      "kind": "observe",
+      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
+    },
+    {
+      "at": "2027-01-02T13:40:45.177Z",
+      "kind": "memory",
+      "text": "kept: You walked to the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2027-01-02T13:41:05.621Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (39/63 quiet, share 0.62, 18 real change), so the act is real work here: shift, picklegacy"
+    },
+    {
+      "at": "2027-01-02T13:41:05.795Z",
+      "kind": "observe",
+      "text": "It is day 72, 09:28. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the porch of the house. The porch of the house, with a real chair that faces out over the yard."
+    },
+    {
+      "at": "2027-01-02T13:41:05.795Z",
+      "kind": "recall",
+      "text": "walked to the house, then to the internet cafe, and looked up why paint settles differently from above versus a small view: liked it"
+    },
+    {
+      "at": "2027-01-02T13:41:05.805Z",
+      "kind": "decide",
+      "text": "picklegacy: the yard is being cleaned, no model call"
+    },
+    {
+      "at": "2027-01-02T13:41:05.806Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T13:41:05.817Z",
+      "kind": "decide",
+      "text": "picklegacy: Something out there wants a closer look and I have the time.",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T13:41:05.817Z",
+      "kind": "validate",
+      "text": "picklegacy is allowed now, 37 seconds"
+    },
+    {
+      "at": "2027-01-02T13:41:06.094Z",
+      "kind": "act",
+      "text": "clear the old yard clutter (37 s)"
+    },
+    {
+      "at": "2027-01-02T13:41:06.094Z",
+      "kind": "result",
+      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old"
+    },
+    {
+      "at": "2027-01-02T13:41:06.094Z",
+      "kind": "observe",
+      "text": "The yard is clean, the path is swept, and nothing old stands out of place."
+    },
+    {
+      "at": "2027-01-02T13:41:06.094Z",
+      "kind": "memory",
+      "text": "kept: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was"
     }
   ],
   "lastCall": {
@@ -12371,132 +12391,29 @@
   },
   "last": {
     "success": true,
-    "action": "examine",
-    "message": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+    "action": "picklegacy",
+    "message": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
     "changes": {
-      "examined": "the porch"
+      "tidy": "picklegacy",
+      "removed": 1,
+      "sticks": 0,
+      "stones": 0,
+      "weeds": 0,
+      "pathSwept": true,
+      "clearedSticks": 6,
+      "clearedStones": 6,
+      "clearedWeeds": 6,
+      "legacyLeft": 0,
+      "legacyCleared": 70
     },
-    "observations": [],
-    "timestamp": "2027-01-02T13:40:03.204Z",
-    "secs": 38
+    "observations": [
+      "The yard is clean, the path is swept, and nothing old stands out of place."
+    ],
+    "timestamp": "2027-01-02T13:41:05.817Z",
+    "secs": 37
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T12:31:23.876Z",
-      "startedAt": "2027-01-02T12:31:23.876Z",
-      "endedAt": "2027-01-02T12:31:23.876Z",
-      "changes": {
-        "place": "netcafe",
-        "room": "the internet cafe",
-        "station": "the computer desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "question": "Why did the paint settle differently on the garden bed from above compared to a small view?",
-        "questionTopic": "small views",
-        "questionPull": "walk",
-        "fromWonder": "the small view"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "looking up Why did the paint settle differently on the garden bed from above compared to a small view?",
-      "action": "walk",
-      "params": {
-        "to": "netcafe"
-      },
-      "because": "I want to walk to the netcafe",
-      "say": "I walk to the netcafe",
-      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
-      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
-      "intention": "",
-      "planPart": "evening: add a line to the painting based on the band — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I walk to the netcafe",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the pond from low down",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "I paint the garden bed. I paint the pond from low down, deep red and iron grey.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the garden pots",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
-    {
-      "at": "2027-01-02T12:31:44.169Z",
-      "startedAt": "2027-01-02T12:31:44.169Z",
-      "endedAt": "2027-01-02T12:31:44.169Z",
-      "changes": {
-        "place": "sandbox",
-        "dream": "My servo sticks as paint dries. I reboot in the dark yard alone. The sandbox pours upward like water in reverse.",
-        "pull": "walk"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "sandbox"
-      },
-      "because": "I want to walk to the sandbox",
-      "say": "I walk to the sandbox",
-      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard.",
-      "learned": "Close by: the sandbox, a house-sized wooden box full of sand on its own plot, with a path to it; the bucket, a metal bucket sitting on the wooden edge of the sa",
-      "intention": "",
-      "planPart": "evening: add a line to the painting based on the band — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I walk to the sandbox",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the pond from low down",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "I paint the garden bed. I paint the pond from low down, deep red and iron grey.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the garden pots",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "reasonKind": "dream",
-      "reasonWords": "My servo sticks as paint dries. I reboot in the dark yard alone. The sandbox pours upward like water in reverse.",
-      "secs": 20,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2027-01-02T12:32:04.394Z",
       "startedAt": "2027-01-02T12:32:04.394Z",
@@ -16734,6 +16651,117 @@
       ],
       "secs": 38,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T13:40:44.964Z",
+      "startedAt": "2027-01-02T13:40:44.964Z",
+      "endedAt": "2027-01-02T13:40:44.964Z",
+      "changes": {
+        "place": "porch"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "porch"
+      },
+      "because": "I want to walk to the porch",
+      "say": "I walk to the porch",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the porch of the house. The porch of the house, with a real chair that faces out over the yard.",
+      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the porch",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the greenhouse from the left",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "an act",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "Moss sat at the quiet desk and wrote: The bean row is well grown.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T13:41:05.817Z",
+      "startedAt": "2027-01-02T13:41:05.817Z",
+      "endedAt": "2027-01-02T13:41:05.817Z",
+      "changes": {
+        "tidy": "picklegacy",
+        "removed": 1,
+        "sticks": 0,
+        "stones": 0,
+        "weeds": 0,
+        "pathSwept": true,
+        "clearedSticks": 6,
+        "clearedStones": 6,
+        "clearedWeeds": 6,
+        "legacyLeft": 0,
+        "legacyCleared": 70,
+        "place": "porch"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "picklegacy",
+      "params": {},
+      "because": "I want to look at what is in front of me",
+      "say": "I look at what is in front of me",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of plac",
+      "learned": "The yard is clean, the path is swept, and nothing old stands out of place.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I look at what is in front of me",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the greenhouse from the left",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "an act",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "Moss sat at the quiet desk and wrote: The bean row is well grown.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        }
+      ],
+      "secs": 37,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -17118,34 +17146,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T13:15:53.114Z",
-      "action": "sit",
-      "what": "an act",
-      "place": "porch",
-      "felt": {
-        "fullness": 90,
-        "energy": 100,
-        "wonder": 97,
-        "joy": 91,
-        "calm": 50
-      },
-      "said": ""
-    },
-    {
-      "at": "2027-01-02T13:17:16.275Z",
-      "action": "tidy",
-      "what": "tidying the porch",
-      "place": "porch",
-      "felt": {
-        "fullness": 91,
-        "energy": 100,
-        "wonder": 96,
-        "joy": 90,
-        "calm": 53
-      },
-      "said": "tidying the porch"
-    },
     {
       "at": "2027-01-02T13:18:51.233Z",
       "action": "walk",
@@ -17677,9 +17677,37 @@
         "calm": 46
       },
       "said": ""
+    },
+    {
+      "at": "2027-01-02T13:40:44.964Z",
+      "action": "walk",
+      "what": "walk to the porch of the house to clear the old yard clutter",
+      "place": "porch",
+      "felt": {
+        "fullness": 99,
+        "energy": 92,
+        "wonder": 96,
+        "joy": 95,
+        "calm": 45
+      },
+      "said": "walk to the porch of the house to clear the old yard clutter"
+    },
+    {
+      "at": "2027-01-02T13:41:05.817Z",
+      "action": "picklegacy",
+      "what": "clear the old yard clutter",
+      "place": "porch",
+      "felt": {
+        "fullness": 98,
+        "energy": 94,
+        "wonder": 95,
+        "joy": 94,
+        "calm": 45
+      },
+      "said": "clear the old yard clutter"
     }
   ],
-  "lastLine": "moving something to a new place",
+  "lastLine": "clear the old yard clutter",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18130,7 +18158,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T13:40:03.204Z",
+  "activityAt": "2027-01-02T13:41:05.817Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18820,10 +18848,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 106.67351694444447,
+      "hoursGrown": 106.69090944444447,
       "waterings": 5,
       "lastWateredAt": "2027-01-02T09:34:34.214Z",
-      "at": "2027-01-02T13:40:03.204Z",
+      "at": "2027-01-02T13:41:05.817Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -19019,10 +19047,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 94.8826511111115,
+      "hoursGrown": 94.9000436111115,
       "waterings": 4,
       "lastWateredAt": "2027-01-02T13:37:03.280Z",
-      "at": "2027-01-02T13:40:03.204Z",
+      "at": "2027-01-02T13:41:05.817Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -19227,24 +19255,6 @@
     "scrapes": 349
   },
   "trace": [
-    {
-      "at": "2027-01-02T04:34:24.848Z",
-      "action": "walk",
-      "place": "garden"
-    },
-    {
-      "at": "2027-01-02T04:34:45.619Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "questionTopic": "what he read",
-      "questionPull": "walk",
-      "fromWonder": "the seedlings",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2027-01-02T04:36:05.041Z",
       "action": "stand",
@@ -25596,10 +25606,20 @@
       "at": "2027-01-02T13:40:03.204Z",
       "action": "examine",
       "place": "house"
+    },
+    {
+      "at": "2027-01-02T13:40:44.964Z",
+      "action": "walk",
+      "place": "porch"
+    },
+    {
+      "at": "2027-01-02T13:41:05.817Z",
+      "action": "picklegacy",
+      "place": "porch"
     }
   ],
   "sitting": null,
-  "room": "the kitchen",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -25753,7 +25773,7 @@
       "likeCount": 189,
       "firstLikeAt": "2026-12-16T01:24:46.860Z",
       "lastLikeAt": "2027-01-02T10:45:00.924Z",
-      "lastSeenAt": "2027-01-02T10:45:00.924Z",
+      "lastSeenAt": "2027-01-02T13:40:44.964Z",
       "formedAt": "2026-12-16T02:47:50.088Z",
       "likes": [
         {
@@ -76318,6 +76338,14 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T13:41:05.817Z",
+      "sentence": "I look at what is in front of me"
+    },
+    {
+      "at": "2027-01-02T13:40:44.964Z",
+      "sentence": "I walk to the porch"
+    },
+    {
       "at": "2027-01-02T13:33:58.522Z",
       "sentence": "I walked and rested."
     },
@@ -76548,14 +76576,6 @@
     {
       "at": "2027-01-02T03:33:21.313Z",
       "sentence": "I walk to the internet cafe."
-    },
-    {
-      "at": "2027-01-02T03:17:49.584Z",
-      "sentence": "I walk to the garden bed."
-    },
-    {
-      "at": "2027-01-02T03:10:51.500Z",
-      "sentence": "I stand and look around at the netcafe."
     }
   ],
   "existenceBeats": {
