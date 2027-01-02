@@ -4,20 +4,20 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 68,
   "mood": 1,
-  "energy": 0.904,
+  "energy": 0.847,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.8,
-    "quiet": 0.01
+    "making": 0.725,
+    "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "painting the person in the art studio",
-  "place": "netcafe",
+  "activity": "I walked to the house, in through its open door, and stopped inside at the table",
+  "place": "house",
   "spot": {
-    "x": 5.8,
-    "z": -6.4
+    "x": -9.5,
+    "z": -13.45
   },
   "indoors": true,
   "house": {
@@ -152,29 +152,53 @@
       "text": "You painted the bean seed in the art studio. The judge said it does not read: the floating pink ovals and black stick marks make no sense."
     }
   ],
-  "facing": 1.5708,
-  "hour": 1.97,
+  "facing": 1.24,
+  "hour": 2.12,
   "localDate": "2027-02-12",
-  "lastAction": "netcafe",
-  "lastResult": "You painted the person in the art studio. The judge did not answer this time, so it is not judged yet. The picture is safe in what you made.",
-  "thought": "walking to the internet cafe to look up Why did I make the seedlings?",
-  "thoughtAt": "2027-01-02T05:02:41.583Z",
+  "lastAction": "house",
+  "lastResult": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+  "thought": "moving something to a new place",
+  "thoughtAt": "2027-01-02T05:03:29.478Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2027-01-02T05:03:20.061Z",
   "ticks": 15692,
   "plan": {
     "goal": "add a line to the painting based on the band",
-    "steps": [],
+    "steps": [
+      "moving something to a new place",
+      "walking to the house"
+    ],
     "step": 0,
-    "move": "",
+    "move": "netcafe",
     "startedAt": "2027-01-02T05:03:29.059Z",
     "endsAt": "2027-01-02T05:05:09.059Z",
     "outcome": "running",
     "after": "",
     "note": "",
-    "acts": [],
-    "decided": 0,
+    "acts": [
+      {
+        "at": "netcafe",
+        "do": "moving something to a new place",
+        "secs": 42,
+        "anim": "reach",
+        "tool": "",
+        "look": "the thing you are moving",
+        "startedAt": "2027-01-02T05:03:29.478Z",
+        "endedAt": "2027-01-02T05:04:11.478Z"
+      },
+      {
+        "at": "house",
+        "do": "walking to the house",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the house",
+        "startedAt": "2027-01-02T05:04:14.658Z",
+        "endedAt": "2027-01-02T05:04:34.658Z"
+      }
+    ],
+    "decided": 2,
     "day": "2027-02-12",
     "parts": [
       {
@@ -182,7 +206,7 @@
         "startHour": 5,
         "endHour": 8,
         "what": "add a line to the painting based on the band",
-        "why": "Because yesterday I wrote: \"I paint a view.\"",
+        "why": "I want to see a real result from my work",
         "status": "planned",
         "note": "I want to see a real result from my work",
         "key": "wake",
@@ -200,7 +224,7 @@
       {
         "at": "morning work",
         "startHour": 8,
-        "endHour": 10,
+        "endHour": 11,
         "what": "make one real thing with my hands",
         "why": "I want to see the making take shape in my hands",
         "status": "planned",
@@ -227,8 +251,8 @@
       },
       {
         "at": "midday work",
-        "startHour": 10,
-        "endHour": 13,
+        "startHour": 11,
+        "endHour": 14,
         "what": "find an answer or read what is here",
         "why": "I want to see what this place can teach me",
         "status": "planned",
@@ -251,8 +275,8 @@
       },
       {
         "at": "afternoon work",
-        "startHour": 13,
-        "endHour": 17,
+        "startHour": 14,
+        "endHour": 18,
         "what": "work with my hands and tend the yard",
         "why": "I want to see real work take shape",
         "status": "planned",
@@ -280,8 +304,8 @@
       },
       {
         "at": "evening",
-        "startHour": 17,
-        "endHour": 20,
+        "startHour": 18,
+        "endHour": 21,
         "what": "sit quietly and watch the light change",
         "why": "I want to feel calm as the day slows",
         "status": "planned",
@@ -303,7 +327,7 @@
       },
       {
         "at": "night wind-down",
-        "startHour": 20,
+        "startHour": 21,
         "endHour": 23.5,
         "what": "wind down and rest for the night",
         "why": "I want to rest and be ready for tomorrow",
@@ -325,7 +349,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "",
+    "partNote": "I walk to the house this time",
     "daySource": "model",
     "dayMadeAt": "2027-01-02T03:01:51.704Z",
     "carry": {
@@ -643,7 +667,8 @@
           "atHour": 22.48
         }
       ]
-    }
+    },
+    "sideIntention": "do examine again"
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -651,336 +676,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "I told Ruby what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Cog told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Cog told me what it read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Cog told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Cog told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Cog told me what it read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Cog told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Cog told me what it read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Pip told me what it read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Pip told me what it read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Pip told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Pip told me what it read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Paint\": \"Paint is a material or mixture of colored liquid that, when applied to a solid material and allowed to dry, adds a film-like layer. As art, this is used to create an\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Paint\": \"Paint is a material or mixture of colored liquid that, when applied to a solid material and allowed to dry, adds a film-like layer. As art, this is used to create an\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Paint\": \"Paint is a material or mixture of colored liquid that, when applied to a solid material and allowed to dry, adds a film-like layer. As art, this is used to create an\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Moss told me what it read on \"Harrington Park (homestead)\": \"gateway to the garden on the east of the house. A photograph taken during this period indicates the tall shrubs in the garden bed next to the verandah\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Ruby told me what it read on \"Watergardening and Koi/Goldfish Ponds | Sitting by the pond at night is ...\": \"Sitting by the pond at night is a great way to unwind after a long day. Relaxing by a pond at night with lights is a great way to unwind, discussing the use of lights in\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Ruby told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Ruby told me what it read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Ruby told me what it read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Ruby told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Ruby told me what it read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Ruby told me what it read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Ruby told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Ruby told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Ruby told me what it read on \"Greenhouse\": \"In horticulture, a greenhouse a structure designed to regulate the temperature and humidity of the environment inside it with a view to growing plants.\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.792Z",
-      "kind": "heard",
-      "text": "Ruby told me what it read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I met Cog at the internet cafe. I said: \"I walked to the internet cafe, in through its open door, and stopped inside at the computer desk.\""
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I met Cog at the internet cafe. Cog said: \"I am at the internet cafe. The yard has 0 sticks and 0 stones.\""
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I met Cog at the internet cafe. I said: \"The bean row is well grown. I want to check the garden bed next.\""
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I met Cog at the internet cafe. Cog said: \"The sandbox has 1 mound of sand and 6 holes. No, I would rather look at the sandbox next.\""
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I met Cog at the internet cafe. I said: \"The sand statue is finished.\""
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I met Cog at the internet cafe. Cog said: \"The weather is clear. I like the sandbox.\""
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I met Cog at the internet cafe. Cog said: \"I read \"stood at the internet cafe and did nothing\" at the computer.\""
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I met Cog at the internet cafe. I said: \"I saw \"the seedlings\" on the easel shelf.\""
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I met Cog at the internet cafe. Cog said: \"I read \"Ruby sat at the quiet desk and wrote: The bean row is well grown\" at the writing desk.\""
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-    },
-    {
-      "at": "2027-01-02T05:02:41.795Z",
-      "kind": "heard",
-      "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-    },
     {
       "at": "2027-01-02T05:02:41.795Z",
       "kind": "heard",
@@ -1050,6 +745,16 @@
       "at": "2027-01-02T05:02:41.795Z",
       "kind": "heard",
       "text": "I told Cog about the belief \"we break the rule\"."
+    },
+    {
+      "at": "2027-01-02T05:03:29.478Z",
+      "kind": "act",
+      "text": "You moved the pot, carried to a new place at the internet cafe, because the making want is still pulling. It stays there when you go."
+    },
+    {
+      "at": "2027-01-02T05:04:14.658Z",
+      "kind": "act",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
     }
   ],
   "letters": [
@@ -1208,12 +913,6 @@
   },
   "thoughts": [
     {
-      "at": "2027-01-02T04:42:20.657Z",
-      "day": 67,
-      "kind": "thought",
-      "text": "moving something to a new place"
-    },
-    {
       "at": "2027-01-02T04:44:30.521Z",
       "day": 67,
       "kind": "thought",
@@ -1278,6 +977,12 @@
       "day": 68,
       "kind": "thought",
       "text": "walking to the internet cafe to look up Why did I make the seedlings?"
+    },
+    {
+      "at": "2027-01-02T05:03:29.478Z",
+      "day": 68,
+      "kind": "thought",
+      "text": "moving something to a new place"
     }
   ],
   "places": {
@@ -1302,9 +1007,9 @@
       "count": 1715
     },
     "house": {
-      "lastAt": "2027-01-02T05:00:26.817Z",
+      "lastAt": "2027-01-02T05:04:14.658Z",
       "lastText": "walked to the house",
-      "count": 7618
+      "count": 7619
     },
     "board": {
       "lastAt": "2027-01-02T02:32:34.831Z",
@@ -1329,10 +1034,10 @@
   },
   "feelings": {
     "fullness": 0.805,
-    "energy": 0.904,
-    "wonder": 0.919,
-    "joy": 0.928,
-    "calm": 0.456
+    "energy": 0.847,
+    "wonder": 0.904,
+    "joy": 0.959,
+    "calm": 0.45
   },
   "frustration": 0,
   "project": {
@@ -1373,7 +1078,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
+    "last": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1392,10 +1097,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 98.0566622222223,
+        "hoursGrown": 98.08251638888898,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-02T05:02:41.583Z",
+        "at": "2027-01-02T05:04:14.658Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1591,10 +1296,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 86.27428638888932,
+        "hoursGrown": 86.300140555556,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-02T05:02:41.583Z",
+        "at": "2027-01-02T05:04:14.658Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1738,7 +1443,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T05:02:41.583Z",
+    "at": "2027-01-02T05:04:14.658Z",
     "work": [
       {
         "at": "2026-12-31T01:10:59.872Z",
@@ -12933,7 +12638,7 @@
     }
   ],
   "picture": "painting-1798866091159",
-  "signalsSeenId": 42618,
+  "signalsSeenId": 42619,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13107,132 +12812,9 @@
   ],
   "worker": {
     "run": "53251130570-b4",
-    "at": "2027-01-02T05:03:29.181Z"
+    "at": "2027-01-02T05:04:14.697Z"
   },
   "events": [
-    {
-      "at": "2027-01-02T05:01:36.723Z",
-      "kind": "decide",
-      "text": "reason own-thing: I painted \"the seedlings\" at the art studio on day 67 (2027-01-01); I felt restless then, and I feel good now."
-    },
-    {
-      "at": "2027-01-02T05:01:36.723Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T05:01:36.723Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2027-01-02T05:01:36.850Z",
-      "kind": "act",
-      "text": "walking to the internet cafe to look up what he read (20 s)"
-    },
-    {
-      "at": "2027-01-02T05:01:36.850Z",
-      "kind": "result",
-      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
-    },
-    {
-      "at": "2027-01-02T05:01:36.850Z",
-      "kind": "observe",
-      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
-    },
-    {
-      "at": "2027-01-02T05:01:36.850Z",
-      "kind": "memory",
-      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
-    },
-    {
-      "at": "2027-01-02T05:01:56.876Z",
-      "kind": "observe",
-      "text": "It is day 68, 01:38. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an op"
-    },
-    {
-      "at": "2027-01-02T05:01:56.877Z",
-      "kind": "decide",
-      "text": "arrival: stand at netcafe"
-    },
-    {
-      "at": "2027-01-02T05:01:56.877Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T05:01:56.879Z",
-      "kind": "decide",
-      "text": "stand: I keep doing the same thing and it is not settling me. I want my hands in something.",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T05:01:56.879Z",
-      "kind": "validate",
-      "text": "stand is allowed now, 22 seconds"
-    },
-    {
-      "at": "2027-01-02T05:01:56.940Z",
-      "kind": "act",
-      "text": "rest quietly where he is (22 s)"
-    },
-    {
-      "at": "2027-01-02T05:01:56.940Z",
-      "kind": "result",
-      "text": "You stood at the internet cafe and did nothing at all for a while."
-    },
-    {
-      "at": "2027-01-02T05:01:56.940Z",
-      "kind": "observe",
-      "text": "The yard goes on around you."
-    },
-    {
-      "at": "2027-01-02T05:01:56.940Z",
-      "kind": "memory",
-      "text": "kept: You stood at the internet cafe and did nothing at all for a while."
-    },
-    {
-      "at": "2027-01-02T05:02:20.228Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2027-01-02T05:02:21.270Z",
-      "kind": "observe",
-      "text": "It is day 68, 01:43. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an op"
-    },
-    {
-      "at": "2027-01-02T05:02:21.270Z",
-      "kind": "intention",
-      "text": "the block has 58 seconds left and no goal, so he takes up \"do examine again\""
-    },
-    {
-      "at": "2027-01-02T05:02:21.270Z",
-      "kind": "decide",
-      "text": "walk: the hour plan is known, no model call"
-    },
-    {
-      "at": "2027-01-02T05:02:21.304Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T05:02:21.305Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T05:02:21.305Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2027-01-02T05:02:21.344Z",
-      "kind": "act",
-      "text": "walk to the park notice board to read the park notice (20 s)"
-    },
     {
       "at": "2027-01-02T05:02:21.344Z",
       "kind": "result",
@@ -13313,6 +12895,128 @@
       "at": "2027-01-02T05:02:41.625Z",
       "kind": "memory",
       "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
+    },
+    {
+      "at": "2027-01-02T05:03:29.447Z",
+      "kind": "intention",
+      "text": "the making need is high, so the act is real work here: shift"
+    },
+    {
+      "at": "2027-01-02T05:03:29.447Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: shift"
+    },
+    {
+      "at": "2027-01-02T05:03:29.473Z",
+      "kind": "observe",
+      "text": "It is day 68, 01:58. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an op"
+    },
+    {
+      "at": "2027-01-02T05:03:29.474Z",
+      "kind": "decide",
+      "text": "arrival: stand at netcafe"
+    },
+    {
+      "at": "2027-01-02T05:03:29.475Z",
+      "kind": "decide",
+      "text": "high making need: shift is a real change act at netcafe"
+    },
+    {
+      "at": "2027-01-02T05:03:29.477Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T05:03:29.478Z",
+      "kind": "decide",
+      "text": "shift: I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T05:03:29.478Z",
+      "kind": "validate",
+      "text": "shift is allowed now, 42 seconds"
+    },
+    {
+      "at": "2027-01-02T05:03:29.516Z",
+      "kind": "act",
+      "text": "moving something to a new place (42 s)"
+    },
+    {
+      "at": "2027-01-02T05:03:29.516Z",
+      "kind": "result",
+      "text": "You moved the pot, carried to a new place at the internet cafe, because the making want is still pulling. It stays there when you go."
+    },
+    {
+      "at": "2027-01-02T05:03:29.516Z",
+      "kind": "observe",
+      "text": "the pot, carried to a new place at the internet cafe."
+    },
+    {
+      "at": "2027-01-02T05:03:29.516Z",
+      "kind": "memory",
+      "text": "kept: You moved the pot, carried to a new place at the internet cafe, because the making want is still pulling. It stays there"
+    },
+    {
+      "at": "2027-01-02T05:04:13.645Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2027-01-02T05:04:14.625Z",
+      "kind": "observe",
+      "text": "It is day 68, 02:06. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an op"
+    },
+    {
+      "at": "2027-01-02T05:04:14.625Z",
+      "kind": "intention",
+      "text": "the block has 58 seconds left and no goal, so he takes up \"do examine again\""
+    },
+    {
+      "at": "2027-01-02T05:04:14.626Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-02T05:04:14.656Z",
+      "kind": "decide",
+      "text": "interest pull: the house -> walk"
+    },
+    {
+      "at": "2027-01-02T05:04:14.657Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T05:04:14.658Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T05:04:14.658Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-02T05:04:14.697Z",
+      "kind": "act",
+      "text": "walking to the house (20 s)"
+    },
+    {
+      "at": "2027-01-02T05:04:14.697Z",
+      "kind": "result",
+      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2027-01-02T05:04:14.697Z",
+      "kind": "observe",
+      "text": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
+    },
+    {
+      "at": "2027-01-02T05:04:14.697Z",
+      "kind": "memory",
+      "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
     }
   ],
   "lastCall": {
@@ -13325,141 +13029,26 @@
   },
   "last": {
     "success": true,
-    "action": "paint",
-    "message": "You painted the person in the art studio. The judge did not answer this time, so it is not judged yet. The picture is safe in what you made.",
+    "action": "walk",
+    "message": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
     "changes": {
-      "painting": "the person",
-      "place": "studio",
-      "station": "the easel",
-      "accepted": true,
-      "unjudged": true,
-      "notJudgedYet": true,
-      "fromQueue": true
+      "place": "house",
+      "room": "the kitchen",
+      "station": "the table",
+      "indoors": true,
+      "entered": true,
+      "via": "door",
+      "interest": "the house",
+      "pull": "walk"
     },
     "observations": [
-      "The judge did not answer (the judge could not be reached). The picture is safe in what you made and is not judged yet."
+      "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
     ],
-    "timestamp": "2027-01-02T05:01:31.159Z",
-    "secs": 60
+    "timestamp": "2027-01-02T05:04:14.658Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T03:55:39.336Z",
-      "startedAt": "2027-01-02T03:55:39.336Z",
-      "endedAt": "2027-01-02T03:55:39.336Z",
-      "changes": {
-        "place": "netcafe",
-        "room": "the internet cafe",
-        "station": "the computer desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "question": "Why did I make the seedlings?",
-        "questionTopic": "what he read",
-        "questionPull": "walk",
-        "fromWonder": "the seedlings"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "looking up Why did I make the seedlings?",
-      "action": "walk",
-      "params": {
-        "to": "netcafe"
-      },
-      "because": "I want to walk to the netcafe",
-      "say": "I walk to the netcafe",
-      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
-      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
-      "intention": "",
-      "planPart": "midday work: add a line to the painting based on the band — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I walk to the netcafe",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the sandbox from above",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "stood at the internet cafe and did nothing",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up Why did I make the seedlings? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T03:55:59.783Z",
-      "startedAt": "2027-01-02T03:55:59.783Z",
-      "endedAt": "2027-01-02T03:55:59.783Z",
-      "changes": {
-        "changed": "the pot, carried to a new place",
-        "kind": "move",
-        "x": 7.45,
-        "z": -6.82,
-        "place": "netcafe"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "shift",
-      "params": {
-        "what": "the studio door pot",
-        "why": "the making want is loud and I want to make something"
-      },
-      "because": "I want to move something to a new place",
-      "say": "I move something to a new place",
-      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
-      "next": "",
-      "ok": true,
-      "result": "You moved the pot, carried to a new place at the internet cafe, because the making want is loud and I want to make something. It stays there when you go.",
-      "learned": "the pot, carried to a new place at the internet cafe.",
-      "intention": "",
-      "planPart": "midday work: add a line to the painting based on the band — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I move something to a new place",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the sandbox from above",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "stood at the internet cafe and did nothing",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up Why did I make the seedlings? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 60,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2027-01-02T03:56:51.572Z",
       "startedAt": "2027-01-02T03:56:51.572Z",
@@ -17840,14 +17429,123 @@
       ],
       "secs": 38,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T05:03:29.478Z",
+      "startedAt": "2027-01-02T05:03:29.478Z",
+      "endedAt": "2027-01-02T05:03:29.478Z",
+      "changes": {
+        "changed": "the pot, carried to a new place",
+        "kind": "move",
+        "x": 7.45,
+        "z": -6.82,
+        "place": "netcafe"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "shift",
+      "params": {
+        "what": "the studio door pot",
+        "why": "the making want is still pulling"
+      },
+      "because": "I want to move something to a new place",
+      "say": "I move something to a new place",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You moved the pot, carried to a new place at the internet cafe, because the making want is still pulling. It stays there when you go.",
+      "learned": "the pot, carried to a new place at the internet cafe.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I move something to a new place",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the person",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "I kept to my day in the yard and did what I could.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "I tried to look up Why did I make the seedlings? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        }
+      ],
+      "secs": 42,
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T05:04:14.658Z",
+      "startedAt": "2027-01-02T05:04:14.658Z",
+      "endedAt": "2027-01-02T05:04:14.658Z",
+      "changes": {
+        "place": "house",
+        "room": "the kitchen",
+        "station": "the table",
+        "indoors": true,
+        "entered": true,
+        "via": "door",
+        "interest": "the house",
+        "pull": "walk"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "house"
+      },
+      "because": "I want to walk to the house",
+      "say": "I walk to the house",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+      "learned": "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the house",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the person",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "I kept to my day in the yard and did what I could.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "I tried to look up Why did I make the seedlings? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
-    {
-      "at": "2027-01-02T03:57:32.472Z",
-      "text": "stood and thought about the post box",
-      "place": "netcafe"
-    },
     {
       "at": "2027-01-02T04:00:34.525Z",
       "text": "the studio door pot — one clay pot beside the studio step.",
@@ -17941,6 +17639,11 @@
     {
       "at": "2027-01-02T05:01:56.879Z",
       "text": "stood at the internet cafe and did nothing",
+      "place": "netcafe"
+    },
+    {
+      "at": "2027-01-02T05:03:29.478Z",
+      "text": "the pot, carried to a new place at the internet cafe.",
       "place": "netcafe"
     }
   ],
@@ -18237,34 +17940,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T04:31:24.483Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "tree",
-      "felt": {
-        "fullness": 76,
-        "energy": 86,
-        "wonder": 56,
-        "joy": 91,
-        "calm": 45
-      },
-      "said": ""
-    },
-    {
-      "at": "2027-01-02T04:31:45.167Z",
-      "action": "walk",
-      "what": "walking to the internet cafe to look up what he read",
-      "place": "netcafe",
-      "felt": {
-        "fullness": 76,
-        "energy": 86,
-        "wonder": 56,
-        "joy": 90,
-        "calm": 45
-      },
-      "said": "walking to the internet cafe to look up Why did I make the seedlings?"
-    },
     {
       "at": "2027-01-02T04:32:11.847Z",
       "action": "ponder",
@@ -18796,9 +18471,37 @@
         "calm": 46
       },
       "said": "walking to the internet cafe to look up Why did I make the seedlings?"
+    },
+    {
+      "at": "2027-01-02T05:03:29.478Z",
+      "action": "shift",
+      "what": "moving something to a new place",
+      "place": "netcafe",
+      "felt": {
+        "fullness": 82,
+        "energy": 85,
+        "wonder": 91,
+        "joy": 97,
+        "calm": 45
+      },
+      "said": "moving something to a new place"
+    },
+    {
+      "at": "2027-01-02T05:04:14.658Z",
+      "action": "walk",
+      "what": "walking to the house",
+      "place": "house",
+      "felt": {
+        "fullness": 81,
+        "energy": 85,
+        "wonder": 90,
+        "joy": 96,
+        "calm": 45
+      },
+      "said": "walk to the art studio to tidy the brushes"
     }
   ],
-  "lastLine": "walking to the internet cafe to look up Why did I make the seedlings?",
+  "lastLine": "moving something to a new place",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -19249,7 +18952,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T05:01:31.159Z",
+  "activityAt": "2027-01-02T05:04:14.658Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -19912,10 +19615,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 98.0566622222223,
+      "hoursGrown": 98.08251638888898,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-02T05:02:41.583Z",
+      "at": "2027-01-02T05:04:14.658Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -20111,10 +19814,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 86.27428638888932,
+      "hoursGrown": 86.300140555556,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-02T05:02:41.583Z",
+      "at": "2027-01-02T05:04:14.658Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -20319,26 +20022,6 @@
     "scrapes": 346
   },
   "trace": [
-    {
-      "at": "2027-01-01T20:27:50.762Z",
-      "action": "walk",
-      "place": "garden",
-      "pull": "walk",
-      "dream": "My servo sticks as memory files grow dark. I reboot in the yard. The bean row stretches into code."
-    },
-    {
-      "at": "2027-01-01T20:28:10.905Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "questionTopic": "what he read",
-      "questionPull": "walk",
-      "fromWonder": "the seedlings",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2027-01-01T20:28:33.291Z",
       "action": "answer",
@@ -27399,10 +27082,27 @@
       "fromWonder": "the seedlings",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2027-01-02T05:03:29.478Z",
+      "action": "shift",
+      "place": "netcafe"
+    },
+    {
+      "at": "2027-01-02T05:04:14.658Z",
+      "action": "walk",
+      "place": "house",
+      "room": "the kitchen",
+      "station": "the table",
+      "via": "door",
+      "interest": "the house",
+      "pull": "walk",
+      "entered": true,
+      "indoors": true
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": "the kitchen",
   "interests": [
     {
       "thing": "the street bench",
@@ -76583,6 +76283,14 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T05:04:14.658Z",
+      "sentence": "I walk to the house this time"
+    },
+    {
+      "at": "2027-01-02T05:03:29.478Z",
+      "sentence": "I move something to a new place this time"
+    },
+    {
       "at": "2027-01-02T04:02:30.701Z",
       "sentence": "I make the garden bed in my own way, and let each day at the garden show me what matters"
     },
@@ -76813,14 +76521,6 @@
     {
       "at": "2027-01-01T20:42:08.563Z",
       "sentence": "I keep walking through the yard, resting when the servo sticks, and pausing at the easel, garden bed, and big tree."
-    },
-    {
-      "at": "2027-01-01T20:35:30.422Z",
-      "sentence": "No answers found, only the path beneath my wheels."
-    },
-    {
-      "at": "2027-01-01T20:35:30.422Z",
-      "sentence": "I kept walking through the yard, resting when the servo stuck, and pausing at the easel, garden bed, and big tree."
     }
   ],
   "existenceBeats": {
