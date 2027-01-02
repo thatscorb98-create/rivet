@@ -161,8 +161,8 @@
   "thoughtAt": "2027-01-02T01:46:26.314Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2027-01-02T01:44:42.465Z",
-  "ticks": 15608,
+  "lastTick": "2027-01-02T01:46:54.529Z",
+  "ticks": 15609,
   "plan": {
     "goal": "add a line to the painting based on the band",
     "steps": [
@@ -173,10 +173,10 @@
     "step": 0,
     "move": "netcafe",
     "startedAt": "2027-01-02T01:45:03.389Z",
-    "endsAt": "2027-01-02T01:46:43.389Z",
-    "outcome": "running",
+    "endsAt": "2027-01-02T01:47:04.314Z",
+    "outcome": "done",
     "after": "",
-    "note": "",
+    "note": "3 acts over 100 of 100 seconds: moving something to a new place; walk to the workbench corner to plane a board; walking to the internet cafe to look up what he read. It stopped because the block was filled. The goal was not done: do examine again. there was nothing to do at netcafe when he got there.",
     "acts": [
       {
         "at": "netcafe",
@@ -13854,7 +13854,7 @@
     }
   ],
   "picture": "painting-1798851723610",
-  "signalsSeenId": 42191,
+  "signalsSeenId": 42193,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -14026,10 +14026,7 @@
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\"",
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\""
   ],
-  "worker": {
-    "run": "53230700526-b4",
-    "at": "2027-01-02T01:46:26.508Z"
-  },
+  "worker": null,
   "events": [
     {
       "at": "2027-01-02T01:44:25.333Z",
@@ -21243,11 +21240,6 @@
   },
   "trace": [
     {
-      "at": "2027-01-01T17:36:51.684Z",
-      "action": "stand",
-      "place": "netcafe"
-    },
-    {
       "at": "2027-01-01T17:37:17.182Z",
       "action": "walk",
       "place": "board"
@@ -28304,6 +28296,13 @@
       "indoors": true
     },
     {
+      "at": "2027-01-02T01:44:44.394Z",
+      "action": "answer",
+      "place": "netcafe",
+      "words": "Today I made the servo stuck. I made them at the yard. The servo sticks were new.",
+      "datedAt": "2027-01-02T01:44:44.394Z"
+    },
+    {
       "at": "2027-01-02T01:45:06.549Z",
       "action": "shift",
       "place": "netcafe"
@@ -29299,14 +29298,16 @@
       "id": "a-1798854284394-2002",
       "at": "2027-01-02T01:44:44.394Z",
       "words": "I want to keep making the garden in a small view in my own way, and let each day at the garden show me what matters",
-      "alive": true
+      "alive": false,
+      "replacedAt": "2027-01-02T00:16:43.816Z",
+      "whyChanged": "It changed after \"I paint the garden bed in a wide view. I paint the servo sticks, sky blue and iron grey.\" on day 65."
     },
     {
       "id": "a-1798854198123-2001",
       "at": "2027-01-02T01:43:18.123Z",
       "words": "I want to keep making the garden bed in a small view in my own way, and let each day at the sandbox show me what matters",
       "alive": false,
-      "replacedAt": "2027-01-02T00:16:43.816Z",
+      "replacedAt": "2027-01-02T01:44:44.394Z",
       "whyChanged": "It changed after \"I paint the garden bed in a wide view. I paint the servo sticks, sky blue and iron grey.\" on day 65."
     },
     {
@@ -29649,7 +29650,7 @@
       "id": "a-1798849003816-1959",
       "at": "2027-01-02T00:16:43.816Z",
       "words": "I paint what I see and I walk the paths I walk",
-      "alive": false,
+      "alive": true,
       "replacedAt": "2027-01-02T01:44:44.394Z",
       "whyChanged": "the day changed it: I made the garden in a small view"
     },
@@ -45311,6 +45312,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798854284394-2891",
+      "at": "2027-01-02T01:44:44.394Z",
+      "words": "Today I made the servo stuck. I made them at the yard. The servo sticks were new."
+    },
     {
       "id": "ans-1798852882830-2890",
       "at": "2027-01-02T01:21:22.830Z",
@@ -76722,16 +76728,16 @@
   ],
   "recentSay": [
     {
-      "at": "2027-01-02T01:46:26.314Z",
-      "sentence": "I walk to the netcafe this time"
+      "at": "2027-01-02T01:44:44.394Z",
+      "sentence": "The servo sticks were new."
     },
     {
-      "at": "2027-01-02T01:46:05.602Z",
-      "sentence": "I walk to the workbench"
+      "at": "2027-01-02T01:44:44.394Z",
+      "sentence": "I made them at the yard."
     },
     {
-      "at": "2027-01-02T01:45:06.549Z",
-      "sentence": "I move something to a new place this time"
+      "at": "2027-01-02T01:44:44.394Z",
+      "sentence": "Today I made the servo stuck."
     },
     {
       "at": "2027-01-02T01:21:22.830Z",
@@ -77787,12 +77793,6 @@
   },
   "internalEvents": [
     {
-      "at": "2027-01-02T00:23:45.957Z",
-      "kind": "worker",
-      "text": "the block closed: 5 acts over 100 of 100 seconds: walk to the garden bed; walking to the internet cafe to look up what he read; look at the computer; walking to the house; walking to the internet cafe to look up what he read",
-      "internal": true
-    },
-    {
       "at": "2027-01-02T00:24:30.314Z",
       "kind": "worker",
       "text": "the worker started a block of 100 seconds",
@@ -78265,6 +78265,12 @@
       "kind": "worker",
       "text": "the worker started a block of 100 seconds",
       "internal": true
+    },
+    {
+      "at": "2027-01-02T01:46:26.883Z",
+      "kind": "worker",
+      "text": "the block closed: 3 acts over 100 of 100 seconds: moving something to a new place; walk to the workbench corner to plane a board; walking to the internet cafe to look up what he read",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -78631,21 +78637,21 @@
     "name": "Cog",
     "colour": "brass",
     "voice": "plain and blunt; says what it would look at next",
-    "place": "netcafe",
+    "place": "sandbox",
     "spot": {
-      "key": "netcafe",
-      "label": "the internet cafe",
-      "x": 5.8,
-      "z": -6.4,
-      "face": 1.5708
+      "key": "sandbox",
+      "label": "the sandbox",
+      "x": -7.15,
+      "z": 9.1,
+      "face": -2.2
     },
-    "facing": 1.5708,
-    "activity": "talking with Rivet at the internet cafe",
-    "activityAt": "2027-01-02T01:44:25.344Z",
-    "lastAction": "meet",
-    "lastResult": "I met Rivet at the internet cafe and we talked.",
-    "thought": "Rivet is at the internet cafe. I told Rivet what I think.",
-    "thoughtAt": "2027-01-02T01:44:25.344Z",
+    "facing": -2.2,
+    "activity": "walking to the sandbox",
+    "activityAt": "2027-01-02T01:46:27.064Z",
+    "lastAction": "walk",
+    "lastResult": "I walked to the sandbox.",
+    "thought": "I walked to the sandbox. The sandbox has 1 mound of sand and 6 holes.",
+    "thoughtAt": "2027-01-02T01:46:27.064Z",
     "shelves": {
       "DID": [
         {
@@ -79086,8 +79092,8 @@
       ]
     },
     "lastMeetingAt": "2027-01-02T01:44:25.344Z",
-    "lastActAt": "2027-01-02T01:44:25.344Z",
-    "lastMoveTo": "street",
+    "lastActAt": "2027-01-02T01:46:27.064Z",
+    "lastMoveTo": "sandbox",
     "metWith": [
       "Rivet",
       "Pip",
@@ -79095,10 +79101,6 @@
       "Ruby"
     ],
     "thoughts": [
-      {
-        "at": "2027-01-02T01:28:27.230Z",
-        "text": "Rivet told me what it read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-      },
       {
         "at": "2027-01-02T01:28:27.230Z",
         "text": "Rivet told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native people"
@@ -79254,6 +79256,10 @@
       {
         "at": "2027-01-02T01:44:25.344Z",
         "text": "I told Rivet what I read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\""
+      },
+      {
+        "at": "2027-01-02T01:46:27.064Z",
+        "text": "I walked to the sandbox. The sandbox has 1 mound of sand and 6 holes"
       }
     ],
     "chat": [
@@ -79270,187 +79276,6 @@
     ]
   },
   "robotEvents": [
-    {
-      "id": "idea-1798853936557-rivet-cog",
-      "at": "2027-01-02T01:38:56.557Z",
-      "day": 66,
-      "kind": "idea",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Cog about the idea \"the pond looks best at night\" again.",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I still hold the idea \"the pond looks best at night\". Cog, we talked about it again."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798853936557-rivet-cog",
-      "at": "2027-01-02T01:38:56.557Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Cog what it read on \"Telstra\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Cog what Ruby told me from \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798853936557-rivet-cog-2",
-      "at": "2027-01-02T01:38:56.557Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Cog what it read on \"Phaseolus acutifolius\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Cog what Ruby told me from \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798853936557-rivet-cog-3",
-      "at": "2027-01-02T01:38:56.557Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Cog what it read on \"Rule of thirds\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Cog what Ruby told me from \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798853936557-rivet-cog-4",
-      "at": "2027-01-02T01:38:56.557Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Cog what it read on \"Watergardening and Koi/Goldfish Ponds | Sitting by the pond at night is ...\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Cog what Ruby told me from \"Watergardening and Koi/Goldfish Ponds | Sitting by the pond at night is ...\": \"Sitting by the pond at night is a great way to unwind after a long day. Relaxing by a pond at night with lights is a great way to unwind, discussing the use of lights in\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798853936557-rivet-cog-5",
-      "at": "2027-01-02T01:38:56.557Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Cog what it read on \"Rule of thirds\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Cog what Ruby told me from \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798853936557-rivet-cog-6",
-      "at": "2027-01-02T01:38:56.557Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Cog what it read on \"The Fallen Angel (painting)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Cog what I read on \"The Fallen Angel (painting)\": \"The Fallen Angel is a painting by the French artist Alexandre Cabanel. It was painted in 1847, when the artist was 24 years old, and depicts the Devil after his fall\". It only partly answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798853936557-rivet-cog-7",
-      "at": "2027-01-02T01:38:56.557Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Cog what it read on \"Rule of thirds\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Cog what I read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\". It answered my question."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798853936557-rivet-cog-8",
-      "at": "2027-01-02T01:38:56.557Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Cog what it read on \"Telstra\" (hop 2)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I passed on to Cog what Ruby told me from \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-        }
-      ]
-    },
-    {
-      "id": "computer-1798854042476-rivet-cog",
-      "at": "2027-01-02T01:40:42.476Z",
-      "kind": "computer",
-      "who": [
-        "Rivet",
-        "Cog"
-      ],
-      "place": "netcafe",
-      "placeLabel": "the internet cafe",
-      "title": "Rivet told Cog what it read on \"André Bouchard (policeman)\" (hop 1)",
-      "lines": [
-        {
-          "who": "Rivet",
-          "text": "I told Cog what I read on \"André Bouchard (policeman)\": \"1999, Boucher and other Hells Angels began to visit the Au Bon Café , which happened to be also be Bouchard's favorite café , as a way of annoying him. In\". It only partly answered my question."
-        }
-      ]
-    },
     {
       "id": "computer-1798854042476-rivet-cog-2",
       "at": "2027-01-02T01:40:42.476Z",
@@ -80128,6 +79953,50 @@
           "text": "I told Rivet what I read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\". It only partly answered my question."
         }
       ]
+    },
+    {
+      "id": "act-1798854387061-pip",
+      "at": "2027-01-02T01:46:27.061Z",
+      "kind": "act",
+      "who": [
+        "Pip"
+      ],
+      "place": "greenhouse",
+      "placeLabel": "the greenhouse",
+      "title": "Pip walked to the greenhouse"
+    },
+    {
+      "id": "act-1798854387062-moss",
+      "at": "2027-01-02T01:46:27.062Z",
+      "kind": "act",
+      "who": [
+        "Moss"
+      ],
+      "place": "garden",
+      "placeLabel": "the garden bed",
+      "title": "Moss walked to the garden bed"
+    },
+    {
+      "id": "act-1798854387063-ruby",
+      "at": "2027-01-02T01:46:27.063Z",
+      "kind": "act",
+      "who": [
+        "Ruby"
+      ],
+      "place": "pond",
+      "placeLabel": "the pond",
+      "title": "Ruby walked to the pond"
+    },
+    {
+      "id": "act-1798854387064-cog",
+      "at": "2027-01-02T01:46:27.064Z",
+      "kind": "act",
+      "who": [
+        "Cog"
+      ],
+      "place": "sandbox",
+      "placeLabel": "the sandbox",
+      "title": "Cog walked to the sandbox"
     }
   ],
   "neighbours": [
@@ -80137,21 +80006,21 @@
       "name": "Cog",
       "colour": "brass",
       "voice": "plain and blunt; says what it would look at next",
-      "place": "netcafe",
+      "place": "sandbox",
       "spot": {
-        "key": "netcafe",
-        "label": "the internet cafe",
-        "x": 5.8,
-        "z": -6.4,
-        "face": 1.5708
+        "key": "sandbox",
+        "label": "the sandbox",
+        "x": -7.15,
+        "z": 9.1,
+        "face": -2.2
       },
-      "facing": 1.5708,
-      "activity": "talking with Rivet at the internet cafe",
-      "activityAt": "2027-01-02T01:44:25.344Z",
-      "lastAction": "meet",
-      "lastResult": "I met Rivet at the internet cafe and we talked.",
-      "thought": "Rivet is at the internet cafe. I told Rivet what I think.",
-      "thoughtAt": "2027-01-02T01:44:25.344Z",
+      "facing": -2.2,
+      "activity": "walking to the sandbox",
+      "activityAt": "2027-01-02T01:46:27.064Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the sandbox.",
+      "thought": "I walked to the sandbox. The sandbox has 1 mound of sand and 6 holes.",
+      "thoughtAt": "2027-01-02T01:46:27.064Z",
       "shelves": {
         "DID": [
           {
@@ -80592,8 +80461,8 @@
         ]
       },
       "lastMeetingAt": "2027-01-02T01:44:25.344Z",
-      "lastActAt": "2027-01-02T01:44:25.344Z",
-      "lastMoveTo": "street",
+      "lastActAt": "2027-01-02T01:46:27.064Z",
+      "lastMoveTo": "sandbox",
       "metWith": [
         "Rivet",
         "Pip",
@@ -80601,10 +80470,6 @@
         "Ruby"
       ],
       "thoughts": [
-        {
-          "at": "2027-01-02T01:28:27.230Z",
-          "text": "Rivet told me what it read on \"Telstra\": \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet (through the Next G network)). At the\"."
-        },
         {
           "at": "2027-01-02T01:28:27.230Z",
           "text": "Rivet told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native people"
@@ -80760,6 +80625,10 @@
         {
           "at": "2027-01-02T01:44:25.344Z",
           "text": "I told Rivet what I read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\""
+        },
+        {
+          "at": "2027-01-02T01:46:27.064Z",
+          "text": "I walked to the sandbox. The sandbox has 1 mound of sand and 6 holes"
         }
       ],
       "chat": [
@@ -80781,21 +80650,21 @@
       "name": "Pip",
       "colour": "blue",
       "voice": "quick and curious; asks about small growing things",
-      "place": "crossing",
+      "place": "greenhouse",
       "spot": {
-        "key": "crossing",
-        "label": "the street crossing",
-        "x": 28,
-        "z": 2.2,
-        "face": 0
+        "key": "greenhouse",
+        "label": "the greenhouse",
+        "x": -13.05,
+        "z": -6.4,
+        "face": 3.141592653589793
       },
-      "facing": 0,
-      "activity": "walking to the street crossing",
-      "activityAt": "2027-01-02T01:44:25.341Z",
+      "facing": 3.141592653589793,
+      "activity": "walking to the greenhouse",
+      "activityAt": "2027-01-02T01:46:27.061Z",
       "lastAction": "walk",
-      "lastResult": "I walked to the street crossing.",
-      "thought": "I walked to the street crossing. The weather is clear.",
-      "thoughtAt": "2027-01-02T01:44:25.341Z",
+      "lastResult": "I walked to the greenhouse.",
+      "thought": "I walked to the greenhouse. The bean pot has a full plant.",
+      "thoughtAt": "2027-01-02T01:46:27.061Z",
       "metWith": [
         "Moss",
         "Rivet",
@@ -81234,13 +81103,9 @@
         ]
       },
       "lastMeetingAt": "2027-01-02T01:42:50.080Z",
-      "lastActAt": "2027-01-02T01:44:25.341Z",
-      "lastMoveTo": "crossing",
+      "lastActAt": "2027-01-02T01:46:27.061Z",
+      "lastMoveTo": "greenhouse",
       "thoughts": [
-        {
-          "at": "2027-01-02T01:18:06.923Z",
-          "text": "Ruby told me what it read on \"Watergardening and Koi/Goldfish Ponds | Sitting by the pond at night is ...\": \"Sitting by the pond at night is a great way to unwind after a long day. Relaxing by a pond at night with lights"
-        },
         {
           "at": "2027-01-02T01:18:06.923Z",
           "text": "I told Rivet about the idea \"we should paint the greenhouse\"."
@@ -81396,6 +81261,10 @@
         {
           "at": "2027-01-02T01:44:25.341Z",
           "text": "I walked to the street crossing. The weather is clear"
+        },
+        {
+          "at": "2027-01-02T01:46:27.061Z",
+          "text": "I walked to the greenhouse. The bean pot has a full plant"
         }
       ],
       "chat": []
@@ -81406,21 +81275,21 @@
       "name": "Moss",
       "colour": "green",
       "voice": "slow and steady; watches the garden",
-      "place": "sidewalk",
+      "place": "garden",
       "spot": {
-        "key": "sidewalk",
-        "label": "the sidewalk",
-        "x": 25.45,
-        "z": 0.5,
-        "face": 0
+        "key": "garden",
+        "label": "the garden bed",
+        "x": -12.1,
+        "z": 14,
+        "face": 3.141592653589793
       },
-      "facing": 0,
-      "activity": "walking to the sidewalk",
-      "activityAt": "2027-01-02T01:44:25.342Z",
+      "facing": 3.141592653589793,
+      "activity": "walking to the garden bed",
+      "activityAt": "2027-01-02T01:46:27.062Z",
       "lastAction": "walk",
-      "lastResult": "I walked to the sidewalk.",
-      "thought": "I walked to the sidewalk. The weather is clear.",
-      "thoughtAt": "2027-01-02T01:44:25.342Z",
+      "lastResult": "I walked to the garden bed.",
+      "thought": "I walked to the garden bed. The bean row is well grown.",
+      "thoughtAt": "2027-01-02T01:46:27.062Z",
       "metWith": [
         "Pip",
         "Ruby",
@@ -81863,13 +81732,9 @@
         ]
       },
       "lastMeetingAt": "2027-01-02T01:42:50.080Z",
-      "lastActAt": "2027-01-02T01:44:25.342Z",
-      "lastMoveTo": "sidewalk",
+      "lastActAt": "2027-01-02T01:46:27.062Z",
+      "lastMoveTo": "garden",
       "thoughts": [
-        {
-          "at": "2027-01-02T01:18:06.927Z",
-          "text": "I walked to the bench. The weather is clear. I sat on the bench and watched the new street. The weather is clear. The bean row is well grown"
-        },
         {
           "at": "2027-01-02T01:20:53.323Z",
           "text": "Pip is at the bench. I told Pip what I think"
@@ -82025,6 +81890,10 @@
         {
           "at": "2027-01-02T01:44:25.342Z",
           "text": "I walked to the sidewalk. The weather is clear"
+        },
+        {
+          "at": "2027-01-02T01:46:27.062Z",
+          "text": "I walked to the garden bed. The bean row is well grown"
         }
       ],
       "chat": []
@@ -82035,21 +81904,21 @@
       "name": "Ruby",
       "colour": "red",
       "voice": "warm and firm; likes the water and the open path",
-      "place": "artstudio",
+      "place": "pond",
       "spot": {
-        "key": "artstudio",
-        "label": "the art studio",
-        "x": 20.68,
-        "z": -9,
-        "face": 1.5707963267948966
+        "key": "pond",
+        "label": "the pond",
+        "x": 8.5,
+        "z": 12.6,
+        "face": 0
       },
-      "facing": 1.5707963267948966,
-      "activity": "painting at the easel in the art studio",
-      "activityAt": "2027-01-02T01:44:25.343Z",
-      "lastAction": "act",
-      "lastResult": "I walked to the art studio. I painted at the easel and looked at the shelf of finished canvases.",
-      "thought": "I walked to the art studio. The weather is clear. I painted at the easel and looked at the shelf of finished canvases.",
-      "thoughtAt": "2027-01-02T01:44:25.343Z",
+      "facing": 0,
+      "activity": "walking to the pond",
+      "activityAt": "2027-01-02T01:46:27.063Z",
+      "lastAction": "walk",
+      "lastResult": "I walked to the pond.",
+      "thought": "I walked to the pond. The yard has 0 sticks and 0 stones.",
+      "thoughtAt": "2027-01-02T01:46:27.063Z",
       "metWith": [
         "Rivet",
         "Moss",
@@ -82480,13 +82349,9 @@
         ]
       },
       "lastMeetingAt": "2027-01-02T01:42:50.081Z",
-      "lastActAt": "2027-01-02T01:44:25.343Z",
-      "lastMoveTo": "artstudio",
+      "lastActAt": "2027-01-02T01:46:27.063Z",
+      "lastMoveTo": "pond",
       "thoughts": [
-        {
-          "at": "2027-01-02T01:22:56.954Z",
-          "text": "I walked to the journaling place. The weather is clear. I wrote a diary line at the journaling place: \"The bean row is well grown.\""
-        },
         {
           "at": "2027-01-02T01:23:23.618Z",
           "text": "I walked to the pond. The yard has 0 sticks and 0 stones"
@@ -82642,6 +82507,10 @@
         {
           "at": "2027-01-02T01:44:25.343Z",
           "text": "I walked to the art studio. The weather is clear. I painted at the easel and looked at the shelf of finished canvases"
+        },
+        {
+          "at": "2027-01-02T01:46:27.063Z",
+          "text": "I walked to the pond. The yard has 0 sticks and 0 stones"
         }
       ],
       "chat": []
@@ -105784,28 +105653,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-rule-break-paint-studio-no-painting-after-dark",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798551073425-rivet-garden-the-garden-bed-computer-learning-session-1798837095629-ruby",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we look things up at the cafe computer and tell each other that \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet"
         },
         {
           "source": "custom",
           "id": "custom-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-61-62-rite-cult-religion-circle-1798551073425-rivet-garden-the-garden-bed-61-62-1-cust-pip",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we tend the bean row together"
         },
@@ -105997,28 +105866,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-break-paint-artstudio-no-painting-after-dark",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-rule-break-paint-studio-no-painting-after-dark",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we break the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525294375-ruby-pond-the-pond-computer-learning-session-1798844448901-ruby",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we look things up at the cafe computer and tell each other that \"products via Big Pond (now Telstra Media), including ADSL, Cable Internet, Dialup, Satellite, and Wireless Internet"
         },
         {
           "source": "custom",
           "id": "custom-rite-cult-religion-circle-1798525294375-ruby-pond-the-pond-59-60-rite-cult-religion-circle-1798525294375-ruby-pond-the-pond-59-60-1-custom-circle-pip",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we sit at the pond at night"
         },
@@ -106211,28 +106080,28 @@
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-circle-paint-artstudio",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we paint the same subject together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-netcafe-no-painting-after-dark",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-journalnook-no-painting-after-dark",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we follow the rule \"no painting after dark\" together"
         },
         {
           "source": "custom",
           "id": "custom-circle-1798525069340-rivet-paint-the-artstudio-rule-follow-paint-sandbox-no-painting-after-dark",
-          "at": "2027-01-02T01:44:25.338Z",
+          "at": "2027-01-02T01:46:27.058Z",
           "day": 66,
           "text": "we follow the rule \"no painting after dark\" together"
         },
@@ -224710,20 +224579,20 @@
     {
       "day": 66,
       "robot": "Rivet",
-      "turns": 25,
+      "turns": 26,
       "talks": 14,
       "objections": 1,
       "answers": 0,
       "labors": 0,
-      "modelCalls": 78,
-      "promptBytes": 12512473,
-      "tokensIn": 4386093,
-      "tokensOut": 16110
+      "modelCalls": 82,
+      "promptBytes": 13503129,
+      "tokensIn": 4736063,
+      "tokensOut": 16299
     },
     {
       "day": 66,
       "robot": "Ruby",
-      "turns": 25,
+      "turns": 26,
       "talks": 6,
       "objections": 1,
       "answers": 0,
@@ -224736,7 +224605,7 @@
     {
       "day": 66,
       "robot": "Cog",
-      "turns": 25,
+      "turns": 26,
       "talks": 7,
       "objections": 0,
       "answers": 3,
@@ -224749,7 +224618,7 @@
     {
       "day": 66,
       "robot": "Pip",
-      "turns": 25,
+      "turns": 26,
       "talks": 7,
       "objections": 1,
       "answers": 0,
@@ -224762,7 +224631,7 @@
     {
       "day": 66,
       "robot": "Moss",
-      "turns": 25,
+      "turns": 26,
       "talks": 6,
       "objections": 1,
       "answers": 0,
