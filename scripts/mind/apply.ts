@@ -13,6 +13,94 @@ import { repairMemoryRow } from '../../shared/voice'
 /** His island keeps the owner's clock. Stored times stay UTC; only the reading is local. */
 export const TZ = 'America/New_York'
 
+/** Piece 85: real hours per world day in the live yard. Tests keep the old 24h clock. */
+export const LIVE_DAY_HOURS = 2
+export const LIVE_CLOCK_ANCHOR = '2026-12-29T11:25:48.000Z'
+export const LIVE_BUILD = 'p91'
+/** Piece 90 build marker kept for older migration checks. */
+export const P90_BUILD = 'p90'
+/** Piece 89 build marker kept for older migration checks. */
+export const P89_BUILD = 'p89'
+/** Piece 85 build marker kept for older migration checks. */
+export const P85_BUILD = 'p85'
+/** Piece 86 build marker kept for older migration checks. */
+export const P86_BUILD = 'p86'
+/** Piece 87 build marker kept for older migration checks. */
+export const P87_BUILD = 'p87'
+/** Piece 88 build marker kept for older migration checks. */
+export const P88_BUILD = 'p88'
+/** Measured live tick length on new code: run 525201 took 526 s (8.8 min). */
+export const OBSERVED_LIVE_TICK_MS = 526_000
+export const ROBOT_COUNT = 5
+
+/** Piece 86: real tick and day numbers, from the measured live cadence and day length. */
+export function tickCadence(dayHours: number = LIVE_DAY_HOURS, tickMs: number = OBSERVED_LIVE_TICK_MS, robots: number = ROBOT_COUNT) {
+  const safeHours = Number.isFinite(dayHours) && dayHours > 0 ? dayHours : LIVE_DAY_HOURS
+  const safeTick = Number.isFinite(tickMs) && tickMs > 0 ? tickMs : OBSERVED_LIVE_TICK_MS
+  const safeRobots = Number.isFinite(robots) && robots > 0 ? Math.floor(robots) : ROBOT_COUNT
+  const ticksPerHour = 3_600_000 / safeTick
+  const ticksPerDay = safeHours * ticksPerHour
+  return {
+    dayHours: safeHours,
+    tickMinutes: Math.round((safeTick / 60_000) * 100) / 100,
+    ticksPerHour: Math.round(ticksPerHour * 100) / 100,
+    ticksPerDay: Math.round(ticksPerDay * 100) / 100,
+    robots: safeRobots,
+    ticksPerRobotPerDay: Math.round((ticksPerDay / safeRobots) * 100) / 100,
+    minutesForOneTurnEach: Math.round(((safeRobots * safeTick) / 60_000) * 100) / 100,
+    enoughForEveryRobot: ticksPerDay >= safeRobots,
+  }
+}
+
+export function worldDayHours(): number {
+  const raw = Number(process.env.RIVET_DAY_HOURS)
+  if (Number.isFinite(raw) && raw >= 1 && raw <= 24) return raw
+  // The live tick and talk workflows run in GitHub Actions. No workflow edit is
+  // needed: the live yard uses the shorter day, local tests keep the 24h clock.
+  if (process.env.GITHUB_ACTIONS === 'true' && /^(tick|talk)$/.test(process.env.GITHUB_WORKFLOW || '')) return LIVE_DAY_HOURS
+  return 24
+}
+
+/** The live yard runs a shorter day when RIVET_DAY_HOURS is set in the workflow. */
+function clockDate(date: Date): Date {
+  const dayHours = worldDayHours()
+  if (dayHours >= 24) return date
+  const anchorRaw = process.env.RIVET_CLOCK_ANCHOR || LIVE_CLOCK_ANCHOR
+  const anchor = Date.parse(anchorRaw)
+  if (!Number.isFinite(anchor)) return date
+  return new Date(anchor + (date.getTime() - anchor) * (24 / dayHours))
+}
+
+/** Piece 85: schema version 9 adds the real day length, health tick times and deploy marker. */
+export function ensurePiece85(state: CreatureState, now: Date = new Date()): boolean {
+  let changed = false
+  if (Number(state.version) < 9) {
+    state.version = 9
+    changed = true
+  }
+  if (!Number.isFinite(Number(state.dayHours)) || Number(state.dayHours) <= 0) {
+    state.dayHours = worldDayHours()
+    changed = true
+  }
+  // Piece 85 sets its own marker once. Piece 86 migrates to the newer build
+  // and set lastDeployAt there; never reset it on every tick.
+  if (!state.liveBuild || (state.liveBuild !== P85_BUILD && state.liveBuild !== P86_BUILD && state.liveBuild !== P87_BUILD && state.liveBuild !== P88_BUILD && state.liveBuild !== P90_BUILD && state.liveBuild !== LIVE_BUILD)) {
+    state.liveBuild = P85_BUILD
+    state.lastDeployAt = now.toISOString()
+    changed = true
+  }
+  return changed
+}
+
+/** One real tick timestamp, kept in the state file for the 24-hour health count. */
+export function recordTickTime(state: CreatureState, now: Date = new Date()): void {
+  const list = (Array.isArray(state.tickTimes) ? state.tickTimes : []).filter((x) => typeof x === 'string' && Number.isFinite(Date.parse(x)))
+  list.push(now.toISOString())
+  const cut = now.getTime() - 48 * 3_600_000
+  const kept = list.filter((x) => Date.parse(x) >= cut).sort((a, b) => Date.parse(a) - Date.parse(b))
+  state.tickTimes = kept.slice(-800)
+}
+
 const hourFmt = new Intl.DateTimeFormat('en-GB', {
   timeZone: TZ,
   hour: '2-digit',
@@ -27,14 +115,14 @@ const dateFmt = new Intl.DateTimeFormat('en-GB', {
 })
 
 export function localHour(date: Date): number {
-  const parts = hourFmt.formatToParts(date)
+  const parts = hourFmt.formatToParts(clockDate(date))
   const h = Number(parts.find((p) => p.type === 'hour')?.value ?? '0') % 24
   const m = Number(parts.find((p) => p.type === 'minute')?.value ?? '0')
   return Math.round((h + m / 60) * 100) / 100
 }
 
 export function localDateKey(date: Date): string {
-  const parts = dateFmt.formatToParts(date)
+  const parts = dateFmt.formatToParts(clockDate(date))
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
   return `${get('year')}-${get('month')}-${get('day')}`
 }

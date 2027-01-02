@@ -87,6 +87,7 @@ import { journalEntryAllowed, journalHasBlockEntry } from './journal'
 import { capWholeWords, plainWriting } from '../../shared/words'
 import { clueActFor, plainActPhrase, plainBecauseFor, plainDoneWhen, plainIntentionDrop, plainIntentionTitle, plainPlanWhyFor, plainSay, sayLineBad, varyRepeatReason } from '../../shared/say'
 import { askMayRetry, openHisAsks } from '../../shared/asks'
+import { noteLabor, noteTurn } from './usage'
 import {
   applyHighNeedReplan,
   applyPlanDecision,
@@ -330,6 +331,18 @@ export const PLAIN_MOVES = new Set<ActionName>([
   'pushbarrow',
   'smoothsand',
 ] as ActionName[])
+
+/**
+ * Piece 91: small acts the world can do with no model call when the hour plan
+ * is already known. Painting subject, lookup, new idea, talk, objection, answer,
+ * vote and rite stay real choices and can still call the model.
+ */
+export const SMALL_LOCAL_ACTS = new Set<string>(
+  Array.from(PLAIN_MOVES as Set<string>).filter(
+    (n) => !['paint', 'write', 'line', 'page', 'sculpt', 'build', 'dig', 'sow', 'plant', 'water', 'pick'].includes(n),
+  ),
+)
+SMALL_LOCAL_ACTS.add('examine')
 
 /**
  * The acts that need no word from the model and can be done where he stands.
@@ -1039,6 +1052,9 @@ export function collectBlockedActs(state: CreatureState): number {
 
 export async function runBlock(args: LoopArgs): Promise<LoopOut> {
   const { state, soul, now, blockSecs } = args
+  // Piece 91: the hour plan counts as known only when a stored plan already
+  // exists on a p91 state. Older schema fixtures keep the old model-call path.
+  const planWasStored = (Number(state.version ?? 0) >= 15 || state.liveBuild === 'p91') && Boolean((state.plan?.parts ?? []).length)
   // The record is always oldest to newest before a block reads or adds to it.
   normalizeActLog(state)
   // Old scheduler and worker rows stay in his file for debugging, but move
@@ -2145,6 +2161,19 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
 
     args.log(`observe: ${observation.text.split('\n').slice(0, 3).join(' / ').slice(0, 300)}`)
 
+    // Piece 91: when the hour plan is already stored, a small act here needs no
+    // model call at all. The world chooses from the small acts it already offers.
+    const hourPlanKnown = planWasStored && Boolean(currentPlanPartWhat(state.plan))
+    const smallLocal = !hourPlanKnown
+      ? []
+      : (() => {
+          // localReady checks the real words/destination for a walk or look; small
+          // acts never need the model just to pick a known place or the hour plan.
+          const ok = (o: Offer): boolean => SMALL_LOCAL_ACTS.has(String(o.name)) && localReady(o)
+          const inPool = pool.filter(ok)
+          if (inPool.length) return inPool
+          return localPool.filter(ok)
+        })()
     // A line from the person is not a suggestion. When one is waiting, the act of
     // this decision IS that line: one cheap call reads what he really asked for,
     // and the ask never runs while a line waits. His own pick never replaces it.
@@ -2292,6 +2321,12 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
       chosenNow = localChosen(needWalk[0] as Offer, state, soul, clockNow())
       event(state, 'decide', `${chosenNow.action}: the world needs it, no model call`)
       args.log(`the road to a real change: ${chosenNow.action}`)
+    } else if (hourPlanKnown && !waiting && smallLocal.length) {
+      // Piece 91: the hour plan is known and a small act is offered here. No
+      // model call is spent on a walk, a look, a sit, a move or simple work.
+      chosenNow = localChosen(chooseLocal(state, soul, smallLocal), state, soul, clockNow())
+      event(state, 'decide', `${chosenNow.action}: the hour plan is known, no model call`)
+      args.log(`the hour plan is known; the act is ${chosenNow.action} (no model call)`)
     } else if (modelCalls === 0) {
       // the one call of this block
       modelCalls += 1
@@ -3267,6 +3302,9 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     nextAllowedMs = Math.max(actStart.getTime() + secs * 1000, Number.isFinite(resultMs) ? resultMs + Math.min(60, Math.max(20, secs)) * 1000 : 0)
     decisions += 1
     plan.decided = decisions
+    if (['paint', 'write', 'page', 'weed', 'rake', 'plant', 'water', 'pick', 'sculpt', 'build', 'dig', 'sow', 'stack', 'porch', 'lakeside', 'line'].includes(chosen.action)) {
+      noteLabor(state, state.name || 'Rivet')
+    }
 
     // one line, and never the same one twice running: his words stay tied to
     // the thing he is really doing
@@ -3674,6 +3712,7 @@ export async function runBlock(args: LoopArgs): Promise<LoopOut> {
     syncPlanGoalSteps(plan, goalFromOpenPart(lastActGoal))
   }
   if (lastAction && goalNow && !goalDone) args.log(`the goal was not done; the last real act was ${lastAction}`)
+  if (decisions > 0) noteTurn(state, state.name || 'Rivet')
   // The strip keeps the activity written by the last real act. The block's
   // planned line is only a plan and never overwrites what really happened.
   state.ticks = (state.ticks ?? 0) + 1

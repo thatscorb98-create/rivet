@@ -79,7 +79,7 @@ const MAT = {
     metalness: 0.5,
     roughness: 0.16,
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.75,
     envMapIntensity: 1.2,
   }),
 }
@@ -98,7 +98,7 @@ const OUT = {
     metalness: 0.35,
     roughness: 0.22,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.75,
   }),
   shade: new THREE.MeshStandardMaterial({
     color: 0x39403d,
@@ -916,7 +916,7 @@ export function makeHouse(): House {
     porchBrace.visible = Boolean(fixed.porchjoint)
 
     // the window: broken it is cracked and dark, fixed it catches the light
-    MAT.glass.opacity = fixed.windowpane ? 0.3 : 0.5
+    MAT.glass.opacity = fixed.windowpane ? 0.6 : 0.75
   }
 
   apply({})

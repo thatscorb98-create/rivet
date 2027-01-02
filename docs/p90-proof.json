@@ -1,0 +1,98 @@
+{
+  "piece": 90,
+  "build": "p90",
+  "schema": 14,
+  "backup_branch": "backup-before-p90-arguments",
+  "commits": ["bdaaf5b64"],
+  "live": {
+    "state_file_snapshot": "origin/main state/creature.json poll at 2026-12-29T17:52Z (lastTick 2026-12-29T17:51:52.866Z)",
+    "schema_version": 14,
+    "live_build": "p90",
+    "day": 26,
+    "hour": 11.28,
+    "migration": "real tick migrated schema 13 / p89 to schema 14 / p90; log line: society: real idea objections, answers and argument threads are ready, schema version 14, live build p90; no hand-written live state",
+    "real_objection": {
+      "idea": "we should paint the artstudio",
+      "name": "Ruby",
+      "day": 26,
+      "words": "I would rather stick with my own idea: \"the pond looks best at night\".",
+      "why": "I hold the idea \"the pond looks best at night\": I agree, the pond looks best at night. I heard Rivet tell me about the idea \"we should paint the artstudio\".",
+      "cause": "heard",
+      "sourceId": "idea-1798566459409-rivet-ruby"
+    },
+    "real_answer": {
+      "name": "Rivet",
+      "day": 26,
+      "kind": "hold",
+      "words": "I still hold the idea \"we should paint the artstudio\" because I thought: \"I look at the house.\".",
+      "why": "I thought: \"I look at the house.\""
+    },
+    "today_feed_argument_lines": [
+      "Ruby objected to the idea \"we should paint the artstudio\": \"I would rather stick with my own idea: \"the pond looks best at night\".\" — I hold the idea \"the pond looks best at night\": I agree, the pond looks best at night. I heard Rivet tell me about the idea \"we should paint the artstudio\"..",
+      "Rivet answered Ruby's objection to the idea \"we should paint the artstudio\" (hold): \"I still hold the idea \"we should paint the artstudio\" because I thought: \"I look at the house.\".\"."
+    ],
+    "day_26_mind_changes": {
+      "Rivet": "disagreement-switch",
+      "Pip": "belief-join",
+      "Ruby": "idea-disagree",
+      "Cog": "idea-drop",
+      "Moss": "custom-left"
+    },
+    "cults": 0,
+    "pond_religion": {
+      "followers": ["Cog", "Pip", "Moss"],
+      "rite_days_kept": [24, 25],
+      "keepers": ["Cog", "Pip"],
+      "pond_idea_objection": {"name": "Moss", "words": "I would rather look at the garden bed", "has_why": false, "has_day": false},
+      "missing_for_cult": "one reasoned objection with why on the linked pond idea; day 26 all five robots used their one mind change; day 27 starts about 2026-12-29T18:56Z"
+    }
+  },
+  "rate_numbers": {
+    "live_day_hours": 2,
+    "observed_tick_ms": 526000,
+    "ticks_per_day": 13.69,
+    "robot_count": 5,
+    "meeting_gap_ms": 900000,
+    "max_meetings_per_robot_per_day": 8,
+    "hard_cap": "1 mind change per robot per day, so at most 1 new objection per robot per day and at most 5 across five robots per day",
+    "rate_change_made": false,
+    "rate_note": "Real live day 26 produced one reasoned objection and one real answer before hour 12; the one-mind-change-a-day cap, not tick cadence, limits objections. No rate change was made."
+  },
+  "fixture_only": [
+    "p89 to schema 14 p90 migration keeps data and is idempotent",
+    "real meeting objection from own different idea with words, why, cause, day, source and today argument line",
+    "holder never objects; one mind change a day blocks a second objection; no objection on the day the robot dropped the idea",
+    "real page read creates reasoned objection with words, why and today line",
+    "holder answer hold/change/drop stored next to objection, one answer only, change/drop use real drop path, today answer line",
+    "cult gate accepts reasoned idea objection and rejects a bare objection with no why",
+    "tick cadence assertions"
+  ],
+  "screenshots": [
+    ".ui-shots/p90-live-idea-390.png",
+    ".ui-shots/p90-live-today-390.png"
+  ],
+  "screenshot_check": {
+    "width": 390,
+    "innerWidth": 390,
+    "docClientWidth": 390,
+    "bodyScrollWidth": 390,
+    "docScrollWidth": 390,
+    "horizontal_scrollers": [],
+    "card_bg": "rgb(244, 238, 220)",
+    "card_border": "2px solid rgb(36, 50, 74)",
+    "card_color": "rgb(29, 39, 56)",
+    "card_width": 362,
+    "for_text": "Pip agrees (day 23), Moss agrees (day 23), Rivet agrees (day 23)",
+    "against_text": "Ruby disagrees (day 26): words and why; Rivet answered (hold, day 26): words and why",
+    "today_feed": "shows Ruby objected line and Rivet answered line",
+    "cult_section": "no live cults yet."
+  },
+  "checks": {
+    "tsc": "pass (exit 0)",
+    "build": "pass (exit 0)",
+    "focused_p90": "pass",
+    "focused_old_p88_p89_religion": "pass",
+    "full_npm_test": "677 ok / 49 not ok of 726, same 49 pre-existing UI/CSS failures as baseline, exit 1"
+  },
+  "needed_from_corbin": "Nothing blocking. Do not hand-write objections or cults. Let real ticks run into day 27 and watch the pond idea get a reasoned objection and the pond religion form the first cult."
+}

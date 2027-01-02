@@ -1,0 +1,317 @@
+{
+  "piece": 87,
+  "confirmedAt": "2026-12-29T14:22Z",
+  "liveOriginMainCommit": "10e1a0b4a",
+  "backupBranch": "backup-before-p87-religion",
+  "backupCommit": "258dd2858b036e1a03c178bd397597095a3afdf9",
+  "commits": [
+    "86358169a",
+    "4d6418f25",
+    "e84209071",
+    "6def6f82a"
+  ],
+  "state": {
+    "version": 11,
+    "liveBuild": "p87",
+    "day": 24,
+    "hour": 17.53,
+    "lastTick": "2026-12-29T14:21:20.837Z"
+  },
+  "counts": {
+    "religions": 2,
+    "cults": 0,
+    "beliefs": 2,
+    "rites": 2,
+    "followerMemberships": 8,
+    "uniqueFollowers": [
+      "Moss",
+      "Cog",
+      "Ruby",
+      "Rivet",
+      "Pip"
+    ],
+    "uniqueFollowerCount": 5,
+    "riteLogEntries": 2,
+    "riteDaysKept": 2
+  },
+  "beliefs": [
+    {
+      "id": "belief-circle-1798525294375-ruby-pond-the-pond",
+      "words": "we sit at the pond",
+      "status": "live",
+      "sourceLen": 235,
+      "sourceExact": true,
+      "positions": [
+        "Ruby:agree",
+        "Rivet:agree",
+        "Cog:agree",
+        "Pip:agree",
+        "Moss:agree"
+      ]
+    },
+    {
+      "id": "belief-circle-1798525069340-rivet-paint-the-artstudio",
+      "words": "we paint at the easel",
+      "status": "live",
+      "sourceLen": 358,
+      "sourceExact": true,
+      "positions": [
+        "Moss:agree",
+        "Pip:disagree",
+        "Rivet:disagree",
+        "Cog:agree",
+        "Ruby:agree"
+      ]
+    }
+  ],
+  "religions": [
+    {
+      "id": "religion-circle-1798525069340-rivet-paint-the-artstudio-24",
+      "name": "the easel religion",
+      "founder": "Moss",
+      "startedDay": 24,
+      "followers": [
+        "Moss",
+        "Cog",
+        "Ruby"
+      ],
+      "joined": [
+        "Moss",
+        "Cog",
+        "Ruby"
+      ],
+      "left": []
+    },
+    {
+      "id": "religion-circle-1798525294375-ruby-pond-the-pond-24",
+      "name": "the pond religion",
+      "founder": "Ruby",
+      "startedDay": 24,
+      "followers": [
+        "Ruby",
+        "Rivet",
+        "Cog",
+        "Pip",
+        "Moss"
+      ],
+      "joined": [
+        "Ruby",
+        "Rivet",
+        "Cog",
+        "Pip",
+        "Moss"
+      ],
+      "left": []
+    }
+  ],
+  "rites": [
+    {
+      "religion": "the easel religion",
+      "id": "rite-religion-circle-1798525069340-rivet-paint-the-artstudio-24-1-custom-circle-1798525069340-rivet-paint-the-artstudio-job-artstudio-painted-at-t",
+      "words": "we paint at the easel together at the art studio",
+      "hour": 13,
+      "place": "artstudio",
+      "daysKept": [
+        24
+      ],
+      "counts": false,
+      "kept": [
+        {
+          "day": 24,
+          "names": [
+            "Cog"
+          ]
+        }
+      ],
+      "missed": [
+        {
+          "day": 24,
+          "names": [
+            "Moss",
+            "Ruby"
+          ],
+          "why": "Moss stayed at the open park for talking with Rivet at the open park; Ruby stayed at the journaling place for sitting at the writing desk, writing a diary line in the journaling place"
+        }
+      ]
+    },
+    {
+      "religion": "the pond religion",
+      "id": "rite-religion-circle-1798525294375-ruby-pond-the-pond-24-1-custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
+      "words": "we sit at the pond at night",
+      "hour": 12,
+      "place": "pond",
+      "daysKept": [
+        24
+      ],
+      "counts": false,
+      "kept": [
+        {
+          "day": 24,
+          "names": [
+            "Cog",
+            "Pip"
+          ]
+        }
+      ],
+      "missed": [
+        {
+          "day": 24,
+          "names": [
+            "Ruby",
+            "Rivet",
+            "Moss"
+          ],
+          "why": "Ruby stayed at the seat by the water for talking with Rivet at the seat by the water; Rivet stayed at the open park for park; Moss stayed at the bench for sitting on the bench, watching the new street"
+        }
+      ]
+    }
+  ],
+  "riteLog": [
+    {
+      "at": "2026-12-29T14:02:44.215Z",
+      "day": 24,
+      "cultName": "the easel religion",
+      "cultId": "religion-circle-1798525069340-rivet-paint-the-artstudio-24",
+      "riteWords": "we paint at the easel together at the art studio",
+      "riteId": "rite-religion-circle-1798525069340-rivet-paint-the-artstudio-24-1-custom-circle-1798525069340-rivet-paint-the-artstudio-job-artstudio-painted-at-t",
+      "hour": 13,
+      "placeLabel": "the art studio",
+      "kept": [
+        "Cog"
+      ],
+      "skipped": [
+        "Moss",
+        "Ruby"
+      ],
+      "members": [
+        {
+          "name": "Moss",
+          "status": "skipped",
+          "reason": "Moss stayed at the open park for talking with Rivet at the open park"
+        },
+        {
+          "name": "Cog",
+          "status": "kept",
+          "reason": "kept the rite"
+        },
+        {
+          "name": "Ruby",
+          "status": "skipped",
+          "reason": "Ruby stayed at the journaling place for sitting at the writing desk, writing a diary line in the journaling place"
+        }
+      ],
+      "counts": false,
+      "note": "A rite only counts once it is kept on 2 or more real days. Kept on 1 real day(s) so far."
+    },
+    {
+      "at": "2026-12-29T13:56:44.724Z",
+      "day": 24,
+      "cultName": "the cafe computer religion",
+      "cultId": "religion-circle-1798525294375-ruby-pond-the-pond-24",
+      "riteWords": "we sit at the pond at night",
+      "riteId": "rite-religion-circle-1798525294375-ruby-pond-the-pond-24-1-custom-circle-1798525294375-ruby-pond-the-pond-circle-pond-pond",
+      "hour": 12,
+      "placeLabel": "the pond",
+      "kept": [
+        "Cog",
+        "Pip"
+      ],
+      "skipped": [
+        "Ruby",
+        "Rivet",
+        "Moss"
+      ],
+      "members": [
+        {
+          "name": "Ruby",
+          "status": "skipped",
+          "reason": "Ruby stayed at the seat by the water for talking with Rivet at the seat by the water"
+        },
+        {
+          "name": "Rivet",
+          "status": "skipped",
+          "reason": "Rivet stayed at the open park for park"
+        },
+        {
+          "name": "Cog",
+          "status": "kept",
+          "reason": "kept the rite"
+        },
+        {
+          "name": "Pip",
+          "status": "kept",
+          "reason": "kept the rite"
+        },
+        {
+          "name": "Moss",
+          "status": "skipped",
+          "reason": "Moss stayed at the bench for sitting on the bench, watching the new street"
+        }
+      ],
+      "counts": false,
+      "note": "A rite only counts once it is kept on 2 or more real days. Kept on 1 real day(s) so far."
+    }
+  ],
+  "riteEvents": [
+    {
+      "at": "2026-12-29T13:23:57.611Z",
+      "day": 24,
+      "kind": "formed",
+      "text": "the cafe computer religion formed with one rite from its belief: we sit at the pond at 12:00.",
+      "reason": "3 or more robots held the belief \"We hold it true that \"we look things up at the cafe computer and tell each other that \"A calm moment captured near the water's edge : an Indian Pond Heron (Ardeola grayii) perched quietly on a branch\" and \"we sit at the pond at night\".\""
+    },
+    {
+      "at": "2026-12-29T13:27:29.126Z",
+      "day": 24,
+      "kind": "formed",
+      "text": "the easel religion formed with one rite from its belief: we paint at the art studio at 13:00.",
+      "reason": "3 or more robots held the belief \"We hold it true that \"we paint at the easel together at the art studio\", \"we check the sidewalk together at the sidewalk\", \"we look things up at the cafe computer and tell each other that \"A calm moment captured near the water's edge : an Indian Pond Heron (Ardeola grayii) perched quietly on a branch\" and \"we check the bean row together at the garden bed\".\""
+    },
+    {
+      "at": "2026-12-29T13:56:44.724Z",
+      "day": 24,
+      "kind": "kept",
+      "text": "Cog and Pip kept the rite \"we sit at the pond at night\" at the pond for the cafe computer religion.",
+      "reason": "kept by Cog, Pip; skipped by Ruby, Rivet, Moss"
+    },
+    {
+      "at": "2026-12-29T14:02:44.215Z",
+      "day": 24,
+      "kind": "kept",
+      "text": "Cog kept the rite \"we paint at the easel together at the art studio\" at the art studio for the easel religion.",
+      "reason": "kept by Cog; skipped by Moss, Ruby"
+    }
+  ],
+  "browserCheck": {
+    "url": "https://thatscorb98-create.github.io/rivet/?p87live=1798554103198",
+    "robot": "Cog",
+    "tab": "beliefs",
+    "background": "rgb(244, 238, 220)",
+    "border": "2px solid rgb(36, 50, 74)",
+    "innerWidth": 390,
+    "docClientWidth": 390,
+    "bodyScrollWidth": 390,
+    "scrollers": [],
+    "screenshot": "rivet-p13/.ui-shots/p87-robot-beliefs-390.png",
+    "ownVoiceLines": [
+      "Dec 29, 02:02 PM\nI kept the rite \"we paint at the easel together at the art studio\" with the easel religion at the art studio on day 24.",
+      "Dec 29, 01:56 PM\nI kept the rite \"we sit at the pond at night\" with the cafe computer religion at the pond on day 24.",
+      "Dec 29, 01:23 PM\nI hold the belief \"we paint at the easel\". I heard Ruby tell me about \"I told Cog what I read on \"Telstra\": \"products via Big Pond (now Telstra Media),\", and it changed my mind about \"We hold it true that \"we paint at the easel\", \"we ch",
+      "Dec 29, 01:23 PM\nI am a follower of the easel religion. I heard Ruby tell me about \"I told Cog what I read on \"Telstra\": \"products via Big Pond (now Telstra Media),\", and it changed my mind about \"We hold it true that \"we paint at the easel\", \"we ch Our rite is \"we paint at the easel together at the art studio\" at the art studio.",
+      "Dec 29, 01:02 PM\nI hold the belief \"we sit at the pond\". I did \"we sit at the pond\" on day 24 (tell tell-1798549357095-ruby-cog).",
+      "Dec 29, 01:02 PM\nI am a follower of the pond religion. I did \"we sit at the pond\" on day 24 (tell tell-1798549357095 Our rite is \"we sit at the pond at night\" at the pond."
+    ],
+    "listRowBackground": "rgb(251, 247, 233)",
+    "timestampColor": "rgb(60, 75, 99)"
+  },
+  "checks": {
+    "tsc": "exit 0",
+    "build": "exit 0",
+    "testP87": "passed",
+    "npmTest": "677 of 726 passed, 49 existing failures, timed out after summary",
+    "afterCssFix": {
+      "tsc": "exit 0",
+      "build": "exit 0"
+    }
+  }
+}

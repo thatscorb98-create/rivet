@@ -1,0 +1,47 @@
+density report for /tmp/p91-live-start.json
+schema 14, build p90, day 26, hour 15.6, day length 2 real h
+window: tickTimes 56, decisions 80 kept, robotEvents 73 kept, dayUse 0 rows (counters start at p91)
+stored last call: nvidia/nemotron-3.5-lightning-30b-a3b, tokens 18621, request chars 35026
+cadence constant: 13.69 ticks/world day at 8.77 min/tick (constant OBSERVED_LIVE_TICK_MS=526000)
+measured tickTimes: 56 stamps over 6.06 real h, avg gap 6.61 min => 18.15 ticks/world day (stored window only)
+
+day 23 (2 real h):
+  ticks: 7 (stored tickTimes; max kept 800, 48h cut)
+  turns: Rivet 0 (stored decisions; counter starts p91), Cog not stored (counter starts p91), Pip not stored (counter starts p91), Moss not stored (counter starts p91), Ruby not stored (counter starts p91)
+  talks between pairs: none stored in window
+  objections: 0 stored reasoned
+  answers: 0 stored
+  labors: no counter before p91; made items today 5
+  model: not stored before p91 (counter starts on the first p91 tick); stored lastCall is the only per-call prompt bytes
+day 24 (2 real h):
+  ticks: 22 (stored tickTimes; max kept 800, 48h cut)
+  turns: Rivet 0 (stored decisions; counter starts p91), Cog not stored (counter starts p91), Pip not stored (counter starts p91), Moss not stored (counter starts p91), Ruby not stored (counter starts p91)
+  talks between pairs: none stored in window
+  objections: 0 stored reasoned
+  answers: 0 stored
+  labors: no counter before p91; made items today 12
+  model: not stored before p91 (counter starts on the first p91 tick); stored lastCall is the only per-call prompt bytes
+day 25 (2 real h):
+  ticks: 18 (stored tickTimes; max kept 800, 48h cut)
+  turns: Rivet 45 (stored decisions; counter starts p91), Cog not stored (counter starts p91), Pip not stored (counter starts p91), Moss not stored (counter starts p91), Ruby not stored (counter starts p91)
+  talks between pairs: none stored in window
+  objections: 0 stored reasoned
+  answers: 0 stored
+  labors: no counter before p91; made items today 10
+  model: not stored before p91 (counter starts on the first p91 tick); stored lastCall is the only per-call prompt bytes
+day 26 (2 real h):
+  ticks: 9 (stored tickTimes; max kept 800, 48h cut)
+  turns: Rivet 35 (stored decisions; counter starts p91), Cog not stored (counter starts p91), Pip not stored (counter starts p91), Moss not stored (counter starts p91), Ruby not stored (counter starts p91)
+  talks between pairs: Pip & Rivet x1, Cog & Ruby x1
+  objections: 1 stored reasoned [Ruby on "we should paint the artstudio"]
+  answers: 1 stored [Rivet hold to Ruby on "we should paint the artstudio"]
+  labors: no counter before p91; made items today 8
+  model: not stored before p91 (counter starts on the first p91 tick); stored lastCall is the only per-call prompt bytes
+
+limits, plainly:
+  per world day: one mind change per robot; one reasoned objection per robot; one answer per objection; one showing per robot; rites at their hours; cult gate on reasoned objections only
+  per tick/block: one counted turn per robot per block (runBlock notes Rivet once, runYardRobotsBlock notes each neighbour once); at most one model decision call per block before the small local branch; small-act cooldowns and the 4 real minute meeting gap per robot pair; talks, tellings, questions and listening are NOT capped per day
+  model calls: stored per robot per world day from the first p91 tick; no counter exists before p91, so older days show stored records only
+
+per real 24h (measured window only): multiply a world-day count by
+12
