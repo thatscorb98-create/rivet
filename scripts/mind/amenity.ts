@@ -111,7 +111,8 @@ export function runRivetAmenityStep(state: CreatureState, now: Date = new Date()
   const yard = state as YardMade
   const picture = state.cafePicture
   if (picture && !picture.painted) {
-    const drawing = compose(picture.subject, picture.title, { count: (yard.made ?? []).length, hour: Number(yard.hour ?? 12), day: Number(yard.day ?? 1) })
+    const look = lookForSubject(`${picture.title} ${picture.subject}`)
+    const drawing = compose(look === 'generic' ? picture.subject : look, picture.title, { count: (yard.made ?? []).length, hour: Number(yard.hour ?? 12), day: Number(yard.day ?? 1) }, undefined, undefined, look === 'generic' ? undefined : { look })
     const painting: Made = {
       id: `paint-rivet-cafe-${now.getTime()}`,
       at,

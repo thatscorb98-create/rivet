@@ -161,11 +161,6 @@ export function shortTask(activity: unknown, placeLabel: string): string {
   const lower = words.toLowerCase()
   const namesPlace = barePlace.split(/\s+/).some((w) => w.length > 3 && lower.includes(w))
   if (!namesPlace && placeLabel && words.length + placeLabel.length + 4 <= 64) words = `${words} at ${placeLabel}`
-  if (words.length > 64) {
-    const cut = words.slice(0, 64)
-    const lastSpace = cut.lastIndexOf(' ')
-    words = `${(lastSpace > 24 ? cut.slice(0, lastSpace) : cut).replace(/[,\s]+$/, '')}…`
-  }
   return words
 }
 
@@ -581,6 +576,7 @@ type DrawnRobot = {
   screenX: number
   screenY: number
   labelText: string
+  labelLines: string[]
   box: { x: number; y: number; w: number; h: number } | null
   moving: boolean
   speech: string
@@ -1110,32 +1106,40 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
     const taskPx = phone ? 9.5 : 10.5
     const labelInset = 4
     // every label must fit inside the map card, with a small inset on all sides
-    const crowded = robots.some((r, i) => robots.some((o, j) => j !== i && o.placeKey === r.placeKey))
-    const maxLabelW = Math.min(cssW - 18, phone ? 190 : crowded ? 168 : 250, Math.max(64, Math.floor(L.w - labelInset * 2)))
+    const maxLabelW = Math.min(cssW - 18, phone ? 210 : 420, Math.max(64, Math.floor(L.w - labelInset * 2)))
     const labelPadX = 4
     const labelH = Math.max(namePx, taskPx) + 7
     const nameFont = `700 ${namePx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
     const taskFont = `500 ${taskPx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
 
-    /** Cut a real task at whole words until it fits the room in real pixels. */
-    const fitTask = (task: string, room: number): string => {
+    /** Keep the real task words. One line when it fits, otherwise two full lines. */
+    const fitTask = (task: string, room: number, nameW: number): { lines: string[]; w: number; h: number } => {
       c.font = taskFont
-      if (c.measureText(task).width <= room) return task
+      if (c.measureText(task).width <= room) {
+        return { lines: [task], w: Math.ceil(nameW + c.measureText(task).width + labelPadX * 2), h: labelH }
+      }
       const words = task.replace(/…$/, '').split(/\s+/).filter(Boolean)
-      let out = ''
+      const lines: string[] = []
+      let cur = ''
       for (const word of words) {
-        const cap = out ? `${out} ${word}…` : `${word}…`
-        if (c.measureText(cap).width > room) break
-        out = out ? `${out} ${word}` : word
+        const next = cur ? `${cur} ${word}` : word
+        const lineRoom = lines.length === 0 ? room : capRoom
+        if (c.measureText(next).width > lineRoom && cur) {
+          lines.push(cur)
+          cur = word
+        } else cur = next
       }
-      if (!out) {
-        // one very long real word: keep only its first letters, still no new words
-        let cut = words[0] ?? task
-        while (cut.length > 1 && c.measureText(`${cut}…`).width > room) cut = cut.slice(0, -1)
-        out = cut
-      }
-      return `${out.replace(/[,\s]+$/, '')}…`
+      if (cur) lines.push(cur)
+      const shown = lines.slice(0, 2)
+      if (lines.length > 2) shown[1] = `${shown[1]} ${lines.slice(2).join(' ')}`
+      c.font = nameFont
+      const nameLine = nameW + c.measureText(shown[0] ?? '').width
+      c.font = taskFont
+      const second = shown[1] ? c.measureText(shown[1]).width : 0
+      const w = Math.ceil(Math.max(nameLine, second) + labelPadX * 2)
+      return { lines: shown, w, h: shown.length > 1 ? labelH + taskPx + 3 : labelH }
     }
+    const capRoom = Math.max(10, maxLabelW - labelPadX * 2)
 
     const mapArea: LabelArea = { x: L.x, y: L.y, w: L.w, h: L.h }
     const labelMax = new Map<string, number>(robots.map((r) => [r.key, maxLabelW]))
@@ -1152,10 +1156,9 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
         const nameW = c.measureText(`${r.name}: `).width
         const cap = labelMax.get(r.key) ?? maxLabelW
         const room = Math.max(10, cap - nameW - labelPadX * 2)
-        const task = fitTask(r.task, room)
-        c.font = taskFont
-        const taskW = c.measureText(task).width
-        const w = Math.min(Math.ceil(nameW + taskW + labelPadX * 2), Math.max(20, Math.floor(cap)))
+        const fitted = fitTask(r.task, room, nameW)
+        const task = fitted.lines.join(' ')
+        const w = Math.min(Math.max(fitted.w, 20), Math.max(20, Math.floor(cap)))
         drawnTry.push({
           key: r.key,
           name: r.name,
@@ -1170,11 +1173,12 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
           screenX: Math.round(screenX * 10) / 10,
           screenY: Math.round(screenY * 10) / 10,
           labelText: `${r.name}: ${task}`,
+          labelLines: fitted.lines,
           box: null,
           moving: r.moving,
           speech: speechLine(state, r.name),
         })
-        inputs.push({ key: r.key, ax: screenX, ay: screenY, r: bodyR + 2, w, h: labelH })
+        inputs.push({ key: r.key, ax: screenX, ay: screenY, r: bodyR + 2, w, h: fitted.h })
       }
       boxes = layoutLabels(inputs, cssW, cssH, labelInset, mapArea)
       drawn = drawnTry
@@ -1275,7 +1279,8 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
       // name in its own colour, then the task in ink
       c.textAlign = 'left'
       c.textBaseline = 'middle'
-      const baseY = box.y + box.h / 2 + 0.5
+      const lines = r.labelLines?.length ? r.labelLines : [r.labelText.slice(r.name.length + 2)]
+      const baseY = lines.length > 1 ? box.y + namePx / 2 + 4 : box.y + box.h / 2 + 0.5
       c.font = `700 ${namePx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
       const nameText = `${r.name}: `
       c.fillStyle = r.colour
@@ -1283,8 +1288,8 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
       const nw = c.measureText(nameText).width
       c.font = `500 ${taskPx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
       c.fillStyle = COL.ink
-      const shownTask = r.labelText.slice(r.name.length + 2)
-      c.fillText(shownTask, box.x + labelPadX + nw, baseY)
+      c.fillText(lines[0] ?? '', box.x + labelPadX + nw, baseY)
+      if (lines[1]) c.fillText(lines[1], box.x + labelPadX, baseY + taskPx + 2)
     }
 
     // place names stay readable: skip a name that would sit under a robot label
@@ -1304,7 +1309,7 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
     // speech bubbles: the real meeting or shared-job line this robot is saying
     const bubblePx = phone ? 10 : 11
     const bubbleFont = `500 ${bubblePx}px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
-    const bubbleMax = phone ? 156 : 210
+    const bubbleMax = phone ? 180 : 280
     const placedBubbles: { x: number; y: number; w: number; h: number }[] = []
     for (const r of drawn) {
       if (!r.speech) continue
@@ -1320,9 +1325,9 @@ export function makeMap2D(canvas: HTMLCanvasElement, opts: Map2DOptions): Map2D 
         } else cur = next
       }
       if (cur) lines.push(cur)
-      if (lines.length > 4) {
-        lines.length = 4
-        lines[3] = `${lines[3].replace(/[.\s]+$/, '')}…`
+      if (lines.length > 6) {
+        lines.length = 6
+        lines[5] = `${lines[5].replace(/[.\s]+$/, '')}…`
       }
       if (!lines.length) continue
       const textW = Math.max(...lines.map((line) => c.measureText(line).width))

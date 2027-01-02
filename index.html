@@ -19,6 +19,7 @@
     <div class="stage" id="stage">
       <canvas id="map2d" aria-label="map of the yard"></canvas>
       <div id="worldLoad" class="worldLoad" role="status" hidden>loading the world</div>
+      <button id="walkBack" type="button" hidden>back to overview</button>
 
       <div class="now" id="now">Rivet is in the yard</div>
       <div class="thought-card" id="thoughtCard" hidden>
@@ -82,7 +83,7 @@
         </div>
 
         <div class="pane" id="paneMade">
-          <div class="section"><span>what rivet made</span></div>
+          <div class="section"><span>what the robots made</span></div>
           <div class="grid" id="madeGrid"></div>
         </div>
 
@@ -178,8 +179,10 @@
             <p class="picday" id="picDay">today</p>
           </div>
         </div>
-        <canvas id="picCanvas" width="640" height="480"></canvas>
-        <img id="picCafe" class="picCafe" alt="" hidden />
+        <div class="picPair">
+          <canvas id="picCanvas" width="640" height="480"></canvas>
+          <img id="picCafe" class="picCafe" alt="" hidden />
+        </div>
         <p class="picnote" id="picNote">no note on this one</p>
       </div>
     </div>

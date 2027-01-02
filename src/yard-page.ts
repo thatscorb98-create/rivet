@@ -5,11 +5,13 @@
 
 import type { CreatureState } from '../shared/types'
 import { orderGallery, spotOf, type Made } from '../shared/zoo'
+import { compose, lookForSubject } from '../shared/subjects'
 import { distinctDiaryEntries } from './diary'
 import { makeMap2D, type RobotKey } from './map2d'
 import { onLive } from './mind-view'
 import { drawPicture } from './picture'
 import { galleryCaptionOf, galleryTitleOf } from '../shared/painting-talk'
+import { buildWorld3D, loadWorldModules, type WorldHandle } from './world3d'
 
 type YardState = CreatureState & { made?: Made[] }
 
@@ -21,6 +23,51 @@ const esc = (value: unknown): string =>
     .replace(/"/g, '&quot;')
 
 const clean = (value: unknown, max = 220): string => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+
+const ROBOT_FROM_ID: Record<string, string> = { rivet: 'Rivet', cog: 'Cog', pip: 'Pip', moss: 'Moss', ruby: 'Ruby' }
+
+const whoOf = (item: Made): string => {
+  if (item.who) return item.who
+  const id = String(item.id ?? '')
+  const match = id.match(/^painting-(rivet|cog|pip|moss|ruby)-/)
+  return match ? ROBOT_FROM_ID[match[1]] : 'Rivet'
+}
+
+const drawingOf = (item: Made, hour = 12, day = 1) => {
+  const words = `${item.title ?? ''} ${item.subject ?? ''} ${item.cafeTitle ?? ''}`
+  const look = lookForSubject(words)
+  const shapes = item.drawing?.shapes ?? []
+  const flat = shapes.length > 0 && shapes.length <= 2 && shapes.every((shape) => shape.k === 'rect')
+  if (look !== 'generic' && (flat || !item.drawing)) {
+    return compose(look, item.title || item.subject || look, { count: 1, hour, day }, undefined, undefined, { look })
+  }
+  return item.drawing
+}
+
+const galleryPaintings = (made: Made[]): Made[] => {
+  const paintings = orderGallery([...made].reverse().filter((item) => item && item.kind === 'painting' && item.drawing))
+  const buckets = new Map<string, Made[]>()
+  for (const item of paintings) {
+    const who = whoOf(item)
+    const list = buckets.get(who) ?? []
+    list.push(item)
+    buckets.set(who, list)
+  }
+  const order = ['Rivet', 'Cog', 'Pip', 'Moss', 'Ruby', ...[...buckets.keys()].filter((name) => !['Rivet', 'Cog', 'Pip', 'Moss', 'Ruby'].includes(name))]
+  const out: Made[] = []
+  while (out.length < 24) {
+    let added = false
+    for (const name of order) {
+      const next = buckets.get(name)?.shift()
+      if (!next) continue
+      out.push(next)
+      added = true
+      if (out.length >= 24) break
+    }
+    if (!added) break
+  }
+  return out
+}
 
 const timeOf = (at: unknown): string => {
   const ms = Date.parse(String(at ?? ''))
@@ -63,10 +110,11 @@ function showPicture(item: Made): void {
   wrap.setAttribute('aria-hidden', 'false')
   document.body.classList.add('showing')
   if (title) title.textContent = galleryTitleOf(item.title || item.subject || 'a painting') || 'a painting'
-  if (day) day.textContent = item.who ? `${item.who}${item.day ? ` · day ${item.day}` : ''}` : item.day ? `day ${item.day}` : 'today'
+  if (day) day.textContent = `${whoOf(item)}${item.day ? ` · day ${item.day}` : ''}`
   if (note) note.textContent = galleryCaptionOf(item) || 'no note on this one'
   const ctx = canvas.getContext('2d')
-  if (ctx && item.drawing) drawPicture(ctx, item.drawing)
+  const drawing = drawingOf(item)
+  if (ctx && drawing) drawPicture(ctx, drawing)
   const image = item.cafeImageUrl || ''
   if (cafe) {
     if (image) {
@@ -128,22 +176,22 @@ function renderNow(state: YardState): void {
 function renderGallery(state: YardState): void {
   const host = document.getElementById('madeGrid')
   if (!host) return
-  const made = orderGallery([...(state.made ?? [])].reverse().filter((item) => item && item.kind === 'painting' && item.drawing))
+  const made = galleryPaintings(state.made ?? [])
   if (!made.length) {
     host.innerHTML = '<p class="none">nothing painted yet</p>'
     return
   }
   host.innerHTML = made
-    .slice(0, 24)
     .map(
       (item) =>
-        `<button type="button" class="madeCard" data-pic="${esc(item.id)}"><canvas width="180" height="135" data-paint="${esc(item.id)}"></canvas><span class="madeTitle">${esc(galleryTitleOf(item.title || item.subject) || 'a painting')}</span><span class="madeWhen">${esc(item.who || 'Rivet')} · ${esc(galleryCaptionOf(item))}</span></button>`,
+        `<button type="button" class="madeCard" data-pic="${esc(item.id)}"><canvas width="180" height="135" data-paint="${esc(item.id)}"></canvas><span class="madeTitle">${esc(galleryTitleOf(item.title || item.subject) || 'a painting')}</span><span class="madeWhen">${esc(whoOf(item))} · ${esc(galleryCaptionOf(item))}</span></button>`,
     )
     .join('')
   for (const canvas of Array.from(host.querySelectorAll('canvas[data-paint]')) as HTMLCanvasElement[]) {
     const item = made.find((row) => row.id === canvas.getAttribute('data-paint'))
     const ctx = canvas.getContext('2d')
-    if (item?.drawing && ctx) drawPicture(ctx, item.drawing)
+    const drawing = item ? drawingOf(item, Number(state.hour ?? 12), Number(state.day ?? 1)) : undefined
+    if (drawing && ctx) drawPicture(ctx, drawing)
   }
 }
 
@@ -183,9 +231,76 @@ function boot(): void {
         onRobotClick: (key: RobotKey) => {
           document.querySelector<HTMLButtonElement>(`.dock .chip[data-robot="${key}"]`)?.click()
         },
-        isPaused: () => Boolean(document.getElementById('picWrap')?.classList.contains('open') || document.getElementById('robotPage') && !document.getElementById('robotPage')?.hidden || document.getElementById('bottomSheet') && !document.getElementById('bottomSheet')?.hidden),
+        isPaused: () => Boolean(document.body.classList.contains('walking') || document.getElementById('picWrap')?.classList.contains('open') || document.getElementById('robotPage') && !document.getElementById('robotPage')?.hidden || document.getElementById('bottomSheet') && !document.getElementById('bottomSheet')?.hidden),
       })
     : null
+
+  let world: WorldHandle | null = null
+  let worldLoading = false
+  const walkBtn = document.getElementById('walkBtn') as HTMLButtonElement | null
+  const walkBack = document.getElementById('walkBack') as HTMLButtonElement | null
+  const worldLoad = document.getElementById('worldLoad')
+  const setWalkLabel = (text: string): void => {
+    if (!walkBtn) return
+    const span = walkBtn.querySelector('span')
+    if (span) span.textContent = text === 'walk the map' ? 'Walk' : text
+    walkBtn.setAttribute('aria-label', text)
+  }
+  const leave3D = (): void => {
+    const handle = world
+    world = null
+    worldLoading = false
+    if (worldLoad) worldLoad.hidden = true
+    if (walkBack) walkBack.hidden = true
+    handle?.dispose()
+    document.body.classList.remove('walking')
+    setWalkLabel('walk the map')
+    map?.refresh()
+  }
+  const enter3D = async (): Promise<void> => {
+    if (world || worldLoading) return
+    worldLoading = true
+    if (worldLoad) worldLoad.hidden = false
+    try {
+      const mods = await loadWorldModules()
+      if (!worldLoading) return
+      const stageNode = document.getElementById('stage')
+      const view = document.createElement('canvas')
+      view.id = 'view'
+      view.setAttribute('aria-label', 'Rivet in his yard')
+      stageNode?.insertBefore(view, canvas?.nextSibling ?? null)
+      document.body.classList.add('walking')
+      if (walkBack) walkBack.hidden = false
+      const sheet = document.getElementById('bottomSheet')
+      if (sheet) {
+        sheet.hidden = true
+        sheet.setAttribute('aria-hidden', 'true')
+      }
+      world = buildWorld3D(mods, {
+        canvas: view,
+        mode: 'ground',
+        getState: () => latest,
+        isPaused: () => Boolean(document.getElementById('picWrap')?.classList.contains('open') || (document.getElementById('robotPage') && !document.getElementById('robotPage')?.hidden)),
+        onRobotClick: (key) => {
+          document.querySelector<HTMLButtonElement>(`.dock .chip[data-robot="${key}"]`)?.click()
+        },
+        onExit: () => leave3D(),
+      })
+      worldLoading = false
+      if (worldLoad) worldLoad.hidden = true
+      setWalkLabel('back to overview')
+      world.sync()
+    } catch {
+      worldLoading = false
+      if (worldLoad) worldLoad.hidden = true
+      leave3D()
+    }
+  }
+  walkBtn?.addEventListener('click', () => {
+    if (world) leave3D()
+    else void enter3D()
+  })
+  walkBack?.addEventListener('click', () => leave3D())
 
   document.getElementById('now')?.addEventListener('click', () => openPane('paneNow', 'right now'))
   document.getElementById('galleryBtn')?.addEventListener('click', () => openPane('paneMade', 'gallery'))
@@ -201,6 +316,7 @@ function boot(): void {
   onLive((state) => {
     latest = state as YardState
     map?.setState(state)
+    world?.apply(latest)
     renderNow(latest)
     renderGallery(latest)
     renderDiary(latest)
