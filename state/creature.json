@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 68,
   "mood": 1,
-  "energy": 0.907,
+  "energy": 0.904,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.785,
+    "making": 0.8,
     "quiet": 0.01
   },
   "wearing": "scarf",
-  "activity": "walking to the park notice board",
-  "place": "parkboard",
+  "activity": "I walked to the internet cafe, in through its open door, and stopped inside at the computer desk",
+  "place": "netcafe",
   "spot": {
-    "x": -11.2,
-    "z": 4.9
+    "x": 5.8,
+    "z": -6.4
   },
-  "indoors": false,
+  "indoors": true,
   "house": {
     "repairs": [
       {
@@ -152,13 +152,13 @@
       "text": "You painted the bean seed in the art studio. The judge said it does not read: the floating pink ovals and black stick marks make no sense."
     }
   ],
-  "facing": -1.5707963267948966,
-  "hour": 1.73,
+  "facing": 1.5708,
+  "hour": 1.8,
   "localDate": "2027-02-12",
-  "lastAction": "parkboard",
-  "lastResult": "You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
+  "lastAction": "netcafe",
+  "lastResult": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
   "thought": "walking to the internet cafe to look up Why did I make the seedlings?",
-  "thoughtAt": "2027-01-02T05:00:47.272Z",
+  "thoughtAt": "2027-01-02T05:02:41.583Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2027-01-02T05:01:30.359Z",
@@ -168,7 +168,8 @@
     "steps": [
       "walking to the internet cafe to look up what he read",
       "rest quietly where he is",
-      "walk to the park notice board to read the park notice"
+      "walk to the park notice board to read the park notice",
+      "walking to the internet cafe to look up what he read"
     ],
     "step": 0,
     "move": "netcafe",
@@ -207,9 +208,19 @@
         "look": "the park notice board",
         "startedAt": "2027-01-02T05:02:21.305Z",
         "endedAt": "2027-01-02T05:02:41.305Z"
+      },
+      {
+        "at": "netcafe",
+        "do": "walking to the internet cafe to look up what he read",
+        "secs": 38,
+        "anim": "walk",
+        "tool": "",
+        "look": "the internet cafe",
+        "startedAt": "2027-01-02T05:02:41.583Z",
+        "endedAt": "2027-01-02T05:03:19.583Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2027-02-12",
     "parts": [
       {
@@ -360,7 +371,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I walk to the parkboard",
+    "partNote": "I walk to the netcafe this time",
     "daySource": "model",
     "dayMadeAt": "2027-01-02T03:01:51.704Z",
     "carry": {
@@ -690,11 +701,6 @@
     {
       "at": "2027-01-02T05:00:48.001Z",
       "kind": "heard",
-      "text": "Pip told me what it read on \"Phaseolus acutifolius\": \"Phaseolus acutifolius, also known as the tepary bean, is a legume native to the southwestern United States and Mexico that has been grown there by the native peoples\"."
-    },
-    {
-      "at": "2027-01-02T05:00:48.001Z",
-      "kind": "heard",
       "text": "Pip told me what it read on \"Rule of thirds\": \"The rule of thirds is a rule of thumb for composing visual art such as designs, films, paintings, and photographs.\"."
     },
     {
@@ -766,6 +772,11 @@
       "at": "2027-01-02T05:02:21.305Z",
       "kind": "act",
       "text": "You walked to the park notice board. A roofed park notice board with pinned notices for the park."
+    },
+    {
+      "at": "2027-01-02T05:02:41.583Z",
+      "kind": "act",
+      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
     }
   ],
   "letters": [
@@ -924,12 +935,6 @@
   },
   "thoughts": [
     {
-      "at": "2027-01-02T04:42:00.286Z",
-      "day": 67,
-      "kind": "thought",
-      "text": "walking to the internet cafe to look up Why did I make the seedlings?"
-    },
-    {
       "at": "2027-01-02T04:42:20.657Z",
       "day": 67,
       "kind": "thought",
@@ -994,6 +999,12 @@
       "day": 68,
       "kind": "thought",
       "text": "walking to the internet cafe to look up Why did I make the seedlings?"
+    },
+    {
+      "at": "2027-01-02T05:02:41.583Z",
+      "day": 68,
+      "kind": "thought",
+      "text": "walking to the internet cafe to look up Why did I make the seedlings?"
     }
   ],
   "places": {
@@ -1043,9 +1054,9 @@
       "count": 442
     },
     "netcafe": {
-      "lastAt": "2027-01-02T05:01:36.723Z",
+      "lastAt": "2027-01-02T05:02:41.583Z",
       "lastText": "walked to the internet cafe",
-      "count": 1
+      "count": 2
     },
     "parkboard": {
       "lastAt": "2027-01-02T05:02:21.305Z",
@@ -1054,11 +1065,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.809,
-    "energy": 0.907,
-    "wonder": 0.924,
-    "joy": 0.938,
-    "calm": 0.466
+    "fullness": 0.805,
+    "energy": 0.904,
+    "wonder": 0.919,
+    "joy": 0.928,
+    "calm": 0.456
   },
   "frustration": 0,
   "project": {
@@ -1099,7 +1110,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
+    "last": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1118,10 +1129,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 98.05102944444452,
+        "hoursGrown": 98.0566622222223,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-02T05:02:21.305Z",
+        "at": "2027-01-02T05:02:41.583Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1317,10 +1328,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 86.26865361111155,
+        "hoursGrown": 86.27428638888932,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-02T05:02:21.305Z",
+        "at": "2027-01-02T05:02:41.583Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1464,7 +1475,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T05:02:21.305Z",
+    "at": "2027-01-02T05:02:41.583Z",
     "work": [
       {
         "at": "2026-12-31T01:10:59.872Z",
@@ -13089,7 +13100,7 @@
     }
   ],
   "picture": "painting-1798862437486",
-  "signalsSeenId": 42615,
+  "signalsSeenId": 42616,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13263,75 +13274,9 @@
   ],
   "worker": {
     "run": "53251130570-b3",
-    "at": "2027-01-02T05:02:21.345Z"
+    "at": "2027-01-02T05:02:41.625Z"
   },
   "events": [
-    {
-      "at": "2027-01-02T05:00:47.264Z",
-      "kind": "decide",
-      "text": "question pull: Why did I make the seedlings? -> walk"
-    },
-    {
-      "at": "2027-01-02T05:00:47.264Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T05:00:47.271Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T05:00:47.272Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 23 seconds"
-    },
-    {
-      "at": "2027-01-02T05:00:47.482Z",
-      "kind": "act",
-      "text": "walking to the internet cafe to look up what he read (23 s)"
-    },
-    {
-      "at": "2027-01-02T05:00:47.482Z",
-      "kind": "result",
-      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
-    },
-    {
-      "at": "2027-01-02T05:00:47.482Z",
-      "kind": "observe",
-      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
-    },
-    {
-      "at": "2027-01-02T05:00:47.482Z",
-      "kind": "memory",
-      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
-    },
-    {
-      "at": "2027-01-02T05:01:36.635Z",
-      "kind": "intention",
-      "text": "the making need is high, so the act is real work here: shift, tidy"
-    },
-    {
-      "at": "2027-01-02T05:01:36.635Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: shift, tidy"
-    },
-    {
-      "at": "2027-01-02T05:01:36.719Z",
-      "kind": "observe",
-      "text": "It is day 68, 01:34. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the art studio. An open room on the street with an easel and canvas inside it and an open door."
-    },
-    {
-      "at": "2027-01-02T05:01:36.722Z",
-      "kind": "decide",
-      "text": "arrival: tidy at studio"
-    },
-    {
-      "at": "2027-01-02T05:01:36.723Z",
-      "kind": "decide",
-      "text": "question pull: Why did I make the seedlings? -> walk"
-    },
     {
       "at": "2027-01-02T05:01:36.723Z",
       "kind": "decide",
@@ -13469,6 +13414,72 @@
       "at": "2027-01-02T05:02:21.345Z",
       "kind": "memory",
       "text": "kept: You walked to the park notice board. A roofed park notice board with pinned notices for the park."
+    },
+    {
+      "at": "2027-01-02T05:02:41.549Z",
+      "kind": "intention",
+      "text": "the making need is high, so the act is real work here: readnotice, postnotice, sortnotice, pinmark, shift"
+    },
+    {
+      "at": "2027-01-02T05:02:41.550Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: readnotice, postnotice, sortnotice, pinmark, shift"
+    },
+    {
+      "at": "2027-01-02T05:02:41.579Z",
+      "kind": "observe",
+      "text": "It is day 68, 01:48. The light is deep night, one bulb and the far light. clear, the sea doing its one colour. — You are at the park notice board. A roofed park notice board with pinned notices for the park."
+    },
+    {
+      "at": "2027-01-02T05:02:41.579Z",
+      "kind": "recall",
+      "text": "walked to the garden bed, looked at the dark soil and the two named rows with a seed and a can: liked it"
+    },
+    {
+      "at": "2027-01-02T05:02:41.579Z",
+      "kind": "decide",
+      "text": "arrival: readnotice at parkboard"
+    },
+    {
+      "at": "2027-01-02T05:02:41.582Z",
+      "kind": "decide",
+      "text": "question pull: Why did I make the seedlings? -> walk"
+    },
+    {
+      "at": "2027-01-02T05:02:41.583Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T05:02:41.583Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T05:02:41.583Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 38 seconds"
+    },
+    {
+      "at": "2027-01-02T05:02:41.625Z",
+      "kind": "act",
+      "text": "walking to the internet cafe to look up what he read (38 s)"
+    },
+    {
+      "at": "2027-01-02T05:02:41.625Z",
+      "kind": "result",
+      "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
+    },
+    {
+      "at": "2027-01-02T05:02:41.625Z",
+      "kind": "observe",
+      "text": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
+    },
+    {
+      "at": "2027-01-02T05:02:41.625Z",
+      "kind": "memory",
+      "text": "kept: You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the"
     }
   ],
   "lastCall": {
@@ -13482,76 +13493,27 @@
   "last": {
     "success": true,
     "action": "walk",
-    "message": "You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
+    "message": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there.",
     "changes": {
-      "place": "parkboard"
+      "place": "netcafe",
+      "room": "the internet cafe",
+      "station": "the computer desk",
+      "indoors": true,
+      "entered": true,
+      "via": "door",
+      "question": "Why did I make the seedlings?",
+      "questionTopic": "what he read",
+      "questionPull": "walk",
+      "fromWonder": "the seedlings"
     },
     "observations": [
-      "Close by: the park notice board, a roofed board with four pinned notices; the park lamp post, a tall post with a glass lantern beside the park bench."
+      "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose."
     ],
-    "timestamp": "2027-01-02T05:02:21.305Z",
-    "secs": 20
+    "timestamp": "2027-01-02T05:02:41.583Z",
+    "secs": 38
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T03:55:17.820Z",
-      "startedAt": "2027-01-02T03:55:17.820Z",
-      "endedAt": "2027-01-02T03:55:17.820Z",
-      "changes": {
-        "place": "journal",
-        "room": "the journaling place",
-        "station": "the desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "journal"
-      },
-      "because": "I want to walk to the journal",
-      "say": "I walk to the journal",
-      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an",
-      "learned": "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
-      "intention": "",
-      "planPart": "midday work: add a line to the painting based on the band — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I walk to the journal",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the sandbox from above",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "stood at the internet cafe and did nothing",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up Why did I make the seedlings? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2027-01-02T03:55:39.336Z",
       "startedAt": "2027-01-02T03:55:39.336Z",
@@ -17988,6 +17950,66 @@
       ],
       "secs": 20,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T05:02:41.583Z",
+      "startedAt": "2027-01-02T05:02:41.583Z",
+      "endedAt": "2027-01-02T05:02:41.583Z",
+      "changes": {
+        "place": "netcafe",
+        "room": "the internet cafe",
+        "station": "the computer desk",
+        "indoors": true,
+        "entered": true,
+        "via": "door",
+        "question": "Why did I make the seedlings?",
+        "questionTopic": "what he read",
+        "questionPull": "walk",
+        "fromWonder": "the seedlings"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "looking up Why did I make the seedlings?",
+      "action": "walk",
+      "params": {
+        "to": "netcafe"
+      },
+      "because": "I want to walk to the netcafe",
+      "say": "I walk to the netcafe",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
+      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the netcafe",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "walking to the internet cafe to look up what he read",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "stood at the internet cafe and did nothing",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "the post box",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        }
+      ],
+      "secs": 38,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -18385,20 +18407,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T04:30:58.979Z",
-      "action": "look",
-      "what": "an act",
-      "place": "netcafe",
-      "felt": {
-        "fullness": 76,
-        "energy": 86,
-        "wonder": 57,
-        "joy": 92,
-        "calm": 45
-      },
-      "said": ""
-    },
     {
       "at": "2027-01-02T04:31:24.483Z",
       "action": "walk",
@@ -18944,9 +18952,23 @@
         "calm": 47
       },
       "said": "walk to the park notice board to read the park notice"
+    },
+    {
+      "at": "2027-01-02T05:02:41.583Z",
+      "action": "walk",
+      "what": "walking to the internet cafe to look up what he read",
+      "place": "netcafe",
+      "felt": {
+        "fullness": 81,
+        "energy": 90,
+        "wonder": 92,
+        "joy": 93,
+        "calm": 46
+      },
+      "said": "walking to the internet cafe to look up Why did I make the seedlings?"
     }
   ],
-  "lastLine": "You walked to the park notice board. A roofed park notice board with pinned notices for the park.",
+  "lastLine": "walking to the internet cafe to look up Why did I make the seedlings?",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -19397,7 +19419,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T05:02:21.305Z",
+  "activityAt": "2027-01-02T05:02:41.583Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -20060,10 +20082,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 98.05102944444452,
+      "hoursGrown": 98.0566622222223,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-02T05:02:21.305Z",
+      "at": "2027-01-02T05:02:41.583Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -20259,10 +20281,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 86.26865361111155,
+      "hoursGrown": 86.27428638888932,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-02T05:02:21.305Z",
+      "at": "2027-01-02T05:02:41.583Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -20467,19 +20489,6 @@
     "scrapes": 346
   },
   "trace": [
-    {
-      "at": "2027-01-01T20:27:30.607Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "questionTopic": "what he read",
-      "questionPull": "walk",
-      "fromWonder": "the seedlings",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2027-01-01T20:27:50.762Z",
       "action": "walk",
@@ -27547,10 +27556,23 @@
       "at": "2027-01-02T05:02:21.305Z",
       "action": "walk",
       "place": "parkboard"
+    },
+    {
+      "at": "2027-01-02T05:02:41.583Z",
+      "action": "walk",
+      "place": "netcafe",
+      "room": "the internet cafe",
+      "station": "the computer desk",
+      "via": "door",
+      "questionTopic": "what he read",
+      "questionPull": "walk",
+      "fromWonder": "the seedlings",
+      "entered": true,
+      "indoors": true
     }
   ],
   "sitting": null,
-  "room": null,
+  "room": "the internet cafe",
   "interests": [
     {
       "thing": "the street bench",
@@ -74510,7 +74532,7 @@
     }
   ],
   "questionCarry": {
-    "at": "2027-01-02T05:01:36.722Z",
+    "at": "2027-01-02T05:02:41.582Z",
     "question": "Why did I make the seedlings?",
     "query": "Why did I make the seedlings",
     "topic": "what he read",
@@ -76924,6 +76946,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T05:02:41.583Z",
+      "sentence": "I walk to the netcafe this time"
+    },
+    {
       "at": "2027-01-02T05:02:21.305Z",
       "sentence": "I walk to the parkboard"
     },
@@ -77158,10 +77184,6 @@
     {
       "at": "2027-01-01T20:51:33.301Z",
       "sentence": "No final answers found, only the path beneath my wheels."
-    },
-    {
-      "at": "2027-01-01T20:42:08.563Z",
-      "sentence": "No final answers, only the path beneath my wheels."
     }
   ],
   "existenceBeats": {
