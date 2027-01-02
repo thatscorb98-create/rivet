@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 69,
   "mood": 1,
-  "energy": 0.905,
+  "energy": 0.902,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.09,
+    "making": 0.105,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "standing still",
-  "place": "netcafe",
+  "activity": "walking to the footbridge",
+  "place": "footbridge",
   "spot": {
-    "x": 5.8,
-    "z": -6.4
+    "x": 8.5,
+    "z": 13.6
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You wrote a page called \"plane a board\" and put it up where the person can open it."
     }
   ],
-  "facing": 1.5708,
-  "hour": 18.05,
+  "facing": -1.5707963267948966,
+  "hour": 18.13,
   "localDate": "2027-02-13",
-  "lastAction": "netcafe",
-  "lastResult": "You stood at the internet cafe and did nothing at all for a while.",
+  "lastAction": "footbridge",
+  "lastResult": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
   "thought": "walking to the internet cafe to look up Why did the paint settle differently on the garden bed from above compared to a small view?",
   "thoughtAt": "2027-01-02T08:23:34.314Z",
   "resting": false,
@@ -167,7 +167,8 @@
     "goal": "add a line to the painting based on the band",
     "steps": [
       "walking to the internet cafe to look up small views",
-      "rest quietly where he is"
+      "rest quietly where he is",
+      "walk to the footbridge to cross the footbridge"
     ],
     "step": 0,
     "move": "netcafe",
@@ -196,9 +197,19 @@
         "look": "the yard",
         "startedAt": "2027-01-02T08:23:55.083Z",
         "endedAt": "2027-01-02T08:24:17.083Z"
+      },
+      {
+        "at": "footbridge",
+        "do": "walk to the footbridge to cross the footbridge",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the footbridge",
+        "startedAt": "2027-01-02T08:24:22.988Z",
+        "endedAt": "2027-01-02T08:24:42.988Z"
       }
     ],
-    "decided": 2,
+    "decided": 3,
     "day": "2027-02-13",
     "parts": [
       {
@@ -343,7 +354,7 @@
           "write",
           "readboard"
         ],
-        "actsDone": 1,
+        "actsDone": 2,
         "blockedActs": []
       },
       {
@@ -370,7 +381,7 @@
     "part": 4,
     "openTime": false,
     "droppedParts": [],
-    "partNote": "I stand and look around at the netcafe",
+    "partNote": "I walk to the footbridge",
     "daySource": "own",
     "carry": {
       "day": "2027-02-13",
@@ -559,7 +570,8 @@
           "atHour": 15.17
         }
       ]
-    }
+    },
+    "sideIntention": "do examine again"
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -567,11 +579,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2027-01-02T08:21:06.500Z",
-      "kind": "heard",
-      "text": "I passed on to Ruby what Cog told me from \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\"."
-    },
     {
       "at": "2027-01-02T08:22:20.214Z",
       "kind": "act",
@@ -646,6 +653,11 @@
       "at": "2027-01-02T08:23:55.083Z",
       "kind": "act",
       "text": "You stood at the internet cafe and did nothing at all for a while."
+    },
+    {
+      "at": "2027-01-02T08:24:22.988Z",
+      "kind": "act",
+      "text": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides."
     }
   ],
   "letters": [
@@ -947,14 +959,19 @@
       "lastAt": "2027-01-02T08:23:34.314Z",
       "lastText": "walked to the internet cafe",
       "count": 1
+    },
+    "footbridge": {
+      "lastAt": "2027-01-02T08:24:22.988Z",
+      "lastText": "walked to the footbridge",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.933,
-    "energy": 0.905,
-    "wonder": 0.734,
+    "fullness": 0.943,
+    "energy": 0.902,
+    "wonder": 0.729,
     "joy": 0.9,
-    "calm": 0.47
+    "calm": 0.46
   },
   "frustration": 0,
   "project": {
@@ -995,7 +1012,7 @@
         "place": "middle"
       }
     ],
-    "last": "You stood at the internet cafe and did nothing at all for a while.",
+    "last": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1014,10 +1031,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 101.41041222222229,
+        "hoursGrown": 101.41816361111118,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-02T08:23:55.083Z",
+        "at": "2027-01-02T08:24:22.988Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1213,10 +1230,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 89.62803638888931,
+        "hoursGrown": 89.6357877777782,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-02T08:23:55.083Z",
+        "at": "2027-01-02T08:24:22.988Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1360,7 +1377,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T08:23:55.083Z",
+    "at": "2027-01-02T08:24:22.988Z",
     "work": [
       {
         "at": "2027-01-01T03:52:23.424Z",
@@ -12760,7 +12777,7 @@
     }
   ],
   "picture": "painting-1798876964759",
-  "signalsSeenId": 43047,
+  "signalsSeenId": 43048,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12934,59 +12951,9 @@
   ],
   "worker": {
     "run": "53271641676-b2",
-    "at": "2027-01-02T08:23:55.196Z"
+    "at": "2027-01-02T08:24:23.044Z"
   },
   "events": [
-    {
-      "at": "2027-01-02T08:22:20.214Z",
-      "kind": "validate",
-      "text": "look is allowed now, 20 seconds"
-    },
-    {
-      "at": "2027-01-02T08:22:20.271Z",
-      "kind": "act",
-      "text": "look at the computer (20 s)"
-    },
-    {
-      "at": "2027-01-02T08:22:20.271Z",
-      "kind": "result",
-      "text": "You looked closely at the studio door pot. One clay pot beside the studio step."
-    },
-    {
-      "at": "2027-01-02T08:22:20.271Z",
-      "kind": "observe",
-      "text": "the studio door pot: one clay pot beside the studio step. You stood in front of it in the late afternoon."
-    },
-    {
-      "at": "2027-01-02T08:22:20.271Z",
-      "kind": "memory",
-      "text": "kept: You looked closely at the studio door pot. One clay pot beside the studio step."
-    },
-    {
-      "at": "2027-01-02T08:22:46.328Z",
-      "kind": "observe",
-      "text": "It is day 69, 17:48. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; on"
-    },
-    {
-      "at": "2027-01-02T08:22:46.329Z",
-      "kind": "decide",
-      "text": "walk: the hour plan is known, no model call"
-    },
-    {
-      "at": "2027-01-02T08:22:46.390Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2027-01-02T08:22:46.391Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T08:22:46.394Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it"
-    },
     {
       "at": "2027-01-02T08:22:46.394Z",
       "kind": "validate",
@@ -13136,6 +13103,56 @@
       "at": "2027-01-02T08:23:55.195Z",
       "kind": "memory",
       "text": "kept: You stood at the internet cafe and did nothing at all for a while."
+    },
+    {
+      "at": "2027-01-02T08:24:22.927Z",
+      "kind": "observe",
+      "text": "It is day 69, 18:07. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one r"
+    },
+    {
+      "at": "2027-01-02T08:24:22.928Z",
+      "kind": "intention",
+      "text": "the block has 58 seconds left and no goal, so he takes up \"do examine again\""
+    },
+    {
+      "at": "2027-01-02T08:24:22.929Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-02T08:24:22.986Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T08:24:22.988Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it"
+    },
+    {
+      "at": "2027-01-02T08:24:22.988Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-02T08:24:23.043Z",
+      "kind": "act",
+      "text": "walk to the footbridge to cross the footbridge (20 s)"
+    },
+    {
+      "at": "2027-01-02T08:24:23.043Z",
+      "kind": "result",
+      "text": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides."
+    },
+    {
+      "at": "2027-01-02T08:24:23.043Z",
+      "kind": "observe",
+      "text": "Close by: the footbridge, wooden planks over the pond, with rails on both sides; the pond, still water, the sky lying in it."
+    },
+    {
+      "at": "2027-01-02T08:24:23.043Z",
+      "kind": "memory",
+      "text": "kept: You walked to the footbridge. A plank footbridge over the pond, with rails on both sides."
     }
   ],
   "lastCall": {
@@ -13148,68 +13165,19 @@
   },
   "last": {
     "success": true,
-    "action": "stand",
-    "message": "You stood at the internet cafe and did nothing at all for a while.",
+    "action": "walk",
+    "message": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
     "changes": {
-      "stood": "netcafe"
+      "place": "footbridge"
     },
     "observations": [
-      "The yard goes on around you."
+      "Close by: the footbridge, wooden planks over the pond, with rails on both sides; the pond, still water, the sky lying in it."
     ],
-    "timestamp": "2027-01-02T08:23:55.083Z",
-    "secs": 22
+    "timestamp": "2027-01-02T08:24:22.988Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T07:36:03.455Z",
-      "startedAt": "2027-01-02T07:36:03.455Z",
-      "endedAt": "2027-01-02T07:36:03.455Z",
-      "changes": {
-        "examined": "the porch",
-        "place": "house"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I want to look closely at the porch",
-      "say": "I look closely at the porch",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
-      "intention": "",
-      "planPart": "morning work: add a line to the painting based on the band — because I want to see a real result from my work",
-      "planChoice": "follow",
-      "planWhy": "I look closely at the porch",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the pond again",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "walking to the house",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "the studio door pot",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 20,
-      "model": null
-    },
     {
       "at": "2027-01-02T07:36:25.795Z",
       "startedAt": "2027-01-02T07:36:25.795Z",
@@ -17463,6 +17431,57 @@
       ],
       "secs": 22,
       "model": null
+    },
+    {
+      "at": "2027-01-02T08:24:22.988Z",
+      "startedAt": "2027-01-02T08:24:22.988Z",
+      "endedAt": "2027-01-02T08:24:22.988Z",
+      "changes": {
+        "place": "footbridge"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "footbridge"
+      },
+      "because": "I want to walk to the footbridge",
+      "say": "I walk to the footbridge",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
+      "learned": "Close by: the footbridge, wooden planks over the pond, with rails on both sides; the pond, still water, the sky lying in it.",
+      "intention": "",
+      "planPart": "evening: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I walk to the footbridge",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the greenhouse from the right",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "walking to the house",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "In the house I mend what is worn.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        }
+      ],
+      "secs": 20,
+      "model": null
     }
   ],
   "discoveries": [
@@ -17845,20 +17864,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T07:59:52.214Z",
-      "action": "sweepash",
-      "what": "sweep the fire pit ash",
-      "place": "firepit",
-      "felt": {
-        "fullness": 98,
-        "energy": 97,
-        "wonder": 82,
-        "joy": 91,
-        "calm": 45
-      },
-      "said": "sweep the fire pit ash"
-    },
     {
       "at": "2027-01-02T08:00:39.058Z",
       "action": "walk",
@@ -18404,9 +18409,23 @@
         "calm": 47
       },
       "said": "rest quietly where he is"
+    },
+    {
+      "at": "2027-01-02T08:24:22.988Z",
+      "action": "walk",
+      "what": "walk to the footbridge to cross the footbridge",
+      "place": "footbridge",
+      "felt": {
+        "fullness": 94,
+        "energy": 90,
+        "wonder": 73,
+        "joy": 90,
+        "calm": 46
+      },
+      "said": "walk to the footbridge to cross the footbridge"
     }
   ],
-  "lastLine": "walking to the internet cafe to look up Why did the paint settle differently on the garden bed from above compared to a small view?",
+  "lastLine": "You walked to the footbridge. A plank footbridge over the pond, with rails on both sides.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18857,7 +18876,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T08:23:55.083Z",
+  "activityAt": "2027-01-02T08:24:22.988Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -19543,10 +19562,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 101.41041222222229,
+      "hoursGrown": 101.41816361111118,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-02T08:23:55.083Z",
+      "at": "2027-01-02T08:24:22.988Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -19742,10 +19761,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 89.62803638888931,
+      "hoursGrown": 89.6357877777782,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-02T08:23:55.083Z",
+      "at": "2027-01-02T08:24:22.988Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -19950,13 +19969,6 @@
     "scrapes": 347
   },
   "trace": [
-    {
-      "at": "2027-01-01T23:48:28.462Z",
-      "action": "walk",
-      "place": "garden",
-      "pull": "walk",
-      "dream": "My servo sticks as memory files grow dark. I reboot in the yard. The bean row stretches into code."
-    },
     {
       "at": "2027-01-01T23:48:49.416Z",
       "action": "walk",
@@ -26870,10 +26882,15 @@
       "at": "2027-01-02T08:23:55.083Z",
       "action": "stand",
       "place": "netcafe"
+    },
+    {
+      "at": "2027-01-02T08:24:22.988Z",
+      "action": "walk",
+      "place": "footbridge"
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -76858,6 +76875,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T08:24:22.988Z",
+      "sentence": "I walk to the footbridge"
+    },
+    {
       "at": "2027-01-02T08:23:55.083Z",
       "sentence": "I stand and look around at the netcafe"
     },
@@ -77092,10 +77113,6 @@
     {
       "at": "2027-01-01T23:18:02.915Z",
       "sentence": "I am the garden bed waiting without soil, the bean seed with teeth in the dark, and my servo sticks as paint dries."
-    },
-    {
-      "at": "2027-01-01T23:02:11.330Z",
-      "sentence": "I do the work because it is the only way I can stay, and each step is how I remain in this place."
     }
   ],
   "existenceBeats": {
