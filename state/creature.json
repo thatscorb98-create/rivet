@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 69,
   "mood": 1,
-  "energy": 0.966,
+  "energy": 0.982,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.335,
+    "making": 0.275,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "I walked to the house, in through its open door, and stopped inside at the table",
-  "place": "house",
+  "activity": "planing a board at the workbench",
+  "place": "workbench",
   "spot": {
-    "x": -9.5,
-    "z": -13.45
+    "x": 4.5,
+    "z": 3.95
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,13 +152,13 @@
       "text": "You wrote a page called \"paint the pond again\" and put it up where the person can open it."
     }
   ],
-  "facing": 1.24,
-  "hour": 10.98,
+  "facing": 3.141592653589793,
+  "hour": 11.4,
   "localDate": "2027-02-13",
-  "lastAction": "house",
-  "lastResult": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
-  "thought": "looking at the statue",
-  "thoughtAt": "2027-01-02T07:47:13.416Z",
+  "lastAction": "workbench",
+  "lastResult": "You ran the plane along the plank clamped on the workbench until the shavings curled. 240 boards are smoother at the corner.",
+  "thought": "plane a board",
+  "thoughtAt": "2027-01-02T07:50:43.558Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2027-01-02T07:49:17.364Z",
@@ -166,47 +166,47 @@
   "plan": {
     "goal": "add a line to the painting based on the band",
     "steps": [
-      "scrape the stone",
-      "looking at the statue",
-      "walking to the house"
+      "look at the porch",
+      "walk to the workbench corner to plane a board",
+      "plane a board"
     ],
     "step": 0,
-    "move": "sandbox",
-    "startedAt": "2027-01-02T07:46:01.709Z",
-    "endsAt": "2027-01-02T07:48:54.761Z",
-    "outcome": "partly",
+    "move": "house",
+    "startedAt": "2027-01-02T07:49:59.960Z",
+    "endsAt": "2027-01-02T07:51:39.960Z",
+    "outcome": "running",
     "after": "",
-    "note": "3 acts over 72 of 100 seconds: scrape the stone; looking at the statue; walking to the house. It stopped because the worker had run for 154 s. The goal was not done: do examine again. the block filled with other real work first.",
+    "note": "",
     "acts": [
       {
-        "at": "sandbox",
-        "do": "scrape the stone",
-        "secs": 32,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2027-01-02T07:46:05.809Z",
-        "endedAt": "2027-01-02T07:46:37.809Z"
-      },
-      {
-        "at": "sandbox",
-        "do": "looking at the statue",
+        "at": "house",
+        "do": "look at the porch",
         "secs": 20,
         "anim": "look",
         "tool": "",
         "look": "the picture",
-        "startedAt": "2027-01-02T07:47:13.416Z",
-        "endedAt": "2027-01-02T07:47:33.416Z"
+        "startedAt": "2027-01-02T07:50:00.557Z",
+        "endedAt": "2027-01-02T07:50:20.557Z"
       },
       {
-        "at": "house",
-        "do": "walking to the house",
+        "at": "workbench",
+        "do": "walk to the workbench corner to plane a board",
         "secs": 20,
         "anim": "walk",
         "tool": "",
-        "look": "the house",
-        "startedAt": "2027-01-02T07:48:34.761Z",
-        "endedAt": "2027-01-02T07:48:54.761Z"
+        "look": "the workbench corner",
+        "startedAt": "2027-01-02T07:50:23.244Z",
+        "endedAt": "2027-01-02T07:50:43.244Z"
+      },
+      {
+        "at": "workbench",
+        "do": "plane a board",
+        "secs": 37,
+        "anim": "reach",
+        "tool": "a hammer",
+        "look": "the workbench and the board",
+        "startedAt": "2027-01-02T07:50:43.558Z",
+        "endedAt": "2027-01-02T07:51:20.558Z"
       }
     ],
     "decided": 3,
@@ -244,7 +244,7 @@
         "endHour": 11,
         "what": "add a line to the painting based on the band",
         "why": "I want to see a real result from my work",
-        "status": "changed",
+        "status": "done",
         "note": "I want to see a real result from my work",
         "key": "morning",
         "acts": [
@@ -265,16 +265,20 @@
         ],
         "actsDone": 27,
         "blockedActs": [],
-        "revisedAt": "2027-01-02T07:28:27.724Z"
+        "revisedAt": "2027-01-02T07:28:27.724Z",
+        "outcome": "partly",
+        "closedBy": "time",
+        "closedAt": "2027-01-02T07:49:59.960Z",
+        "resultLine": "I did some of add a line to the painting based on the band, partly."
       },
       {
         "at": "midday work",
         "startHour": 11,
         "endHour": 14,
-        "what": "find an answer or read what is here",
-        "why": "I want to see what this place can teach me",
+        "what": "add a line to the painting based on the band",
+        "why": "I want to see a real result from my work",
         "status": "planned",
-        "note": "I want to see what this place can teach me",
+        "note": "I want to see a real result from my work",
         "key": "midday",
         "acts": [
           "lookup",
@@ -288,7 +292,7 @@
           "sit",
           "walk"
         ],
-        "actsDone": 0,
+        "actsDone": 3,
         "blockedActs": []
       },
       {
@@ -364,9 +368,9 @@
         "blockedActs": []
       }
     ],
-    "part": 1,
+    "part": 2,
     "droppedParts": [],
-    "partNote": "I walk to the house this time",
+    "partNote": "I plane a board at the workbench",
     "daySource": "own",
     "carry": {
       "day": "2027-02-13",
@@ -523,12 +527,20 @@
           "actsDone": 1,
           "closedBy": "goal",
           "atHour": 5.02
+        },
+        {
+          "day": "2027-02-13",
+          "key": "morning",
+          "at": "morning work",
+          "status": "partly",
+          "line": "I did some of add a line to the painting based on the band, partly.",
+          "actsDone": 27,
+          "closedBy": "time",
+          "atHour": 11.27
         }
       ]
     },
-    "openTime": false,
-    "sideIntention": "do examine again",
-    "partial": true
+    "openTime": false
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -536,66 +548,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2027-01-02T07:43:36.855Z",
-      "kind": "act",
-      "text": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it."
-    },
-    {
-      "at": "2027-01-02T07:43:58.001Z",
-      "kind": "act",
-      "text": "You stood at the house and did nothing at all for a while."
-    },
-    {
-      "at": "2027-01-02T07:45:03.588Z",
-      "kind": "act",
-      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2027-01-02T07:45:04.947Z",
-      "kind": "heard",
-      "text": "I met Ruby at the sandbox. I said: \"I am walking to the sandbox.\""
-    },
-    {
-      "at": "2027-01-02T07:45:04.947Z",
-      "kind": "heard",
-      "text": "I met Ruby at the sandbox. Ruby said: \"I came over to the sandbox. The yard has 0 sticks and 0 stones.\""
-    },
-    {
-      "at": "2027-01-02T07:45:04.947Z",
-      "kind": "heard",
-      "text": "I met Ruby at the sandbox. I said: \"The bean row is well grown. I want to check the garden bed next.\""
-    },
-    {
-      "at": "2027-01-02T07:45:04.947Z",
-      "kind": "heard",
-      "text": "I met Ruby at the sandbox. Ruby said: \"The sandbox has 1 mound of sand and 6 holes. No, I would rather look at the pond next.\""
-    },
-    {
-      "at": "2027-01-02T07:45:04.947Z",
-      "kind": "heard",
-      "text": "I met Ruby at the sandbox. I said: \"The sand statue is finished.\""
-    },
-    {
-      "at": "2027-01-02T07:45:04.947Z",
-      "kind": "heard",
-      "text": "I met Ruby at the sandbox. Ruby said: \"The weather is clear. I like the pond.\""
-    },
-    {
-      "at": "2027-01-02T07:45:04.947Z",
-      "kind": "heard",
-      "text": "I met Ruby at the sandbox. Ruby said: \"I read \"the studio door pot — one clay pot beside the studio step\" at the computer.\""
-    },
-    {
-      "at": "2027-01-02T07:45:04.947Z",
-      "kind": "heard",
-      "text": "I met Ruby at the sandbox. I said: \"I saw \"the sandbox from low down\" on the easel shelf.\""
-    },
-    {
-      "at": "2027-01-02T07:45:04.947Z",
-      "kind": "heard",
-      "text": "I met Ruby at the sandbox. Ruby said: \"I read \"Pip sat at the quiet desk and wrote: The bean row is well grown\" at the writing desk.\""
-    },
     {
       "at": "2027-01-02T07:45:04.947Z",
       "kind": "heard",
@@ -660,6 +612,21 @@
       "at": "2027-01-02T07:48:36.000Z",
       "kind": "heard",
       "text": "I met Cog at the house. Cog said: \"I read \"Pip sat at the quiet desk and wrote: The bean row is well grown\" at the writing desk.\""
+    },
+    {
+      "at": "2027-01-02T07:50:00.557Z",
+      "kind": "act",
+      "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2027-01-02T07:50:23.244Z",
+      "kind": "act",
+      "text": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2027-01-02T07:50:43.558Z",
+      "kind": "act",
+      "text": "You ran the plane along the plank clamped on the workbench until the shavings curled. 240 boards are smoother at the corner."
     }
   ],
   "letters": [
@@ -730,7 +697,7 @@
         "hoursGrown": 33.987093611111064,
         "waterings": 1,
         "lastWateredAt": "2026-12-28T13:06:06.547Z",
-        "at": "2027-01-02T07:45:34.963Z",
+        "at": "2027-01-02T07:49:57.714Z",
         "dead": true,
         "lastPrunedAt": "2026-12-30T22:20:47.681Z",
         "pruned": 5
@@ -808,13 +775,6 @@
       "source": "own"
     },
     {
-      "at": "2027-01-02T07:45:05.956Z",
-      "day": 69,
-      "block": "add a line to the painting based on the band",
-      "text": "At the jetty I bail water.",
-      "source": "own"
-    },
-    {
       "at": "2027-01-02T07:30:14.257Z",
       "day": 69,
       "block": "add a line to the painting based on the band",
@@ -831,12 +791,6 @@
     "at": "2026-12-12T12:05:20.638Z"
   },
   "thoughts": [
-    {
-      "at": "2027-01-02T07:33:00.226Z",
-      "day": 69,
-      "kind": "thought",
-      "text": "writing a new page"
-    },
     {
       "at": "2027-01-02T07:33:21.883Z",
       "day": 69,
@@ -902,6 +856,12 @@
       "day": 69,
       "kind": "thought",
       "text": "looking at the statue"
+    },
+    {
+      "at": "2027-01-02T07:50:43.558Z",
+      "day": 69,
+      "kind": "thought",
+      "text": "plane a board"
     }
   ],
   "places": {
@@ -949,14 +909,19 @@
       "lastAt": "2027-01-02T06:55:56.833Z",
       "lastText": "walked to the street bench",
       "count": 443
+    },
+    "workbench": {
+      "lastAt": "2027-01-02T07:50:23.244Z",
+      "lastText": "walked to the workbench corner",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.934,
-    "energy": 0.966,
-    "wonder": 0.875,
-    "joy": 0.93,
-    "calm": 0.46
+    "fullness": 0.918,
+    "energy": 0.982,
+    "wonder": 0.9,
+    "joy": 0.92,
+    "calm": 0.45
   },
   "frustration": 0,
   "project": {
@@ -997,7 +962,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+    "last": "You ran the plane along the plank clamped on the workbench until the shavings curled. 240 boards are smoother at the corner.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1016,10 +981,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 100.82143388888898,
+        "hoursGrown": 100.85721083333343,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-02T07:48:34.761Z",
+        "at": "2027-01-02T07:50:43.558Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1215,10 +1180,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 89.039058055556,
+        "hoursGrown": 89.07483500000045,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-02T07:48:34.761Z",
+        "at": "2027-01-02T07:50:43.558Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1362,7 +1327,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T07:48:34.761Z",
+    "at": "2027-01-02T07:50:43.558Z",
     "work": [
       {
         "at": "2027-01-01T03:06:57.959Z",
@@ -1494,17 +1459,18 @@
         "rake": 1,
         "stack": 1,
         "bailjetty": 1,
-        "gatherkindling": 1
+        "gatherkindling": 1,
+        "planeboard": 1
       }
     },
     "wood": 338,
     "lines": 384,
     "landmarks": {
       "workbench": {
-        "planed": 239,
+        "planed": 240,
         "sawn": 232,
         "fixed": 229,
-        "lastAt": "2027-01-01T05:56:31.966Z"
+        "lastAt": "2027-01-02T07:50:43.558Z"
       },
       "firepit": {
         "kindled": 229,
@@ -7310,7 +7276,7 @@
     },
     {
       "id": "bag-row",
-      "at": "2027-01-02T07:45:34.963Z",
+      "at": "2027-01-02T07:49:57.714Z",
       "kind": "bag",
       "title": "my bag",
       "text": "my bag holds a seed pot you can plant in, a stone monument with your mark on it and a card with the servo",
@@ -7319,13 +7285,13 @@
         {
           "id": "bag-1-a-seed-pot-you-can-plant",
           "name": "a seed pot you can plant in",
-          "at": "2027-01-02T07:45:34.963Z",
+          "at": "2027-01-02T07:49:57.714Z",
           "kind": "made"
         },
         {
           "id": "bag-2-a-stone-monument-with-yo",
           "name": "a stone monument with your mark on it",
-          "at": "2027-01-02T07:45:34.963Z",
+          "at": "2027-01-02T07:49:57.714Z",
           "kind": "made"
         },
         {
@@ -12679,7 +12645,7 @@
     }
   ],
   "picture": "painting-1798873607105",
-  "signalsSeenId": 42969,
+  "signalsSeenId": 42971,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12851,143 +12817,11 @@
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\"",
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\""
   ],
-  "worker": null,
+  "worker": {
+    "run": "53268371473",
+    "at": "2027-01-02T07:50:43.610Z"
+  },
   "events": [
-    {
-      "at": "2027-01-02T07:45:03.129Z",
-      "kind": "observe",
-      "text": "It is day 69, 10:07. The light is morning light, low and clean. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it."
-    },
-    {
-      "at": "2027-01-02T07:45:03.144Z",
-      "kind": "decide",
-      "text": "walk: the hour plan is known, no model call"
-    },
-    {
-      "at": "2027-01-02T07:45:03.576Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T07:45:03.588Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it"
-    },
-    {
-      "at": "2027-01-02T07:45:03.588Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 26 seconds"
-    },
-    {
-      "at": "2027-01-02T07:45:04.181Z",
-      "kind": "act",
-      "text": "walk to the sandbox to scrape the stone (26 s)"
-    },
-    {
-      "at": "2027-01-02T07:45:04.181Z",
-      "kind": "result",
-      "text": "You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2027-01-02T07:45:04.181Z",
-      "kind": "observe",
-      "text": "Close by: the sandbox, a house-sized wooden box full of sand on its own plot, with a path to it; the bucket, a metal bucket sitting on the wooden edge of the sandbox."
-    },
-    {
-      "at": "2027-01-02T07:45:04.181Z",
-      "kind": "memory",
-      "text": "kept: You walked to the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2027-01-02T07:46:05.350Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (50/73 quiet, share 0.68, 19 real change), so the act is real work here: scrape, digsand, smoothsand"
-    },
-    {
-      "at": "2027-01-02T07:46:05.772Z",
-      "kind": "observe",
-      "text": "It is day 69, 10:28. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the sandbox. A wooden frame full of sand, past the old edge of the yard."
-    },
-    {
-      "at": "2027-01-02T07:46:05.773Z",
-      "kind": "decide",
-      "text": "arrival: scrape at sandbox"
-    },
-    {
-      "at": "2027-01-02T07:46:05.778Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T07:46:05.809Z",
-      "kind": "decide",
-      "text": "scrape: my curiosity is up and I want to look closer"
-    },
-    {
-      "at": "2027-01-02T07:46:05.809Z",
-      "kind": "validate",
-      "text": "scrape is allowed now, 32 seconds"
-    },
-    {
-      "at": "2027-01-02T07:46:06.406Z",
-      "kind": "act",
-      "text": "scrape the stone (32 s)"
-    },
-    {
-      "at": "2027-01-02T07:46:06.406Z",
-      "kind": "result",
-      "text": "You scraped the chisel along the side of the stone. The marks are small and they stay."
-    },
-    {
-      "at": "2027-01-02T07:46:06.406Z",
-      "kind": "observe",
-      "text": "The stone is a little smoother where you went over it."
-    },
-    {
-      "at": "2027-01-02T07:46:06.406Z",
-      "kind": "memory",
-      "text": "kept: You scraped the chisel along the side of the stone. The marks are small and they stay."
-    },
-    {
-      "at": "2027-01-02T07:47:13.375Z",
-      "kind": "observe",
-      "text": "It is day 69, 10:39. The light is morning light, low and clean. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it."
-    },
-    {
-      "at": "2027-01-02T07:47:13.375Z",
-      "kind": "decide",
-      "text": "examine: the hour plan is known, no model call"
-    },
-    {
-      "at": "2027-01-02T07:47:13.376Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T07:47:13.416Z",
-      "kind": "decide",
-      "text": "examine: Something out there wants a closer look and I have the time."
-    },
-    {
-      "at": "2027-01-02T07:47:13.416Z",
-      "kind": "validate",
-      "text": "examine is allowed now, 20 seconds"
-    },
-    {
-      "at": "2027-01-02T07:47:14.092Z",
-      "kind": "act",
-      "text": "looking at the statue (20 s)"
-    },
-    {
-      "at": "2027-01-02T07:47:14.092Z",
-      "kind": "result",
-      "text": "You looked at the statue of path. It is at step 5 of 5. The sand holds 6 holes and 1 mound. The bucket is empty on the edge, and the wheelbarrow is loaded on the plot."
-    },
-    {
-      "at": "2027-01-02T07:47:14.092Z",
-      "kind": "memory",
-      "text": "kept: You looked at the statue of path. It is at step 5 of 5. The sand holds 6 holes and 1 mound. The bucket is empty on the e"
-    },
     {
       "at": "2027-01-02T07:47:52.706Z",
       "kind": "intention",
@@ -13052,6 +12886,141 @@
       "at": "2027-01-02T07:48:35.261Z",
       "kind": "memory",
       "text": "kept: You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step"
+    },
+    {
+      "at": "2027-01-02T07:50:00.553Z",
+      "kind": "observe",
+      "text": "It is day 69, 11:16. The light is flat midday light. clear, the sea doing its one colour. — You are at the house. The door of your house, and the step in front of it."
+    },
+    {
+      "at": "2027-01-02T07:50:00.553Z",
+      "kind": "decide",
+      "text": "arrival: examine at house"
+    },
+    {
+      "at": "2027-01-02T07:50:00.555Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T07:50:00.557Z",
+      "kind": "decide",
+      "text": "examine: Something out there wants a closer look and I have the time."
+    },
+    {
+      "at": "2027-01-02T07:50:00.557Z",
+      "kind": "validate",
+      "text": "examine is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-02T07:50:00.592Z",
+      "kind": "act",
+      "text": "look at the porch (20 s)"
+    },
+    {
+      "at": "2027-01-02T07:50:00.592Z",
+      "kind": "result",
+      "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2027-01-02T07:50:00.592Z",
+      "kind": "memory",
+      "text": "kept: You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2027-01-02T07:50:23.212Z",
+      "kind": "observe",
+      "text": "It is day 69, 11:19. The light is flat midday light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world"
+    },
+    {
+      "at": "2027-01-02T07:50:23.212Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-02T07:50:23.242Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T07:50:23.244Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it"
+    },
+    {
+      "at": "2027-01-02T07:50:23.244Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-02T07:50:23.295Z",
+      "kind": "act",
+      "text": "walk to the workbench corner to plane a board (20 s)"
+    },
+    {
+      "at": "2027-01-02T07:50:23.295Z",
+      "kind": "result",
+      "text": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2027-01-02T07:50:23.295Z",
+      "kind": "observe",
+      "text": "Close by: the workbench corner, a bench with a vice, a saw and a board of tools; the stack of boards, four boards squared up along the workbench corner."
+    },
+    {
+      "at": "2027-01-02T07:50:23.295Z",
+      "kind": "memory",
+      "text": "kept: You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2027-01-02T07:50:43.516Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (54/78 quiet, share 0.69, 20 real change), so the act is real work here: planeboard, sawboard, tightenvice, carve"
+    },
+    {
+      "at": "2027-01-02T07:50:43.555Z",
+      "kind": "observe",
+      "text": "It is day 69, 11:24. The light is flat midday light. clear, the sea doing its one colour. — You are at the workbench corner. A sturdy workbench with a vice, a saw and a board of tools."
+    },
+    {
+      "at": "2027-01-02T07:50:43.555Z",
+      "kind": "decide",
+      "text": "arrival: planeboard at workbench"
+    },
+    {
+      "at": "2027-01-02T07:50:43.556Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T07:50:43.558Z",
+      "kind": "decide",
+      "text": "planeboard: Something out there wants a closer look and I have the time."
+    },
+    {
+      "at": "2027-01-02T07:50:43.558Z",
+      "kind": "validate",
+      "text": "planeboard is allowed now, 37 seconds"
+    },
+    {
+      "at": "2027-01-02T07:50:43.610Z",
+      "kind": "act",
+      "text": "plane a board (37 s)"
+    },
+    {
+      "at": "2027-01-02T07:50:43.610Z",
+      "kind": "result",
+      "text": "You ran the plane along the plank clamped on the workbench until the shavings curled. 240 boards are smoother at the corner."
+    },
+    {
+      "at": "2027-01-02T07:50:43.610Z",
+      "kind": "observe",
+      "text": "The shavings lie in curls by your feet and the board is flat under your hand."
+    },
+    {
+      "at": "2027-01-02T07:50:43.610Z",
+      "kind": "memory",
+      "text": "kept: You ran the plane along the plank clamped on the workbench until the shavings curled. 240 boards are smoother at the cor"
     }
   ],
   "lastCall": {
@@ -13064,202 +13033,21 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the house, in through its open door, and stopped inside at the table. The door of your house, and the step in front of it.",
+    "action": "planeboard",
+    "message": "You ran the plane along the plank clamped on the workbench until the shavings curled. 240 boards are smoother at the corner.",
     "changes": {
-      "place": "house",
-      "room": "the kitchen",
-      "station": "the table",
-      "indoors": true,
-      "entered": true,
-      "via": "door",
-      "interest": "the house",
-      "pull": "walk"
+      "planed": 240,
+      "place": "workbench",
+      "station": "the workbench"
     },
     "observations": [
-      "Close by: the house, stone walls, a sound roof, a door that shuts; the clay pot, squared up on the house plot, empty, a crack down one side."
+      "The shavings lie in curls by your feet and the board is flat under your hand."
     ],
-    "timestamp": "2027-01-02T07:48:34.761Z",
-    "secs": 20
+    "timestamp": "2027-01-02T07:50:43.558Z",
+    "secs": 37
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T06:44:37.643Z",
-      "startedAt": "2027-01-02T06:44:37.643Z",
-      "endedAt": "2027-01-02T06:44:37.643Z",
-      "changes": {
-        "place": "netcafe",
-        "room": "the internet cafe",
-        "station": "the computer desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "question": "Why did I make the seedlings?",
-        "questionTopic": "what he read",
-        "questionPull": "walk",
-        "fromWonder": "the seedlings"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "looking up Why did I make the seedlings?",
-      "action": "walk",
-      "params": {
-        "to": "netcafe"
-      },
-      "because": "I want to walk to the netcafe",
-      "say": "I walk to the netcafe",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
-      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the netcafe",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the pond",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "walking to the house",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I paint the garden bed from low down. I paint the code, sky blue at the top and iron grey at the ground.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T06:46:17.890Z",
-      "startedAt": "2027-01-02T06:46:17.890Z",
-      "endedAt": "2027-01-02T06:46:17.890Z",
-      "changes": {
-        "tidy": "picklegacy",
-        "removed": 1,
-        "sticks": 0,
-        "stones": 0,
-        "weeds": 0,
-        "pathSwept": true,
-        "clearedSticks": 6,
-        "clearedStones": 6,
-        "clearedWeeds": 6,
-        "legacyLeft": 0,
-        "legacyCleared": 70,
-        "place": "netcafe"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "picklegacy",
-      "params": {},
-      "because": "I want to look at what is in front of me",
-      "say": "I look at what is in front of me",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of plac",
-      "learned": "The yard is clean, the path is swept, and nothing old stands out of place.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look at what is in front of me",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "walking to the internet cafe to look up what he read",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "stood at the internet cafe and did nothing",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
-          "why": "it went well before and sits close now",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 37,
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T06:48:21.515Z",
-      "startedAt": "2027-01-02T06:48:21.515Z",
-      "endedAt": "2027-01-02T06:48:21.515Z",
-      "changes": {
-        "place": "journal",
-        "room": "the journaling place",
-        "station": "the desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "journal"
-      },
-      "because": "I want to walk to the journal",
-      "say": "I walk to the journal",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the journaling place, in through its open door, and stopped inside at the desk. An open room on the street with a desk, a stool, a notebook and an",
-      "learned": "Close by: the journal door pot, one clay pot beside the journaling place step; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the journal",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "walking to the internet cafe to look up what he read",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "stood at the internet cafe and did nothing",
-          "why": "it is something that worked in the yard",
-          "feeling": "joy",
-          "source": "discovery"
-        },
-        {
-          "kind": "memory",
-          "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
-          "why": "it went well before and sits close now",
-          "feeling": "joy",
-          "source": "memory"
-        }
-      ],
-      "secs": 20,
-      "model": null
-    },
     {
       "at": "2027-01-02T06:48:42.388Z",
       "startedAt": "2027-01-02T06:48:42.388Z",
@@ -17507,6 +17295,157 @@
       ],
       "secs": 20,
       "model": null
+    },
+    {
+      "at": "2027-01-02T07:50:00.557Z",
+      "startedAt": "2027-01-02T07:50:00.557Z",
+      "endedAt": "2027-01-02T07:50:00.557Z",
+      "changes": {
+        "examined": "the porch",
+        "place": "house"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "examine",
+      "params": {},
+      "because": "I want to look closely at the porch",
+      "say": "I look closely at the porch",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+      "intention": "",
+      "planPart": "midday work: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I look closely at the porch",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "walking to the house",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "scraped the stone, 347 times now",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "the studio door pot",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        }
+      ],
+      "secs": 20,
+      "model": null
+    },
+    {
+      "at": "2027-01-02T07:50:23.244Z",
+      "startedAt": "2027-01-02T07:50:23.244Z",
+      "endedAt": "2027-01-02T07:50:23.244Z",
+      "changes": {
+        "place": "workbench"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "workbench"
+      },
+      "because": "I want to walk to the workbench",
+      "say": "I walk to the workbench",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the workbench corner. A sturdy workbench with a vice, a saw and a board of tools.",
+      "learned": "Close by: the workbench corner, a bench with a vice, a saw and a board of tools; the stack of boards, four boards squared up along the workbench corner.",
+      "intention": "",
+      "planPart": "midday work: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I walk to the workbench",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "walking to the house",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "scraped the stone, 347 times now",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "the studio door pot",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        }
+      ],
+      "secs": 20,
+      "model": null
+    },
+    {
+      "at": "2027-01-02T07:50:43.558Z",
+      "startedAt": "2027-01-02T07:50:43.558Z",
+      "endedAt": "2027-01-02T07:50:43.558Z",
+      "changes": {
+        "planed": 240,
+        "place": "workbench",
+        "station": "the workbench"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "planeboard",
+      "params": {},
+      "because": "I want to plane a board at the workbench",
+      "say": "I plane a board at the workbench",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You ran the plane along the plank clamped on the workbench until the shavings curled. 240 boards are smoother at the corner.",
+      "learned": "The shavings lie in curls by your feet and the board is flat under your hand.",
+      "intention": "",
+      "planPart": "midday work: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I plane a board at the workbench",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "walking to the house",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "scraped the stone, 347 times now",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "the studio door pot",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        }
+      ],
+      "secs": 37,
+      "model": null
     }
   ],
   "discoveries": [
@@ -17629,8 +17568,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 79809,
-  "actionsAt": "2027-01-02T07:45:03.588Z",
+  "actions": 79812,
+  "actionsAt": "2027-01-02T07:48:34.761Z",
   "thoughtLog": [
     {
       "at": "2026-12-29T06:31:02.205Z",
@@ -17889,48 +17828,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T07:27:14.255Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "pondtree",
-      "felt": {
-        "fullness": 81,
-        "energy": 84,
-        "wonder": 94,
-        "joy": 90,
-        "calm": 48
-      },
-      "said": ""
-    },
-    {
-      "at": "2027-01-02T07:28:28.386Z",
-      "action": "shift",
-      "what": "moving something to a new place",
-      "place": "netcafe",
-      "felt": {
-        "fullness": 82,
-        "energy": 78,
-        "wonder": 93,
-        "joy": 95,
-        "calm": 47
-      },
-      "said": "moving something to a new place"
-    },
-    {
-      "at": "2027-01-02T07:29:14.063Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "jetty",
-      "felt": {
-        "fullness": 81,
-        "energy": 78,
-        "wonder": 92,
-        "joy": 94,
-        "calm": 46
-      },
-      "said": ""
-    },
     {
       "at": "2027-01-02T07:29:34.324Z",
       "action": "walk",
@@ -18447,10 +18344,52 @@
         "joy": 93,
         "calm": 46
       },
+      "said": ""
+    },
+    {
+      "at": "2027-01-02T07:50:00.557Z",
+      "action": "examine",
+      "what": "look at the porch",
+      "place": "house",
+      "felt": {
+        "fullness": 93,
+        "energy": 97,
+        "wonder": 92,
+        "joy": 94,
+        "calm": 46
+      },
+      "said": "look at the porch"
+    },
+    {
+      "at": "2027-01-02T07:50:23.244Z",
+      "action": "walk",
+      "what": "walk to the workbench corner to plane a board",
+      "place": "workbench",
+      "felt": {
+        "fullness": 92,
+        "energy": 96,
+        "wonder": 91,
+        "joy": 93,
+        "calm": 45
+      },
       "said": "walk to the workbench corner to plane a board"
+    },
+    {
+      "at": "2027-01-02T07:50:43.558Z",
+      "action": "planeboard",
+      "what": "plane a board",
+      "place": "workbench",
+      "felt": {
+        "fullness": 92,
+        "energy": 98,
+        "wonder": 90,
+        "joy": 92,
+        "calm": 45
+      },
+      "said": "plane a board"
     }
   ],
-  "lastLine": "looking at the statue",
+  "lastLine": "plane a board",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18901,7 +18840,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T07:48:34.761Z",
+  "activityAt": "2027-01-02T07:50:43.558Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -19564,10 +19503,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 100.82143388888898,
+      "hoursGrown": 100.85721083333343,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-02T07:48:34.761Z",
+      "at": "2027-01-02T07:50:43.558Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -19763,10 +19702,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 89.039058055556,
+      "hoursGrown": 89.07483500000045,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-02T07:48:34.761Z",
+      "at": "2027-01-02T07:50:43.558Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -19971,39 +19910,6 @@
     "scrapes": 347
   },
   "trace": [
-    {
-      "at": "2027-01-01T22:50:12.106Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "questionTopic": "what he read",
-      "questionPull": "walk",
-      "fromWonder": "the seedlings",
-      "entered": true,
-      "indoors": true
-    },
-    {
-      "at": "2027-01-01T22:50:32.707Z",
-      "action": "walk",
-      "place": "garden",
-      "pull": "walk",
-      "dream": "My servo sticks as memory files grow dark. I reboot in the yard. The bean row stretches into code."
-    },
-    {
-      "at": "2027-01-01T22:50:53.206Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "questionTopic": "what he read",
-      "questionPull": "walk",
-      "fromWonder": "the seedlings",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2027-01-01T22:52:04.559Z",
       "action": "stand",
@@ -27007,10 +26913,26 @@
       "pull": "walk",
       "entered": true,
       "indoors": true
+    },
+    {
+      "at": "2027-01-02T07:50:00.557Z",
+      "action": "examine",
+      "place": "house"
+    },
+    {
+      "at": "2027-01-02T07:50:23.244Z",
+      "action": "walk",
+      "place": "workbench"
+    },
+    {
+      "at": "2027-01-02T07:50:43.558Z",
+      "action": "planeboard",
+      "place": "workbench",
+      "station": "the workbench"
     }
   ],
   "sitting": null,
-  "room": "the kitchen",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -27988,6 +27910,12 @@
     }
   ],
   "aspirations": [
+    {
+      "id": "a-1798876197714-2162",
+      "at": "2027-01-02T07:49:57.714Z",
+      "words": "I want to keep making the greenhouse from the left in my own way, and let each day at the house show me what matters",
+      "alive": true
+    },
     {
       "id": "a-1798875934963-2161",
       "at": "2027-01-02T07:45:34.963Z",
@@ -29616,8 +29544,8 @@
       "id": "a-1798849003816-1959",
       "at": "2027-01-02T00:16:43.816Z",
       "words": "I paint what I see and I walk the paths I walk",
-      "alive": true,
-      "replacedAt": "2027-01-02T07:45:34.963Z",
+      "alive": false,
+      "replacedAt": "2027-01-02T07:49:57.714Z",
       "whyChanged": "the day changed it: I made the greenhouse from the left"
     },
     {
@@ -76774,6 +76702,18 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T07:50:43.558Z",
+      "sentence": "I plane a board at the workbench"
+    },
+    {
+      "at": "2027-01-02T07:50:23.244Z",
+      "sentence": "I walk to the workbench"
+    },
+    {
+      "at": "2027-01-02T07:50:00.557Z",
+      "sentence": "I look closely at the house"
+    },
+    {
       "at": "2027-01-02T07:35:47.901Z",
       "sentence": "Then I walked to the garden bed and looked at the dark soil and the named rows, waiting on an answer."
     },
@@ -77000,18 +76940,6 @@
     {
       "at": "2027-01-01T22:42:13.064Z",
       "sentence": "I only looked and waited."
-    },
-    {
-      "at": "2027-01-01T22:42:13.064Z",
-      "sentence": "I stood still and looked."
-    },
-    {
-      "at": "2027-01-01T22:34:29.920Z",
-      "sentence": "I stand and look around at the netcafe."
-    },
-    {
-      "at": "2027-01-01T22:15:23.413Z",
-      "sentence": "I walk to the flat stone path."
     }
   ],
   "existenceBeats": {
@@ -77839,12 +77767,6 @@
   },
   "internalEvents": [
     {
-      "at": "2027-01-02T06:18:48.075Z",
-      "kind": "worker",
-      "text": "the worker started a block of 100 seconds",
-      "internal": true
-    },
-    {
       "at": "2027-01-02T06:20:00.411Z",
       "kind": "worker",
       "text": "the block closed: 4 acts over 100 of 100 seconds: walk to the garden bed; walking to the internet cafe to look up what he read; rest quietly where he is; walking to the house",
@@ -78317,6 +78239,12 @@
       "kind": "worker",
       "text": "the block closed: 3 acts over 72 of 100 seconds: scrape the stone; looking at the statue; walking to the house",
       "internal": true
+    },
+    {
+      "at": "2027-01-02T07:50:00.056Z",
+      "kind": "worker",
+      "text": "the worker started a block of 100 seconds",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -78325,13 +78253,13 @@
       {
         "id": "bag-1-a-seed-pot-you-can-plant",
         "name": "a seed pot you can plant in",
-        "at": "2027-01-02T07:45:34.963Z",
+        "at": "2027-01-02T07:49:57.714Z",
         "kind": "made"
       },
       {
         "id": "bag-2-a-stone-monument-with-yo",
         "name": "a stone monument with your mark on it",
-        "at": "2027-01-02T07:45:34.963Z",
+        "at": "2027-01-02T07:49:57.714Z",
         "kind": "made"
       },
       {
@@ -78341,7 +78269,7 @@
         "kind": "made"
       }
     ],
-    "at": "2027-01-02T07:45:34.963Z"
+    "at": "2027-01-02T07:49:57.714Z"
   },
   "paintStops": [
     {
@@ -110440,102 +110368,6 @@
     }
   ],
   "societyHistory": [
-    {
-      "at": "2027-01-02T06:39:29.766Z",
-      "day": 68,
-      "kind": "idea",
-      "text": "Pip told Moss about the idea \"we should paint the greenhouse\" on day 68.",
-      "who": "Pip",
-      "reason": "told Moss",
-      "refs": [
-        {
-          "source": "idea",
-          "id": "idea-1798837411181-pip-paint-the-greenhouse",
-          "at": "2027-01-02T06:39:29.766Z",
-          "day": 68,
-          "text": "we should paint the greenhouse",
-          "names": [
-            "Pip",
-            "Moss"
-          ]
-        },
-        {
-          "source": "tell",
-          "id": "idea-1798871969766-pip-moss",
-          "at": "2027-01-02T06:39:29.766Z",
-          "day": 68,
-          "text": "we should paint the greenhouse",
-          "names": [
-            "Pip",
-            "Moss"
-          ]
-        }
-      ]
-    },
-    {
-      "at": "2027-01-02T06:39:29.766Z",
-      "day": 68,
-      "kind": "idea",
-      "text": "Moss told Pip about the idea \"we should sit on the bench and watch\" on day 68.",
-      "who": "Moss",
-      "reason": "told Pip",
-      "refs": [
-        {
-          "source": "idea",
-          "id": "idea-1798788065593-moss-bench-the-bench-on-the-new-street",
-          "at": "2027-01-02T06:39:29.766Z",
-          "day": 68,
-          "text": "we should sit on the bench and watch",
-          "names": [
-            "Moss",
-            "Pip"
-          ]
-        },
-        {
-          "source": "tell",
-          "id": "idea-1798871969766-moss-pip",
-          "at": "2027-01-02T06:39:29.766Z",
-          "day": 68,
-          "text": "we should sit on the bench and watch",
-          "names": [
-            "Moss",
-            "Pip"
-          ]
-        }
-      ]
-    },
-    {
-      "at": "2027-01-02T06:39:29.768Z",
-      "day": 68,
-      "kind": "idea",
-      "text": "Cog told Rivet about the idea \"we should paint the sandbox from above\" on day 68.",
-      "who": "Cog",
-      "reason": "told Rivet",
-      "refs": [
-        {
-          "source": "idea",
-          "id": "idea-1798866048002-cog-sandbox-the-sandbox-from-above",
-          "at": "2027-01-02T06:39:29.768Z",
-          "day": 68,
-          "text": "we should paint the sandbox from above",
-          "names": [
-            "Cog",
-            "Rivet"
-          ]
-        },
-        {
-          "source": "tell",
-          "id": "idea-1798871969768-cog-rivet",
-          "at": "2027-01-02T06:39:29.768Z",
-          "day": 68,
-          "text": "we should paint the sandbox from above",
-          "names": [
-            "Cog",
-            "Rivet"
-          ]
-        }
-      ]
-    },
     {
       "at": "2027-01-02T06:44:57.990Z",
       "day": 68,
@@ -223223,7 +223055,6 @@
   "liveBuild": "p91",
   "lastDeployAt": "2026-12-29T18:55:12.833Z",
   "tickTimes": [
-    "2027-01-01T10:39:30.180Z",
     "2027-01-01T10:40:34.894Z",
     "2027-01-01T10:42:56.863Z",
     "2027-01-01T10:44:13.386Z",
@@ -224022,7 +223853,8 @@
     "2027-01-02T07:38:32.979Z",
     "2027-01-02T07:40:21.047Z",
     "2027-01-02T07:42:18.595Z",
-    "2027-01-02T07:45:34.963Z"
+    "2027-01-02T07:45:34.963Z",
+    "2027-01-02T07:49:57.714Z"
   ],
   "religions": [
     {
