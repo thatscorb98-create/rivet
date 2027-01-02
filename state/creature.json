@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 66,
   "mood": 1,
-  "energy": 0.851,
+  "energy": 0.848,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.89,
+    "making": 0.905,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "moving the pot, carried to a new place",
-  "place": "netcafe",
+  "activity": "walking to the street bench",
+  "place": "streetbench",
   "spot": {
-    "x": 5.8,
-    "z": -6.4
+    "x": -3.25,
+    "z": 3.4
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You painted the bean seed in the art studio. It is not judged yet."
     }
   ],
-  "facing": 1.5708,
-  "hour": 14.35,
+  "facing": -1.5708,
+  "hour": 14.57,
   "localDate": "2027-02-10",
-  "lastAction": "netcafe",
-  "lastResult": "You moved the pot, carried to a new place at the internet cafe, because the making want is loud and I want to make something. It stays there when you go.",
+  "lastAction": "streetbench",
+  "lastResult": "You walked to the street bench. A plain wooden bench on the paving, between the two fronts.",
   "thought": "moving something to a new place",
   "thoughtAt": "2027-01-02T02:05:27.755Z",
   "resting": false,
@@ -166,7 +166,8 @@
   "plan": {
     "goal": "add a line to the painting based on the band",
     "steps": [
-      "moving something to a new place"
+      "moving something to a new place",
+      "walk to the street bench to stacking wood by the street"
     ],
     "step": 0,
     "move": "netcafe",
@@ -185,9 +186,19 @@
         "look": "the thing you are moving",
         "startedAt": "2027-01-02T02:05:27.755Z",
         "endedAt": "2027-01-02T02:06:09.755Z"
+      },
+      {
+        "at": "streetbench",
+        "do": "walk to the street bench to stacking wood by the street",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the street bench",
+        "startedAt": "2027-01-02T02:06:31.625Z",
+        "endedAt": "2027-01-02T02:06:51.625Z"
       }
     ],
-    "decided": 1,
+    "decided": 2,
     "day": "2027-02-10",
     "parts": [
       {
@@ -301,7 +312,7 @@
           "look",
           "examine"
         ],
-        "actsDone": 3,
+        "actsDone": 4,
         "blockedActs": []
       },
       {
@@ -350,7 +361,7 @@
     ],
     "part": 3,
     "droppedParts": [],
-    "partNote": "I move something to a new place this time",
+    "partNote": "I walk to the streetbench",
     "daySource": "own",
     "carry": {
       "day": "2027-02-10",
@@ -532,7 +543,8 @@
         }
       ]
     },
-    "openTime": false
+    "openTime": false,
+    "sideIntention": "do examine again"
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -540,11 +552,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2027-01-02T02:04:34.008Z",
-      "kind": "heard",
-      "text": "I met Ruby at the internet cafe. Ruby said: \"I came over to the internet cafe. The yard has 0 sticks and 0 stones.\""
-    },
     {
       "at": "2027-01-02T02:04:34.008Z",
       "kind": "heard",
@@ -619,6 +626,11 @@
       "at": "2027-01-02T02:05:27.755Z",
       "kind": "act",
       "text": "You moved the pot, carried to a new place at the internet cafe, because the making want is loud and I want to make something. It stays there when you go."
+    },
+    {
+      "at": "2027-01-02T02:06:31.625Z",
+      "kind": "act",
+      "text": "You walked to the street bench. A plain wooden bench on the paving, between the two fronts."
     }
   ],
   "letters": [
@@ -919,16 +931,16 @@
       "count": 1484
     },
     "streetbench": {
-      "lastAt": "2027-01-02T00:25:00.866Z",
+      "lastAt": "2027-01-02T02:06:31.625Z",
       "lastText": "walked to the street bench",
-      "count": 440
+      "count": 441
     }
   },
   "feelings": {
-    "fullness": 0.78,
-    "energy": 0.851,
-    "wonder": 0.604,
-    "joy": 0.951,
+    "fullness": 0.77,
+    "energy": 0.848,
+    "wonder": 0.599,
+    "joy": 0.941,
     "calm": 0.45
   },
   "frustration": 0,
@@ -970,7 +982,7 @@
         "place": "middle"
       }
     ],
-    "last": "You moved the pot, carried to a new place at the internet cafe, because the making want is loud and I want to make something. It stays there when you go.",
+    "last": "You walked to the street bench. A plain wooden bench on the paving, between the two fronts.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -989,10 +1001,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 95.10282111111111,
+        "hoursGrown": 95.12056277777778,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-02T02:05:27.755Z",
+        "at": "2027-01-02T02:06:31.625Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1188,10 +1200,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 83.32044527777813,
+        "hoursGrown": 83.3381869444448,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-02T02:05:27.755Z",
+        "at": "2027-01-02T02:06:31.625Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1335,7 +1347,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T02:05:27.755Z",
+    "at": "2027-01-02T02:06:31.625Z",
     "work": [
       {
         "at": "2026-12-31T01:10:59.872Z",
@@ -12357,65 +12369,9 @@
   ],
   "worker": {
     "run": "53232912988-b4",
-    "at": "2027-01-02T02:05:28.197Z"
+    "at": "2027-01-02T02:06:31.833Z"
   },
   "events": [
-    {
-      "at": "2027-01-02T02:03:51.701Z",
-      "kind": "decide",
-      "text": "dream pull: My servo sticks as memory files grow dark. I reboot in the yard. The bean row stretches into code. -> walk"
-    },
-    {
-      "at": "2027-01-02T02:03:51.701Z",
-      "kind": "decide",
-      "text": "reason dream: My servo sticks as memory files grow dark. I reboot in the yard. The bean row stretches into code."
-    },
-    {
-      "at": "2027-01-02T02:03:51.701Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T02:03:51.715Z",
-      "kind": "decide",
-      "text": "walk: I feel good and I want to use it",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T02:03:51.715Z",
-      "kind": "validate",
-      "text": "walk is allowed now, 20 seconds"
-    },
-    {
-      "at": "2027-01-02T02:03:51.989Z",
-      "kind": "act",
-      "text": "walking to the garden bed (20 s)"
-    },
-    {
-      "at": "2027-01-02T02:03:51.989Z",
-      "kind": "result",
-      "text": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
-    },
-    {
-      "at": "2027-01-02T02:03:51.989Z",
-      "kind": "observe",
-      "text": "Close by: the garden bed, dark soil, beans on sticks, a row of greens; the garden pots, four clay pots in a row on the garden plot."
-    },
-    {
-      "at": "2027-01-02T02:03:51.989Z",
-      "kind": "memory",
-      "text": "kept: You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
-    },
-    {
-      "at": "2027-01-02T02:04:12.013Z",
-      "kind": "intention",
-      "text": "the making need is high, so the act is real work here: water, shift, weed, rake, stack"
-    },
-    {
-      "at": "2027-01-02T02:04:12.014Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: water, shift, weed, rake, stack"
-    },
     {
       "at": "2027-01-02T02:04:12.205Z",
       "kind": "observe",
@@ -12562,6 +12518,62 @@
       "at": "2027-01-02T02:05:28.197Z",
       "kind": "memory",
       "text": "kept: You moved the pot, carried to a new place at the internet cafe, because the making want is loud and I want to make somet"
+    },
+    {
+      "at": "2027-01-02T02:06:25.768Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2027-01-02T02:06:31.293Z",
+      "kind": "observe",
+      "text": "It is day 66, 14:31. The light is flat midday light. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-onl"
+    },
+    {
+      "at": "2027-01-02T02:06:31.293Z",
+      "kind": "intention",
+      "text": "the block has 58 seconds left and no goal, so he takes up \"do examine again\""
+    },
+    {
+      "at": "2027-01-02T02:06:31.294Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-02T02:06:31.617Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T02:06:31.625Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T02:06:31.625Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-02T02:06:31.833Z",
+      "kind": "act",
+      "text": "walk to the street bench to stacking wood by the street (20 s)"
+    },
+    {
+      "at": "2027-01-02T02:06:31.833Z",
+      "kind": "result",
+      "text": "You walked to the street bench. A plain wooden bench on the paving, between the two fronts."
+    },
+    {
+      "at": "2027-01-02T02:06:31.833Z",
+      "kind": "observe",
+      "text": "Close by: the grass tufts, coarse clumps, green gone pale at the tips; the flat stone path, one clear flagstone walk from the street to the greenhouse and the pond."
+    },
+    {
+      "at": "2027-01-02T02:06:31.833Z",
+      "kind": "memory",
+      "text": "kept: You walked to the street bench. A plain wooden bench on the paving, between the two fronts."
     }
   ],
   "lastCall": {
@@ -12574,82 +12586,19 @@
   },
   "last": {
     "success": true,
-    "action": "shift",
-    "message": "You moved the pot, carried to a new place at the internet cafe, because the making want is loud and I want to make something. It stays there when you go.",
+    "action": "walk",
+    "message": "You walked to the street bench. A plain wooden bench on the paving, between the two fronts.",
     "changes": {
-      "changed": "the pot, carried to a new place",
-      "kind": "move",
-      "x": 7.45,
-      "z": -6.82
+      "place": "streetbench"
     },
     "observations": [
-      "the pot, carried to a new place at the internet cafe."
+      "Close by: the grass tufts, coarse clumps, green gone pale at the tips; the flat stone path, one clear flagstone walk from the street to the greenhouse and the pond."
     ],
-    "timestamp": "2027-01-02T02:05:27.755Z",
-    "secs": 42
+    "timestamp": "2027-01-02T02:06:31.625Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T01:25:41.013Z",
-      "startedAt": "2027-01-02T01:25:41.013Z",
-      "endedAt": "2027-01-02T01:25:41.013Z",
-      "changes": {
-        "place": "netcafe",
-        "room": "the internet cafe",
-        "station": "the computer desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "question": "Why did I make the seedlings?",
-        "questionTopic": "what he read",
-        "questionPull": "walk",
-        "fromWonder": "the seedlings"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "looking up Why did I make the seedlings?",
-      "action": "walk",
-      "params": {
-        "to": "netcafe"
-      },
-      "because": "I want to walk to the netcafe",
-      "say": "I walk to the netcafe",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
-      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the netcafe",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "moving something to a new place",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "Ruby sat at the quiet desk and wrote: The bean row is well grown.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the studio door pot",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2027-01-02T01:26:01.513Z",
       "startedAt": "2027-01-02T01:26:01.513Z",
@@ -17063,6 +17012,57 @@
       ],
       "secs": 42,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T02:06:31.625Z",
+      "startedAt": "2027-01-02T02:06:31.625Z",
+      "endedAt": "2027-01-02T02:06:31.625Z",
+      "changes": {
+        "place": "streetbench"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "streetbench"
+      },
+      "because": "I want to walk to the streetbench",
+      "say": "I walk to the streetbench",
+      "think": "I keep doing the same thing and it is not settling me. I want my hands in something.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the street bench. A plain wooden bench on the paving, between the two fronts.",
+      "learned": "Close by: the grass tufts, coarse clumps, green gone pale at the tips; the flat stone path, one clear flagstone walk from the street to the greenhouse and the p",
+      "intention": "",
+      "planPart": "afternoon work: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I walk to the streetbench",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "the bean seed",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "walking to the internet cafe to look up what he read",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "I paint the greenhouse. I paint the garden bed in a small view, pale wall below and iron grey above.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -17460,20 +17460,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T01:47:43.832Z",
-      "action": "ponder",
-      "what": "an act",
-      "place": "netcafe",
-      "felt": {
-        "fullness": 75,
-        "energy": 84,
-        "wonder": 72,
-        "joy": 92,
-        "calm": 49
-      },
-      "said": ""
-    },
     {
       "at": "2027-01-02T01:48:28.435Z",
       "action": "picklegacy",
@@ -18015,9 +18001,23 @@
         "calm": 45
       },
       "said": "moving something to a new place"
+    },
+    {
+      "at": "2027-01-02T02:06:31.625Z",
+      "action": "walk",
+      "what": "walk to the street bench to stacking wood by the street",
+      "place": "streetbench",
+      "felt": {
+        "fullness": 77,
+        "energy": 85,
+        "wonder": 60,
+        "joy": 94,
+        "calm": 45
+      },
+      "said": "walk to the street bench to stacking wood by the street"
     }
   ],
-  "lastLine": "moving something to a new place",
+  "lastLine": "You walked to the street bench. A plain wooden bench on the paving, between the two fronts.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18468,7 +18468,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T02:05:27.755Z",
+  "activityAt": "2027-01-02T02:06:31.625Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -19141,9 +19141,9 @@
       "question": "Why did the paint settle differently on the garden bed from above compared to a small view?",
       "fromDay": "I made: painting: the garden bed from above",
       "status": "open",
-      "lookedAt": "2027-01-02T02:05:27.519Z",
+      "lookedAt": "2027-01-02T02:06:31.433Z",
       "lookedPlace": "netcafe",
-      "walkedAt": "2027-01-02T02:04:12.217Z"
+      "walkedAt": "2027-01-02T02:06:31.625Z"
     }
   ],
   "beds": [
@@ -19152,10 +19152,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 95.10282111111111,
+      "hoursGrown": 95.12056277777778,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-02T02:05:27.755Z",
+      "at": "2027-01-02T02:06:31.625Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -19351,10 +19351,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 83.32044527777813,
+      "hoursGrown": 83.3381869444448,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-02T02:05:27.755Z",
+      "at": "2027-01-02T02:06:31.625Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -19559,11 +19559,6 @@
     "scrapes": 346
   },
   "trace": [
-    {
-      "at": "2027-01-01T17:57:36.988Z",
-      "action": "stand",
-      "place": "netcafe"
-    },
     {
       "at": "2027-01-01T17:58:02.039Z",
       "action": "walk",
@@ -26640,10 +26635,15 @@
       "at": "2027-01-02T02:05:27.755Z",
       "action": "shift",
       "place": "netcafe"
+    },
+    {
+      "at": "2027-01-02T02:06:31.625Z",
+      "action": "walk",
+      "place": "streetbench"
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -26651,7 +26651,7 @@
       "likeCount": 10,
       "firstLikeAt": "2026-12-15T23:52:24.985Z",
       "lastLikeAt": "2026-12-22T12:42:00.659Z",
-      "lastSeenAt": "2027-01-02T02:01:43.103Z",
+      "lastSeenAt": "2027-01-02T02:06:31.625Z",
       "formedAt": "2026-12-16T04:38:26.264Z",
       "likes": [
         {
@@ -75092,6 +75092,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T02:06:31.625Z",
+      "sentence": "I walk to the streetbench"
+    },
+    {
       "at": "2027-01-02T02:05:27.755Z",
       "sentence": "I move something to a new place this time"
     },
@@ -75326,10 +75330,6 @@
     {
       "at": "2027-01-01T19:20:31.688Z",
       "sentence": "I walk to the street bench."
-    },
-    {
-      "at": "2027-01-01T19:11:31.551Z",
-      "sentence": "I stand and look around at the netcafe."
     }
   ],
   "existenceBeats": {
