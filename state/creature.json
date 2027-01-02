@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 68,
   "mood": 1,
-  "energy": 0.996,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.91,
+    "making": 0.925,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "clearing the old clutter from the yard",
-  "place": "netcafe",
+  "activity": "walking to the flat stone path",
+  "place": "path",
   "spot": {
-    "x": 5.8,
-    "z": -6.4
+    "x": -6,
+    "z": 1.2
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You painted the bean seed in the art studio. The judge said it does not read: the floating pink ovals and black stick marks make no sense."
     }
   ],
-  "facing": 1.5708,
-  "hour": 18.12,
+  "facing": 0,
+  "hour": 18.25,
   "localDate": "2027-02-12",
-  "lastAction": "netcafe",
-  "lastResult": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
+  "lastAction": "path",
+  "lastResult": "You walked to the flat stone path. Flat flags worn from the door to the seat.",
   "thought": "clear the old yard clutter",
   "thoughtAt": "2027-01-02T06:24:16.812Z",
   "resting": false,
@@ -168,7 +168,8 @@
     "steps": [
       "walking to the house",
       "walking to the internet cafe to look up what he read",
-      "clear the old yard clutter"
+      "clear the old yard clutter",
+      "walk to the flat stone path to sweep the flat stone path"
     ],
     "step": 0,
     "move": "house",
@@ -207,9 +208,19 @@
         "look": "the yard",
         "startedAt": "2027-01-02T06:24:16.812Z",
         "endedAt": "2027-01-02T06:24:53.812Z"
+      },
+      {
+        "at": "path",
+        "do": "walk to the flat stone path to sweep the flat stone path",
+        "secs": 23,
+        "anim": "walk",
+        "tool": "",
+        "look": "the flat stone path",
+        "startedAt": "2027-01-02T06:24:56.057Z",
+        "endedAt": "2027-01-02T06:25:19.057Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2027-02-12",
     "parts": [
       {
@@ -350,7 +361,7 @@
           "write",
           "readboard"
         ],
-        "actsDone": 2,
+        "actsDone": 3,
         "blockedActs": []
       },
       {
@@ -376,7 +387,7 @@
     ],
     "part": 4,
     "droppedParts": [],
-    "partNote": "I want to make something",
+    "partNote": "I walk to the path",
     "daySource": "model",
     "dayMadeAt": "2027-01-02T03:01:51.704Z",
     "carry": {
@@ -745,11 +756,6 @@
   },
   "memory": [
     {
-      "at": "2027-01-02T06:22:06.352Z",
-      "kind": "act",
-      "text": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed."
-    },
-    {
       "at": "2027-01-02T06:22:26.633Z",
       "kind": "act",
       "text": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one read-only look up there."
@@ -823,6 +829,11 @@
       "at": "2027-01-02T06:24:16.812Z",
       "kind": "act",
       "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left."
+    },
+    {
+      "at": "2027-01-02T06:24:56.057Z",
+      "kind": "act",
+      "text": "You walked to the flat stone path. Flat flags worn from the door to the seat."
     }
   ],
   "letters": [
@@ -1117,14 +1128,19 @@
       "lastAt": "2027-01-02T06:23:56.659Z",
       "lastText": "walked to the internet cafe",
       "count": 1
+    },
+    "path": {
+      "lastAt": "2027-01-02T06:24:56.057Z",
+      "lastText": "walked to the flat stone path",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.798,
-    "energy": 0.996,
-    "wonder": 0.418,
+    "fullness": 0.808,
+    "energy": 0.98,
+    "wonder": 0.413,
     "joy": 0.9,
-    "calm": 0.458
+    "calm": 0.45
   },
   "frustration": 0,
   "project": {
@@ -1165,7 +1181,7 @@
         "place": "middle"
       }
     ],
-    "last": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
+    "last": "You walked to the flat stone path. Flat flags worn from the door to the seat.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1184,10 +1200,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 99.41644805555562,
+        "hoursGrown": 99.4273494444445,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-02T06:24:16.812Z",
+        "at": "2027-01-02T06:24:56.057Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1383,10 +1399,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 87.63407222222264,
+        "hoursGrown": 87.64497361111152,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-02T06:24:16.812Z",
+        "at": "2027-01-02T06:24:56.057Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1530,7 +1546,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T06:24:16.812Z",
+    "at": "2027-01-02T06:24:56.057Z",
     "work": [
       {
         "at": "2026-12-31T01:10:59.872Z",
@@ -12833,7 +12849,7 @@
     }
   ],
   "picture": "painting-1798869651424",
-  "signalsSeenId": 42803,
+  "signalsSeenId": 42804,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13007,60 +13023,9 @@
   ],
   "worker": {
     "run": "53259207441-b6",
-    "at": "2027-01-02T06:24:16.849Z"
+    "at": "2027-01-02T06:24:56.095Z"
   },
   "events": [
-    {
-      "at": "2027-01-02T06:23:13.429Z",
-      "kind": "decide",
-      "text": "arrival: stand at netcafe"
-    },
-    {
-      "at": "2027-01-02T06:23:13.431Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T06:23:13.431Z",
-      "kind": "error",
-      "text": "the yard does not offer stand here"
-    },
-    {
-      "at": "2027-01-02T06:23:13.435Z",
-      "kind": "act",
-      "text": "stood quietly for a while, so the block is not nothing"
-    },
-    {
-      "at": "2027-01-02T06:23:35.460Z",
-      "kind": "intention",
-      "text": "the making want is loud, so he goes to work: walk"
-    },
-    {
-      "at": "2027-01-02T06:23:36.468Z",
-      "kind": "observe",
-      "text": "It is day 68, 17:58. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; on"
-    },
-    {
-      "at": "2027-01-02T06:23:36.468Z",
-      "kind": "decide",
-      "text": "walk: the hour plan is known, no model call"
-    },
-    {
-      "at": "2027-01-02T06:23:36.493Z",
-      "kind": "decide",
-      "text": "interest pull: the house -> walk"
-    },
-    {
-      "at": "2027-01-02T06:23:36.494Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T06:23:36.495Z",
-      "kind": "decide",
-      "text": "walk: The light is good and I want to be out in it.",
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2027-01-02T06:23:36.495Z",
       "kind": "validate",
@@ -13212,6 +13177,57 @@
       "at": "2027-01-02T06:24:16.849Z",
       "kind": "memory",
       "text": "kept: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was"
+    },
+    {
+      "at": "2027-01-02T06:24:55.008Z",
+      "kind": "intention",
+      "text": "the making want is loud, so he goes to work: walk"
+    },
+    {
+      "at": "2027-01-02T06:24:56.031Z",
+      "kind": "observe",
+      "text": "It is day 68, 18:13. The light is dusk, the sea going dark. clear, the sea doing its one colour. — You are at the internet cafe. An open room on the street with a computer desk, a screen, a keyboard, a tower, a chair and an open door; one r"
+    },
+    {
+      "at": "2027-01-02T06:24:56.031Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-02T06:24:56.056Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T06:24:56.057Z",
+      "kind": "decide",
+      "text": "walk: The light is good and I want to be out in it.",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T06:24:56.057Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 23 seconds"
+    },
+    {
+      "at": "2027-01-02T06:24:56.095Z",
+      "kind": "act",
+      "text": "walk to the flat stone path to sweep the flat stone path (23 s)"
+    },
+    {
+      "at": "2027-01-02T06:24:56.095Z",
+      "kind": "result",
+      "text": "You walked to the flat stone path. Flat flags worn from the door to the seat."
+    },
+    {
+      "at": "2027-01-02T06:24:56.095Z",
+      "kind": "observe",
+      "text": "Close by: the flat stone path, one clear flagstone walk from the street to the greenhouse and the pond; the grass tufts, coarse clumps, green gone pale at the tips."
+    },
+    {
+      "at": "2027-01-02T06:24:56.095Z",
+      "kind": "memory",
+      "text": "kept: You walked to the flat stone path. Flat flags worn from the door to the seat."
     }
   ],
   "lastCall": {
@@ -13224,89 +13240,19 @@
   },
   "last": {
     "success": true,
-    "action": "picklegacy",
-    "message": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
+    "action": "walk",
+    "message": "You walked to the flat stone path. Flat flags worn from the door to the seat.",
     "changes": {
-      "tidy": "picklegacy",
-      "removed": 1,
-      "sticks": 0,
-      "stones": 0,
-      "weeds": 0,
-      "pathSwept": true,
-      "clearedSticks": 6,
-      "clearedStones": 6,
-      "clearedWeeds": 6,
-      "legacyLeft": 0,
-      "legacyCleared": 70
+      "place": "path"
     },
     "observations": [
-      "The yard is clean, the path is swept, and nothing old stands out of place."
+      "Close by: the flat stone path, one clear flagstone walk from the street to the greenhouse and the pond; the grass tufts, coarse clumps, green gone pale at the tips."
     ],
-    "timestamp": "2027-01-02T06:24:16.812Z",
-    "secs": 37
+    "timestamp": "2027-01-02T06:24:56.057Z",
+    "secs": 23
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T05:32:11.539Z",
-      "startedAt": "2027-01-02T05:32:11.539Z",
-      "endedAt": "2027-01-02T05:32:11.539Z",
-      "changes": {
-        "place": "netcafe",
-        "room": "the internet cafe",
-        "station": "the computer desk",
-        "indoors": true,
-        "entered": true,
-        "via": "door",
-        "question": "Why did I make the seedlings?",
-        "questionTopic": "what he read",
-        "questionPull": "walk",
-        "fromWonder": "the seedlings"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "looking up Why did I make the seedlings?",
-      "action": "walk",
-      "params": {
-        "to": "netcafe"
-      },
-      "because": "I want to walk to the netcafe",
-      "say": "I walk to the netcafe",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the internet cafe, in through its open door, and stopped inside at the computer desk. An open room on the street with a computer desk, a screen, a",
-      "learned": "Close by: the studio door pot, one clay pot beside the studio step; the post box, a tin box on a stick, screw loose.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the netcafe",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "clear the old yard clutter",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I am Rivet, a small robot in my little world, and at 00:30 on day 68 I am looking at my own day. Today I walked to the internet cafe, in through its open door, and stopped inside at the computer desk, and I cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. Right now I am at the internet cafe and clearing the old clutter from the yard. What stays on my mind is the person. Right now energy is the strongest of what I feel. What is ahead of me is this: I paint what I see and I walk the paths I walk.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "the studio door pot",
-          "why": "it is something I stood and thought about",
-          "feeling": "wonder",
-          "source": "ponder"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2027-01-02T05:32:31.865Z",
       "startedAt": "2027-01-02T05:32:31.865Z",
@@ -17709,6 +17655,57 @@
       ],
       "secs": 37,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T06:24:56.057Z",
+      "startedAt": "2027-01-02T06:24:56.057Z",
+      "endedAt": "2027-01-02T06:24:56.057Z",
+      "changes": {
+        "place": "path"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "path"
+      },
+      "because": "I want to walk to the path",
+      "say": "I walk to the path",
+      "think": "The light is good and I want to be out in it.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the flat stone path. Flat flags worn from the door to the seat.",
+      "learned": "Close by: the flat stone path, one clear flagstone walk from the street to the greenhouse and the pond; the grass tufts, coarse clumps, green gone pale at the t",
+      "intention": "",
+      "planPart": "evening: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I walk to the path",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I paint the garden bed from low down. I paint the code, sky blue at the top and iron grey at the ground.",
+          "why": "it is a line I wrote on a day that stayed with me",
+          "feeling": "joy",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "stood at the internet cafe and did nothing",
+          "why": "it is something that worked in the yard",
+          "feeling": "joy",
+          "source": "discovery"
+        },
+        {
+          "kind": "memory",
+          "text": "You stood at the internet cafe and did nothing at all for a while.",
+          "why": "it went well before and sits close now",
+          "feeling": "joy",
+          "source": "memory"
+        }
+      ],
+      "secs": 23,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -18106,20 +18103,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T06:02:57.193Z",
-      "action": "walk",
-      "what": "walking to the internet cafe to look up what he read",
-      "place": "netcafe",
-      "felt": {
-        "fullness": 79,
-        "energy": 92,
-        "wonder": 59,
-        "joy": 93,
-        "calm": 47
-      },
-      "said": ""
-    },
     {
       "at": "2027-01-02T06:03:17.621Z",
       "action": "picklegacy",
@@ -18665,9 +18648,23 @@
         "calm": 46
       },
       "said": "clear the old yard clutter"
+    },
+    {
+      "at": "2027-01-02T06:24:56.057Z",
+      "action": "walk",
+      "what": "walk to the flat stone path to sweep the flat stone path",
+      "place": "path",
+      "felt": {
+        "fullness": 81,
+        "energy": 98,
+        "wonder": 41,
+        "joy": 90,
+        "calm": 45
+      },
+      "said": "walk to the flat stone path to sweep the flat stone path"
     }
   ],
-  "lastLine": "clear the old yard clutter",
+  "lastLine": "You walked to the flat stone path. Flat flags worn from the door to the seat.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -19118,7 +19115,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T06:24:16.812Z",
+  "activityAt": "2027-01-02T06:24:56.057Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -19781,10 +19778,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 99.41644805555562,
+      "hoursGrown": 99.4273494444445,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-02T06:24:16.812Z",
+      "at": "2027-01-02T06:24:56.057Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -19980,10 +19977,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 87.63407222222264,
+      "hoursGrown": 87.64497361111152,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-02T06:24:16.812Z",
+      "at": "2027-01-02T06:24:56.057Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -20188,19 +20185,6 @@
     "scrapes": 346
   },
   "trace": [
-    {
-      "at": "2027-01-01T21:38:20.714Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "questionTopic": "what he read",
-      "questionPull": "walk",
-      "fromWonder": "the seedlings",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2027-01-01T21:38:47.926Z",
       "action": "stand",
@@ -27295,10 +27279,15 @@
       "at": "2027-01-02T06:24:16.812Z",
       "action": "picklegacy",
       "place": "netcafe"
+    },
+    {
+      "at": "2027-01-02T06:24:56.057Z",
+      "action": "walk",
+      "place": "path"
     }
   ],
   "sitting": null,
-  "room": "the internet cafe",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -76818,6 +76807,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T06:24:56.057Z",
+      "sentence": "I walk to the path"
+    },
+    {
       "at": "2027-01-02T06:24:16.812Z",
       "sentence": "I want to make something"
     },
@@ -77052,10 +77045,6 @@
     {
       "at": "2027-01-01T21:16:29.835Z",
       "sentence": "My existence is the walking through the yard, the resting when my servo sticks, and the pausing at the easel, garden bed, and big tree."
-    },
-    {
-      "at": "2027-01-01T21:05:57.776Z",
-      "sentence": "I walk the yard, rest when my servo sticks, and pause at the easel, garden bed, and big tree."
     }
   ],
   "existenceBeats": {
