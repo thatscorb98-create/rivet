@@ -153,7 +153,7 @@
     }
   ],
   "facing": 1.5708,
-  "hour": 3.47,
+  "hour": 3.63,
   "localDate": "2027-02-11",
   "lastAction": "netcafe",
   "lastResult": "You stood at the internet cafe and did nothing at all for a while.",
@@ -161,33 +161,20 @@
   "thoughtAt": "2027-01-02T03:09:12.623Z",
   "resting": false,
   "sleeping": false,
-  "lastTick": "2027-01-02T03:11:03.588Z",
+  "lastTick": "2027-01-02T03:11:43.150Z",
   "ticks": 15647,
   "plan": {
     "goal": "add a line to the painting based on the band",
-    "steps": [
-      "standing quietly"
-    ],
+    "steps": [],
     "step": 0,
     "move": "",
-    "startedAt": "2027-01-02T03:11:02.356Z",
-    "endsAt": "2027-01-02T03:12:43.570Z",
-    "outcome": "done",
+    "startedAt": "2027-01-02T03:11:53.166Z",
+    "endsAt": "2027-01-02T03:13:33.166Z",
+    "outcome": "running",
     "after": "",
-    "note": "1 acts over 100 of 100 seconds: standing quietly. It stopped because the yard does not offer stand here.",
-    "acts": [
-      {
-        "at": "netcafe",
-        "do": "standing quietly",
-        "secs": 100,
-        "anim": "stand",
-        "tool": "",
-        "look": "the yard",
-        "startedAt": "2027-01-02T03:11:03.570Z",
-        "endedAt": "2027-01-02T03:12:43.570Z"
-      }
-    ],
-    "decided": 1,
+    "note": "",
+    "acts": [],
+    "decided": 0,
     "day": "2027-02-11",
     "parts": [
       {
@@ -1013,7 +1000,7 @@
         "hoursGrown": 33.987093611111064,
         "waterings": 1,
         "lastWateredAt": "2026-12-28T13:06:06.547Z",
-        "at": "2027-01-02T03:10:51.500Z",
+        "at": "2027-01-02T03:11:44.100Z",
         "dead": true,
         "lastPrunedAt": "2026-12-30T22:20:47.681Z",
         "pruned": 5
@@ -4751,7 +4738,7 @@
     },
     {
       "id": "bag-row",
-      "at": "2027-01-02T03:10:51.500Z",
+      "at": "2027-01-02T03:11:44.100Z",
       "kind": "bag",
       "title": "my bag",
       "text": "my bag holds a seed pot you can plant in, a stone monument with your mark on it and a carving of the person",
@@ -4760,13 +4747,13 @@
         {
           "id": "bag-1-a-seed-pot-you-can-plant",
           "name": "a seed pot you can plant in",
-          "at": "2027-01-02T03:10:51.500Z",
+          "at": "2027-01-02T03:11:44.100Z",
           "kind": "made"
         },
         {
           "id": "bag-2-a-stone-monument-with-yo",
           "name": "a stone monument with your mark on it",
-          "at": "2027-01-02T03:10:51.500Z",
+          "at": "2027-01-02T03:11:44.100Z",
           "kind": "made"
         },
         {
@@ -13180,11 +13167,11 @@
       "id": "painting-pip-1798859463592",
       "at": "2027-01-02T03:11:03.592Z",
       "kind": "painting",
-      "title": "my greenhouse after Cog's the sandbox",
+      "title": "the greenhouse",
       "subject": "the greenhouse",
       "caption": "my greenhouse, after Cog's \"the sandbox\"",
       "drawing": {
-        "title": "my greenhouse after Cog's the sandbox",
+        "title": "the greenhouse",
         "shapes": [
           {
             "k": "rect",
@@ -13386,17 +13373,29 @@
               "color": "wall"
             }
           ]
-        }
+        },
+        "guess": "house under roof",
+        "named": true
       },
       "day": 67,
       "hour": 3,
       "by": "Pip",
       "place": "artstudio",
-      "copyOf": "painting-cog-1798836988618"
+      "copyOf": "painting-cog-1798836988618",
+      "note": {
+        "works": "The wide green triangle at the top gives a roof shape",
+        "weak": "The heavy overlapping black lines hide what is underneath",
+        "next": "Draw clear walls going straight down from the roof corners to the ground",
+        "verdict": "failed",
+        "reads": "partly",
+        "fixes": [
+          "The blue rectangular box sits inside the green shape instead of under the roof"
+        ]
+      }
     }
   ],
   "picture": "painting-1798858911704",
-  "signalsSeenId": 42372,
+  "signalsSeenId": 42374,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -13569,8 +13568,8 @@
     "The person wrote to Ruby: \"how are you today\". Ruby said: \"I am at the pond. I walked to the pond. The yard has 0 sticks and 0 stones. That is what I think.\""
   ],
   "worker": {
-    "run": "53240017322-b2",
-    "at": "2027-01-02T03:11:02.907Z"
+    "run": "53240017322-b3",
+    "at": "2027-01-02T03:11:53.701Z"
   },
   "events": [
     {
@@ -18261,7 +18260,7 @@
       "interest": "",
       "action": "stand",
       "params": {},
-      "because": "It is late and the yard is holding its breath.",
+      "because": "I want to stand and look around at the netcafe",
       "say": "I stand and look around at the netcafe",
       "think": "",
       "next": "",
@@ -18269,7 +18268,7 @@
       "result": "You stood at the internet cafe and did nothing at all for a while.",
       "planPart": "",
       "planChoice": "follow",
-      "planWhy": "I look at what is in front of me",
+      "planWhy": "I stand and look around at the netcafe",
       "memories": [
         {
           "kind": "memory",
@@ -18417,8 +18416,8 @@
     }
   ],
   "thoughtLimit": "deep",
-  "actions": 79424,
-  "actionsAt": "2027-01-02T03:10:19.004Z",
+  "actions": 79425,
+  "actionsAt": "2027-01-02T03:11:03.570Z",
   "thoughtLog": [
     {
       "at": "2026-12-29T05:19:11.579Z",
@@ -20776,11 +20775,6 @@
     "scrapes": 346
   },
   "trace": [
-    {
-      "at": "2027-01-01T18:48:18.119Z",
-      "action": "stand",
-      "place": "netcafe"
-    },
     {
       "at": "2027-01-01T18:51:03.448Z",
       "action": "walk",
@@ -27859,6 +27853,13 @@
       "indoors": true
     },
     {
+      "at": "2027-01-02T03:10:51.500Z",
+      "action": "answer",
+      "place": "netcafe",
+      "words": "I stand and look around at the netcafe.",
+      "datedAt": "2027-01-02T03:10:51.500Z"
+    },
+    {
       "at": "2027-01-02T03:11:03.570Z",
       "action": "stand",
       "place": "netcafe"
@@ -28833,17 +28834,25 @@
   ],
   "aspirations": [
     {
+      "id": "a-1798859504100-2041",
+      "at": "2027-01-02T03:11:44.100Z",
+      "words": "I want to keep making the greenhouse in my own way, and let each day at the house show me what matters",
+      "alive": true
+    },
+    {
       "id": "a-1798859451500-2040",
       "at": "2027-01-02T03:10:51.500Z",
       "words": "I want to keep making the sandbox in my own way, and let each day at the house show me what matters",
-      "alive": true
+      "alive": false,
+      "replacedAt": "2027-01-02T00:16:43.816Z",
+      "whyChanged": "It changed after \"I paint the garden bed in a wide view. I paint the servo sticks, sky blue and iron grey.\" on day 65."
     },
     {
       "id": "a-1798859345032-2039",
       "at": "2027-01-02T03:09:05.032Z",
       "words": "I want to keep making the servo in my own way, and let each day at the house show me what matters",
       "alive": false,
-      "replacedAt": "2027-01-02T00:16:43.816Z",
+      "replacedAt": "2027-01-02T03:10:51.500Z",
       "whyChanged": "It changed after \"I paint the garden bed in a wide view. I paint the servo sticks, sky blue and iron grey.\" on day 65."
     },
     {
@@ -29491,8 +29500,8 @@
       "at": "2027-01-02T00:16:43.816Z",
       "words": "I paint what I see and I walk the paths I walk",
       "alive": false,
-      "replacedAt": "2027-01-02T03:10:51.500Z",
-      "whyChanged": "the day changed it: I made the sandbox"
+      "replacedAt": "2027-01-02T03:11:44.100Z",
+      "whyChanged": "the day changed it: I made the greenhouse"
     },
     {
       "id": "a-1798848760281-1957",
@@ -45152,6 +45161,11 @@
     }
   ],
   "answers": [
+    {
+      "id": "ans-1798859451500-2898",
+      "at": "2027-01-02T03:10:51.500Z",
+      "words": "I stand and look around at the netcafe."
+    },
     {
       "id": "ans-1798859088056-2897",
       "at": "2027-01-02T03:04:48.056Z",
@@ -76576,8 +76590,8 @@
   ],
   "recentSay": [
     {
-      "at": "2027-01-02T03:11:03.572Z",
-      "sentence": "I look at what is in front of me"
+      "at": "2027-01-02T03:10:51.500Z",
+      "sentence": "I stand and look around at the netcafe."
     },
     {
       "at": "2027-01-02T03:04:48.056Z",
@@ -77641,12 +77655,6 @@
   },
   "internalEvents": [
     {
-      "at": "2027-01-02T01:43:41.466Z",
-      "kind": "worker",
-      "text": "the worker started a block of 100 seconds",
-      "internal": true
-    },
-    {
       "at": "2027-01-02T01:44:25.335Z",
       "kind": "worker",
       "text": "the block closed: 2 acts over 40 of 100 seconds: walking to the garden bed; walking to the internet cafe to look up what he read",
@@ -78119,6 +78127,12 @@
       "kind": "worker",
       "text": "the block closed: 1 acts over 100 of 100 seconds: standing quietly",
       "internal": true
+    },
+    {
+      "at": "2027-01-02T03:11:53.701Z",
+      "kind": "worker",
+      "text": "the worker started a block of 100 seconds",
+      "internal": true
     }
   ],
   "pendingChat": [],
@@ -78127,13 +78141,13 @@
       {
         "id": "bag-1-a-seed-pot-you-can-plant",
         "name": "a seed pot you can plant in",
-        "at": "2027-01-02T03:10:51.500Z",
+        "at": "2027-01-02T03:11:44.100Z",
         "kind": "made"
       },
       {
         "id": "bag-2-a-stone-monument-with-yo",
         "name": "a stone monument with your mark on it",
-        "at": "2027-01-02T03:10:51.500Z",
+        "at": "2027-01-02T03:11:44.100Z",
         "kind": "made"
       },
       {
@@ -78143,7 +78157,7 @@
         "kind": "made"
       }
     ],
-    "at": "2027-01-02T03:10:51.500Z"
+    "at": "2027-01-02T03:11:44.100Z"
   },
   "paintStops": [
     {
@@ -78487,8 +78501,11 @@
     "voice": "plain and blunt; says what it would look at next",
     "place": "netcafe",
     "spot": {
+      "key": "netcafe",
+      "label": "the internet cafe",
       "x": 5.8,
-      "z": -6.4
+      "z": -6.4,
+      "face": 1.5708
     },
     "facing": 1.5708,
     "activity": "changing its mind about \"we break the rule\"",
@@ -80569,8 +80586,11 @@
       "voice": "plain and blunt; says what it would look at next",
       "place": "netcafe",
       "spot": {
+        "key": "netcafe",
+        "label": "the internet cafe",
         "x": 5.8,
-        "z": -6.4
+        "z": -6.4,
+        "face": 1.5708
       },
       "facing": 1.5708,
       "activity": "changing its mind about \"we break the rule\"",
@@ -81210,8 +81230,11 @@
       "voice": "quick and curious; asks about small growing things",
       "place": "artstudio",
       "spot": {
+        "key": "artstudio",
+        "label": "the art studio",
         "x": 20.68,
-        "z": -9
+        "z": -9,
+        "face": 1.5707963267948966
       },
       "facing": 1.5707963267948966,
       "activity": "painting my copy of \"my sandbox, after Pip's \"the greenhouse from the right\"\"",
@@ -220194,7 +220217,6 @@
   "liveBuild": "p91",
   "lastDeployAt": "2026-12-29T18:55:12.833Z",
   "tickTimes": [
-    "2027-01-01T08:14:48.615Z",
     "2027-01-01T08:14:56.894Z",
     "2027-01-01T08:16:44.128Z",
     "2027-01-01T08:16:55.670Z",
@@ -220993,7 +221015,8 @@
     "2027-01-02T03:01:51.704Z",
     "2027-01-02T03:04:48.056Z",
     "2027-01-02T03:09:05.032Z",
-    "2027-01-02T03:10:51.500Z"
+    "2027-01-02T03:10:51.500Z",
+    "2027-01-02T03:11:44.100Z"
   ],
   "religions": [
     {
@@ -225427,10 +225450,10 @@
       "objections": 1,
       "answers": 1,
       "labors": 0,
-      "modelCalls": 13,
-      "promptBytes": 1559753,
-      "tokensIn": 541338,
-      "tokensOut": 2699
+      "modelCalls": 16,
+      "promptBytes": 2068767,
+      "tokensIn": 719400,
+      "tokensOut": 3271
     },
     {
       "day": 67,
