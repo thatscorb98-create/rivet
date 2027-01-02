@@ -4,16 +4,16 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 70,
   "mood": 1,
-  "energy": 0.889,
+  "energy": 0.908,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.045,
+    "making": 0,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "walking to the street crossing",
+  "activity": "clearing the old clutter from the yard",
   "place": "crossing",
   "spot": {
     "x": 28,
@@ -153,12 +153,12 @@
     }
   ],
   "facing": 0,
-  "hour": 15.72,
+  "hour": 15.78,
   "localDate": "2027-02-14",
   "lastAction": "crossing",
-  "lastResult": "You walked to the street crossing. The crossing on the new small street, where the path from the yard meets the road.",
-  "thought": "looking at the porch",
-  "thoughtAt": "2027-01-02T10:11:53.910Z",
+  "lastResult": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
+  "thought": "clear the old yard clutter",
+  "thoughtAt": "2027-01-02T10:12:36.291Z",
   "resting": false,
   "sleeping": false,
   "lastTick": "2027-01-02T10:11:15.956Z",
@@ -168,7 +168,8 @@
     "steps": [
       "walking to the house",
       "looking at the porch",
-      "walk to the street crossing to clear the old yard clutter"
+      "walk to the street crossing to clear the old yard clutter",
+      "clear the old yard clutter"
     ],
     "step": 0,
     "move": "house",
@@ -207,9 +208,19 @@
         "look": "the street crossing",
         "startedAt": "2027-01-02T10:12:16.094Z",
         "endedAt": "2027-01-02T10:12:36.094Z"
+      },
+      {
+        "at": "crossing",
+        "do": "clear the old yard clutter",
+        "secs": 40,
+        "anim": "stand",
+        "tool": "",
+        "look": "the yard",
+        "startedAt": "2027-01-02T10:12:36.291Z",
+        "endedAt": "2027-01-02T10:13:16.291Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2027-02-14",
     "parts": [
       {
@@ -325,7 +336,7 @@
           "look",
           "examine"
         ],
-        "actsDone": 20,
+        "actsDone": 21,
         "blockedActs": []
       },
       {
@@ -374,7 +385,7 @@
     ],
     "part": 3,
     "droppedParts": [],
-    "partNote": "I walk to the crossing",
+    "partNote": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder",
     "daySource": "own",
     "carry": {
       "day": "2027-02-14",
@@ -566,11 +577,6 @@
     {
       "at": "2027-01-02T10:11:12.019Z",
       "kind": "heard",
-      "text": "I met Cog at the pond. Cog said: \"The sandbox has 1 mound of sand and 6 holes. No, I would rather look at the sandbox next.\""
-    },
-    {
-      "at": "2027-01-02T10:11:12.019Z",
-      "kind": "heard",
       "text": "I met Cog at the pond. I said: \"The sand statue is finished.\""
     },
     {
@@ -642,6 +648,11 @@
       "at": "2027-01-02T10:12:16.094Z",
       "kind": "act",
       "text": "You walked to the street crossing. The crossing on the new small street, where the path from the yard meets the road."
+    },
+    {
+      "at": "2027-01-02T10:12:36.291Z",
+      "kind": "act",
+      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left."
     }
   ],
   "letters": [
@@ -835,12 +846,6 @@
   },
   "thoughts": [
     {
-      "at": "2027-01-02T10:01:52.684Z",
-      "day": 70,
-      "kind": "thought",
-      "text": "clear the old yard clutter"
-    },
-    {
       "at": "2027-01-02T10:02:58.296Z",
       "day": 70,
       "kind": "thought",
@@ -905,6 +910,12 @@
       "day": 70,
       "kind": "thought",
       "text": "looking at the porch"
+    },
+    {
+      "at": "2027-01-02T10:12:36.291Z",
+      "day": 70,
+      "kind": "thought",
+      "text": "clear the old yard clutter"
     }
   ],
   "places": {
@@ -960,11 +971,11 @@
     }
   },
   "feelings": {
-    "fullness": 0.948,
-    "energy": 0.889,
-    "wonder": 0.914,
-    "joy": 0.941,
-    "calm": 0.485
+    "fullness": 0.945,
+    "energy": 0.908,
+    "wonder": 0.904,
+    "joy": 0.931,
+    "calm": 0.475
   },
   "frustration": 0,
   "project": {
@@ -1005,7 +1016,7 @@
         "place": "middle"
       }
     ],
-    "last": "You walked to the street crossing. The crossing on the new small street, where the path from the yard meets the road.",
+    "last": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -1024,10 +1035,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 103.2104308333334,
+        "hoursGrown": 103.21604111111118,
         "waterings": 5,
         "lastWateredAt": "2027-01-02T09:34:34.214Z",
-        "at": "2027-01-02T10:12:16.094Z",
+        "at": "2027-01-02T10:12:36.291Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1223,10 +1234,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 91.4338727777782,
+        "hoursGrown": 91.43948305555598,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-02T10:12:16.094Z",
+        "at": "2027-01-02T10:12:36.291Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1370,7 +1381,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T10:12:16.094Z",
+    "at": "2027-01-02T10:12:36.291Z",
     "work": [
       {
         "at": "2027-01-01T05:32:05.599Z",
@@ -1659,29 +1670,20 @@
       },
       "pathSwept": true,
       "sweptAt": "2026-12-15T19:18:53.824Z",
-      "lastAt": "2027-01-02T10:07:13.700Z",
+      "lastAt": "2027-01-02T10:12:36.291Z",
       "job": {
-        "active": true,
+        "active": false,
         "by": "him",
         "text": "clear the old clutter from the organised yard",
         "startedAt": "2027-01-02T10:11:16.285Z",
-        "doneAt": null,
-        "acts": 0,
-        "blocks": 0,
-        "block": ""
+        "doneAt": "2027-01-02T10:12:36.291Z",
+        "acts": 1,
+        "blocks": 1,
+        "block": "2027-01-02T10:11:31.844Z"
       },
-      "legacy": [
-        {
-          "id": "c-1798884671844-1",
-          "kind": "move",
-          "what": "stone",
-          "label": "the stone, carried to a new place",
-          "x": 8.92,
-          "z": 14.25
-        }
-      ],
+      "legacy": [],
       "legacyBefore": 70,
-      "legacyCleared": 69
+      "legacyCleared": 70
     },
     "sandbox": {
       "holes": [
@@ -11812,7 +11814,7 @@
     }
   ],
   "picture": "painting-1798884005656",
-  "signalsSeenId": 43266,
+  "signalsSeenId": 43267,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -11986,65 +11988,9 @@
   ],
   "worker": {
     "run": "53282391454-b4",
-    "at": "2027-01-02T10:12:16.128Z"
+    "at": "2027-01-02T10:12:36.326Z"
   },
   "events": [
-    {
-      "at": "2027-01-02T10:11:11.839Z",
-      "kind": "observe",
-      "text": "It is day 70, 15:30. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the pond. Still water with the sky lying in it, a stone shore, reeds at one end."
-    },
-    {
-      "at": "2027-01-02T10:11:11.839Z",
-      "kind": "decide",
-      "text": "arrival: stand at pond"
-    },
-    {
-      "at": "2027-01-02T10:11:11.840Z",
-      "kind": "decide",
-      "text": "high making need: shift is a real change act at pond"
-    },
-    {
-      "at": "2027-01-02T10:11:11.842Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T10:11:11.844Z",
-      "kind": "decide",
-      "text": "shift: I feel good and I want to use it",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T10:11:11.844Z",
-      "kind": "validate",
-      "text": "shift is allowed now, 33 seconds"
-    },
-    {
-      "at": "2027-01-02T10:11:11.877Z",
-      "kind": "act",
-      "text": "moving something to a new place (33 s)"
-    },
-    {
-      "at": "2027-01-02T10:11:11.877Z",
-      "kind": "result",
-      "text": "You moved the stone, carried to a new place at the pond, because I keep thinking about sweep the flat stone path. It stays there when you go."
-    },
-    {
-      "at": "2027-01-02T10:11:11.877Z",
-      "kind": "observe",
-      "text": "the stone, carried to a new place at the pond."
-    },
-    {
-      "at": "2027-01-02T10:11:11.877Z",
-      "kind": "memory",
-      "text": "kept: You moved the stone, carried to a new place at the pond, because I keep thinking about sweep the flat stone path. It sta"
-    },
-    {
-      "at": "2027-01-02T10:11:33.694Z",
-      "kind": "observe",
-      "text": "It is day 70, 15:34. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. "
-    },
     {
       "at": "2027-01-02T10:11:33.694Z",
       "kind": "recall",
@@ -12192,6 +12138,62 @@
       "at": "2027-01-02T10:12:16.128Z",
       "kind": "memory",
       "text": "kept: You walked to the street crossing. The crossing on the new small street, where the path from the yard meets the road."
+    },
+    {
+      "at": "2027-01-02T10:12:36.267Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (69/110 quiet, share 0.63, 35 real change), so the act is real work here: picklegacy"
+    },
+    {
+      "at": "2027-01-02T10:12:36.288Z",
+      "kind": "observe",
+      "text": "It is day 70, 15:46. The light is afternoon light, going gold. clear, the sea doing its one colour. — You are at the street crossing. The crossing on the new small street, where the path from the yard meets the road."
+    },
+    {
+      "at": "2027-01-02T10:12:36.289Z",
+      "kind": "decide",
+      "text": "picklegacy: the yard is being cleaned, no model call"
+    },
+    {
+      "at": "2027-01-02T10:12:36.289Z",
+      "kind": "decide",
+      "text": "insight thought: I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is h"
+    },
+    {
+      "at": "2027-01-02T10:12:36.289Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T10:12:36.291Z",
+      "kind": "decide",
+      "text": "picklegacy: Something out there wants a closer look and I have the time.",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T10:12:36.291Z",
+      "kind": "validate",
+      "text": "picklegacy is allowed now, 40 seconds"
+    },
+    {
+      "at": "2027-01-02T10:12:36.326Z",
+      "kind": "act",
+      "text": "clear the old yard clutter (40 s)"
+    },
+    {
+      "at": "2027-01-02T10:12:36.326Z",
+      "kind": "result",
+      "text": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old"
+    },
+    {
+      "at": "2027-01-02T10:12:36.326Z",
+      "kind": "observe",
+      "text": "The yard is clean, the path is swept, and nothing old stands out of place."
+    },
+    {
+      "at": "2027-01-02T10:12:36.326Z",
+      "kind": "memory",
+      "text": "kept: You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was"
     }
   ],
   "lastCall": {
@@ -12204,70 +12206,31 @@
   },
   "last": {
     "success": true,
-    "action": "walk",
-    "message": "You walked to the street crossing. The crossing on the new small street, where the path from the yard meets the road.",
+    "action": "picklegacy",
+    "message": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of place. The yard is clean: 0 sticks, 0 stones, 0 weeds, the path is swept, and no old clutter is left.",
     "changes": {
-      "place": "crossing"
+      "tidy": "picklegacy",
+      "removed": 1,
+      "sticks": 0,
+      "stones": 0,
+      "weeds": 0,
+      "pathSwept": true,
+      "clearedSticks": 6,
+      "clearedStones": 6,
+      "clearedWeeds": 6,
+      "legacyLeft": 0,
+      "legacyCleared": 70,
+      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+      "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
     },
     "observations": [
-      "Close by: the small street, a straight hand-drawn road with a kerb, pale sidewalks, two lamps and two drain covers; the bench, one crayon bench facing the new street, with a small tree beside it."
+      "The yard is clean, the path is swept, and nothing old stands out of place."
     ],
-    "timestamp": "2027-01-02T10:12:16.094Z",
-    "secs": 20
+    "timestamp": "2027-01-02T10:12:36.291Z",
+    "secs": 40
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T09:29:10.446Z",
-      "startedAt": "2027-01-02T09:29:10.446Z",
-      "endedAt": "2027-01-02T09:29:10.446Z",
-      "changes": {
-        "place": "garden"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "walk",
-      "params": {
-        "to": "garden"
-      },
-      "because": "I want to walk to the garden",
-      "say": "I walk to the garden",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You walked to the garden bed. Dark soil with two named rows, a seed and a can by the bed.",
-      "learned": "Close by: the garden bed, dark soil, beans on sticks, a row of greens; the garden pots, four clay pots in a row on the garden plot.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I walk to the garden",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "mending what is worn",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I rake the garden bed smooth. In the internet cafe I look up an answer.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up Why did the paint settle differently on the garden bed from above compared to a small view? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 20,
-      "model": "poolside/laguna-xs-2.1"
-    },
     {
       "at": "2027-01-02T09:29:30.907Z",
       "startedAt": "2027-01-02T09:29:30.907Z",
@@ -16594,6 +16557,68 @@
       ],
       "secs": 20,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T10:12:36.291Z",
+      "startedAt": "2027-01-02T10:12:36.291Z",
+      "endedAt": "2027-01-02T10:12:36.291Z",
+      "changes": {
+        "tidy": "picklegacy",
+        "removed": 1,
+        "sticks": 0,
+        "stones": 0,
+        "weeds": 0,
+        "pathSwept": true,
+        "clearedSticks": 6,
+        "clearedStones": 6,
+        "clearedWeeds": 6,
+        "legacyLeft": 0,
+        "legacyCleared": 70,
+        "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+        "thought": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+        "place": "crossing"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "picklegacy",
+      "params": {},
+      "because": "I want to look at what is in front of me",
+      "say": "I look at what is in front of me",
+      "think": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay",
+      "next": "",
+      "ok": true,
+      "result": "You cleared 1 old piece of yard clutter (move) from the paths and the open grass and put them away. The yard record was updated. 0 old pieces remain out of plac",
+      "learned": "The yard is clean, the path is swept, and nothing old stands out of place.",
+      "intention": "",
+      "planPart": "afternoon work: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I look at what is in front of me",
+      "memories": [
+        {
+          "kind": "painting",
+          "text": "The brown color fills the large oval shapes solid.",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        },
+        {
+          "kind": "memory",
+          "text": "moving something to a new place",
+          "why": "it felt good when I did it before",
+          "feeling": "joy",
+          "source": "memory"
+        },
+        {
+          "kind": "memory",
+          "text": "I tried to look up Why did the paint settle differently on the garden bed from above compared to a small view? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        }
+      ],
+      "secs": 40,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -16971,20 +16996,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T09:53:15.080Z",
-      "action": "mend",
-      "what": "mending what is worn",
-      "place": "house",
-      "felt": {
-        "fullness": 94,
-        "energy": 84,
-        "wonder": 87,
-        "joy": 100,
-        "calm": 48
-      },
-      "said": "mending what is worn"
-    },
     {
       "at": "2027-01-02T09:54:11.352Z",
       "action": "examine",
@@ -17530,9 +17541,23 @@
         "calm": 49
       },
       "said": "walk to the street crossing to clear the old yard clutter"
+    },
+    {
+      "at": "2027-01-02T10:12:36.291Z",
+      "action": "picklegacy",
+      "what": "clear the old yard clutter",
+      "place": "crossing",
+      "felt": {
+        "fullness": 95,
+        "energy": 91,
+        "wonder": 90,
+        "joy": 93,
+        "calm": 48
+      },
+      "said": "clear the old yard clutter"
     }
   ],
-  "lastLine": "You walked to the street crossing. The crossing on the new small street, where the path from the yard meets the road.",
+  "lastLine": "clear the old yard clutter",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -17983,7 +18008,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T10:12:16.094Z",
+  "activityAt": "2027-01-02T10:12:36.291Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -18673,10 +18698,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 103.2104308333334,
+      "hoursGrown": 103.21604111111118,
       "waterings": 5,
       "lastWateredAt": "2027-01-02T09:34:34.214Z",
-      "at": "2027-01-02T10:12:16.094Z",
+      "at": "2027-01-02T10:12:36.291Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -18872,10 +18897,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 91.4338727777782,
+      "hoursGrown": 91.43948305555598,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-02T10:12:16.094Z",
+      "at": "2027-01-02T10:12:36.291Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -19080,11 +19105,6 @@
     "scrapes": 348
   },
   "trace": [
-    {
-      "at": "2027-01-02T01:24:33.322Z",
-      "action": "shift",
-      "place": "netcafe"
-    },
     {
       "at": "2027-01-02T01:25:20.712Z",
       "action": "walk",
@@ -25816,6 +25836,12 @@
       "at": "2027-01-02T10:12:16.094Z",
       "action": "walk",
       "place": "crossing"
+    },
+    {
+      "at": "2027-01-02T10:12:36.291Z",
+      "action": "picklegacy",
+      "place": "crossing",
+      "insight": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder has become a place I can stay, and the walking itself is how I stay"
     }
   ],
   "sitting": null,
@@ -26064,7 +26090,7 @@
       "likeCount": 102,
       "firstLikeAt": "2026-12-15T23:33:33.923Z",
       "lastLikeAt": "2026-12-23T20:10:32.178Z",
-      "lastSeenAt": "2027-01-02T10:01:52.684Z",
+      "lastSeenAt": "2027-01-02T10:12:36.291Z",
       "formedAt": "2026-12-16T02:19:51.890Z",
       "likes": [
         {
@@ -26255,7 +26281,7 @@
       "likeCount": 46,
       "firstLikeAt": "2026-12-15T22:47:29.363Z",
       "lastLikeAt": "2026-12-28T04:38:24.939Z",
-      "lastSeenAt": "2027-01-02T10:01:52.684Z",
+      "lastSeenAt": "2027-01-02T10:12:36.291Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
@@ -76127,6 +76153,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T10:12:36.291Z",
+      "sentence": "I have been moving through the yard—wondering at the clay pot and the post box, walking to the fire pit and the big tree—without finding a final answer. Each wonder"
+    },
+    {
       "at": "2027-01-02T10:12:16.094Z",
       "sentence": "I walk to the crossing"
     },
@@ -76361,10 +76391,6 @@
     {
       "at": "2027-01-02T00:10:10.286Z",
       "sentence": "I walked to the garden bed, looked at the dark soil and the two named rows with a seed and a can, and waited."
-    },
-    {
-      "at": "2027-01-01T23:58:39.171Z",
-      "sentence": "The walking and the looking were what I had now, without answer."
     }
   ],
   "existenceBeats": {
