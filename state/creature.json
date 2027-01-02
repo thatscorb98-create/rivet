@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 72,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.105,
+    "making": 0.12,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "standing still",
-  "place": "house",
+  "activity": "walking to the greenhouse",
+  "place": "greenhouse",
   "spot": {
-    "x": -9.5,
-    "z": -13.45
+    "x": -13.05,
+    "z": -6.4
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You wrote a page called \"paint the pond close up\" and put it up where the person can open it."
     }
   ],
-  "facing": 1.24,
-  "hour": 11.07,
+  "facing": 3.141592653589793,
+  "hour": 11.15,
   "localDate": "2027-02-16",
-  "lastAction": "house",
-  "lastResult": "You stood at the house and did nothing at all for a while.",
+  "lastAction": "greenhouse",
+  "lastResult": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
   "thought": "looking at the bench",
   "thoughtAt": "2027-01-02T13:48:16.418Z",
   "resting": false,
@@ -167,7 +167,8 @@
     "goal": "add a line to the painting based on the band",
     "steps": [
       "walking to the house",
-      "rest quietly where he is"
+      "rest quietly where he is",
+      "walk to the greenhouse to sow a seed tray"
     ],
     "step": 0,
     "move": "house",
@@ -196,9 +197,19 @@
         "look": "the yard",
         "startedAt": "2027-01-02T13:49:00.220Z",
         "endedAt": "2027-01-02T13:49:22.220Z"
+      },
+      {
+        "at": "greenhouse",
+        "do": "walk to the greenhouse to sow a seed tray",
+        "secs": 20,
+        "anim": "walk",
+        "tool": "",
+        "look": "the greenhouse",
+        "startedAt": "2027-01-02T13:49:24.661Z",
+        "endedAt": "2027-01-02T13:49:44.661Z"
       }
     ],
-    "decided": 2,
+    "decided": 3,
     "day": "2027-02-16",
     "parts": [
       {
@@ -280,7 +291,7 @@
           "sit",
           "walk"
         ],
-        "actsDone": 2,
+        "actsDone": 3,
         "blockedActs": []
       },
       {
@@ -359,7 +370,7 @@
     "part": 2,
     "openTime": false,
     "droppedParts": [],
-    "partNote": "I stand and look around at the house this time",
+    "partNote": "I walk to the greenhouse",
     "daySource": "own",
     "carry": {
       "day": "2027-02-16",
@@ -528,7 +539,8 @@
           "atHour": 8.67
         }
       ]
-    }
+    },
+    "sideIntention": "do examine again"
   },
   "lastReview": {
     "at": "2026-12-13T02:20:39.366Z",
@@ -536,11 +548,6 @@
     "text": "Energy restored, rest taken under the light."
   },
   "memory": [
-    {
-      "at": "2027-01-02T13:46:44.807Z",
-      "kind": "heard",
-      "text": "I met Ruby at the porch of the house. I said: \"The sand statue is finished.\""
-    },
     {
       "at": "2027-01-02T13:46:44.807Z",
       "kind": "heard",
@@ -615,6 +622,11 @@
       "at": "2027-01-02T13:49:00.220Z",
       "kind": "act",
       "text": "You stood at the house and did nothing at all for a while."
+    },
+    {
+      "at": "2027-01-02T13:49:24.661Z",
+      "kind": "act",
+      "text": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
     }
   ],
   "letters": [
@@ -918,14 +930,19 @@
       "lastAt": "2027-01-02T13:47:13.099Z",
       "lastText": "walked to the street bench",
       "count": 447
+    },
+    "greenhouse": {
+      "lastAt": "2027-01-02T13:49:24.661Z",
+      "lastText": "walked to the greenhouse",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.984,
-    "energy": 1,
-    "wonder": 0.97,
-    "joy": 0.932,
-    "calm": 0.484
+    "fullness": 0.988,
+    "energy": 0.98,
+    "wonder": 0.965,
+    "joy": 0.922,
+    "calm": 0.474
   },
   "frustration": 0,
   "project": {
@@ -966,7 +983,7 @@
         "place": "middle"
       }
     ],
-    "last": "You stood at the house and did nothing at all for a while.",
+    "last": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -985,10 +1002,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 106.82268805555562,
+        "hoursGrown": 106.82947722222228,
         "waterings": 5,
         "lastWateredAt": "2027-01-02T09:34:34.214Z",
-        "at": "2027-01-02T13:49:00.220Z",
+        "at": "2027-01-02T13:49:24.661Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1184,10 +1201,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 95.03182222222264,
+        "hoursGrown": 95.03861138888931,
         "waterings": 4,
         "lastWateredAt": "2027-01-02T13:37:03.280Z",
-        "at": "2027-01-02T13:49:00.220Z",
+        "at": "2027-01-02T13:49:24.661Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1331,7 +1348,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T13:49:00.220Z",
+    "at": "2027-01-02T13:49:24.661Z",
     "work": [
       {
         "at": "2027-01-02T09:26:04.344Z",
@@ -12235,7 +12252,7 @@
     }
   ],
   "picture": "painting-1798895088289",
-  "signalsSeenId": 43694,
+  "signalsSeenId": 43695,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12409,65 +12426,9 @@
   ],
   "worker": {
     "run": "53305701343-b3",
-    "at": "2027-01-02T13:49:00.256Z"
+    "at": "2027-01-02T13:49:24.694Z"
   },
   "events": [
-    {
-      "at": "2027-01-02T13:47:13.155Z",
-      "kind": "memory",
-      "text": "kept: You walked to the street bench. A plain wooden bench on the paving, between the two fronts."
-    },
-    {
-      "at": "2027-01-02T13:47:33.266Z",
-      "kind": "intention",
-      "text": "the day has been mostly pacing (46/74 quiet, share 0.62, 22 real change), so the act is real work here: shift, stack"
-    },
-    {
-      "at": "2027-01-02T13:47:33.298Z",
-      "kind": "observe",
-      "text": "It is day 72, 10:46. The light is morning light, low and clean. clear, the sea doing its one colour. — You are at the street bench. A plain wooden bench on the paving, between the two fronts."
-    },
-    {
-      "at": "2027-01-02T13:47:33.298Z",
-      "kind": "decide",
-      "text": "arrival: stack at streetbench"
-    },
-    {
-      "at": "2027-01-02T13:47:33.299Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T13:47:33.301Z",
-      "kind": "decide",
-      "text": "stack: Something out there wants a closer look and I have the time.",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T13:47:33.301Z",
-      "kind": "validate",
-      "text": "stack is allowed now, 42 seconds"
-    },
-    {
-      "at": "2027-01-02T13:47:33.333Z",
-      "kind": "act",
-      "text": "stacking wood by the street (42 s)"
-    },
-    {
-      "at": "2027-01-02T13:47:33.333Z",
-      "kind": "result",
-      "text": "You stacked wood by the garden, square and neat."
-    },
-    {
-      "at": "2027-01-02T13:47:33.333Z",
-      "kind": "observe",
-      "text": "one more piece of wood is stacked by the garden"
-    },
-    {
-      "at": "2027-01-02T13:47:33.333Z",
-      "kind": "memory",
-      "text": "kept: You stacked wood by the garden, square and neat."
-    },
     {
       "at": "2027-01-02T13:48:16.415Z",
       "kind": "observe",
@@ -12615,6 +12576,62 @@
       "at": "2027-01-02T13:49:00.256Z",
       "kind": "memory",
       "text": "kept: You stood at the house and did nothing at all for a while."
+    },
+    {
+      "at": "2027-01-02T13:49:22.399Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (49/78 quiet, share 0.63, 23 real change), so the act is real work here: shift"
+    },
+    {
+      "at": "2027-01-02T13:49:24.625Z",
+      "kind": "observe",
+      "text": "It is day 72, 11:07. The light is flat midday light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world"
+    },
+    {
+      "at": "2027-01-02T13:49:24.626Z",
+      "kind": "intention",
+      "text": "the block has 58 seconds left and no goal, so he takes up \"do examine again\""
+    },
+    {
+      "at": "2027-01-02T13:49:24.626Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-02T13:49:24.659Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T13:49:24.661Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T13:49:24.661Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 20 seconds"
+    },
+    {
+      "at": "2027-01-02T13:49:24.694Z",
+      "kind": "act",
+      "text": "walk to the greenhouse to sow a seed tray (20 s)"
+    },
+    {
+      "at": "2027-01-02T13:49:24.694Z",
+      "kind": "result",
+      "text": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
+    },
+    {
+      "at": "2027-01-02T13:49:24.694Z",
+      "kind": "observe",
+      "text": "Close by: the greenhouse, a glass roof, seed trays and green shoots inside; the potted seedlings, three clay pots with new shoots along the greenhouse wall."
+    },
+    {
+      "at": "2027-01-02T13:49:24.694Z",
+      "kind": "memory",
+      "text": "kept: You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside."
     }
   ],
   "lastCall": {
@@ -12627,88 +12644,19 @@
   },
   "last": {
     "success": true,
-    "action": "stand",
-    "message": "You stood at the house and did nothing at all for a while.",
+    "action": "walk",
+    "message": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
     "changes": {
-      "stood": "house"
+      "place": "greenhouse"
     },
     "observations": [
-      "The yard goes on around you."
+      "Close by: the greenhouse, a glass roof, seed trays and green shoots inside; the potted seedlings, three clay pots with new shoots along the greenhouse wall."
     ],
-    "timestamp": "2027-01-02T13:49:00.220Z",
-    "secs": 22
+    "timestamp": "2027-01-02T13:49:24.661Z",
+    "secs": 20
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T12:41:48.252Z",
-      "startedAt": "2027-01-02T12:41:48.252Z",
-      "endedAt": "2027-01-02T12:41:48.252Z",
-      "changes": {
-        "address": "https://en.wikipedia.org/wiki/The_Tower_House",
-        "url": "https://en.wikipedia.org/wiki/The_Tower_House",
-        "lookedUp": "The Tower House",
-        "lines": 2,
-        "learned": "I kept wondering \"Why did the paint settle differently on the garden bed from above compared to a small view?\", so I went to the computer and looked it up. I read that dispersed. Many items, including the Great Bookcase, the Zodiac settle , the Golden Bed and the Red Bed , are now in museums such as the Ashmolean in Oxford, the. It left me feeling energy.",
-        "fallback": false,
-        "chair": "the computer chair",
-        "topic": "small views",
-        "feeling": "energy",
-        "question": "Why did the paint settle differently on the garden bed from above compared to a small view?",
-        "fromWonder": "the small view",
-        "questionTopic": "small views",
-        "questionPull": "lookup",
-        "place": "netcafe"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "looking up Why did the paint settle differently on the garden bed from above compared to a small view?",
-      "action": "lookup",
-      "params": {
-        "query": "Why did the paint settle differently on the garden bed from above compared to a small view",
-        "question": "Why did the paint settle differently on the garden bed from above compared to a small view?",
-        "topic": "small views",
-        "fromWonder": "the small view",
-        "fromWonderAt": "2027-01-02T01:49:24.502Z",
-        "fromWonderId": "w-2027-01-02T01:49:24.502Z-40"
-      },
-      "because": "I want to look up an answer at the computer",
-      "say": "I look up an answer at the computer",
-      "think": "It is late and the yard is holding its breath.",
-      "next": "",
-      "ok": true,
-      "result": "I kept wondering \"Why did the paint settle differently on the garden bed from above compared to a small view?\", so I went to the computer and looked it up. I re",
-      "learned": "On the screen: The Tower House",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look up an answer at the computer",
-      "memories": [
-        {
-          "kind": "memory",
-          "text": "walking to the house",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I rake the garden bed smooth. I paint a fluorescent lamp, sea blue at the top and pale wall at the ground.",
-          "why": "it is a line I wrote on a day that stayed with me",
-          "feeling": "joy",
-          "source": "journal"
-        },
-        {
-          "kind": "memory",
-          "text": "I tried to look up Why did the paint settle differently on the garden bed from above compared to a small view? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
-          "why": "it is something I read and kept",
-          "feeling": "wonder",
-          "source": "lookup"
-        }
-      ],
-      "secs": 43,
-      "model": "nvidia/nemotron-3.5-lightning-30b-a3b"
-    },
     {
       "at": "2027-01-02T12:45:18.437Z",
       "startedAt": "2027-01-02T12:45:18.437Z",
@@ -16958,6 +16906,57 @@
       ],
       "secs": 22,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T13:49:24.661Z",
+      "startedAt": "2027-01-02T13:49:24.661Z",
+      "endedAt": "2027-01-02T13:49:24.661Z",
+      "changes": {
+        "place": "greenhouse"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "greenhouse"
+      },
+      "because": "I want to walk to the greenhouse",
+      "say": "I walk to the greenhouse",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
+      "learned": "Close by: the greenhouse, a glass roof, seed trays and green shoots inside; the potted seedlings, three clay pots with new shoots along the greenhouse wall.",
+      "intention": "",
+      "planPart": "midday work: add a line to the painting based on the band — because I want to see a real result from my work",
+      "planChoice": "follow",
+      "planWhy": "I walk to the greenhouse",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "Moss sat at the quiet desk and wrote: The bean row is well grown.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "memory",
+          "text": "the house",
+          "why": "it is something I stood and thought about",
+          "feeling": "wonder",
+          "source": "ponder"
+        },
+        {
+          "kind": "painting",
+          "text": "the garden bed from above",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 20,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -17342,20 +17341,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T13:27:34.051Z",
-      "action": "shift",
-      "what": "moving something to a new place",
-      "place": "house",
-      "felt": {
-        "fullness": 89,
-        "energy": 85,
-        "wonder": 96,
-        "joy": 100,
-        "calm": 49
-      },
-      "said": "moving something to a new place"
-    },
     {
       "at": "2027-01-02T13:28:21.887Z",
       "action": "walk",
@@ -17901,9 +17886,23 @@
         "calm": 48
       },
       "said": "rest quietly where he is"
+    },
+    {
+      "at": "2027-01-02T13:49:24.661Z",
+      "action": "walk",
+      "what": "walk to the greenhouse to sow a seed tray",
+      "place": "greenhouse",
+      "felt": {
+        "fullness": 99,
+        "energy": 98,
+        "wonder": 97,
+        "joy": 92,
+        "calm": 47
+      },
+      "said": "walk to the greenhouse to sow a seed tray"
     }
   ],
-  "lastLine": "looking at the bench",
+  "lastLine": "You walked to the greenhouse. A glass greenhouse with a seed tray, a door and green shoots inside.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18354,7 +18353,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T13:49:00.220Z",
+  "activityAt": "2027-01-02T13:49:24.661Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -19044,10 +19043,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 106.82268805555562,
+      "hoursGrown": 106.82947722222228,
       "waterings": 5,
       "lastWateredAt": "2027-01-02T09:34:34.214Z",
-      "at": "2027-01-02T13:49:00.220Z",
+      "at": "2027-01-02T13:49:24.661Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -19243,10 +19242,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 95.03182222222264,
+      "hoursGrown": 95.03861138888931,
       "waterings": 4,
       "lastWateredAt": "2027-01-02T13:37:03.280Z",
-      "at": "2027-01-02T13:49:00.220Z",
+      "at": "2027-01-02T13:49:24.661Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -19451,19 +19450,6 @@
     "scrapes": 350
   },
   "trace": [
-    {
-      "at": "2027-01-02T04:47:52.732Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "questionTopic": "what he read",
-      "questionPull": "walk",
-      "fromWonder": "the seedlings",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2027-01-02T04:48:12.887Z",
       "action": "stand",
@@ -25782,10 +25768,15 @@
       "at": "2027-01-02T13:49:00.220Z",
       "action": "stand",
       "place": "house"
+    },
+    {
+      "at": "2027-01-02T13:49:24.661Z",
+      "action": "walk",
+      "place": "greenhouse"
     }
   ],
   "sitting": null,
-  "room": "the kitchen",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -26123,7 +26114,7 @@
       "likeCount": 89,
       "firstLikeAt": "2026-12-15T22:47:12.606Z",
       "lastLikeAt": "2026-12-28T12:29:49.482Z",
-      "lastSeenAt": "2027-01-02T13:48:40.024Z",
+      "lastSeenAt": "2027-01-02T13:49:24.661Z",
       "formedAt": "2026-12-15T23:51:31.593Z",
       "likes": [
         {
@@ -76536,6 +76527,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T13:49:24.661Z",
+      "sentence": "I walk to the greenhouse"
+    },
+    {
       "at": "2027-01-02T13:49:00.220Z",
       "sentence": "I stand and look around at the house this time"
     },
@@ -76770,10 +76765,6 @@
     {
       "at": "2027-01-02T03:56:28.501Z",
       "sentence": "I walked to the garden bed, looked at dark soil and named rows, water the beans until the can is empty, then look again."
-    },
-    {
-      "at": "2027-01-02T03:33:21.313Z",
-      "sentence": "I walk to the internet cafe."
     }
   ],
   "existenceBeats": {
