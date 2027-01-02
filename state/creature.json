@@ -4,22 +4,22 @@
   "born": "2026-12-12T02:00:00.000Z",
   "day": 70,
   "mood": 1,
-  "energy": 1,
+  "energy": 0.98,
   "needs": {
     "rest": 0,
     "curiosity": 0,
     "company": 0,
-    "making": 0.295,
+    "making": 0.31,
     "quiet": 0
   },
   "wearing": "scarf",
-  "activity": "looking at the porch and the pot",
-  "place": "house",
+  "activity": "walking to the tree by the pond",
+  "place": "pondtree",
   "spot": {
-    "x": -9.5,
-    "z": -13.45
+    "x": 13.2,
+    "z": 12.4
   },
-  "indoors": true,
+  "indoors": false,
   "house": {
     "repairs": [
       {
@@ -152,11 +152,11 @@
       "text": "You wrote a page called \"plane a board\" and put it up where the person can open it."
     }
   ],
-  "facing": 1.24,
-  "hour": 6.57,
+  "facing": 0,
+  "hour": 6.7,
   "localDate": "2027-02-14",
-  "lastAction": "house",
-  "lastResult": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+  "lastAction": "pondtree",
+  "lastResult": "You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface.",
   "thought": "looking at the porch",
   "thoughtAt": "2027-01-02T09:26:33.927Z",
   "resting": false,
@@ -168,7 +168,8 @@
     "steps": [
       "walking to the house",
       "tidying the porch",
-      "looking at the porch"
+      "looking at the porch",
+      "walk to the tree by the pond to touch the water under the tree"
     ],
     "step": 0,
     "move": "house",
@@ -207,9 +208,19 @@
         "look": "the picture",
         "startedAt": "2027-01-02T09:26:33.927Z",
         "endedAt": "2027-01-02T09:26:53.927Z"
+      },
+      {
+        "at": "pondtree",
+        "do": "walk to the tree by the pond to touch the water under the tree",
+        "secs": 38,
+        "anim": "walk",
+        "tool": "",
+        "look": "the tree by the pond",
+        "startedAt": "2027-01-02T09:27:10.050Z",
+        "endedAt": "2027-01-02T09:27:48.050Z"
       }
     ],
-    "decided": 3,
+    "decided": 4,
     "day": "2027-02-14",
     "parts": [
       {
@@ -365,7 +376,7 @@
     "part": null,
     "openTime": true,
     "droppedParts": [],
-    "partNote": "I look closely at the house",
+    "partNote": "I walk to the pond tree",
     "daySource": "own",
     "carry": {
       "day": "2027-02-14",
@@ -536,11 +547,6 @@
     {
       "at": "2027-01-02T09:24:53.000Z",
       "kind": "heard",
-      "text": "Cog told me what it read on \"Sandbox game\": \"A sandbox game is a video game that gives players broad freedom to experiment with interacting systems and pursue self-chosen goals. Sandbox design may minimize\"."
-    },
-    {
-      "at": "2027-01-02T09:24:53.000Z",
-      "kind": "heard",
       "text": "Cog told me what it read on \"Paga Crocodile Pond\": \"Paga Crocodile Pond is a sacred pond in Paga in the Upper East Region of Ghana, which is inhabited by West African crocodiles. Due to the friendliness of the reptiles,\"."
     },
     {
@@ -612,6 +618,11 @@
       "at": "2027-01-02T09:26:33.927Z",
       "kind": "act",
       "text": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2027-01-02T09:27:10.050Z",
+      "kind": "act",
+      "text": "You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
     }
   ],
   "letters": [
@@ -894,14 +905,19 @@
       "lastAt": "2027-01-02T08:28:30.331Z",
       "lastText": "walked to the street bench",
       "count": 444
+    },
+    "pondtree": {
+      "lastAt": "2027-01-02T09:27:10.050Z",
+      "lastText": "walked to the tree by the pond",
+      "count": 1
     }
   },
   "feelings": {
-    "fullness": 0.949,
-    "energy": 1,
-    "wonder": 1,
-    "joy": 0.91,
-    "calm": 0.49
+    "fullness": 0.95,
+    "energy": 0.98,
+    "wonder": 0.995,
+    "joy": 0.9,
+    "calm": 0.48
   },
   "frustration": 0,
   "project": {
@@ -942,7 +958,7 @@
         "place": "middle"
       }
     ],
-    "last": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+    "last": "You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface.",
     "stat": {
       "subject": "path",
       "reason": "I walked to the stones and saw them split by the cold",
@@ -961,10 +977,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-28T23:29:00.690Z",
         "growth": 1,
-        "hoursGrown": 102.45453555555567,
+        "hoursGrown": 102.46456972222234,
         "waterings": 4,
         "lastWateredAt": "2027-01-01T04:58:50.230Z",
-        "at": "2027-01-02T09:26:33.927Z",
+        "at": "2027-01-02T09:27:10.050Z",
         "picked": 34,
         "pickedAt": "2026-12-28T23:27:19.862Z",
         "tends": 0,
@@ -1160,10 +1176,10 @@
         "seed": "bean seed",
         "plantedAt": "2026-12-29T06:16:00.981Z",
         "growth": 1,
-        "hoursGrown": 90.67215972222269,
+        "hoursGrown": 90.68219388888936,
         "waterings": 3,
         "lastWateredAt": "2027-01-01T05:07:36.338Z",
-        "at": "2027-01-02T09:26:33.927Z",
+        "at": "2027-01-02T09:27:10.050Z",
         "picked": 24,
         "pickedAt": "2026-12-29T05:10:37.149Z",
         "tends": 0,
@@ -1307,7 +1323,7 @@
         "picked": 15
       }
     ],
-    "at": "2027-01-02T09:26:33.927Z",
+    "at": "2027-01-02T09:27:10.050Z",
     "work": [
       {
         "at": "2027-01-01T05:08:38.094Z",
@@ -12593,7 +12609,7 @@
     }
   ],
   "picture": "painting-1798880402510",
-  "signalsSeenId": 43148,
+  "signalsSeenId": 43149,
   "board": [
     {
       "at": "2026-12-13T05:15:10.061Z",
@@ -12767,60 +12783,9 @@
   ],
   "worker": {
     "run": "53277593239-b2",
-    "at": "2027-01-02T09:26:34.122Z"
+    "at": "2027-01-02T09:27:10.306Z"
   },
   "events": [
-    {
-      "at": "2027-01-02T09:24:50.864Z",
-      "kind": "decide",
-      "text": "sun: the hour plan is known, no model call"
-    },
-    {
-      "at": "2027-01-02T09:24:50.870Z",
-      "kind": "decide",
-      "text": "question pull: Why did the paint settle differently on the garden bed from above compared to a small view? -> lookup"
-    },
-    {
-      "at": "2027-01-02T09:24:50.874Z",
-      "kind": "decide",
-      "text": "yesterday's close gives the first reason"
-    },
-    {
-      "at": "2027-01-02T09:24:50.877Z",
-      "kind": "decide",
-      "text": "lookup: Something out there wants a closer look and I have the time.",
-      "model": "poolside/laguna-xs-2.1"
-    },
-    {
-      "at": "2027-01-02T09:24:50.877Z",
-      "kind": "validate",
-      "text": "lookup is allowed now, 40 seconds"
-    },
-    {
-      "at": "2027-01-02T09:24:52.680Z",
-      "kind": "act",
-      "text": "looking up small views at the computer (40 s)"
-    },
-    {
-      "at": "2027-01-02T09:24:52.680Z",
-      "kind": "result",
-      "text": "I kept wondering \"Why did the paint settle differently on the garden bed from above compared to a small view?\", so I went to the computer and looked it up. I read that dispersed. Many items, including the Great Bookcase, the Zodiac settle ,"
-    },
-    {
-      "at": "2027-01-02T09:24:52.680Z",
-      "kind": "observe",
-      "text": "On the screen: The Tower House"
-    },
-    {
-      "at": "2027-01-02T09:24:52.680Z",
-      "kind": "observe",
-      "text": "On the screen: dispersed. Many items, including the Great Bookcase, the Zodiac settle , the Golden Bed and the Red Bed , are now in museums such as the Ashmolean in Oxford, the"
-    },
-    {
-      "at": "2027-01-02T09:24:52.680Z",
-      "kind": "memory",
-      "text": "kept: I kept wondering \"Why did the paint settle differently on the garden bed from above compared to a small view?\", so I wen"
-    },
     {
       "at": "2027-01-02T09:25:32.373Z",
       "kind": "intention",
@@ -12973,6 +12938,57 @@
       "at": "2027-01-02T09:26:34.112Z",
       "kind": "memory",
       "text": "kept: You looked at the porch. The boards are swept and bare, and there is no pot on it yet."
+    },
+    {
+      "at": "2027-01-02T09:26:54.863Z",
+      "kind": "intention",
+      "text": "the day has been mostly pacing (16/23 quiet, share 0.70, 6 real change), so the act is real work here: shift, mend"
+    },
+    {
+      "at": "2027-01-02T09:27:09.772Z",
+      "kind": "observe",
+      "text": "It is day 70, 06:39. The light is first grey light. clear, the sea doing its one colour. — You are Rivet, a small robot in a small computer world. This yard and its map are your world, and your thoughts and wonders are about it. Real-world "
+    },
+    {
+      "at": "2027-01-02T09:27:09.775Z",
+      "kind": "decide",
+      "text": "walk: the hour plan is known, no model call"
+    },
+    {
+      "at": "2027-01-02T09:27:10.040Z",
+      "kind": "decide",
+      "text": "yesterday's close gives the first reason"
+    },
+    {
+      "at": "2027-01-02T09:27:10.050Z",
+      "kind": "decide",
+      "text": "walk: I feel good and I want to use it",
+      "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T09:27:10.050Z",
+      "kind": "validate",
+      "text": "walk is allowed now, 38 seconds"
+    },
+    {
+      "at": "2027-01-02T09:27:10.306Z",
+      "kind": "act",
+      "text": "walk to the tree by the pond to touch the water under the tree (38 s)"
+    },
+    {
+      "at": "2027-01-02T09:27:10.306Z",
+      "kind": "result",
+      "text": "You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
+    },
+    {
+      "at": "2027-01-02T09:27:10.306Z",
+      "kind": "observe",
+      "text": "Close by: the tree by the pond, leaves that move above the water; the new reeds, one row of tall green reeds with brown seed heads on the dry north shore."
+    },
+    {
+      "at": "2027-01-02T09:27:10.306Z",
+      "kind": "memory",
+      "text": "kept: You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface."
     }
   ],
   "lastCall": {
@@ -12985,66 +13001,19 @@
   },
   "last": {
     "success": true,
-    "action": "examine",
-    "message": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
+    "action": "walk",
+    "message": "You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface.",
     "changes": {
-      "examined": "the porch"
+      "place": "pondtree"
     },
-    "observations": [],
-    "timestamp": "2027-01-02T09:26:33.927Z",
-    "secs": 20
+    "observations": [
+      "Close by: the tree by the pond, leaves that move above the water; the new reeds, one row of tall green reeds with brown seed heads on the dry north shore."
+    ],
+    "timestamp": "2027-01-02T09:27:10.050Z",
+    "secs": 38
   },
   "intention": null,
   "decisions": [
-    {
-      "at": "2027-01-02T08:14:24.216Z",
-      "startedAt": "2027-01-02T08:14:24.216Z",
-      "endedAt": "2027-01-02T08:14:24.216Z",
-      "changes": {
-        "examined": "the porch",
-        "place": "house"
-      },
-      "consider": "",
-      "notice": "",
-      "interest": "",
-      "action": "examine",
-      "params": {},
-      "because": "I want to look closely at the porch",
-      "say": "I look closely at the porch",
-      "think": "Something out there wants a closer look and I have the time.",
-      "next": "",
-      "ok": true,
-      "result": "You looked at the porch. The boards are swept and bare, and there is no pot on it yet.",
-      "intention": "",
-      "planPart": "",
-      "planChoice": "follow",
-      "planWhy": "I look closely at the porch",
-      "memories": [
-        {
-          "kind": "painting",
-          "text": "the garden bed from above",
-          "why": "it came out well before and it feels good to remember",
-          "feeling": "joy",
-          "source": "painting"
-        },
-        {
-          "kind": "memory",
-          "text": "read the board",
-          "why": "it felt good when I did it before",
-          "feeling": "joy",
-          "source": "memory"
-        },
-        {
-          "kind": "memory",
-          "text": "I add a stone to the cairn. At the jetty I bail water.",
-          "why": "it is a line from my own journal",
-          "feeling": "wonder",
-          "source": "journal"
-        }
-      ],
-      "secs": 38,
-      "model": null
-    },
     {
       "at": "2027-01-02T08:15:12.353Z",
       "startedAt": "2027-01-02T08:15:12.353Z",
@@ -17442,6 +17411,57 @@
       ],
       "secs": 20,
       "model": "poolside/laguna-xs-2.1"
+    },
+    {
+      "at": "2027-01-02T09:27:10.050Z",
+      "startedAt": "2027-01-02T09:27:10.050Z",
+      "endedAt": "2027-01-02T09:27:10.050Z",
+      "changes": {
+        "place": "pondtree"
+      },
+      "consider": "",
+      "notice": "",
+      "interest": "",
+      "action": "walk",
+      "params": {
+        "to": "pondtree"
+      },
+      "because": "I want to walk to the pond tree",
+      "say": "I walk to the pond tree",
+      "think": "Something out there wants a closer look and I have the time.",
+      "next": "",
+      "ok": true,
+      "result": "You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface.",
+      "learned": "Close by: the tree by the pond, leaves that move above the water; the new reeds, one row of tall green reeds with brown seed heads on the dry north shore.",
+      "intention": "",
+      "planPart": "",
+      "planChoice": "follow",
+      "planWhy": "I walk to the pond tree",
+      "memories": [
+        {
+          "kind": "memory",
+          "text": "I tried to look up Why did the paint settle differently on the garden bed from above compared to a small view? on the computer, but the page did not fit the question. I found nothing useful to read. I did not make up an answer.",
+          "why": "it is something I read and kept",
+          "feeling": "wonder",
+          "source": "lookup"
+        },
+        {
+          "kind": "memory",
+          "text": "I rake the garden bed smooth. In the internet cafe I look up an answer.",
+          "why": "it is a line from my own journal",
+          "feeling": "wonder",
+          "source": "journal"
+        },
+        {
+          "kind": "painting",
+          "text": "The large green oval has a clear, solid edge.",
+          "why": "it came out well before and it feels good to remember",
+          "feeling": "joy",
+          "source": "painting"
+        }
+      ],
+      "secs": 38,
+      "model": "poolside/laguna-xs-2.1"
     }
   ],
   "discoveries": [
@@ -17814,20 +17834,6 @@
     }
   ],
   "tries": [
-    {
-      "at": "2027-01-02T08:40:16.541Z",
-      "action": "walk",
-      "what": "an act",
-      "place": "garden",
-      "felt": {
-        "fullness": 92,
-        "energy": 98,
-        "wonder": 58,
-        "joy": 90,
-        "calm": 47
-      },
-      "said": ""
-    },
     {
       "at": "2027-01-02T08:40:37.733Z",
       "action": "walk",
@@ -18372,9 +18378,23 @@
         "calm": 49
       },
       "said": "looking at the porch"
+    },
+    {
+      "at": "2027-01-02T09:27:10.050Z",
+      "action": "walk",
+      "what": "walk to the tree by the pond to touch the water under the tr",
+      "place": "pondtree",
+      "felt": {
+        "fullness": 95,
+        "energy": 98,
+        "wonder": 100,
+        "joy": 90,
+        "calm": 48
+      },
+      "said": "walk to the tree by the pond to touch the water under the tree"
     }
   ],
-  "lastLine": "looking at the porch",
+  "lastLine": "You walked to the tree by the pond. A tree leaning over the water, its leaves moving on the surface.",
   "chat": [
     {
       "at": "2026-12-24T03:35:39.687Z",
@@ -18825,7 +18845,7 @@
       "answeredAt": "2026-12-25T20:52:01.019063+00:00"
     }
   ],
-  "activityAt": "2027-01-02T09:26:33.927Z",
+  "activityAt": "2027-01-02T09:27:10.050Z",
   "ask": {
     "at": "2026-12-26T08:05:24.428Z",
     "text": "what kind of soil should the bean find at the greenhouse?",
@@ -19515,10 +19535,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-28T23:29:00.690Z",
       "growth": 1,
-      "hoursGrown": 102.45453555555567,
+      "hoursGrown": 102.46456972222234,
       "waterings": 4,
       "lastWateredAt": "2027-01-01T04:58:50.230Z",
-      "at": "2027-01-02T09:26:33.927Z",
+      "at": "2027-01-02T09:27:10.050Z",
       "picked": 34,
       "pickedAt": "2026-12-28T23:27:19.862Z",
       "tends": 0,
@@ -19714,10 +19734,10 @@
       "seed": "bean seed",
       "plantedAt": "2026-12-29T06:16:00.981Z",
       "growth": 1,
-      "hoursGrown": 90.67215972222269,
+      "hoursGrown": 90.68219388888936,
       "waterings": 3,
       "lastWateredAt": "2027-01-01T05:07:36.338Z",
-      "at": "2027-01-02T09:26:33.927Z",
+      "at": "2027-01-02T09:27:10.050Z",
       "picked": 24,
       "pickedAt": "2026-12-29T05:10:37.149Z",
       "tends": 0,
@@ -19922,19 +19942,6 @@
     "scrapes": 347
   },
   "trace": [
-    {
-      "at": "2027-01-02T00:23:45.726Z",
-      "action": "walk",
-      "place": "netcafe",
-      "room": "the internet cafe",
-      "station": "the computer desk",
-      "via": "door",
-      "questionTopic": "what he read",
-      "questionPull": "walk",
-      "fromWonder": "the seedlings",
-      "entered": true,
-      "indoors": true
-    },
     {
       "at": "2027-01-02T00:24:30.859Z",
       "action": "stand",
@@ -26811,10 +26818,15 @@
       "at": "2027-01-02T09:26:33.927Z",
       "action": "examine",
       "place": "house"
+    },
+    {
+      "at": "2027-01-02T09:27:10.050Z",
+      "action": "walk",
+      "place": "pondtree"
     }
   ],
   "sitting": null,
-  "room": "the kitchen",
+  "room": null,
   "interests": [
     {
       "thing": "the street bench",
@@ -76893,6 +76905,10 @@
   ],
   "recentSay": [
     {
+      "at": "2027-01-02T09:27:10.050Z",
+      "sentence": "I walk to the pond tree"
+    },
+    {
       "at": "2027-01-02T09:26:33.927Z",
       "sentence": "I look closely at the house"
     },
@@ -77127,10 +77143,6 @@
     {
       "at": "2027-01-01T23:23:45.941Z",
       "sentence": "The bean seed with teeth in the dark."
-    },
-    {
-      "at": "2027-01-01T23:23:45.941Z",
-      "sentence": "I am the garden bed waiting without soil."
     }
   ],
   "existenceBeats": {
