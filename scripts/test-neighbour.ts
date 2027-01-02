@@ -45,7 +45,7 @@ assert.equal(lines.length, 6)
 assert.equal(lines.filter((l) => l.who === 'Rivet').length, 3)
 assert.equal(lines.filter((l) => l.who === 'Cog').length, 3)
 assert.ok(lines.every((l) => l.text.trim().length > 8))
-assert.ok(lines.some((l) => /sandbox|garden bed|bean pot|statue|weather|yard/i.test(l.text)))
+assert.ok(lines.some((l) => /sandbox|garden bed|bean pot|statue|weather|yard|painting/i.test(l.text)))
 assert.ok(lines.some((l) => l.who === 'Cog' && /No, I would rather/.test(l.text)), 'Cog can disagree')
 assert.ok(lines.some((l) => l.who === 'Rivet' && /want to check/.test(l.text)), 'Rivet names a next step')
 

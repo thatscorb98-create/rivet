@@ -10,8 +10,9 @@
  */
 
 import { noteLabor, noteTalk, noteTurn } from './usage'
-import type { CreatureState, Neighbour, NeighbourShelfLine, RobotEvent, RobotEventLine } from '../../shared/types'
-import { spotOf, type Spot } from '../../shared/zoo'
+import type { CreatureState, Drawing, Neighbour, NeighbourShelfLine, RobotEvent, RobotEventLine, Shape } from '../../shared/types'
+import { opinionOfPainting, paintingTalkLines } from '../../shared/painting-talk'
+import { spotOf, type Made, type Spot } from '../../shared/zoo'
 import {
   doCircleCustom,
   ensurePiece78,
@@ -36,6 +37,16 @@ export const COG_VOICE = 'plain and blunt; says what it would look at next'
 /** How often Cog may start another meeting. */
 /** Piece 91: a robot may start another real talk every 4 real minutes (was 15). */
 export const MEETING_GAP_MS = 4 * 60_000
+
+/** Keep recent talk and acts so a long feed does not drop the conversation the map is showing. */
+export function keepRobotEvents(list: RobotEvent[] | undefined): RobotEvent[] {
+  const all = (list ?? []).filter(Boolean)
+  const talk = all.filter((e) => e.kind === 'meeting' || e.kind === 'work')
+  const acts = all.filter((e) => e.kind === 'act')
+  const kept = [...talk.slice(-36), ...acts.slice(-36)]
+  kept.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || String(a.id).localeCompare(String(b.id)))
+  return kept
+}
 
 /** Real yard places Cog walks between, away from a meeting. */
 export const COG_PLACES = ['garden', 'sandbox', 'pond', 'greenhouse', 'workbench', 'seat', 'park'] as const
@@ -620,6 +631,12 @@ export function meetingLinesWithRivet(
   const f = yardFacts(state)
   const insights = sharedInsights(state)
   const label = spotOfPlace(placeKey).label
+  if (robot.opinion) {
+    const newest = [...((state as CreatureState & { made?: { id?: string; kind?: string }[] }).made ?? [])]
+      .reverse()
+      .find((m) => m && m.kind === 'painting')
+    if (!robot.opinion.told || newest?.id === robot.opinion.paintingId) return paintingTalkLines(state, robot)
+  }
   const rivetLine = f.rivetLine || `I am at ${label}`
   const suggestion = spec.wantThing === 'the garden bed' ? 'the bean pot' : 'the garden bed'
   const raw: RobotEventLine[] = [
@@ -851,6 +868,14 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
   }
   state.sharedJobs = [...(state.sharedJobs ?? []), shared].slice(-20)
   for (const robot of [a, b]) noteLabor(state, robot.name)
+  const specA = specOf(a.id)
+  const specB = specOf(b.id)
+  const lines: RobotEventLine[] = [
+    { who: a.name, text: sentence(`${b.name}, shall we finish this at ${spot.label}? ${fact}`) },
+    { who: b.name, text: sentence(`Yes. We ${job.task}. ${fact}`) },
+    { who: a.name, text: sentence(`Good. I want to look at ${specA.wantThing} next.`) },
+    { who: b.name, text: sentence(`No, I would rather look at ${specB.wantThing} next.`) },
+  ]
   const event: RobotEvent = {
     id: `work-${at.getTime()}-${a.id}-${b.id}`,
     at: iso,
@@ -859,6 +884,7 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
     place: placeKey,
     placeLabel: spot.label,
     title: `${a.name} and ${b.name} ${job.task} at ${spot.label}`,
+    lines,
   }
   state.robotEvents = [...(state.robotEvents ?? []), event].slice(-40)
   // Piece 89: this shared job was a real act, so passed rules see it now.
@@ -875,6 +901,187 @@ export function doSharedJob(state: CreatureState, a: Neighbour, b: Neighbour, pl
 }
 
 /** One plain walk for any neighbour to a different real place. No model call and no fake talk. */
+type YardMadeState = CreatureState & { made?: Made[]; day?: number }
+
+const clipWords = (value: unknown, max: number): string => {
+  const text = String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const space = cut.lastIndexOf(' ')
+  return (space > 24 ? cut.slice(0, space) : cut).replace(/[,\s]+$/, '')
+}
+
+const ownDoing = (robot: Neighbour): string => {
+  const line = String(robot.lastResult || robot.activity || '').replace(/^I\s+/i, '').replace(/[.!?]+$/, '')
+  return line
+}
+
+const diaryNoteOf = (n: Neighbour, f: ReturnType<typeof yardFacts>, state?: CreatureState): string => {
+  const doing = ownDoing(n)
+  const opinionRaw = String(n.opinion?.text ?? '')
+  const opinion = clipWords(opinionRaw.match(/^(.+?[.!?])(?:\s|$)/)?.[1] || opinionRaw, 140)
+  const cafe = state?.cafePicture
+  const cafeBit = cafe ? `The cafe picture was ${cafe.title}.` : ''
+  if (n.id === 'pip') {
+    return [
+      opinion || `I keep wondering whether the bean pot will take.`,
+      f.potLine || 'The greenhouse glass still holds the wind.',
+      doing ? `Earlier I ${doing}, and I did not ask anyone about it.` : 'I asked the pots a question and got no answer.',
+      cafeBit,
+      `A secret: I like the greenhouse because nobody hurries me there.`,
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
+  if (n.id === 'moss') {
+    return [
+      opinion || `The garden bed is slow, and I am glad of that.`,
+      f.gardenLine || 'The bean row grows in dark soil.',
+      doing ? `I ${doing}. I wrote that down so I would not forget the quiet.` : 'I want to sit by the bean row until the leaves change.',
+      cafeBit,
+      f.weatherLine,
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
+  if (n.id === 'ruby') {
+    return [
+      opinion || `The pond water was still when I last watched it.`,
+      doing ? `I ${doing}, then I came here to write.` : 'I came here to write before anyone asked me anything.',
+      cafeBit,
+      `What I have not said: the pond is where I go when the yard feels loud.`,
+      f.tidyLine || f.weatherLine,
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
+  return [
+    opinion || `The sandbox is level. I checked it, and I trust a level bed of sand.`,
+    f.sandboxLine,
+    doing ? `I ${doing}. Next I want the sandbox again.` : 'Next I want the sandbox again.',
+    cafeBit,
+    `Private note: I do not like a mound I did not make.`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+const paintingShapes = (id: string): Shape[] => {
+  if (id === 'pip') {
+    return [
+      { k: 'rect', x: 0.5, y: 0.34, w: 1.04, h: 0.68, color: 'sky', outline: false },
+      { k: 'rect', x: 0.5, y: 0.84, w: 1.04, h: 0.34, color: 'plant', outline: false },
+      { k: 'cloud', x: 0.22, y: 0.16, w: 0.28, h: 0.12, color: 'paper' },
+      { k: 'rect', x: 0.5, y: 0.56, w: 0.5, h: 0.34, color: 'paper' },
+      { k: 'tri', x: 0.5, y: 0.32, w: 0.58, h: 0.2, color: 'sea' },
+      { k: 'rect', x: 0.5, y: 0.64, w: 0.1, h: 0.18, color: 'wood' },
+      { k: 'line', x: 0.5, y: 0.56, w: 0.46, h: 0.02, color: 'dark' },
+      { k: 'circ', x: 0.34, y: 0.7, w: 0.1, h: 0.08, color: 'wood' },
+      { k: 'circ', x: 0.66, y: 0.7, w: 0.1, h: 0.08, color: 'wood' },
+      { k: 'circ', x: 0.34, y: 0.62, w: 0.08, h: 0.08, color: 'plant' },
+      { k: 'circ', x: 0.66, y: 0.61, w: 0.07, h: 0.09, color: 'plant' },
+      { k: 'line', x: 0.34, y: 0.66, w: 0.02, h: 0.1, color: 'plant' },
+    ]
+  }
+  if (id === 'moss') {
+    return [
+      { k: 'rect', x: 0.5, y: 0.3, w: 1.04, h: 0.6, color: 'sky', outline: false },
+      { k: 'rect', x: 0.5, y: 0.78, w: 1.04, h: 0.46, color: 'plant', outline: false },
+      { k: 'rect', x: 0.5, y: 0.68, w: 0.78, h: 0.28, color: 'wood' },
+      { k: 'line', x: 0.5, y: 0.6, w: 0.7, h: 0.02, color: 'dark' },
+      { k: 'line', x: 0.5, y: 0.68, w: 0.7, h: 0.02, color: 'dark' },
+      { k: 'line', x: 0.5, y: 0.76, w: 0.7, h: 0.02, color: 'dark' },
+      { k: 'line', x: 0.32, y: 0.52, w: 0.03, h: 0.22, color: 'plant' },
+      { k: 'line', x: 0.5, y: 0.5, w: 0.03, h: 0.26, color: 'plant' },
+      { k: 'line', x: 0.68, y: 0.53, w: 0.03, h: 0.2, color: 'plant' },
+      { k: 'circ', x: 0.32, y: 0.42, w: 0.1, h: 0.07, color: 'plant' },
+      { k: 'circ', x: 0.5, y: 0.38, w: 0.12, h: 0.08, color: 'plant' },
+      { k: 'circ', x: 0.68, y: 0.44, w: 0.1, h: 0.07, color: 'plant' },
+    ]
+  }
+  if (id === 'ruby') {
+    return [
+      { k: 'rect', x: 0.5, y: 0.28, w: 1.04, h: 0.5, color: 'sky', outline: false },
+      { k: 'rect', x: 0.5, y: 0.78, w: 1.04, h: 0.46, color: 'plant', outline: false },
+      { k: 'circ', x: 0.46, y: 0.66, w: 0.62, h: 0.28, color: 'sea' },
+      { k: 'line', x: 0.46, y: 0.66, w: 0.4, h: 0.02, color: 'paper' },
+      { k: 'line', x: 0.22, y: 0.52, w: 0.03, h: 0.28, color: 'plant' },
+      { k: 'line', x: 0.28, y: 0.5, w: 0.03, h: 0.32, color: 'plant' },
+      { k: 'line', x: 0.7, y: 0.54, w: 0.03, h: 0.26, color: 'plant' },
+      { k: 'rect', x: 0.78, y: 0.72, w: 0.2, h: 0.06, color: 'wood' },
+      { k: 'rect', x: 0.72, y: 0.78, w: 0.04, h: 0.12, color: 'wood' },
+      { k: 'rect', x: 0.84, y: 0.78, w: 0.04, h: 0.12, color: 'wood' },
+      { k: 'circ', x: 0.5, y: 0.62, w: 0.08, h: 0.04, color: 'paper' },
+    ]
+  }
+  return [
+    { k: 'rect', x: 0.5, y: 0.3, w: 1.04, h: 0.52, color: 'sky', outline: false },
+    { k: 'rect', x: 0.5, y: 0.8, w: 1.04, h: 0.42, color: 'plant', outline: false },
+    { k: 'rect', x: 0.5, y: 0.7, w: 0.72, h: 0.34, color: 'paper' },
+    { k: 'rect', x: 0.5, y: 0.52, w: 0.78, h: 0.06, color: 'wood' },
+    { k: 'rect', x: 0.16, y: 0.7, w: 0.06, h: 0.34, color: 'wood' },
+    { k: 'rect', x: 0.84, y: 0.7, w: 0.06, h: 0.34, color: 'wood' },
+    { k: 'tri', x: 0.42, y: 0.64, w: 0.28, h: 0.18, color: 'cloth' },
+    { k: 'circ', x: 0.64, y: 0.74, w: 0.12, h: 0.08, color: 'dark' },
+    { k: 'circ', x: 0.3, y: 0.78, w: 0.08, h: 0.06, color: 'iron' },
+    { k: 'line', x: 0.58, y: 0.6, w: 0.16, h: 0.03, color: 'wood', rot: 20 },
+  ]
+}
+
+const paintingTitle = (id: string): string => {
+  if (id === 'pip') return 'the greenhouse glass I keep asking about'
+  if (id === 'moss') return 'the bean row I wait beside'
+  if (id === 'ruby') return 'the pond seat I go back to'
+  return 'the sandbox I keep level'
+}
+
+const repairKeptTitle = (title: unknown): string => String(title ?? '').replace(/\s+as I keep it$/i, '').trim()
+
+const paintingCaption = (n: Neighbour, seen?: Made): string => {
+  const own =
+    n.id === 'pip'
+      ? `I painted the greenhouse because I keep asking what is growing under that glass.`
+      : n.id === 'moss'
+        ? `I painted the garden bed slowly, the way the bean row grows.`
+        : n.id === 'ruby'
+          ? `I painted the pond because the still water is what I wanted to keep.`
+          : `I painted the sandbox because a level bed of sand is what I trust.`
+  if (!seen) return own
+  return `${own} I looked at ${seen.who || 'Rivet'}'s ${seen.title} first, then made my own.`
+}
+
+const paintingOf = (n: Neighbour, at: string, day: number, seen?: Made): Made => {
+  const shapes = paintingShapes(n.id)
+  const drawing: Drawing = {
+    title: paintingTitle(n.id),
+    shapes,
+    sign: true,
+    drawingVersion: 4,
+    hero: { from: 2, to: shapes.length - 1 },
+  }
+  return {
+    id: `paint-${n.id}-${Date.parse(at) || Date.now()}`,
+    at,
+    kind: 'painting',
+    title: drawing.title,
+    drawing,
+    text: paintingCaption(n, seen),
+    day,
+    subject: specOf(n.id).likeThing,
+    place: 'artstudio',
+    who: n.name,
+  }
+}
+
+const keepPainting = (state: YardMadeState, painting: Made): void => {
+  const list = Array.isArray(state.made) ? state.made.filter(Boolean) : []
+  if (list.some((m) => m && m.id === painting.id)) return
+  state.made = [...list, painting].slice(-40)
+}
+
+
 export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Date()): RobotEvent {
   const at = now.toISOString()
   const spec = specOf(n.id)
@@ -893,7 +1100,18 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
   const rotated = [...['artstudio', 'journalnook', 'bench', 'netcafe'].slice(start), ...['artstudio', 'journalnook', 'bench', 'netcafe'].slice(0, start)]
   const newPlace = rotated.find((p) => options.includes(p) && !n.shelves.DID.some((d) => d && d.text.includes(newMarks[p])))
   const suggestion = bulletinSuggestion(state)
+  const yardMade = state as YardMadeState
+  const claimed = new Set((state.neighbours ?? []).filter((r) => r.id !== n.id && r.opinion?.paintingId).map((r) => r.opinion!.paintingId))
+  const newestPaint = [...(yardMade.made ?? [])].reverse().find((m) => m && m.kind === 'painting' && m.drawing)
+  const unseenPaint =
+    newestPaint &&
+    (newestPaint.who || 'Rivet') !== n.name &&
+    n.opinion?.paintingId !== newestPaint.id &&
+    !claimed.has(newestPaint.id)
+      ? newestPaint
+      : null
   const next =
+    (unseenPaint && options.includes('artstudio') ? 'artstudio' : null) ??
     newPlace ??
     (suggestion && options.includes(suggestion.place) ? suggestion.place : null) ??
     options.find((p) => p === spec.wantPlace) ??
@@ -924,48 +1142,44 @@ export function moveRobot(state: CreatureState, n: Neighbour, now: Date = new Da
   let title = `${n.name} walked to ${spot.label}`
   let paintSubject = ''
   if (next === 'artstudio') {
-    actLine = 'I painted at the easel and looked at the shelf of finished canvases.'
-    activity = 'painting at the easel in the art studio'
-    title = `${n.name} painted at the easel at the art studio`
-    // add a real painting to what he made, so it shows on the page
-    const paintingId = `painting-${n.id}-${Date.parse(at)}`
-    paintSubject = spec.likeThing || 'the weather'
-    ;(state as { made?: { id: string; at: string; kind: string; title: string; subject?: string; place?: string }[] }).made = [
-      ...(((state as { made?: { id: string; at: string; kind: string; title: string; subject?: string; place?: string }[] }).made ?? [])),
-      {
-        id: paintingId,
-        at,
-        kind: 'painting',
-        title: paintSubject,
-        subject: paintSubject,
-        place: 'artstudio',
-      },
-    ].slice(-60)
+    const yard = state as YardMadeState
+    const seen = [...(yard.made ?? [])].reverse().find((m) => m && m.kind === 'painting' && m.drawing && (m.who || 'Rivet') !== n.name)
+    const claimedHere = new Set((state.neighbours ?? []).filter((r) => r.id !== n.id && r.opinion?.paintingId).map((r) => r.opinion!.paintingId))
+    if (seen && n.opinion?.paintingId !== seen.id && !claimedHere.has(seen.id)) {
+      const subject = clean(seen.title || seen.subject || 'the painting', 40)
+      const opinion = opinionOfPainting(n, seen, state)
+      n.opinion = { at, paintingId: seen.id, title: repairKeptTitle(seen.title) || seen.title, who: seen.who || 'Rivet', text: opinion, told: false }
+      actLine = opinion
+      activity = `looking at ${seen.who || 'Rivet'}'s painting of ${/^(the|a|an)\b/i.test(subject) ? subject : `the ${subject}`} in the art studio`
+      title = `${n.name} looked at ${seen.who || 'Rivet'}'s painting at the art studio`
+    } else {
+      const painting = paintingOf(n, at, Number(yard.day ?? 0), seen)
+      keepPainting(yard, painting)
+      paintSubject = spec.likeThing || painting.subject || 'the weather'
+      actLine = painting.text || `I painted ${spec.likeThing}.`
+      activity = seen
+        ? `painting ${spec.likeThing} in the art studio, after looking at ${seen.who || 'Rivet'}'s picture`
+        : `painting ${spec.likeThing} in the art studio`
+      title = `${n.name} painted ${spec.likeThing} at the art studio`
+    }
   } else if (next === 'journalnook') {
-    const line = `${n.name} sat at the quiet desk and wrote: ${f.gardenLine || f.weatherLine}`.replace(/\s+/g, ' ').trim()
+    const line = diaryNoteOf(n, f, state)
     if (Array.isArray(state.journaling)) state.journaling = [...state.journaling, { at, who: n.name, text: line }].slice(-60)
     else state.journaling = [{ at, who: n.name, text: line }]
-    // add to the main journal so it shows on the diary page
-    state.journal = [...(state.journal ?? []), {
-      at,
-      day: state.day,
-      block: 'neighbour',
-      text: line,
-      source: 'own' as const,
-    }].slice(-60)
-    actLine = `I wrote a diary line at the journaling place: "${f.gardenLine || f.weatherLine}"`
-    activity = 'sitting at the writing desk, writing a diary line in the journaling place'
-    title = `${n.name} wrote a diary line at the journaling place`
+    actLine = `I wrote a diary note: "${line}"`
+    activity = 'sitting at the writing desk, writing a diary note in the journaling place'
+    title = `${n.name} wrote a diary note at the journaling place`
   } else if (next === 'bench') {
     actLine = `I sat on the bench and watched the new street. ${f.weatherLine} ${f.gardenLine || f.potLine || ''}`.trim()
     activity = 'sitting on the bench, watching the new street'
     title = `${n.name} sat on the bench and watched the street`
   } else if (next === 'netcafe') {
-    // Piece 81: the old shallow discovery line is gone. A real page is only
-    // recorded when the shared computer is used at the netcafe.
-    actLine = `I went to the computer at the internet cafe.`
-    activity = 'at the shared computer in the internet cafe'
-    title = `${n.name} went to the computer at the internet cafe`
+    const picture = state.cafePicture
+    actLine = picture
+      ? `I looked at the cafe picture of ${picture.title || picture.subject}.`
+      : `I went to the computer at the internet cafe.`
+    activity = picture ? `looking at the cafe picture of ${picture.title || picture.subject}` : 'at the shared computer in the internet cafe'
+    title = picture ? `${n.name} looked at the cafe picture of ${picture.title || picture.subject}` : `${n.name} went to the computer at the internet cafe`
   }
   n.place = next
   n.spot = spot
@@ -1065,6 +1279,15 @@ export function runYardRobotsBlock(
   ensurePiece83(state, now)
   ensurePiece84(state, now)
   checkRuleLapses(state, now)
+  const yardRepair = state as YardMadeState
+  if (Array.isArray(yardRepair.made)) {
+    yardRepair.made = yardRepair.made.map((item) => {
+      if (!item || item.kind !== 'painting') return item
+      const title = repairKeptTitle(item.title)
+      const text = String(item.text ?? '').replace(/\s+as I keep it/gi, '')
+      return title === item.title && text === String(item.text ?? '') ? item : { ...item, title: title || item.title, text }
+    })
+  }
   const robots = ensureNeighbours(state, now)
   const baseMs = now.getTime()
   const acted = new Set<string>()

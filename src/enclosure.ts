@@ -4,6 +4,7 @@
 
 import { tickAll, loadRobotState, type RobotState } from './autonomy'
 import './ideas-view'
+import './yard-page'
 
 export class EnclosureManager {
   private robotStates: RobotState[] = []

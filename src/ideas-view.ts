@@ -12,6 +12,8 @@ import { isValidBeliefName, isValidReligionName, religionProgress, shortBeliefPh
 import { todayFeed } from '../shared/today'
 import { onLive } from './mind-view'
 import { drawPicture } from './picture'
+import { distinctDiaryEntries } from './diary'
+import { galleryCaptionOf, galleryTitleOf } from '../shared/painting-talk'
 
 type RobotKey = 'rivet' | 'cog' | 'pip' | 'moss' | 'ruby'
 const ROBOT_KEYS: RobotKey[] = ['rivet', 'cog', 'pip', 'moss', 'ruby']
@@ -575,7 +577,7 @@ function renderSociety(s: CreatureState): void {
         .slice(0, 6)
         .map(
           (g) =>
-            `<div class="galleryCard"><canvas class="galleryCanvas" data-gid="${esc(g.id)}" width="360" height="280"></canvas><div class="pillRow"><span class="pill on galleryPill">${esc(g.by)}</span><span class="pill galleryPill">day ${esc(g.day)}</span>${g.copyOf ? '<span class="pill galleryPill">copy</span>' : ''}</div><div class="galleryCaption">${esc(g.caption)}</div><div class="galleryMeta">day ${esc(g.day)}, hour ${esc(g.hour)} · ${esc(g.shapeCount)} shapes · ${esc((g.colors ?? []).join(', '))}</div></div>`,
+            `<div class="galleryCard"><canvas class="galleryCanvas" data-gid="${esc(g.id)}" width="360" height="280"></canvas><div class="pillRow"><span class="pill on galleryPill">${esc(g.by)}</span><span class="pill galleryPill">day ${esc(g.day)}</span>${g.copyOf ? '<span class="pill galleryPill">copy</span>' : ''}</div><div class="galleryCaption">${esc(galleryCaptionOf({ title: galleryTitleOf(g.caption), text: g.caption, who: g.by }))}</div><div class="galleryMeta">day ${esc(g.day)}, hour ${esc(g.hour)} · ${esc(g.shapeCount)} shapes · ${esc((g.colors ?? []).join(', '))}</div></div>`,
         )
         .join('')}</div>`
       for (const canvas of Array.from(galleryHost.querySelectorAll('canvas[data-gid]')) as HTMLCanvasElement[]) {
@@ -916,9 +918,10 @@ function robotPageBody(s: CreatureState, key: RobotKey, tab: string): string {
     return `<div class="rpSection"><div class="rpHead">beliefs and my rite days</div><ul class="rpList">${newestFirst(rows).slice(0, 30).map((r) => `<li><span class="rpWhen">${esc(timeOf(r.at) || r.at)}</span>${esc(r.text)}</li>`).join('')}</ul></div>`
   }
   if (tab === 'diary') {
-    const rows = key === 'rivet'
-      ? newestFirst(s.journal ?? []).map((j) => ({ at: j.at, text: j.text }))
-      : newestFirst(robot?.shelves?.DID ?? []).map((x) => ({ at: x.at, text: x.text }))
+    const name = key === 'rivet' ? clean(s.name || 'Rivet', 30) || 'Rivet' : robot?.name || key
+    const ownNotes = newestFirst((s.journaling ?? []).filter((j) => j && j.who === name)).map((j) => ({ at: j.at, text: j.text }))
+    const journal = key === 'rivet' ? newestFirst(s.journal ?? []).map((j) => ({ at: j.at, text: j.text })) : []
+    const rows = distinctDiaryEntries([...ownNotes, ...journal])
     return rows.length
       ? `<ul class="rpList">${rows.slice(0, 20).map((r) => `<li><span class="rpWhen">${esc(timeOf(r.at))}</span>${esc(clean(r.text, 500))}</li>`).join('')}</ul>`
       : '<p class="none">no diary entries yet.</p>'

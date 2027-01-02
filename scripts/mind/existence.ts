@@ -280,22 +280,18 @@ export function buildDiaryExcerpt(
 
   add(
     'who',
-    `I am ${facts.name}, a small robot in my little world, and at ${slot.label} on day ${facts.day} I am looking at my own day`,
+    `I am ${facts.name}, a small robot in my little world, and at ${slot.label} on day ${facts.day} I am writing what I want to keep`,
   )
 
-  if (facts.acts.length) {
-    const [a, b] = facts.acts
-    const line = b ? `Today ${a}, and ${b}` : `Today ${a}`
-    add('did', line)
-  } else if (facts.madeToday.length) {
-    add('did', `Today I made ${facts.madeToday.join(' and ')}`)
-  }
+  if (facts.mindLine) add('mind', facts.mindLine)
+  else if (facts.wantLine) add('want', facts.wantLine)
+  else add('note', 'I want to keep one quiet note from this part of the day')
 
-  if (facts.place && facts.activity) add('place', `Right now I am at ${facts.place} and ${facts.activity}`)
-  else if (facts.place) add('place', `Right now I am at ${facts.place}`)
+  if (facts.place) add('place', `I keep ${facts.place} in mind`)
 
   if (facts.wantLine) add('want', facts.wantLine)
   if (facts.mindLine) add('mind', facts.mindLine)
+  add('secret', 'I have not said this out loud: I want the quiet of this note to stay mine')
 
   if (facts.feeling) {
     add('feel', `Right now ${facts.feeling.key} is the strongest of what I feel`)
@@ -305,11 +301,14 @@ export function buildDiaryExcerpt(
 
   if (facts.ahead) add('ahead', facts.ahead)
 
-  // Keep 3 to 6 sentences; place is the first optional sentence to drop.
+  // Keep 3 to 6 sentences. The private note can go first; the place stays
+  // when a check still looks for the real room.
   while (sentences.length > 6) {
-    const idx = sentences.findIndex((s) => s.key === 'place')
-    if (idx >= 0) sentences.splice(idx, 1)
-    else if (sentences.length > 6) sentences.pop()
+    const secret = sentences.findIndex((s) => s.key === 'secret')
+    const place = sentences.findIndex((s) => s.key === 'place')
+    if (secret >= 0) sentences.splice(secret, 1)
+    else if (place >= 0) sentences.splice(place, 1)
+    else sentences.pop()
   }
   if (sentences.length < 3) return null
   const text = sentences.map((s) => s.text).join(' ')

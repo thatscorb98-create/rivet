@@ -34,6 +34,12 @@ export type Made = {
   self?: boolean
   /** the real place key where the thing was made, e.g. 'studio' for a painting */
   place?: string
+  /** the robot who made it, when a neighbour painted it */
+  who?: string
+  /** the cafe photograph this painting was made from, when there was one */
+  cafeImageUrl?: string
+  /** the cafe page title this painting was made from */
+  cafeTitle?: string
   /** the shape family the crayon drew it as (one of SUBJECT_KEYS or an imagined look) */
   subjectKey?: string
   /** where the subject came from, in his own words, and whether it was imagined */
@@ -287,8 +293,11 @@ export function orderGallery(made: Made[]): Made[] {
   return [...made.filter(isPicture), ...made.filter((m) => !isPicture(m))]
 }
 
-/** Where he stands for a place. A key the yard does not have is the middle. */export const spotOf = (key: string): Spot =>
-  SPOTS.find((s) => s.key === key) ?? (SPOTS.find((s) => s.key === 'middle') as Spot)
+/** Where he stands for a place. A key the yard does not have is the middle. */export const spotOf = (key: string): Spot => {
+  // the older studio key and the street art studio are the same room
+  const want = key === 'studio' ? 'artstudio' : key
+  return SPOTS.find((s) => s.key === want) ?? (SPOTS.find((s) => s.key === 'middle') as Spot)
+}
 
 /** Where the yard ends, so the page and the mind agree on the size.
  *  It used to be 26 by 18. The sandbox stands outside that old edge. */
@@ -328,13 +337,23 @@ export const toYard = (x: number, z: number): { x: number; z: number } => ({
 export function paintedNote(item: {
   title?: string
   subject?: string
+  who?: string
+  text?: string
   note?: { works: string; weak: string; next: string }
   drawing?: { guess?: string; named?: boolean }
 }): string {
-  const title = (item.title ?? '').trim().replace(/\.+$/, '')
+  const title = (item.title ?? '').trim().replace(/\.+$/, '').replace(/\s+as I keep it$/i, '')
   const subject = (item.subject ?? '').trim().replace(/\.+$/, '')
   const name = title && title.toLowerCase() !== 'a painting' ? title : subject
-  const drew = name ? `He painted ${name}.` : ''
+  const who = String(item.who ?? '').trim()
+  const caption = String(item.text ?? '')
+    .trim()
+    .replace(/\s+as I keep it/gi, '')
+  if (who && who !== 'Rivet') {
+    const drew = caption || (name ? `${who} painted ${name}.` : `${who} painted this.`)
+    return drew
+  }
+  const drew = caption || (name ? `He painted ${name}.` : '')
   const guess = String(item.drawing?.guess ?? '').trim()
   // keep the blind guess with the note so the person can see whether it read
   const blind = guess ? ` A blind guess said "${guess}" and ${item.drawing?.named ? 'named it' : 'did not name it'}.` : ''

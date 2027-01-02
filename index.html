@@ -19,6 +19,7 @@
     <div class="stage" id="stage">
       <canvas id="map2d" aria-label="map of the yard"></canvas>
       <div id="worldLoad" class="worldLoad" role="status" hidden>loading the world</div>
+      <button id="walkBack" type="button" hidden>back to overview</button>
 
       <div class="now" id="now">Rivet is in the yard</div>
       <div class="thought-card" id="thoughtCard" hidden>
@@ -44,6 +45,8 @@
           <button type="button" class="chip moss" data-robot="moss" aria-label="Moss"><i class="rDot"></i><span>Moss</span></button>
           <button type="button" class="chip ruby" data-robot="ruby" aria-label="Ruby"><i class="rDot"></i><span>Ruby</span></button>
           <button type="button" class="chip" id="ideasBtn" aria-label="ideas and the robot feed"><i class="rDot" style="background:#e8a765"></i><span>Ideas</span></button>
+          <button type="button" class="chip" id="galleryBtn" aria-label="gallery"><i class="rDot" style="background:#d7c4a3"></i><span>Gallery</span></button>
+          <button type="button" class="chip" id="diaryBtn" aria-label="diary"><i class="rDot" style="background:#9bb7a4"></i><span>Diary</span></button>
           <button type="button" class="chip" id="walkBtn" aria-label="enter 3D view"><i class="rDot" style="background:#7fb0a8"></i><span>Walk</span></button>
         </div>
       </div>
@@ -59,6 +62,7 @@
         </div>
 
         <div class="pane active" id="paneNow">
+          <div id="cafeCard" class="cafeCard" hidden></div>
           <div class="thought" id="paneThought"></div>
           <div class="meta" id="paneMeta"></div>
           <div class="acts" id="paneActs"></div>
@@ -79,7 +83,7 @@
         </div>
 
         <div class="pane" id="paneMade">
-          <div class="section"><span>what rivet made</span></div>
+          <div class="section"><span>what the robots made</span></div>
           <div class="grid" id="madeGrid"></div>
         </div>
 
@@ -175,7 +179,10 @@
             <p class="picday" id="picDay">today</p>
           </div>
         </div>
-        <canvas id="picCanvas" width="640" height="480"></canvas>
+        <div class="picPair">
+          <canvas id="picCanvas" width="640" height="480"></canvas>
+          <img id="picCafe" class="picCafe" alt="" hidden />
+        </div>
         <p class="picnote" id="picNote">no note on this one</p>
       </div>
     </div>
